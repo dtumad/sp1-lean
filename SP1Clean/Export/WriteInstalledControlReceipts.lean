@@ -12,13 +12,12 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 open WriteMixedSourceTables
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 attribute [local irreducible] base withSources preprocessing ofExecution
 
 /-- Full calls from active physical CPU rows whose released code selects the given receiver. -/
-def controlMessages (cpu : Table F) (data : ProverData F) (k : ControlHandlers.Bucket) :=
+def controlMessages (cpu : Table SP1Field) (data : ProverData SP1Field) (k : ControlHandlers.Bucket) :=
   (HostCallLedger.calls cpu data).filter fun m => k.accepts (Word.toBitVec64 m.code)
 
 private theorem selected_compiled (compiled : List MixedCompiledRow) (k : ControlHandlers.Bucket) :
@@ -43,19 +42,19 @@ def controlPosition : ControlHandlers.Bucket → Nat
 /-- The public witness's ECALL-to-control handoffs, selected from the actual instruction and
 receiver cells. Each selected CPU push and each physical receiver site contributes to the count. -/
 def ControlReceipts (full : EnsembleWitness (assembly image source target finish)) (events : List ExecutionEvent) : Prop :=
-  ∃ cpu : Table F, full.tables[58]? = some cpu ∧
+  ∃ cpu : Table SP1Field, full.tables[58]? = some cpu ∧
     cpu.interactionsWith HostCallChip.channel.toRaw = (cpu.table.map (Environment.fromArray · full.data)).map
       (fun e => HostCallChip.channel.pushedIfValue (HostCallLedger.input e).is_real (HostCallLedger.call e)) ∧
-    ∀ k, ∃ receiver : Table F, full.tables[controlPosition k]? = some receiver ∧
+    ∀ k, ∃ receiver : Table SP1Field, full.tables[controlPosition k]? = some receiver ∧
       CheckedLedger (((controlMessages cpu full.data k).map HostCallChip.channel.pushedValue) ++
         receiver.interactionsWith HostCallChip.channel.toRaw) ((ControlHandlers.calls k events).length + receiver.length)
 
 variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedControlTables.Remaining image source target finish)
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
+    (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables source target)
 
 /-- The constructed control rows on the shared public witness fund exactly the physically
 decoded HALT, ENTER and VERIFY sends of the same chronological CPU trace. -/
@@ -86,7 +85,7 @@ theorem installed_control_receipts :
     have atFull : (preprocessing image source target finish).tables[58]? = some (publisher id) := by
       rw [(appended image source target finish).tables,List.getElem?_append_left inside]
       exact registered
-    have actual := congrArg (fun cs : List (Component F) => cs[58]?) pre.tables_map_component
+    have actual := congrArg (fun cs : List (Component SP1Field) => cs[58]?) pre.tables_map_component
     change ((full.tables.map Table.component)[58]?) = _ at actual
     rw [List.getElem?_map,whereCPU,atFull,Option.map_some,Option.some.injEq] at actual
     have kept : cpu.interactionsWith HostCallChip.channel.toRaw = orig.interactionsWith HostCallChip.channel.toRaw := by

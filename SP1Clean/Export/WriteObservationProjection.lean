@@ -11,14 +11,12 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics
 open scoped Classical
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] preprocessing
 
 /-- Retain all physical tables and their canonical data beneath the public verifiers. -/
 def observed (w : EnsembleWitness (assembly image source target final)) : EnsembleWitness (preprocessing image source target final) :=
   w.withEnsemble _ (by unfold assembly withCursors; rfl)
-
 
 /-- Use the same physical witness and canonical data with the two public WRITE checks installed. -/
 def withPublicChecks (w : EnsembleWitness (preprocessing image source target final)) : EnsembleWitness (assembly image source target final) :=
@@ -36,13 +34,13 @@ theorem observed_constraints (w : EnsembleWitness (assembly image source target 
 
 /-- The cursor endpoints contribute precisely their matching receipts to each older
 registered channel. The original verifier precedes the endpoints and all table sites follow them. -/
-theorem public_endpoint_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+theorem public_endpoint_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (preprocessing image source target final).channels) :
     w.interactionsWith ch =
       (preprocessing image source target final).verifierOperations.interactionValuesWith ch w.data.publicEnvironment ++
       [WriteEffects.cursorChannel.pushedValue (WriteEffects.initialCursor source.clock),
        WriteEffects.closeChannel.pulledValue (WriteEffects.finalCursor target.clock (.fromEndpoints source.host target.host))].filter
-        (fun e : Interaction F => decide (e.channel = ch)) ++ w.toTables.interactionsWith ch := by
+        (fun e : Interaction SP1Field => decide (e.channel = ch)) ++ w.toTables.interactionsWith ch := by
   let checker := WriteEffects.checker (p := SP1Prime) source.host target.host
   let cursors := withCursors image source target final
   have inside : ch ∈ cursors.channels := registered
@@ -52,12 +50,12 @@ theorem public_endpoint_ledger (w : EnsembleWitness (assembly image source targe
 
 /-- Moving the public endpoint receipts in front of the old verifier preserves the
 whole ordered physical table contribution and the signed multiset. -/
-theorem public_endpoint_perm (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+theorem public_endpoint_perm (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (preprocessing image source target final).channels) :
     (w.interactionsWith ch).Perm
       ([WriteEffects.cursorChannel.pushedValue (WriteEffects.initialCursor source.clock),
         WriteEffects.closeChannel.pulledValue (WriteEffects.finalCursor target.clock (.fromEndpoints source.host target.host))].filter
-        (fun e : Interaction F => decide (e.channel = ch)) ++ (observed w).interactionsWith ch) := by
+        (fun e : Interaction SP1Field => decide (e.channel = ch)) ++ (observed w).interactionsWith ch) := by
   rw [public_endpoint_ledger w ch registered]
   change List.Perm ((_ ++ _) ++ w.toTables.interactionsWith ch) (_ ++ (_ ++ w.toTables.interactionsWith ch))
   rw [← List.append_assoc]
@@ -65,7 +63,7 @@ theorem public_endpoint_perm (w : EnsembleWitness (assembly image source target 
 
 /-- An old registered channel other than the two cursor endpoint channels has exactly its
 original signed occurrences after erasing the two public verifiers. -/
-theorem observed_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel F)
+theorem observed_ledger (w : EnsembleWitness (assembly image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (preprocessing image source target final).channels)
     (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name]) :
     (observed w).interactionsWith ch = w.interactionsWith ch := by
@@ -78,7 +76,7 @@ theorem observed_ledger (w : EnsembleWitness (assembly image source target final
   rfl
 
 /-- Adding the public verifiers preserves every occurrence on a previously registered silent channel. -/
-theorem withPublicChecks_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem withPublicChecks_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (preprocessing image source target final).channels)
     (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name]) :
     (withPublicChecks w).interactionsWith ch = w.interactionsWith ch :=
@@ -87,40 +85,40 @@ theorem withPublicChecks_ledger (w : EnsembleWitness (preprocessing image source
 /-- The physical observer receives immutable commitment declarations from an external provider.
 Every other registered channel must pass its raw balance check, including the observer's own
 public check and both stream cursors. -/
-def DeclarationsOpen {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+def DeclarationsOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
   ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → LogUpBalanced (w.interactionsWith ch)
 
 /-- A standalone globally balanced observer also satisfies its open declaration interface. -/
-theorem DeclarationsOpen.of_balanced {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} (raw : w.Balanced .logUp) :
+theorem DeclarationsOpen.of_balanced {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens} (raw : w.Balanced .logUp) :
     DeclarationsOpen w := fun ch member _ => raw ch member
 
 /-- Recover genuine per-occurrence balance on a registered internal observer protocol. -/
-theorem DeclarationsOpen.channel {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens}
-    (raw : DeclarationsOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel F) (member : ch ∈ ens.channels)
+theorem DeclarationsOpen.channel {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens}
+    (raw : DeclarationsOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel SP1Field) (member : ch ∈ ens.channels)
     (different : ch ≠ CommitmentDeclaration.channel.toRaw) : w.BalancedChannel ch :=
-  (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member different)
+  (Balance.logUp (F := SP1Field)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member different)
 
 /-- The physical host and transcript tables share all observer ledgers except the two
 publication protocols whose supplies may be installed outside the observer itself. -/
-def ExternalSourcesOpen {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
+def ExternalSourcesOpen {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) : Prop :=
   ∀ ch ∈ ens.channels, ch ≠ CommitmentDeclaration.channel.toRaw → ch ≠ WriteProbe.versionChannel.toRaw →
     LogUpBalanced (w.interactionsWith ch)
 
 /-- A fully funded point-version observer supplies every internal host protocol. -/
-theorem DeclarationsOpen.effects {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} (raw : DeclarationsOpen w) :
+theorem DeclarationsOpen.effects {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens} (raw : DeclarationsOpen w) :
     ExternalSourcesOpen w := fun ch member declaration _ => raw ch member declaration
 
 /-- The field occurrence bound turns each signed internal ledger into matched occurrences. -/
-theorem ExternalSourcesOpen.channel {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens}
-    (raw : ExternalSourcesOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel F) (member : ch ∈ ens.channels)
+theorem ExternalSourcesOpen.channel {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens}
+    (raw : ExternalSourcesOpen w) (fit : w.InteractionsFit .logUp) (ch : RawChannel SP1Field) (member : ch ∈ ens.channels)
     (declaration : ch ≠ CommitmentDeclaration.channel.toRaw)
     (version : ch ≠ WriteProbe.versionChannel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     w.BalancedChannel ch :=
-  (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member declaration version)
+  (Balance.logUp (F := SP1Field)).balancedInteractions_of_balanced _ (fit ch member) (raw ch member declaration version)
 
 /-- A host protocol silent on the public checkers retains its balanced preprocessing ledger. -/
 theorem observed_effect_balance (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
-    (balanced : ExternalSourcesOpen w) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)
+    (balanced : ExternalSourcesOpen w) (ch : RawChannel SP1Field) (registered : ch ∈ (preprocessing image source target final).channels)
     (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name])
     (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl)
     (version : ch ≠ WriteProbe.versionChannel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
@@ -130,7 +128,7 @@ theorem observed_effect_balance (w : EnsembleWitness (assembly image source targ
 
 /-- Per-channel balance transports across both public projections precisely on silent channels. -/
 theorem observed_balance (w : EnsembleWitness (assembly image source target final)) (fit : w.InteractionsFit .logUp)
-    (balanced : DeclarationsOpen w) (ch : RawChannel F) (registered : ch ∈ (preprocessing image source target final).channels)
+    (balanced : DeclarationsOpen w) (ch : RawChannel SP1Field) (registered : ch ∈ (preprocessing image source target final).channels)
     (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name])
     (internal : ch ≠ CommitmentDeclaration.channel.toRaw := by apply ne_of_apply_ne RawChannel.name; exact of_decide_eq_true rfl) :
     (observed w).BalancedChannel ch := by

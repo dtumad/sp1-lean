@@ -10,26 +10,25 @@ at their original physical positions. The equalities include disabled rows.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
-private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table F} (cells : a.table = b.table) :
+private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table SP1Field} (cells : a.table = b.table) :
     guardedInputs I a = guardedInputs I b := by
   unfold guardedInputs
   rw [cells]
   apply List.map_congr_left
   exact fun _ _ => ProvableType.valueFromOffset_congr (ProvablePair I field) 0 (fun _ _ => rfl)
 
-private theorem hint_projection (env : Environment F) (r : Var HostHintReadChip.RowInput F) :
+private theorem hint_projection (env : Environment SP1Field) (r : Var HostHintReadChip.RowInput SP1Field) :
     (env r.2,eval env (HostSources.hint r.1)) =
       ((eval env r).2,HostSources.hint (eval env r).1) := by
   rcases r with ⟨⟨⟨high,low,code,arg1,arg2,result⟩,previous,node,span,lastIndex,lastValue⟩,active⟩
   simp only [HostSources.hint,HostHintReadChip.RowInput,circuit_norm]
 
-private theorem write_projection (env : Environment F) (r : Var (ProvablePair Dispatch field) F) :
+private theorem write_projection (env : Environment SP1Field) (r : Var (ProvablePair Dispatch field) SP1Field) :
     (env r.2,eval env (HostSources.write r.1)) =
       ((eval env r).2,HostSources.write (eval env r).1) := by
   simp only [HostSources.write,circuit_norm]
@@ -54,7 +53,7 @@ theorem host_hint_occurrences (w : EnsembleWitness (prior ctx)) :
   apply List.map_congr_left
   intro a _
   apply (hint_projection (t.environment a) (varFromOffset HostHintReadChip.RowInput 0)).trans
-  exact congrArg (fun r : HostHintReadChip.RowInput F => (r.2,HostSources.hint r.1))
+  exact congrArg (fun r : HostHintReadChip.RowInput SP1Field => (r.2,HostSources.hint r.1))
     (eval_varFromOffset_valueFromOffset HostHintReadChip.RowInput 0 _)
 
 /-- Every original dispatcher row contributes the same request and the same physical activity. -/
@@ -75,10 +74,10 @@ theorem host_write_occurrences (w : EnsembleWitness (prior ctx)) :
   apply List.map_congr_left
   intro a _
   apply (write_projection (t.environment a) (varFromOffset (ProvablePair Dispatch field) 0)).trans
-  exact congrArg (fun r : Dispatch F × F => (r.2,HostSources.write r.1))
+  exact congrArg (fun r : Dispatch SP1Field × SP1Field => (r.2,HostSources.write r.1))
     (eval_varFromOffset_valueFromOffset (ProvablePair Dispatch field) 0 _)
 
-private theorem host_bool (f : HostSources.Family) (env : Environment F)
+private theorem host_bool (f : HostSources.Family) (env : Environment SP1Field)
     (valid : (HostSources.original (HostResources.names ctx) f).operations.ConstraintsHold env) :
     let c := HostSources.original (HostResources.names ctx) f
     IsBool (env ((HostSources.projection (HostResources.names ctx) f).gate c.rowInputVar c.rowOffset)) := by
@@ -111,7 +110,7 @@ theorem host_gate_bits (w : EnsembleWitness (prior ctx)) (checked : w.Constraint
   rw [show t.component = HostSources.original (HostResources.names ctx) f from slot.table_component w] at ok
   exact host_bool ctx f (t.environment cells) ok
 
-private theorem selected {A : Type} (rows : List (A × F)) (header : A → HostHeader F) :
+private theorem selected {A : Type} (rows : List (A × SP1Field)) (header : A → HostHeader SP1Field) :
     (((rows.map fun r => (r.2,header r.1)).filter fun r => r.1 = 1).map Prod.snd) =
       (enabledInputs rows).map header := by
   simp only [enabledInputs,List.filter_map,List.map_map,Function.comp_def]
@@ -119,7 +118,7 @@ private theorem selected {A : Type} (rows : List (A × F)) (header : A → HostH
   apply List.filter_congr
   exact fun _ _ => decide_eq_decide.mpr Iff.rfl
 
-private theorem hint_inputs (t : Table F) :
+private theorem hint_inputs (t : Table SP1Field) :
     enabledInputs (guardedInputs HostHintReadChip.Inputs t) =
       (HostHintReadCoverage.activeEnvs t t.data).map HostHintReadCoverage.input := by
   unfold enabledInputs guardedInputs HostHintReadCoverage.activeEnvs

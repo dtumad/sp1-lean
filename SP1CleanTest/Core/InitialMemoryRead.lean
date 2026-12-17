@@ -12,8 +12,6 @@ namespace SP1CleanTest.Core.InitialMemoryRead
 
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.InitialMemoryRead
 
-private abbrev Fp := ZMod SP1Clean.SP1Prime
-
 private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (65535, 255), (65536, 17)]⟩
 
 /-- info: exportable ✓ (740 witness cells) -/
@@ -21,10 +19,10 @@ private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (65535, 255), (65536, 1
 #assert_exportable (circuit (p := SP1Clean.SP1Prime) memory)
 
 private def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × BitVec 64 :=
-  let input : Word Fp := SP1Clean.Semantics.bitVecToWord (BitVec.ofNat 64 address)
+  let input : Word SP1Field := SP1Clean.Semantics.bitVecToWord (BitVec.ofNat 64 address)
   let vars := varFromOffset Word 0
   let program := main memory vars
-  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   -- Clone the first byte's address and complete witness into the second byte's slots.
   -- Its membership and containment remain valid, but the base+1 addition must fail.
   let byteWidth := size Word +
@@ -32,7 +30,7 @@ private def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × Bit
   let replacement (i : ℕ) :=
     if wrongOffset && byteWidth ≤ i && i < 2 * byteWidth then honest.get (i - byteWidth)
     else honest.get i
-  let env : Environment Fp := { honest with get := replacement }
+  let env : Environment SP1Field := { honest with get := replacement }
   (InitialMemoryLookup.localConstraints memory (2 ^ 48) env (program.operations (size Word)).toFlat,
     SP1Clean.Word.toBitVec64 (ProvableType.eval env (program.output (size Word))))
 

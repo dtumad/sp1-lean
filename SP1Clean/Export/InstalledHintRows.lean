@@ -12,12 +12,11 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- Erasing the observation tables and receipts recovers every original supervisor array. -/
-theorem supervisor_build_rows (w : EnsembleWitness (base image source target finish)) (suffix : List (Table F))
+theorem supervisor_build_rows (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
     (reg : suffix.map Table.component = tables source target) (i : Fin (base image source target finish).tables.length) :
     ((supervisor (build w suffix reg)).tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
   let pre := build w suffix reg
@@ -32,7 +31,7 @@ theorem supervisor_build_rows (w : EnsembleWitness (base image source target fin
   exact congrArg some projected
 
 /-- The projected host table at the given index retains its generated original row array. -/
-theorem built_hint_host_rows (w : EnsembleWitness (base image source target finish)) (suffix : List (Table F))
+theorem built_hint_host_rows (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
     (reg : suffix.map Table.component = tables source target) (i : Fin 35) :
     (w.tables.map Table.table)[63 + i.val]? = some (hintHostTable (build w suffix reg) i).table := by
   let index : Fin (base image source target finish).tables.length := ⟨(63 : Nat) + i.val,by rw [base_length]; omega⟩

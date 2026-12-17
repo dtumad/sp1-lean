@@ -7,9 +7,8 @@ import SP1Clean.Soundness.WriteReplyChronology
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 open scoped Classical
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 private theorem registered : (cursorChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 11) rfl
@@ -78,7 +77,7 @@ theorem dispatch_height_fit (w : EnsembleWitness (assembly image source target f
     unfold assembly withCursors; exact List.mem_append_left _ (protocol_installed image source target final _ registered)))
   change (w.interactionsWith ch).length < SP1Prime at sized
   rw [(cursor_occurrences w).length_eq] at sized
-  have each (rs : List (Dispatch F × F)) : (rs.flatMap dispatchCursors).length = 2*rs.length := by
+  have each (rs : List (Dispatch SP1Field × SP1Field)) : (rs.flatMap dispatchCursors).length = 2*rs.length := by
     induction rs with
     | nil => rfl
     | cons r rs ih => simp only [List.flatMap_cons,List.length_append,List.length_cons,ih]; change 2+_ = _; omega
@@ -90,12 +89,12 @@ theorem dispatch_height_fit (w : EnsembleWitness (assembly image source target f
   change 2*((d.table seen).table.length+1) < SP1Prime
   omega
 
-private theorem close_once (start : StreamCursor F) (ds : List (Dispatch F × F)) (ends : List (StreamCursor F))
+private theorem close_once (start : StreamCursor SP1Field) (ds : List (Dispatch SP1Field × SP1Field)) (ends : List (StreamCursor SP1Field))
     (bits : ∀ r ∈ ds, IsBool r.2)
     (paid : BalancedInteractions ([cursorChannel.pushedValue start] ++ ds.flatMap dispatchCursors ++ ends.map cursorChannel.pulledValue)) :
     ∃ stop, ends = [stop] ∧
       (start :: (enabledInputs ds).map (fun d => d.next d.flags)).Perm (stop :: (enabledInputs ds).map Dispatch.previous) := by
-  let edge := fun r : Dispatch F × F => (r.1.previous,r.1.next r.1.flags)
+  let edge := fun r : Dispatch SP1Field × SP1Field => (r.1.previous,r.1.next r.1.flags)
   let rows := ds.filter fun r => decide (r.2 = 1)
   have blocked : ((ends.map cursorChannel.pulledValue).filter (fun i => decide (i.mult ≠ 0))) = ends.map cursorChannel.pulledValue := by
     apply List.filter_eq_self.mpr
@@ -129,8 +128,8 @@ private theorem close_once (start : StreamCursor F) (ds : List (Dispatch F × F)
 incoming counters to the physical terminal that receives the fixed endpoint counters. -/
 theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
-    ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+    ∃ prior : fields 3 SP1Field, ∃ path : List (Dispatch SP1Field), path.Perm (physicalDispatches (observed w)) ∧
+      Multiset.Walk.IsWalk (fun d : Dispatch SP1Field => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path := by
   classical
   let seen := observed w
@@ -138,7 +137,7 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
   let t := (slot image source target final 14).table seen
   let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
   let finish := fun row => (valueFromOffset CloseInput 0 (t.environment row)).source stop
-  let edge := fun d : Dispatch F => (d.previous,d.next d.flags)
+  let edge := fun d : Dispatch SP1Field => (d.previous,d.next d.flags)
   let rows := physicalDispatches seen
   have funds : BalancedInteractions ([cursorChannel.pushedValue (initialCursor source.clock)] ++ ds.flatMap dispatchCursors ++
       (t.table.map finish).map cursorChannel.pulledValue) := by
@@ -146,7 +145,7 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
   obtain ⟨last,ends,counts⟩ := close_once _ ds _ (fun r m => (native_dispatch_input_facts w ok fit raw r m).1) funds
   have appears : last ∈ t.table.map finish := ends ▸ List.mem_cons_self
   obtain ⟨terminal,_,rfl⟩ := List.mem_map.mp appears
-  have balance : Multiset.RankedGrounding.EndpointBalanced (rows : Multiset (Dispatch F)) edge (initialCursor source.clock) (finish terminal) := by
+  have balance : Multiset.RankedGrounding.EndpointBalanced (rows : Multiset (Dispatch SP1Field)) edge (initialCursor source.clock) (finish terminal) := by
     simp only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe]
     exact counts
   have increases (d) (m : d ∈ rows) : Address.toNat (edge d).1.clock < Address.toNat (edge d).2.clock := by
@@ -156,7 +155,7 @@ theorem native_dispatch_walk (w : EnsembleWitness (assembly image source target 
     obtain ⟨before,after⟩ := v.stream_time
     change Address.toNat r.1.previous.clock < Address.toNat (r.1.next r.1.flags).clock
     omega
-  obtain ⟨path,walk,exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced (rows : Multiset (Dispatch F)) edge
+  obtain ⟨path,walk,exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced (rows : Multiset (Dispatch SP1Field)) edge
     (fun c => Address.toNat c.clock) _ _ balance increases
   exact ⟨_,path,Multiset.coe_eq_coe.mp exhaustive,walk⟩
 
@@ -187,8 +186,8 @@ every position its reply ordinal is exactly the number of preceding classified h
 The terminal counters are fixed even for a segment with no WRITE. -/
 theorem native_dispatch_chronology (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
-    ∃ prior : fields 3 F, ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+    ∃ prior : fields 3 SP1Field, ∃ path : List (Dispatch SP1Field), path.Perm (physicalDispatches (observed w)) ∧
+      Multiset.Walk.IsWalk (fun d : Dispatch SP1Field => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path ∧
       (path.map (fun d => Address.toNat d.request.header.clock)).Pairwise (· < ·) ∧
       path.countP (fun d => decide (d.flags.hook = 1)) = (WriteStreams.fromEndpoints source.host target.host).hooks.length ∧

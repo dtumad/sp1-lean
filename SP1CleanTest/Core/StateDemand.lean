@@ -10,15 +10,13 @@ namespace SP1CleanTest.Core.StateDemand
 
 open Circuit Air.Flat SP1Clean
 
-abbrev Fp := ZMod SP1Prime
-
 structure Inputs (F : Type) where
   enabled : F
   state : Circuits.Types.CPUState F
   next : Channels.StateMsg F
 deriving ProvableStruct
 
-def step : GeneralFormalCircuit Fp Inputs unit where
+def step : GeneralFormalCircuit SP1Field Inputs unit where
   main input := do
     assertZero (input.enabled * (input.enabled - 1))
     Channels.stateChannel.pullIf input.enabled
@@ -36,16 +34,16 @@ def step : GeneralFormalCircuit Fp Inputs unit where
     change IsBool input_enabled at h_assumptions
     simpa only [IsBool, mul_eq_zero, sub_eq_zero] using h_assumptions
 
-def component (name : String) : Component Fp where
+def component (name : String) : Component SP1Field where
   circuit := { step with name }
-  generation := Native.Witgen.stateDemand name (fun input : Inputs (Witgen.FExpr Fp) => input.state)
+  generation := Native.Witgen.stateDemand name (fun input : Inputs (Witgen.FExpr SP1Field) => input.state)
     (fun input => input.enabled)
 
-def initial : Channels.StateMsg Fp := ⟨1, 2 ^ 24 - 7, 8, 0, 0⟩
-def middle : Channels.StateMsg Fp := ⟨2, 1, 12, 0, 0⟩
-def finalState : Channels.StateMsg Fp := ⟨2, 265, 16, 0, 0⟩
+def initial : Channels.StateMsg SP1Field := ⟨1, 2 ^ 24 - 7, 8, 0, 0⟩
+def middle : Channels.StateMsg SP1Field := ⟨2, 1, 12, 0, 0⟩
+def finalState : Channels.StateMsg SP1Field := ⟨2, 265, 16, 0, 0⟩
 
-def requests : Verifier.Program Fp unit where
+def requests : Verifier.Program SP1Field unit where
   main _ := do
     Verifier.push Channels.stateChannel (ProvableType.const initial)
     Verifier.push Channels.stateChannel (ProvableType.const initial)
@@ -54,7 +52,7 @@ def requests : Verifier.Program Fp unit where
   Spec _ _ := True
   soundness := by intro _ _; trivial
 
-def ensemble : Ensemble Fp unit where
+def ensemble : Ensemble SP1Field unit where
   tables := [component "first", component "second", component "unused"]
   unique_names := by simp [component]
   channels := [Channels.stateChannel.toRaw]
@@ -74,13 +72,13 @@ def ensemble : Ensemble Fp unit where
     { key := "first", width := size Inputs, offset := 2, rows := 1 },
     { key := "second", width := size Inputs, offset := 2 + size Inputs, rows := 2 }]
 
-def first : Inputs Fp := ⟨1, ⟨1, 255, 65529, #v[8, 0, 0]⟩, middle⟩
-def second : Inputs Fp := ⟨1, ⟨2, 0, 1, #v[12, 0, 0]⟩, finalState⟩
+def first : Inputs SP1Field := ⟨1, ⟨1, 255, 65529, #v[8, 0, 0]⟩, middle⟩
+def second : Inputs SP1Field := ⟨1, ⟨2, 0, 1, #v[12, 0, 0]⟩, finalState⟩
 
-def input (origin : Vector Fp 2) (secondRow : Inputs Fp) : ensemble.ProverInput Fp :=
-  origin ++ toElements first ++ toElements (0 : Inputs Fp) ++ toElements secondRow
+def input (origin : Vector SP1Field 2) (secondRow : Inputs SP1Field) : ensemble.ProverInput SP1Field :=
+  origin ++ toElements first ++ toElements (0 : Inputs SP1Field) ++ toElements secondRow
 
-def generate (origin : Vector Fp 2) (secondRow : Inputs Fp) : Except String (List Nat) :=
+def generate (origin : Vector SP1Field 2) (secondRow : Inputs SP1Field) : Except String (List Nat) :=
   match WitnessGeneration.generate ensemble 32 () (input origin secondRow) with
   | .error error => .error (toString error)
   | .ok witness => do

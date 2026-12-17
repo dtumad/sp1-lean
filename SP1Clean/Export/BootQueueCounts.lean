@@ -12,7 +12,6 @@ scan result. Empty and exactly aligned buffers include a final padded word.
 namespace SP1Clean.Export.BootQueueCounts
 open Air.Flat Gadgets Semantics Semantics.HintQueue
 
-private abbrev Fp := ZMod SP1Prime
 variable {n : Nat}
 
 /-- The number of word rows and the number of buffers, in that order.
@@ -22,8 +21,8 @@ def counts {R : Type} [Zero R] [One R] [OfNat R 8] [Mul R] [Sub R] [Add R]
   let q := ChunkRows.scan (fun _ => ()) (Vector.replicate 8 (0 : R), 0) (ByteChunks.slots x)
   ((q.2.2.map Prod.fst).sum, q.1)
 
-private theorem gates (ys : List (Fp × Unit)) (bits : PackedRows.Binary ys) :
-    (ys.map Prod.fst).sum = ((PackedRows.selected ys).length : Fp) := by
+private theorem gates (ys : List (SP1Field × Unit)) (bits : PackedRows.Binary ys) :
+    (ys.map Prod.fst).sum = ((PackedRows.selected ys).length : SP1Field) := by
   induction ys with
   | nil => simp [PackedRows.selected]
   | cons y ys ih =>
@@ -44,7 +43,7 @@ private theorem sequence_length (xs : List Bytes) :
 /-- Both equalities are field equalities, independent of the tape's size relative to the prime. -/
 theorem counts_pack (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) :
     counts (ByteChunks.pack (p := SP1Prime) n xs) =
-      ((HostHintSnapshot.wordRows xs : Fp), (xs.length : Fp)) := by
+      ((HostHintSnapshot.wordRows xs : SP1Field), (xs.length : SP1Field)) := by
   obtain ⟨bits, same⟩ := ChunkRows.candidates_spec (p := SP1Prime) (fun _ => ()) xs
     (n - ByteChunks.cost xs)
   have words := gates _ bits
@@ -53,16 +52,16 @@ theorem counts_pack (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) :
   exact Prod.ext words (ChunkRows.scan_markers (fun _ => ()) xs _ _)
 
 theorem wordRows_pack (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) :
-    (counts (ByteChunks.pack (p := SP1Prime) n xs)).1 = (HostHintSnapshot.wordRows xs : Fp) :=
+    (counts (ByteChunks.pack (p := SP1Prime) n xs)).1 = (HostHintSnapshot.wordRows xs : SP1Field) :=
   congrArg Prod.fst (counts_pack xs room)
 
 theorem buffers_pack (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) :
-    (counts (ByteChunks.pack (p := SP1Prime) n xs)).2 = (xs.length : Fp) :=
+    (counts (ByteChunks.pack (p := SP1Prime) n xs)).2 = (xs.length : SP1Field) :=
   congrArg Prod.snd (counts_pack xs room)
 
 /-- A checked address matching a bounded field count recovers its exact canonical limbs. -/
-theorem address_iff (a : fields 3 Fp) (k : Nat) (bound : k < SP1Prime) :
-    BootWordCheck.coordinate a ∧ BootWordKey.scalar a = (k : Fp) ↔ a = Address.ofNat k := by
+theorem address_iff (a : fields 3 SP1Field) (k : Nat) (bound : k < SP1Prime) :
+    BootWordCheck.coordinate a ∧ BootWordKey.scalar a = (k : SP1Field) ↔ a = Address.ofNat k := by
   rw [BootWordCheck.coordinate_iff, BootWordKey.scalar_eq]
   constructor
   · rintro ⟨⟨bounded, small⟩, same⟩

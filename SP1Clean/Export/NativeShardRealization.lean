@@ -11,14 +11,13 @@ the explicit compiler meet at the release encoding and installed shard preset.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 
 /-- The public compiler interface returns a generated witness after checking its
 header and exact supplied tape. The underlying unfiltered generation succeeds on
 every admitted input by `complete`. -/
-def checkedCompiler (header : SP1PublicIO F) (events : List ExecutionEvent) : Option (EnsembleWitness (assembly ctx)) := do
+def checkedCompiler (header : SP1PublicIO SP1Field) (events : List ExecutionEvent) : Option (EnsembleWitness (assembly ctx)) := do
   let witness ← TraceGen.SparseTape.compileBoundary? ctx events
   if ProvableType.toElements witness.publicInput = ProvableType.toElements header ∧ checkExecution ctx witness events = true then
     some witness
@@ -26,7 +25,7 @@ def checkedCompiler (header : SP1PublicIO F) (events : List ExecutionEvent) : Op
 
 /-- The checked compiler retains the exact generated rows and tests both the
 claimed header and the supplied event tape. -/
-theorem checkedCompiler_eq_some_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem checkedCompiler_eq_some_iff {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     {w : EnsembleWitness (assembly ctx)} :
     checkedCompiler ctx header events = some w ↔
       TraceGen.SparseTape.compileBoundary? ctx events = some w ∧
@@ -46,7 +45,7 @@ theorem checkedCompiler_eq_some_iff {header : SP1PublicIO F} {events : List Exec
 /-- Arbitrary checked rows recover a release execution on the submitted tape.
 The final clock identifies that tape with the one recovered by raw soundness.
 This direction needs no bound on the compiler's input. -/
-theorem checkExecution_sound {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem checkExecution_sound {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     {w : EnsembleWitness (assembly ctx)} (head : w.publicInput = header)
     (checked : checkExecution ctx w events = true) :
     ExecutionFacts ctx header events ∧
@@ -88,12 +87,12 @@ def realizes (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
   ⟨soundnessTarget ctx, compilerTarget ctx preset⟩
 
 /-- The sound and complete Clean specification, forgetting the witness compiler. -/
-def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble F SP1PublicIO .logUp :=
+def formalEnsemble (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : CompleteEnsemble SP1Field SP1PublicIO .logUp :=
   (realizes ctx preset).toCompleteEnsemble
 
 /-- For a fixed submitted event tape, some physical witness checks at the claimed header
 exactly when that header and that execution satisfy the complete release statement. -/
-theorem exact_execution (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO F)
+theorem exact_execution (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO SP1Field)
     (events : List ExecutionEvent) :
     (∃ w : EnsembleWitness (assembly ctx), w.publicInput = header ∧ checkExecution ctx w events = true) ↔
       header = ctx.header ∧ ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events := by

@@ -11,7 +11,6 @@ recovers the complete registered ledgers of the spatial shard, including their p
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteEffects
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable (ctx : InstalledAssembly.Context)
 
@@ -22,7 +21,7 @@ def dispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponent := 
     retained_at ctx (by decide) (by decide),NativeShard.dispatcher_at]
 
 /-- The spatial native verifier with an authenticated event count and the shared read-byte accounting tables. -/
-def withCumulativeResources : Ensemble F SP1PublicIO :=
+def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
   CumulativeInstallation.assembly (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
 
 /-- The common registry has the 121 spatial event-counted tables and two resource tables. -/
@@ -34,7 +33,7 @@ def accountReads {ctx : InstalledAssembly.Context} (base : EnsembleWitness (with
   CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) base ctx.limits.readBytes
 
 /-- Shared read accounting keeps every event-counted role except its own dispatcher. -/
-def resourceSlot {c : Component F} (old : TableSlot (withEventCounter ctx).tables c)
+def resourceSlot {c : Component SP1Field} (old : TableSlot (withEventCounter ctx).tables c)
     (other : old.index.val ≠ (dispatchSlot ctx).index.val) : TableSlot (withCumulativeResources ctx).tables c :=
   let kept := CumulativeInstallation.markedOther (withEventCounter ctx) (dispatchSlot ctx) old other.symm
   let layout := CumulativeInstallation.appended (withEventCounter ctx) (dispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
@@ -67,7 +66,7 @@ theorem read_bound (w : EnsembleWitness (withCumulativeResources ctx)) (checked 
 /-- Each previously registered physical ledger is preserved on projection, with the same
 sequence of interactions and multiplicities. -/
 theorem cumulative_ledger (w : EnsembleWitness (withCumulativeResources ctx))
-    (ch : RawChannel F) (registered : ch ∈ (withEventCounter ctx).channels) :
+    (ch : RawChannel SP1Field) (registered : ch ∈ (withEventCounter ctx).channels) :
     (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w).interactionsWith ch =
       w.interactionsWith ch :=
   CumulativeInstallation.project_ledger _ _ w ch registered

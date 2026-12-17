@@ -26,7 +26,7 @@ private theorem bump_channels :
     simp only [StateBumpChip.main, circuit_norm, List.map_cons, List.map_nil]
 
 /-- Actual demand generation pads the two refresh inventories independently. -/
-theorem bump_targetHeight (s : WitnessGeneration.ComponentState Fp)
+theorem bump_targetHeight (s : WitnessGeneration.ComponentState SP1Field)
     (selected : s.component = providerTableFor .memoryBump ∨ s.component = providerTableFor .stateBump) :
     s.targetHeight = WitnessGeneration.demandHeight s.rows.size := by
   cases s with
@@ -35,7 +35,7 @@ theorem bump_targetHeight (s : WitnessGeneration.ComponentState Fp)
       exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
 
 /-- Height contribution of the two demand-padded inventories in the installed assembly. -/
-def bumpHeights (memoryRows stateRows : ℕ) (t : Component Fp) : ℕ :=
+def bumpHeights (memoryRows stateRows : ℕ) (t : Component SP1Field) : ℕ :=
   slotRows memory (WitnessGeneration.demandHeight memoryRows) t +
     slotRows state (WitnessGeneration.demandHeight stateRows) t
 
@@ -48,7 +48,7 @@ theorem bump_occurrences (ctx : Context) (memoryRows stateRows : ℕ) (name : St
       else if name = memoryName then 2 * m
       else if name = stateName then 2 * s else 0 := by
   obtain ⟨mem, cpu⟩ := bump_registered ctx
-  have cost (table : Component Fp) : rowOccurrences table name = (rowChannelNames table).count name := by
+  have cost (table : Component SP1Field) : rowOccurrences table name = (rowChannelNames table).count name := by
     simp [rowOccurrences, rowChannelNames, List.count_eq_countP, List.countP_map, Function.comp_def]
   change additionalOccurrences ctx (fun t => slotRows memory _ t + slotRows state _ t) name = _
   rw [additionalOccurrences_add, additionalOccurrences_slot _ _ mem, additionalOccurrences_slot _ _ cpu,
@@ -94,7 +94,7 @@ private theorem bumpBudget_le (name : String) : bumpBudget name ≤ 6 * (2 ^ 23 
 constructed from the same mixed trace; the remaining allowance retains channel-specific costs. -/
 theorem fixedProviderPreset_bump_capacity (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤
       SP1Prime - 1 - (2 ^ 30 + 1056) - 14 * 2 ^ 24 - 2 ^ 22 * ordinaryRowBound ch.name -
         observationBudget ch.name - bumpBudget ch.name) :
@@ -123,7 +123,7 @@ theorem fixedProviderPreset_bump_capacity (ctx : Context) {events : List Executi
 44 physical slots. This includes both independently padded bump tables. -/
 theorem fixedProviderPreset_bump_fit (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤ 222297056) :
     ∃ inputs rows, routeBumpInputs? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some inputs ∧
       routeObservations? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows ∧

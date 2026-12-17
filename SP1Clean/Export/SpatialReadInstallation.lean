@@ -12,10 +12,9 @@ canonical witness. All other physical arrays are retained.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen WriteProbe WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- Registered observer roles replaced in place. -/
-def packetComponents : List (Component F) :=
+def packetComponents : List (Component SP1Field) :=
   [ReadbackSupply.component,WriteProbe.component,WritePacket.component,WriteBuffer.spanComponent,WriteBuffer.wordComponent]
 
 variable (ctx : InstalledAssembly.Context)
@@ -41,12 +40,12 @@ attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withS
 /-- Widening the first three memory roles leaves every later registry position intact. -/
 theorem ordered_retains {i : ℕ} (later : 3 ≤ i) :
     (OrderedGaps.assembly ctx).tables[i]? = (NativeShard.assembly ctx).tables[i]? := by
-  have after := congrArg (fun cs : List (Component F) => cs[0]?) (gap_drop ctx i later)
+  have after := congrArg (fun cs : List (Component SP1Field) => cs[0]?) (gap_drop ctx i later)
   simpa only [List.getElem?_drop, Nat.add_zero] using after
 
 /-- Outside the widened prefix, a table is an original supervisor role, its registered
 readback publisher, an observation component or the fixed declaration source. -/
-theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component F}
+theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component SP1Field}
     (located : (OrderedGaps.assembly ctx).tables[i]? = some c) :
     (base ctx.image ctx.source ctx.target
       ctx.rebasedHintQueue).tables[i]? = some c ∨
@@ -113,7 +112,7 @@ theorem observer_cell_retained {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) :
     ((OrderedGaps.withSnapshots ctx run routed data hint packets w).tables.map Table.table)[(packetWindow ctx).start + i]? =
       (w.tables.map Table.table)[(packetWindow ctx).start + i]? := by
@@ -130,13 +129,13 @@ theorem observer_cell_retained {events : List ExecutionEvent}
     exact (Nat.not_lt_of_ge after inside).elim
 
 /-- Every replaced observer role is already present on the ordered shard. -/
-theorem packet_registered {c : Component F} (listed : c ∈ packetComponents) : c ∈ (OrderedGaps.assembly ctx).tables := by
+theorem packet_registered {c : Component SP1Field} (listed : c ∈ packetComponents) : c ∈ (OrderedGaps.assembly ctx).tables := by
   rw [← (packetWindow ctx).registered] at listed
   exact List.mem_of_mem_drop (List.mem_of_mem_take listed)
 
 /-- The five original packet roles also occur on the endpoint layout before the gap
 publishers are introduced. -/
-theorem packet_in_native {c : Component F} (listed : c ∈ packetComponents) : c ∈ (NativeShard.assembly ctx).tables := by
+theorem packet_in_native {c : Component SP1Field} (listed : c ∈ packetComponents) : c ∈ (NativeShard.assembly ctx).tables := by
   have later : 3 ≤ (packetWindow ctx).start := by change 3 ≤ 98; decide
   rw [← (packetWindow ctx).registered, gap_drop ctx _ later] at listed
   exact List.mem_of_mem_drop (List.mem_of_mem_take listed)
@@ -147,7 +146,7 @@ theorem original_packet_window (w : EnsembleWitness (OrderedGaps.assembly ctx)) 
 
 /-- Use the five new original-role arrays, then append the two new canonical tables. -/
 def install (w : EnsembleWitness (OrderedGaps.assembly ctx))
-    (block extraRows : List (Table F)) (registered : block.map Table.component = packetComponents)
+    (block extraRows : List (Table SP1Field)) (registered : block.map Table.component = packetComponents)
     (suffix : extraRows.map Table.component = extra ctx) : EnsembleWitness (assembly ctx) :=
   EnsembleWitness.ofTables _ ((packetWindow ctx).fill w block ++ extraRows) w.publicInput (by
     rw [(appended ctx).tables, List.map_append, suffix, (packetWindow ctx).components w block registered])
@@ -164,7 +163,7 @@ theorem spatial_lookupFree : LookupFree (assembly ctx).tables := by
 
 /-- All checks on the five replaced roles and the two appended roles survive installation
 beside the checked tables outside the packet window. -/
-theorem install_constraints (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F))
+theorem install_constraints (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field))
     (registered suffix) (prior : w.Constraints) (checked : ∀ t ∈ block ++ extraRows, t.Constraints) :
     (install ctx w block extraRows registered suffix).Constraints := by
   unfold install
@@ -175,17 +174,17 @@ theorem install_constraints (w : EnsembleWitness (OrderedGaps.assembly ctx)) (bl
       (fun row member => checked row (List.mem_append_left _ member)) t retained
   · exact checked t (List.mem_append_right _ new)
 
-theorem install_arrays (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix) :
+theorem install_arrays (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix) :
     (install ctx w block extraRows registered suffix).tables.map Table.table =
       ((packetWindow ctx).fill w block ++ extraRows).map Table.table := by
   simp only [install,EnsembleWitness.ofTables_tables,withDerivedData_map_table]
 
-theorem install_header (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix) :
+theorem install_header (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix) :
     (install ctx w block extraRows registered suffix).publicInput = w.publicInput := by
   simp only [install,EnsembleWitness.ofTables_publicInput]
 
 private theorem filled_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx))
-    (block extraRows : List (Table F)) (registered suffix) (ch : RawChannel F) :
+    (block extraRows : List (Table SP1Field)) (registered suffix) (ch : RawChannel SP1Field) :
     (install ctx w block extraRows registered suffix).interactionsWith ch = w.verifierInteractionsWith ch ++
       (((packetWindow ctx).fill w block).flatMap (·.interactionsWith ch) ++ extraRows.flatMap (·.interactionsWith ch)) := by
   unfold install
@@ -193,8 +192,8 @@ private theorem filled_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx))
 
 /-- The full canonical ledger after replacement, in physical order. The verifier
 and all untouched roles retain each occurrence, including disabled rows. -/
-theorem install_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
-    (ch : RawChannel F) :
+theorem install_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix)
+    (ch : RawChannel SP1Field) :
     (install ctx w block extraRows registered suffix).interactionsWith ch = w.verifierInteractionsWith ch ++
       ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith ch) ++
         (block.flatMap (·.interactionsWith ch) ++
@@ -206,8 +205,8 @@ theorem install_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block e
 
 /-- Replacing the five packet roles preserves the complete earlier ledger whenever
 those five arrays have the same channel traffic before and after replacement. -/
-theorem retain_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
-    (ch : RawChannel F)
+theorem retain_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix)
+    (ch : RawChannel SP1Field)
     (same : ((w.tables.drop (packetWindow ctx).start).take (packetWindow ctx).count).flatMap (·.interactionsWith ch) =
       block.flatMap (·.interactionsWith ch)) :
     (install ctx w block extraRows registered suffix).interactionsWith ch = w.interactionsWith ch ++ extraRows.flatMap (·.interactionsWith ch) := by
@@ -215,7 +214,7 @@ theorem retain_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block ex
   rw [filled_ledger, (packetWindow ctx).ledger_of_eq w block ch same, List.append_assoc]
 
 /-- Replacing the packet and appending two tables leaves every other original array in place. -/
-theorem install_retained (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F))
+theorem install_retained (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field))
     (registered suffix) (i : ℕ) (inside : i < 118) (outside : i < 98 ∨ 103 ≤ i) :
     ((install ctx w block extraRows registered suffix).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   have size := ((packetWindow ctx).length w block registered).trans
@@ -224,13 +223,13 @@ theorem install_retained (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block
     (packetWindow ctx).retained w block registered outside, List.getElem?_map]
 
 /-- Every earlier publisher and the fixed ROM keep their exact canonical arrays. -/
-theorem install_original (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix)
+theorem install_original (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix)
     (i : ℕ) (before : i < 98) :
     ((install ctx w block extraRows registered suffix).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   exact install_retained ctx w block extraRows registered suffix i (by omega) (.inl before)
 
 /-- After the original publishers come the replacement, the retained observer tail and the added tables. -/
-theorem packet_tail (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F))
+theorem packet_tail (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field))
     (registered : block.map Table.component = packetComponents) :
     ((packetWindow ctx).fill w block ++ extraRows).drop (packetWindow ctx).start =
       (block ++ w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)) ++ extraRows := by
@@ -242,7 +241,7 @@ theorem packet_tail (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extr
 
 /-- Recanonicalization places the five replacement tables' exact physical row arrays in
 the original observer window. It also places both new rows after the former 118 tables. -/
-theorem install_windows (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table F)) (registered suffix) :
+theorem install_windows (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered suffix) :
     let actual := (install ctx w block extraRows registered suffix).tables.map Table.table
     (actual.drop (packetWindow ctx).start).take (packetWindow ctx).count = block.map Table.table ∧
       actual.drop 118 = extraRows.map Table.table := by
@@ -270,7 +269,7 @@ def programSlot : TableSlot (assembly ctx).tables (FixedProgramProvider.Preproce
   exact (NativeShard.programSlot ctx).lookup
 
 /-- The full spatial and event-counted public registry. -/
-def withEventCounter : Ensemble F SP1PublicIO :=
+def withEventCounter : Ensemble SP1Field SP1PublicIO :=
   ProgramCounterInstallation.assembly (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
 
 theorem withEventCounter_count : (withEventCounter ctx).tables.length = 121 := by

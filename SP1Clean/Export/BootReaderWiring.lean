@@ -10,7 +10,6 @@ together determine whether a physical read contributes to its channel.
 
 namespace SP1Clean.Export.BootReaderWiring
 open Air.Flat Circuit Semantics
-private abbrev Fp := ZMod SP1Prime
 
 open BootReaderRows (registerWidth ramWidth)
 
@@ -30,7 +29,7 @@ private def ramRow {R : Type} [Mul R] (occupied : R) (cells : Vector R ramWidth)
   Vector.ofFn fun lane =>
     (⟨TableSlots.readAt MemoryIntervalRow (laneOffset lane) (laneFits lane) cells,occupied⟩,occupied * active)
 
-private theorem eval_register (env : Environment Fp) (a : Expression Fp) (r : Var (fields registerWidth) Fp) :
+private theorem eval_register (env : Environment SP1Field) (a : Expression SP1Field) (r : Var (fields registerWidth) SP1Field) :
     eval env (register a r) = register (env a) (eval env r) := by
   unfold register
   rw [← TableSlots.eval_readAt]
@@ -38,7 +37,7 @@ private theorem eval_register (env : Environment Fp) (a : Expression Fp) (r : Va
   obtain ⟨_,_⟩ := row
   simp only [circuit_norm]
 
-private theorem eval_ramRow (env : Environment Fp) (a : Expression Fp) (r : Var (fields ramWidth) Fp) :
+private theorem eval_ramRow (env : Environment SP1Field) (a : Expression SP1Field) (r : Var (fields ramWidth) SP1Field) :
     eval env (ramRow a r) = ramRow (env a) (eval env r) := by
   apply Vector.ext
   intro i hi
@@ -55,8 +54,8 @@ def reads {R : Type} [Mul R] (regs rows : Nat) (blocks : BootReaderRows.Input re
     ProvablePair (ProvableVector FinalRegisterCheck.RowInput regs) (ProvableVector PrivateRamPort.Port (8*rows)) R :=
   (TableSlots.project register blocks.1, (TableSlots.project ramRow blocks.2).flatten.cast (Nat.mul_comm rows 8))
 
-theorem eval_reads (regs rows : Nat) (env : Environment Fp)
-    (x : Var (BootReaderRows.Input regs rows) Fp) :
+theorem eval_reads (regs rows : Nat) (env : Environment SP1Field)
+    (x : Var (BootReaderRows.Input regs rows) SP1Field) :
     eval env (reads regs rows x) = reads regs rows (eval env x) := by
   obtain ⟨⟨ra,rc⟩,⟨ma,mc⟩⟩ := x
   have reg := TableSlots.eval_project (M := FinalRegisterCheck.RowInput) register register
@@ -75,30 +74,30 @@ theorem eval_reads (regs rows : Nat) (env : Environment Fp)
     intro v _
     exact (eval_vector (α := PrivateRamPort.Port) env v).symm
 
-private theorem registers_pack (rs : List (Array Fp)) {regs : Nat} {xs}
+private theorem registers_pack (rs : List (Array SP1Field)) {regs : Nat} {xs}
     (packed : BootRegisterBalance.pack? regs rs = some xs) :
     TableSlots.project register (TableSlots.packCells registerWidth regs rs) = xs := by
   have fits := (BootRegisterBalance.pack?_isSome regs rs).mp (packed ▸ rfl)
   apply Vector.toList_inj.mp
   rw [TableSlots.project_packCells _ _ fits, BootRegisterBalance.pack?_rows packed]
-  have active (r : Array Fp) : register 1 (rowPrefix registerWidth r) = BootRegisterBalance.rowInput r := by
+  have active (r : Array SP1Field) : register 1 (rowPrefix registerWidth r) = BootRegisterBalance.rowInput r := by
     simp [register, TableSlots.readAt_rowPrefix, BootRegisterBalance.rowInput]
-  have vacant : register (0 : Fp) (Vector.replicate registerWidth 0) = BootRegisterBalance.inactive := by
+  have vacant : register (0 : SP1Field) (Vector.replicate registerWidth 0) = BootRegisterBalance.inactive := by
     simp only [register, zero_mul, BootRegisterBalance.inactive]
     rfl
   simp only [active,vacant]
 
-private theorem ram_active (cells : Array Fp) :
+private theorem ram_active (cells : Array SP1Field) :
     ramRow 1 (rowPrefix ramWidth cells) = BootRamBalance.ports cells := by
   apply Vector.ext
   intro i hi
   simp [ramRow, TableSlots.readAt_rowPrefix, BootRamBalance.ports, laneOffset]
 
-private theorem ram_vacant : ramRow (0 : Fp) (Vector.replicate ramWidth 0) = Vector.replicate 8 (0,0) := by
+private theorem ram_vacant : ramRow (0 : SP1Field) (Vector.replicate ramWidth 0) = Vector.replicate 8 (0,0) := by
   apply Vector.ext
   intro i hi
   simp only [ramRow,Vector.getElem_ofFn,Vector.getElem_replicate,zero_mul,TableSlots.readAt_replicate]
-  apply congrArg (fun entry : StaticTable.Entry MemoryIntervalRow Fp => (entry,(0 : Fp)))
+  apply congrArg (fun entry : StaticTable.Entry MemoryIntervalRow SP1Field => (entry,(0 : SP1Field)))
   apply ProvableType.toElements_inj_iff.mp
   decide +kernel
 
@@ -107,7 +106,7 @@ private theorem flatten_list {α : Type} {n k : Nat} (v : Vector (Vector α k) n
   simp [Vector.toList,Vector.flatten,List.flatMap_def,Function.comp_def]
   rfl
 
-private theorem ram_pack (ms : List (Array Fp)) (rows : Nat) (fits : ms.length ≤ rows) :
+private theorem ram_pack (ms : List (Array SP1Field)) (rows : Nat) (fits : ms.length ≤ rows) :
     ((TableSlots.project ramRow (TableSlots.packCells ramWidth rows ms)).flatten.cast (Nat.mul_comm rows 8)) =
       BootRamLedger.pack (8 * rows) (BootRamBalance.reads ms) := by
   have len := BootRamBalance.reads_length ms
@@ -120,7 +119,7 @@ private theorem ram_pack (ms : List (Array Fp)) (rows : Nat) (fits : ms.length �
 
 /-- On the canonical physical blocks the wired columns reproduce both native channel
 decoders, including each of the eight pulls and the exact vacant suffix. -/
-theorem reads_pack (regs rows : Nat) (rs ms : List (Array Fp)) {xs} (reg : BootRegisterBalance.pack? regs rs = some xs)
+theorem reads_pack (regs rows : Nat) (rs ms : List (Array SP1Field)) {xs} (reg : BootRegisterBalance.pack? regs rs = some xs)
     (fits : ms.length ≤ rows) :
     reads regs rows (BootReaderRows.pack regs rows rs ms) =
       (xs,BootRamLedger.pack (8 * rows) (BootRamBalance.reads ms)) :=

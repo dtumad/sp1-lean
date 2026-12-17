@@ -10,14 +10,13 @@ canonical data replacement and native read-back decoration.
 namespace SP1Clean.Export.WriteFundedByteProviders
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open ByteProviderDemand WriteByteProviderInstallation
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {initial final : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image initial final events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial initial.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
     (packets : List WriteObservations.Packet)
-    (reads : List (Interaction F)) (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg))
+    (reads : List (Interaction SP1Field)) (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg))
 
 private abbrev bank := ofReaders image initial final finish data reads serve
 private noncomputable abbrev supervisor := WriteGeneratedByteClients.supervisor run routed finish data hint header packets (bank finish data reads serve)
@@ -72,7 +71,7 @@ theorem payout :
   have inside : k < w.tables.length := by rw [size]; dsimp only [k]; omega
   let actual := w.tables[k]'inside
   have located : w.tables[k]? = some actual := List.getElem?_eq_getElem inside
-  have comp := congrArg (fun cs : List (Component F) => cs[k]?) w.tables_map_component
+  have comp := congrArg (fun cs : List (Component SP1Field) => cs[k]?) w.tables_map_component
   rw [List.getElem?_map,located,Option.map_some,registered image initial final finish pos] at comp
   have rowsAt := cells run routed finish data hint header packets reads serve pos
   change (w.tables.map Table.table)[k]? = _ at rowsAt
@@ -112,7 +111,7 @@ theorem original (limbs : header.LimbBounds) :
 
 /-- The actual installed Byte ledger balances at every message. Its exact unweighted count
 includes all 12 public sites, all 75 client tables, the observer suffix and each padded provider bucket. -/
-theorem full (limbs : header.LimbBounds) (suffix : List (Table F)) (reg : suffix.map Table.component = WriteObservationAssembly.tables initial final)
+theorem full (limbs : header.LimbBounds) (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = WriteObservationAssembly.tables initial final)
     (observer : WriteByteConsumers.Reads (suffix.flatMap (·.interactionsWith byteChannel.toRaw))) :
     let input := WriteGeneratedByteClients.demand run routed finish data hint header packets suffix
     let typed := WriteGeneratedByteClients.reads run routed finish data hint header packets limbs suffix observer

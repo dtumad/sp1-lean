@@ -11,7 +11,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 /-- The two complete records and the common tagged change protocol. -/
 inductive Kind where
@@ -21,7 +20,7 @@ inductive Kind where
 namespace Kind
 
 /-- Actual channel in the registered assembly. -/
-def channel : Kind → RawChannel F
+def channel : Kind → RawChannel SP1Field
   | .value ram => (FinalMemoryValue.channel ram).toRaw
   | .changes => FinalMemoryChange.channel.toRaw
 
@@ -36,16 +35,16 @@ def second : Kind → Nat
   | .changes => WriteMixedFixedResources.position (.check true)
 
 /-- The public snapshot comparison contributes one pull for each changed tagged word. -/
-def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction F)
+def demand (ctx : InstalledAssembly.Context) : Kind → List (Interaction SP1Field)
   | .changes => (ctx.source.sail.memorySnapshot.changes ctx.target.sail.memorySnapshot).map
       (fun loc => FinalMemoryChange.channel.pulledValue (FinalMemoryChange.encode loc))
   | .value _ => []
 
 end Kind
 
-private def quiet (k : Kind) (c : Component F) := !(c.circuit.channels.map RawChannel.name).contains k.channel.name
+private def quiet (k : Kind) (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains k.channel.name
 
-private theorem silent {k : Kind} {c : Component F} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
+private theorem silent {k : Kind} {c : Component SP1Field} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
   intro used
   have named := List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
   change (!_) = true at off
@@ -53,9 +52,9 @@ private theorem silent {k : Kind} {c : Component F} (off : quiet k c = true) : k
   contradiction
 
 private def names := ["SP1FinalRamValue","SP1FinalRegisterValue","SP1FinalMemoryChange"]
-private def quietAll (c : Component F) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
+private def quietAll (c : Component SP1Field) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
 
-private theorem all_silent {k : Kind} {c : Component F} (off : quietAll c = true) : k.channel ∉ c.circuit.channels := by
+private theorem all_silent {k : Kind} {c : Component SP1Field} (off : quietAll c = true) : k.channel ∉ c.circuit.channels := by
   intro used
   have found := List.all_eq_true.mp off _ (List.mem_map_of_mem (f := RawChannel.name) used)
   rcases k with ⟨_|_⟩ | _ <;> contradiction
@@ -83,7 +82,6 @@ private theorem byte (id : ByteProviderDemand.Id) : quietAll (ByteProviderDemand
   · cases op <;> rfl
   · rfl
 
-
 private theorem fixed (ctx : InstalledAssembly.Context) (k : Kind) (id : WriteMixedFixedResources.Index)
     (nc : WriteMixedFixedResources.position id ≠ k.first)
     (nb : WriteMixedFixedResources.position id ≠ k.second) :
@@ -106,7 +104,7 @@ private theorem fixed (ctx : InstalledAssembly.Context) (k : Kind) (id : WriteMi
       | apply silent; first | rfl | change (!([(ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name].contains _)) = true; rw [MemorySnapshot.registerTable]; rfl
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
-    (k : Kind) (nc : n ≠ k.first) (nb : n ≠ k.second) {c : Component F}
+    (k : Kind) (nc : n ≠ k.first) (nb : n ≠ k.second) {c : Component SP1Field}
     (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) :
     k.channel ∉ c.circuit.channels := by
   exact supervisorCases inside atSlot
@@ -115,7 +113,7 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
     (fun id _ => fixed ctx k id) (fun id _ _ _ => all_silent (control id)) (fun i _ _ _ => all_silent (byte _)) inside nc nb
 
 private theorem early (ctx : InstalledAssembly.Context) (k : Kind) (i : Fin 6) (nc : i.val ≠ k.first)
-    (c : Component F) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
+    (c : Component SP1Field) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
     k.channel ∉ c.circuit.channels := by
   let s := ctx.source.sail.memorySnapshot
   have head : ((OrderedGaps.assembly ctx).tables.take 6)[i.val]? = some c := by rw [List.getElem?_take_of_lt i.isLt,located]
@@ -132,7 +130,7 @@ private theorem early (ctx : InstalledAssembly.Context) (k : Kind) (i : Fin 6) (
 /-- Every physical table outside the two registered contributors is silent. -/
 theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (k : Kind)
     (nc : n ≠ k.first) (nb : n ≠ k.second)
-    {c : Component F} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
+    {c : Component SP1Field} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
     k.channel ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx k ⟨n,inside⟩ nc c located
@@ -155,11 +153,11 @@ theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
   · exact List.mem_of_getElem? (i := 44) rfl
 
 /-- Exact verifier terms at every environment, including the unbounded list of changed locations. -/
-theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment F) :
+theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = k.demand ctx := by
   let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
-  have separate (c : RawChannel F) (ne : c.name ≠ k.channel.name) : c ≠ k.channel := ne_of_apply_ne RawChannel.name ne
+  have separate (c : RawChannel SP1Field) (ne : c.name ≠ k.channel.name) : c ≠ k.channel := ne_of_apply_ne RawChannel.name ne
   have inPre : k.channel ∈ pre.channels := by
     rcases k with ⟨_|_⟩ | _
     · exact List.mem_of_getElem? (i := 42) rfl

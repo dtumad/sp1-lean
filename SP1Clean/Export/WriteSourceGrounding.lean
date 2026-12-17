@@ -14,8 +14,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness Channels WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The local execution decoder retains ownership of its ordinary rows in the source registry. -/
 theorem ordinary_origin (witness : EnsembleWitness (base image source target final))
@@ -40,7 +39,7 @@ theorem ordinary_origin (witness : EnsembleWitness (base image source target fin
 
 attribute [local instance] Soundness.cleanBalanceDecidableEq
 
-private theorem raw_pull {xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))} {prior : MemoryMsg Fp}
+private theorem raw_pull {xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))} {prior : MemoryMsg SP1Field}
     (pulled : prior ∈ consumedMessages xs) :
     memoryChannel.pulledIfValue 1 prior ∈ xs.map TypedInteraction.raw := by
   obtain ⟨i, used, rfl⟩ := List.mem_map.mp pulled
@@ -70,28 +69,28 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := S
   (supportedChipFor (p := SP1Prime) id).kind.provableCols
 
 private theorem incoming_meaning {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (generation : WitnessGeneration.Generation Fp Input) (provider : GeneralFormalCircuit Fp Input Output)
+    (generation : WitnessGeneration.Generation SP1Field Input) (provider : GeneralFormalCircuit SP1Field Input Output)
     (locations : AccessSupply.Layout SP1Prime Input)
-    (view : Input Fp → Output Fp → Trace.RowView Fp)
-    (agrees : OrdinarySources.IncomingAgrees provider locations view) (env : Environment Fp) :
-    let component : Component Fp := { circuit := provider, generation, Assumptions := provider.Assumptions }
+    (view : Input SP1Field → Output SP1Field → Trace.RowView SP1Field)
+    (agrees : OrdinarySources.IncomingAgrees provider locations view) (env : Environment SP1Field) :
+    let component : Component SP1Field := { circuit := provider, generation, Assumptions := provider.Assumptions }
     eval env (locations.incoming (varFromOffset Input 0)) =
       statePullOfView (view (component.rowInput env) (component.rowOutput env)) := by
   have result := agrees (varFromOffset Input 0) (size Input) env
   simpa only [Component.rowInput, Component.rowOutput, circuit_norm, eval_varFromOffset_valueFromOffset] using result
 
-private theorem ordinary_upper (id : InstructionChipId) (data : ProverData Fp) (physical : Array Fp) :
+private theorem ordinary_upper (id : InstructionChipId) (data : ProverData SP1Field) (physical : Array SP1Field) :
     let state := statePullMessage ((supportedChipFor id).decodeRow data physical)
     upper (.ordinary id) (Environment.fromArray physical data) = (state.clk_high, state.clk_low) := by
   let chip := supportedChipFor (p := SP1Prime) id
   have same := incoming_meaning chip.generation chip.circuit (OrdinarySources.layout id) chip.kind.view
     (OrdinarySources.incoming_agrees id) (Environment.fromArray physical data)
-  exact congrArg (fun s : StateMsg Fp => (s.clk_high, s.clk_low)) same
+  exact congrArg (fun s : StateMsg SP1Field => (s.clk_high, s.clk_low)) same
 
 /-- A unit pull from any decoded ordinary row produces its private receipt on the same
 physical cells at the original incoming State clock. -/
-theorem ordinary_row_predecessor (id : InstructionChipId) (data : ProverData Fp) (cells : Array Fp)
-    {prior : MemoryMsg Fp}
+theorem ordinary_row_predecessor (id : InstructionChipId) (data : ProverData SP1Field) (cells : Array SP1Field)
+    {prior : MemoryMsg SP1Field}
     (pulled : prior ∈ (⟨supportedChipFor id, cells⟩ : DecodedInstructionRow SP1Prime).consumedMemoryMessages data) :
     (1, AccessSupply.readback (statePullMessage ((supportedChipFor id).decodeRow data cells)) prior) ∈
       rowRecords (.ordinary id) (Environment.fromArray cells data) := by
@@ -111,7 +110,7 @@ physical source tape with that row's exact incoming State clock and original Mem
 theorem ordinary_predecessor (witness : EnsembleWitness (base image source target final))
     {row : DecodedInstructionRow SP1Prime}
     (member : row ∈ LocalCore.instructionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
-    (data : ProverData Fp) {prior : MemoryMsg Fp} {time : ℕ}
+    (data : ProverData SP1Field) {prior : MemoryMsg SP1Field} {time : ℕ}
     (pulled : (prior, time) ∈ (row.ordinaryRowFacts data).memPulls) :
     let state := (row.ordinaryRowFacts data).statePull
     time = Semantics.StateMsg.timeNat state ∧
@@ -141,7 +140,7 @@ theorem execution_ordinary_predecessor (witness : EnsembleWitness (base image so
     {row : DecodedInstructionRow SP1Prime}
     (member : NativeCore.ExecutionRow.instruction row ∈
       LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
-    (data : ProverData Fp) {prior : MemoryMsg Fp} {time : ℕ}
+    (data : ProverData SP1Field) {prior : MemoryMsg SP1Field} {time : ℕ}
     (pulled : (prior, time) ∈ (row.ordinaryRowFacts data).memPulls) :
     let state := (row.ordinaryRowFacts data).statePull
     time = Semantics.StateMsg.timeNat state ∧
@@ -152,16 +151,15 @@ theorem execution_ordinary_predecessor (witness : EnsembleWitness (base image so
   obtain ⟨_, active, rfl⟩ := member
   exact (List.mem_filter.mp active).1
 
-
 /-- Every supported positive receipt in this witness has unit multiplicity. Its activity
 comes from the constraints of the original source table. -/
 theorem positive_record_unit (witness : EnsembleWitness (base image source target final)) (checked : witness.Constraints)
-    {gate : Fp} {receipt : Readback Fp} (physical : (gate, receipt) ∈ records (raw witness)) (positive : gate ≠ 0) : gate = 1 :=
+    {gate : SP1Field} {receipt : Readback SP1Field} (physical : (gate, receipt) ∈ records (raw witness)) (positive : gate ≠ 0) : gate = 1 :=
   (records_binary (raw witness) (raw_registered witness) (fun tag => checked _ ((originalSlot image source target final tag).table_mem witness))
     _ physical).resolve_left positive
 
-private theorem decoded_at (chips : List (SupportedChip SP1Prime)) (tables : List (Table Fp))
-    (i : ℕ) (chip : i < chips.length) (table : i < tables.length) {cells : Array Fp}
+private theorem decoded_at (chips : List (SupportedChip SP1Prime)) (tables : List (Table SP1Field))
+    (i : ℕ) (chip : i < chips.length) (table : i < tables.length) {cells : Array SP1Field}
     (present : cells ∈ tables[i].table) : ⟨chips[i], cells⟩ ∈ decodeInstructionTables chips tables := by
   induction chips generalizing tables i with
   | nil => simp at chip
@@ -174,7 +172,7 @@ private theorem decoded_at (chips : List (SupportedChip SP1Prime)) (tables : Lis
       | succ i => exact List.mem_append_right _ (ih rest i (by simpa using chip) (by simpa using table) present)
 
 private theorem source_row (witness : EnsembleWitness (base image source target final)) (id : InstructionChipId)
-    {cells : Array Fp} (present : cells ∈ (raw witness (.ordinary id)).table) :
+    {cells : Array SP1Field} (present : cells ∈ (raw witness (.ordinary id)).table) :
     (⟨supportedChipFor id, cells⟩ : DecodedInstructionRow SP1Prime) ∈
       LocalCore.instructionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)) := by
   let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
@@ -193,7 +191,7 @@ private theorem source_row (witness : EnsembleWitness (base image source target 
   simp only [supportedChips, List.getElem_map, i, List.getElem_idxOf] at decoded
   exact decoded
 
-private theorem consumed_of_raw {xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))} {prior : MemoryMsg Fp}
+private theorem consumed_of_raw {xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))} {prior : MemoryMsg SP1Field}
     (pulled : memoryChannel.pulledIfValue 1 prior ∈ xs.map TypedInteraction.raw) : prior ∈ consumedMessages xs := by
   obtain ⟨i, member, same⟩ := List.mem_map.mp pulled
   have typed : i = TypedInteraction.pulledIfValue memoryChannel 1 prior := TypedInteraction.raw_injective same
@@ -204,7 +202,7 @@ private theorem consumed_of_raw {xs : List (TypedInteraction (memoryChannel (p :
 /-- Every accepted ordinary source receipt identifies its original active CPU event and
 one of that event's actual Memory predecessors at its incoming State clock. -/
 theorem ordinary_event_of_origin (witness : EnsembleWitness (base image source target final))
-    (checked : witness.Constraints) (id : InstructionChipId) (record : Readback Fp)
+    (checked : witness.Constraints) (id : InstructionChipId) (record : Readback SP1Field)
     (origin : Origin (raw witness) (.ordinary id) record) :
     let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
     ∃ row, NativeCore.ExecutionRow.instruction row ∈ LocalCore.executionRows core ∧

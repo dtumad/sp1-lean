@@ -12,7 +12,6 @@ Byte ledger is preserved at its physical position through both resource installa
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteProbe WriteProbe.SparseBoundary
 open SnapshotMemoryEnsemble WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 private abbrev supervisor (ctx : InstalledAssembly.Context) := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private inductive Role where
@@ -25,23 +24,23 @@ private def Role.index : Role → Fin 98
   | .incoming .terminal => 2
   | .terminal => 5
 
-private def Role.original (s : MemorySnapshot) : Role → Component F
+private def Role.original (s : MemorySnapshot) : Role → Component SP1Field
   | .incoming id => (viewFor s id).component
   | .terminal => (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component
 
-private def Role.component (s : MemorySnapshot) : Role → Component F
+private def Role.component (s : MemorySnapshot) : Role → Component SP1Field
   | .incoming id => OrderedMemoryGapProviders.component s id
   | .terminal => (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component
 
-private def Role.generated (s : MemorySnapshot) (rows : List (Terminal F)) (data : ProverData F)
+private def Role.generated (s : MemorySnapshot) (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
-    (opens : List (QuietOpening.Inputs F)) : Role → Table F
+    (opens : List (QuietOpening.Inputs SP1Field)) : Role → Table SP1Field
   | .incoming .registers => fundedInitial s false rows data (fits false) (openingEdges opens)
   | .incoming .ram => fundedInitial s true rows data (fits true) (openingEdges opens)
   | .incoming .terminal => fundedTerminal s rows data (openingEdges opens)
   | .terminal => terminalTable OrderedFinalProvider.channelName (by decide) rows data
 
-private theorem Role.selected (role : Role) (s : MemorySnapshot) (rows : List (Terminal F)) (data : ProverData F) (fits opens) :
+private theorem Role.selected (role : Role) (s : MemorySnapshot) (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits opens) :
     (role.generated s rows data fits opens).component = role.component s := by
   cases role with
   | incoming id => cases id <;> rfl
@@ -92,9 +91,9 @@ theorem boundary_source_widths (ctx : InstalledAssembly.Context) (w : EnsembleWi
   exact ⟨((Role.incoming .registers).byte_width ctx w).trans reg,((Role.incoming .terminal).byte_width ctx w).trans (last SnapshotMemoryEnsemble.channelName (by decide)),
     (Role.terminal.byte_width ctx w).trans (last OrderedFinalProvider.channelName (by decide))⟩
 
-private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows : List (Terminal F))
+private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows : List (Terminal SP1Field))
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (valid : ∀ r ∈ rows, r.Valid)
-    (data : ProverData F) (fits opens) :
+    (data : ProverData SP1Field) (fits opens) :
     WriteByteConsumers.Reads ((role.generated ctx.source.sail.memorySnapshot rows data fits opens).interactionsWith Channels.byteChannel.toRaw) := by
   let s := ctx.source.sail.memorySnapshot
   let t := role.generated s rows data fits opens
@@ -128,7 +127,7 @@ private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows
     rw [traffic] at used
     exact WriteOriginalByteDirections.client _ _ _ _ reg (Or.inl (role.small.trans (by decide))) used
 
-private theorem physical_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) (t : Table F)
+private theorem physical_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) (t : Table SP1Field)
     (registered : (withCumulativeResources ctx).tables[i.val]? = some t.component)
     (cells : (w.tables.map Table.table)[i.val]? = some t.table) :
     (originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw = t.interactionsWith Channels.byteChannel.toRaw := by
@@ -137,15 +136,15 @@ private theorem physical_ledger {ctx : InstalledAssembly.Context} (w : EnsembleW
   rw [← w.tables_map_component,List.getElem?_map,found,Option.map_some] at registered
   rw [List.getElem?_map,found,Option.map_some] at cells
   exact Table.interactionsWith_eq_of_rows _ _ Channels.byteChannel.toRaw (Option.some.inj cells)
-    (congrArg (fun c : Component F => c.operations.interactionsWith Channels.byteChannel.toRaw) (Option.some.inj registered))
+    (congrArg (fun c : Component SP1Field => c.operations.interactionsWith Channels.byteChannel.toRaw) (Option.some.inj registered))
 
 /-- The full physical Byte ledgers of the three counted incoming providers and the outgoing
 order terminal are servable from the original execution, including every disabled row. -/
 theorem compiled_boundary_byte_readers (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    (w : EnsembleWitness (NativeShard.assembly ctx)) (block extraRows : List (Table F)) (registered added) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (block extraRows : List (Table SP1Field)) (registered added) :
     let ordered := OrderedGaps.withSnapshots ctx run routed data hint packets w
     let spatial := install ctx ordered block extraRows registered added
     let counted := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events

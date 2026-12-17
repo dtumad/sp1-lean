@@ -18,8 +18,6 @@ namespace SP1CleanTest.Core.HostHintRead
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
 private def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,
     stdout := [6], stderr := [7], requests := [⟨15, [8, 9]⟩] }
@@ -32,21 +30,21 @@ private def context (address length : ℕ) : HostReadContext where
   byte _ := none
 
 private def input (actual : Bytes) (address : ℕ) (previousClock : ℕ := 0) (clock : ℕ := 1) :
-    HostHintReadChip.Inputs Fp :=
+    HostHintReadChip.Inputs SP1Field :=
   let (store, head) := ofList [actual]
   let executed := ((host [actual]).run policy (context address actual.length)).getD
     ⟨.hintRead, 0, 0, 0, ⟨host [actual], none⟩⟩
   HostHintReadChip.populate store head previousClock clock executed
 
-private def evaluate (row : HostHintReadChip.Inputs Fp) (corrupt : Option ℕ := none) : Bool × Ledger :=
+private def evaluate (row : HostHintReadChip.Inputs SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHintReadChip.main (varFromOffset HostHintReadChip.Inputs 0))
     (toElements row).toList corrupt
 
-private def source (actual : Bytes) (row : NodeRecord Fp) : Bool × Ledger :=
+private def source (actual : Bytes) (row : NodeRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.nodes [actual]) row
 
-private def instruction (call : HostCallChip.Message Fp) : Bool × Ledger :=
-  let row : SyscallInstrsChip.Inputs Fp :=
+private def instruction (call : HostCallChip.Message SP1Field) : Bool × Ledger :=
+  let row : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, 0, 1, #v[0, 2, 0]⟩
       op_a := 5, op_a_memory := ⟨call.code, ⟨0, 4⟩⟩, op_a_0 := 0
       op_b := 10, op_b_memory := ⟨call.arg1, ⟨0, 3⟩⟩
@@ -61,12 +59,12 @@ private def instruction (call : HostCallChip.Message Fp) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements row).toList (programAddress := 131072)
 
-private def boundaries (honest : HostHintReadChip.Inputs Fp) : Ledger :=
+private def boundaries (honest : HostHintReadChip.Inputs SP1Field) : Ledger :=
   (evaluateProgram (do
     HostHintQueue.stateChannel.push (const honest.previous)
     HostHintQueue.stateChannel.pull (const honest.next)) []).2
 
-private def joint (actual : Bytes) (address : ℕ) (row : HostHintReadChip.Inputs Fp)
+private def joint (actual : Bytes) (address : ℕ) (row : HostHintReadChip.Inputs SP1Field)
     (words : List HintReadFixtures.Row) : Bool :=
   let handler := evaluate row
   let node := source actual row.node

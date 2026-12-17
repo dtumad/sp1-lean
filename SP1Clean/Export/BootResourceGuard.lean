@@ -12,8 +12,6 @@ They concern the endpoints alone. Intermediate peaks require the trace.
 namespace SP1Clean.Export.BootResourceGuard
 open Air.Flat Gadgets Semantics Machine FormalModel BootClaim BootExecution
 
-private abbrev Fp := ZMod SP1Prime
-
 /-- Queue occupancy counts empty hints and data bytes separately. -/
 def QueueFits (limits : ResourceLimits) (xs : List Bytes) : Prop :=
   xs.length ≤ limits.liveHints ∧ (xs.map List.length).sum ≤ limits.liveHintBytes
@@ -73,22 +71,22 @@ private theorem components (s : ExecutionSnapshot) :
 
 -- Even when a separate limit exceeds the field, the paid quantity fits.
 private theorem within {n budget : Nat} (small : budget < SP1Prime) (paid : n ≤ budget) (limit : Nat) :
-    BootHostCheck.Within AddressSum.Spec (min limit budget) (n : Fp) ↔ n ≤ limit := by
+    BootHostCheck.Within AddressSum.Spec (min limit budget) (n : SP1Field) ↔ n ≤ limit := by
   rw [BootHostCheck.within_iff _ _ ((min_le_right ..).trans_lt small) (paid.trans_lt small),
     le_min_iff, and_iff_left paid]
 
 /-- The incoming queue includes public hints. The outgoing queue has an empty
 public prefix. In each case the live slots minus the markers count data bytes. -/
-def Queue (add : AddressSum.Inputs Fp → Prop) (limits : ResourceLimits) (fixed : List Bytes)
-    {n : Nat} (x : ByteChunks.Input n Fp) : Prop :=
+def Queue (add : AddressSum.Inputs SP1Field → Prop) (limits : ResourceLimits) (fixed : List Bytes)
+    {n : Nat} (x : ByteChunks.Input n SP1Field) : Prop :=
   let markers := (BootQueueCounts.counts x).2
   BootHostCheck.Within add (min limits.liveHints limits.boundaryBytes)
-      ((fixed.length : Fp) + markers) ∧
+      ((fixed.length : SP1Field) + markers) ∧
     BootHostCheck.Within add (min limits.liveHintBytes limits.boundaryBytes)
-      (((fixed.map List.length).sum : Fp) + (x.1.1.toList.sum - markers))
+      (((fixed.map List.length).sum : SP1Field) + (x.1.1.toList.sum - markers))
 
 private theorem queue_iff (limits : ResourceLimits) (fixed : List Bytes)
-    {n : Nat} (x : ByteChunks.Input n Fp)
+    {n : Nat} (x : ByteChunks.Input n SP1Field)
     (ok : (ByteChunks.circuit n (by decide : 2^8 < SP1Prime)).Spec x)
     (small : limits.boundaryBytes < SP1Prime)
     (paid : ByteChunks.cost (fixed ++ ByteChunks.opened x) ≤ limits.boundaryBytes) :
@@ -102,7 +100,7 @@ private theorem queue_iff (limits : ResourceLimits) (fixed : List Bytes)
   simp only [Queue, markers, live, ByteChunks.cost, List.length_append, List.map_append,
     List.sum_append, Nat.cast_add, add_sub_cancel_left]
 
-private theorem requests_iff {n : Nat} (mask : Vector Fp n) (ok : (PrefixMask.circuit n).Spec mask)
+private theorem requests_iff {n : Nat} (mask : Vector SP1Field n) (ok : (PrefixMask.circuit n).Spec mask)
     (limit : Nat) : ByteBuffer.read mask limit = 0 ↔ PrefixMask.length mask ≤ limit := by
   obtain ⟨k, room, bits⟩ := ok
   rw [PrefixMask.count_eq _ room bits]
@@ -114,11 +112,11 @@ private theorem requests_iff {n : Nat} (mask : Vector Fp n) (ok : (PrefixMask.ci
 
 /-- The duration starts at boot clock one. A bounded slack and a checked
 addition enforce the inclusive tick limit even if it exceeds 48 bits. -/
-def Ticks (add : AddressSum.Inputs Fp → Prop) (limit : Nat) (clock : fields 3 Fp) : Prop :=
+def Ticks (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (clock : fields 3 SP1Field) : Prop :=
   ∃ elapsed, BootTotals.Bounded add (min limit (2^48 - 1)) elapsed ∧
     add ⟨Address.ofNat 1, elapsed, clock⟩
 
-private theorem ticks_iff (limit : Nat) (h : SP1PublicIO Fp) (bounded : h.LimbBounds) :
+private theorem ticks_iff (limit : Nat) (h : SP1PublicIO SP1Field) (bounded : h.LimbBounds) :
     Ticks AddressSum.Spec limit (BootWriteCursor.parts h).address ↔
       1 ≤ clkNat h.final_clk_high h.final_clk_low ∧
       clkNat h.final_clk_high h.final_clk_low - 1 ≤ limit ∧
@@ -142,23 +140,23 @@ private theorem ticks_iff (limit : Nat) (h : SP1PublicIO Fp) (bounded : h.LimbBo
       Address.ofNat_toNat (parts.address_bounded good)]
 
 /-- Five bounded counts, one reply prefix bit, and the header clock. -/
-def Checked (add : AddressSum.Inputs Fp → Prop) (c : BootClaim) {cap : AdviceCapacity}
-    (x : Advice cap c.publicInputs.replies.length Fp) (clock : fields 3 Fp) : Prop :=
+def Checked (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) {cap : AdviceCapacity}
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (clock : fields 3 SP1Field) : Prop :=
   Queue add c.limits c.publicInputs.hints x.source ∧ Queue add c.limits [] x.target ∧
     ByteBuffer.read x.repliesUsed c.limits.requests = 0 ∧
     BootHostCheck.Within add (min c.limits.outputBytes c.limits.boundaryBytes)
-      ((c.output.length : Fp) + x.stdout.1.toList.sum + x.stderr.1.toList.sum) ∧
+      ((c.output.length : SP1Field) + x.stdout.1.toList.sum + x.stderr.1.toList.sum) ∧
     Ticks add c.limits.ticks clock
 
 /-- Substitution for the complete native resource guard at any checked
 opening with the two measured payloads and a well-formed header. -/
 theorem checked_iff (w : EditWitness c layout) (controls : w.Controls)
-    (small : c.limits.boundaryBytes < SP1Prime) {z : BootPayload.Measurements Fp}
+    (small : c.limits.boundaryBytes < SP1Prime) {z : BootPayload.Measurements SP1Field}
     (measured : BootPayload.Measured c.limits.boundaryBytes
       ((c.boot w.hints).resources .boundaryBytes) (w.packed.target.resources .boundaryBytes) z)
-    (bounded : (SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty Fp))).LimbBounds) :
+    (bounded : (SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))).LimbBounds) :
     Checked AddressSum.Spec c w.advice (BootWriteCursor.parts (SlotEnsemble.header SP1PublicIO
-      (Environment.fromArray w.cells.toArray (.empty Fp)))).address ↔
+      (Environment.fromArray w.cells.toArray (.empty SP1Field)))).address ↔
       ResourceBoundary.checkBounds c.limits (c.boot w.hints) w.packed.target = true := by
   obtain ⟨_, _, first, last⟩ := measured.1
   have ok : Advice.Valid w.advice := controls.2

@@ -17,9 +17,7 @@ namespace SP1CleanTest.Core.HostHintLength
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,
@@ -32,17 +30,17 @@ private def context : HostReadContext where
 
 private def policy : HostPolicy := ⟨{ readOnly := fun _ => false }, SP1Prime⟩
 
-private def input (hints : List Bytes) (previousClock clock : ℕ := 0) : HostHintLengthChip.Inputs Fp :=
+private def input (hints : List Bytes) (previousClock clock : ℕ := 0) : HostHintLengthChip.Inputs SP1Field :=
   let (store, head) := HintQueue.ofList hints
   HostHintLengthChip.populate store head previousClock clock
     (((host hints).run policy context).getD ⟨.hintLength, 0, 0, 0, ⟨host hints, none⟩⟩)
 
-private def evaluate (empty : Bool) (row : HostHintLengthChip.Inputs Fp)
+private def evaluate (empty : Bool) (row : HostHintLengthChip.Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHintLengthChip.main empty (varFromOffset HostHintLengthChip.Inputs 0))
     (toElements row).toList corrupt
 
-private def source (hints : List Bytes) (row : HintQueue.NodeRecord Fp) : Bool × Ledger :=
+private def source (hints : List Bytes) (row : HintQueue.NodeRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.nodes hints) row
 
 private def selected (names : List String) (ledger : Ledger) : Ledger :=
@@ -52,8 +50,8 @@ private def balanced (ledger : Ledger) : Bool :=
   ledger.length < SP1Prime && ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def instruction (result : Word Fp) : Bool × Ledger :=
-  let row : SyscallInstrsChip.Inputs Fp :=
+private def instruction (result : Word SP1Field) : Bool × Ledger :=
+  let row : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, 0, 1, #v[0, 1, 0]⟩
       op_a := 5, op_a_memory := ⟨word 240, ⟨0, 4⟩⟩, op_a_0 := 0
       op_b := 10, op_b_memory := ⟨word (2 ^ 64 - 1), ⟨0, 3⟩⟩
@@ -68,7 +66,7 @@ private def instruction (result : Word Fp) : Bool × Ledger :=
   evaluateProgram (HostCallChip.main (varFromOffset SyscallInstrsChip.Inputs 0))
     (toElements row).toList
 
-private def endpoints (row : HostHintLengthChip.Inputs Fp) : Bool × Ledger :=
+private def endpoints (row : HostHintLengthChip.Inputs SP1Field) : Bool × Ledger :=
   evaluateProgram (do
     HostHintQueue.stateChannel.push (const row.previous)
     HostHintQueue.stateChannel.pull (const row.next)) []

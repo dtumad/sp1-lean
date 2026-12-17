@@ -11,17 +11,16 @@ extension can contribute its evaluated reads before any of these providers is bu
 namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open ByteProviderDemand
-private abbrev F := ZMod SP1Prime
 
 /-- Evaluate the actual public program and client-table rows and select the registered Byte channel by name. -/
-def collect (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
-    (data : ProverData F) (header : SP1PublicIO F) (clients : List (Table F)) : List (Interaction F) :=
+def collect (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+    (data : ProverData SP1Field) (header : SP1PublicIO SP1Field) (clients : List (Table SP1Field)) : List (Interaction SP1Field) :=
   let program := (base image source target finish).verifierOperations
   (program.interactionValues (headerData data header).publicEnvironment).filter (fun i => i.channel.name == (byteChannel (p := SP1Prime)).toRaw.name) ++
     clients.flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (byteChannel (p := SP1Prime)).toRaw.name))
 
 /-- The registered provider window includes the Byte channel on the original supervisor. -/
-theorem byte_registered (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F) :
+theorem byte_registered (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) :
     byteChannel.toRaw ∈ (base image source target finish).channels := by
   have used := List.mem_of_getElem? (WriteByteProviderInstallation.registered image source target finish 0)
   exact (base image source target finish).tables_channels _ used (show byteChannel.toRaw ∈
@@ -31,7 +30,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
     (packets : List WriteObservations.Packet)
 
 attribute [local irreducible] base supervisor atIndex ByteProviderDemand.table
@@ -51,7 +50,7 @@ theorem collect_eq : collect image source target finish data header (tables run 
   exact ens.table_filter_name byteChannel.toRaw client.table (List.mem_of_getElem? client.component) byteReg
 
 /-- Insert the funded 23-table window between its original generated reader slices. -/
-def assemble (clients : List (Table F)) (paid : Fin 23 → Table F) : List (Table F) :=
+def assemble (clients : List (Table SP1Field)) (paid : Fin 23 → Table SP1Field) : List (Table SP1Field) :=
   clients.take 32 ++ List.ofFn paid ++ clients.drop 32
 
 private theorem restore {α : Type*} (ts : List α) (size : ts.length = 98) :
@@ -78,7 +77,7 @@ private theorem client_layout : (tables run routed finish data hint header packe
   exact Option.some.inj located.symm
 
 /-- All emitted components have the verifier's exact identities in its original 98 positions. -/
-theorem assembled_layout (reads : List (Interaction F)) (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
+theorem assembled_layout (reads : List (Interaction SP1Field)) (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
     let paid := fun i => ByteProviderDemand.table (requested reads) (readerCount reads) (requested_servable reads serve) data
       (WriteByteProviderInstallation.provider i)
     (assemble (tables run routed finish data hint header packets) paid).map Table.component = (base image source target finish).tables := by
@@ -94,7 +93,7 @@ theorem assembled_layout (reads : List (Interaction F)) (serve : ∀ i ∈ reads
   exact restore _ size
 
 /-- Installing the 23 computed buckets and all 75 clients gives the original canonical witness's actual arrays. -/
-theorem assembled_arrays (reads : List (Interaction F))
+theorem assembled_arrays (reads : List (Interaction SP1Field))
     (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
     let paid := fun i => ByteProviderDemand.table (requested reads) (readerCount reads) (requested_servable reads serve) data
       (WriteByteProviderInstallation.provider i)

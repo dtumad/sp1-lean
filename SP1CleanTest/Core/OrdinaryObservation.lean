@@ -13,20 +13,18 @@ namespace SP1CleanTest.Core.OrdinaryObservation
 
 open Circuit Air.Flat SP1Clean SP1Clean.OrdinaryObservation HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def word (value : ℕ) : Word Fp :=
+private def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def initial (enabled : Bool) (value : ℕ) : State Fp :=
+private def initial (enabled : Bool) (value : ℕ) : State SP1Field :=
   ⟨0, 0, word value, #v[13, 7, 0], if enabled then 1 else 0⟩
 
-private def receipt (high low : Fp) : Channels.StateMsg Fp := ⟨high, low, 65536, 1, 0⟩
+private def receipt (high low : SP1Field) : Channels.StateMsg SP1Field := ⟨high, low, 65536, 1, 0⟩
 
-private def evaluate (input : Inputs Fp) (corrupt : Option ℕ := none) :=
+private def evaluate (input : Inputs SP1Field) (corrupt : Option ℕ := none) :=
   evaluateProgram (main (varFromOffset Inputs 0)) (toElements input).toList corrupt
 
-private def first (enabled : Bool) (counter : ℕ) : Inputs Fp :=
+private def first (enabled : Bool) (counter : ℕ) : Inputs SP1Field :=
   populate (initial enabled counter) (receipt 0 17)
 
 /-- Enabled/inhibited retirement, each carry boundary and full u64 wrap use the real program. -/
@@ -63,14 +61,14 @@ private def balance (ledger : Ledger) : Bool :=
   ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def accepts (start finish : State Fp) (inputs : List (Inputs Fp)) : Bool :=
+private def accepts (start finish : State SP1Field) (inputs : List (Inputs SP1Field)) : Bool :=
   let evaluated := inputs.map (evaluate ·)
   let ledger := (evaluated.flatMap (·.2)).filter (fun item => item.1 == "SP1OrdinaryObservation")
   evaluated.all (·.1) && balance (ledger ++
     [("SP1OrdinaryObservation", (toElements start).toList, 1),
      ("SP1OrdinaryObservation", (toElements finish).toList, -1)])
 
-private def terminalAccepts (mode : Mode) (input : TerminalInputs Fp) (outgoing : State Fp) : Bool :=
+private def terminalAccepts (mode : Mode) (input : TerminalInputs SP1Field) (outgoing : State SP1Field) : Bool :=
   let evaluated := evaluateProgram ((terminal mode).main (varFromOffset TerminalInputs 0))
     (toElements input).toList
   evaluated.1 && balance (evaluated.2 ++
@@ -80,7 +78,7 @@ private def terminalAccepts (mode : Mode) (input : TerminalInputs Fp) (outgoing 
 /-- The actual terminal binds both kinds of carry, a wrong successor, and both carry bits. -/
 theorem terminalCarry :
     [.nonempty, .any].all (fun mode =>
-      let check := fun (raw canonical : Vector Fp 3) =>
+      let check := fun (raw canonical : Vector SP1Field 3) =>
         let last := { (first true 0).next with pc := raw }
         let input := terminalInput last
         let expected := final mode last.counter canonical last.enabled
@@ -136,7 +134,7 @@ theorem cost : [false, true].all (fun enabled =>
 #guard_msgs in
 #assert_exportable (circuit (p := SP1Prime))
 
-private def evaluateRow (row : RowInput Fp) :=
+private def evaluateRow (row : RowInput SP1Field) :=
   evaluateProgram (guardedCircuit.main (varFromOffset RowInput 0)) (toElements row).toList
 
 /-- A padded fourth row can accompany three live observations. Enabling the padding or

@@ -13,7 +13,6 @@ namespace SP1CleanTest.Alignment.Core.SailBoundary
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics LeanRV64D
 
-private abbrev Fp := ZMod SP1Prime
 private def image := SP1CleanTest.Core.LocalCore.Fixture.image
 private def source := SP1CleanTest.Core.LocalCore.Fixture.source
 private def header := SP1CleanTest.Core.LocalCore.Fixture.publicInput
@@ -23,7 +22,7 @@ private def target : ExecutionSnapshot :=
     sail := { source.sail with registers := (source.sail.registers.insert .x1 123).insert .PC 65540 }
     clock := 17 }
 
-private def check (target : ExecutionSnapshot) (input : SP1PublicIO Fp := header) : Bool :=
+private def check (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field := header) : Bool :=
   (SP1CleanTest.Core.LocalCore.Fixture.evaluate image source
     (SP1CleanTest.Core.ComponentExport.component (SP1Clean.SailBoundary.circuit source target)) (toElements input).toList []).1
 

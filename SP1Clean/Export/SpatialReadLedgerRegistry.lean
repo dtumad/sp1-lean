@@ -11,14 +11,13 @@ on them. The appended quiet opening is an additional version publisher.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteObservationAssembly SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
 /-- The private observation channels whose owners belong entirely to the WRITE block. -/
 inductive Protocol where
   | headers | buffer | reads | versions
 
 /-- The raw Clean channel at its actual field and payload type. -/
-def Protocol.channel : Protocol → RawChannel F
+def Protocol.channel : Protocol → RawChannel SP1Field
   | .headers => WritePacket.channel.toRaw
   | .buffer => WriteBuffer.channel.toRaw
   | .reads => readChannel.toRaw
@@ -35,7 +34,7 @@ private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels
   protocol_installed _ _ _ _ _ (internal k)
 
 /-- Every original observer protocol remains registered after installing both spatial roles. -/
-theorem observer_protocol_registered (ch : RawChannel F) (member : ch ∈ WriteObservationAssembly.channels) :
+theorem observer_protocol_registered (ch : RawChannel SP1Field) (member : ch ∈ WriteObservationAssembly.channels) :
     ch ∈ (assembly ctx).channels := by
   have original : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _
     (List.mem_append_left _ (List.mem_append_left _ (protocol_installed ctx.image ctx.source ctx.target ctx.rebasedHintQueue ch member)))
@@ -47,7 +46,7 @@ theorem registered (k : Protocol) : k.channel ∈ (assembly ctx).channels :=
 private theorem absent (k : Protocol) : k.channel ∉ (old ctx).channels :=
   protocol_fresh _ _ _ _ _ (internal k)
 
-private theorem decorated_verifier (ch : RawChannel F) (off : ch ∉ (old ctx).channels) (env : Environment F) :
+private theorem decorated_verifier (ch : RawChannel SP1Field) (off : ch ∉ (old ctx).channels) (env : Environment SP1Field) :
     (obs ctx).verifierOperations.interactionValuesWith ch env = [] := by
   change (old ctx).verifierOperations.interactionValuesWith ch env = []
   have empty : (old ctx).verifierOperations.interactionsWith ch = [] := by
@@ -61,7 +60,7 @@ private theorem decorated_verifier (ch : RawChannel F) (off : ch ∉ (old ctx).c
   exact congrArg (List.map (AbstractInteraction.eval env)) empty
 
 /-- The public checkers and declaration bank retain every prior verifier occurrence on channels other than the two cursor endpoints. -/
-theorem public_verifier_values (ch : RawChannel F) (env : Environment F) (inPre : ch ∈ (obs ctx).channels)
+theorem public_verifier_values (ch : RawChannel SP1Field) (env : Environment SP1Field) (inPre : ch ∈ (obs ctx).channels)
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch) (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith ch env = (obs ctx).verifierOperations.interactionValuesWith ch env := by
   let declarations := NativeShard.withDeclarations ctx
@@ -78,13 +77,13 @@ theorem public_verifier_values (ch : RawChannel F) (env : Environment F) (inPre 
   simp [Channel.pushedValue,Channel.pulledValue,cursor,close]
 
 /-- None of the four private packet protocols receives any verifier interaction. -/
-theorem verifier_silent (k : Protocol) (env : Environment F) :
+theorem verifier_silent (k : Protocol) (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = [] := by
   refine (public_verifier_values ctx k.channel env (registered_pre ctx k) ?_ ?_).trans (decorated_verifier ctx k.channel (absent ctx k) env)
   all_goals apply ne_of_apply_ne RawChannel.name; cases k <;> decide
 
 /-- Reading the 31 original publishers introduces no public boundary occurrences. -/
-theorem readback_verifier_silent (env : Environment F) :
+theorem readback_verifier_silent (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
   refine (public_verifier_values ctx _ env WriteObservationAssembly.readback_registered ?_ ?_).trans
     (WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target ctx.rebasedHintQueue env)
@@ -103,7 +102,7 @@ private theorem old_starts : (old ctx).tables.take 3 = OrderedGaps.originalCompo
   exact eq
 
 private theorem prefix_silent (w : EnsembleWitness (OrderedGaps.assembly ctx))
-    (ch : RawChannel F) (off : ch ∉ (old ctx).channels) (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
+    (ch : RawChannel SP1Field) (off : ch ∉ (old ctx).channels) (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
     (w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith ch) = [] := by
   apply List.flatMap_eq_nil_iff.mpr
   intro t member
@@ -123,7 +122,7 @@ private theorem prefix_silent (w : EnsembleWitness (OrderedGaps.assembly ctx))
 
 /-- The original 98-table supervisor and its public verifier are silent on a newly
 registered internal observer protocol distinct from the boundary cursors and gap. -/
-theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) (ch : RawChannel F)
+theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) (ch : RawChannel SP1Field)
     (fresh : ch ∈ WriteObservationAssembly.channels)
     (gap : ch ≠ OrderedMemoryGap.channel.toRaw)
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch)
@@ -137,7 +136,7 @@ theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx))
 
 /-- A channel absent from the retained observer roles and the declaration contributes
 no traffic after the packet block, for any choice of witness arrays. -/
-theorem after_packet_silent (ch : RawChannel F) (w : EnsembleWitness (OrderedGaps.assembly ctx))
+theorem after_packet_silent (ch : RawChannel SP1Field) (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (notUsed : ch.name ∉ ((WriteObservationAssembly.tables ctx.source ctx.target ++
       [CommitmentDeclaration.source ctx.commitments]).drop (packetWindow ctx).count).flatMap
         (fun c => c.circuit.channels.map RawChannel.name)) :

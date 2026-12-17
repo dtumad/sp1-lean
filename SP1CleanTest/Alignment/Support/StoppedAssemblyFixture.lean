@@ -34,10 +34,10 @@ def wide : Context :=
     commitments := ⟨host.committed, host.deferred, false, false⟩ }
 
 /-- No instruction retires, so every public clock/PC limb retains its incoming value. -/
-def header : SP1PublicIO Fp := zero.header
+def header : SP1PublicIO SP1Field := zero.header
 
 /-- Canonical public fields of the independently supplied immutable statement. -/
-def wideHeader : SP1PublicIO Fp :=
+def wideHeader : SP1PublicIO SP1Field :=
   wide.header
 
 /-- Changing a stopped code without execution violates the optional terminal boundary. -/

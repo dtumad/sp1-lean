@@ -7,9 +7,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
-private abbrev retained (ch : RawChannel F) := ch ≠ readbackChannel.toRaw
+private abbrev retained (ch : RawChannel SP1Field) := ch ≠ readbackChannel.toRaw
 
 private abbrev Layout := Component.SameRows retained
 
@@ -51,7 +49,7 @@ private theorem publisher_layout (id : Source) : Layout (original id) (publisher
 
 attribute [local irreducible] base withSources
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 private abbrev old := base image source target final
 private abbrev extended := withSources image source target final
@@ -97,7 +95,7 @@ theorem project_constraints (witness : EnsembleWitness (extended image source ta
 
 /-- The projection preserves each original signed ledger, including repeated and inactive occurrences. -/
 theorem project_ledger (witness : EnsembleWitness (extended image source target final))
-    (channel : RawChannel F) (other : channel ≠ readbackChannel.toRaw) :
+    (channel : RawChannel SP1Field) (other : channel ≠ readbackChannel.toRaw) :
     (project witness).interactionsWith channel = witness.interactionsWith channel :=
   (sameRows ..).ledger witness channel other
 
@@ -115,7 +113,7 @@ theorem installSources_constraints (witness : EnsembleWitness (old image source 
     (checked : witness.Constraints) : (installSources witness).Constraints := (sameRows ..).symm.constraints witness checked
 
 theorem installSources_ledger (witness : EnsembleWitness (old image source target final))
-    (channel : RawChannel F) (other : channel ≠ readbackChannel.toRaw) :
+    (channel : RawChannel SP1Field) (other : channel ≠ readbackChannel.toRaw) :
     (installSources witness).interactionsWith channel = witness.interactionsWith channel :=
   (sameRows ..).symm.ledger witness channel other
 
@@ -144,13 +142,13 @@ private theorem slots_position (id : Source) :
 variable {image source target final}
 
 /-- Physical sources with their genuine canonical data, selected before read-back decoration. -/
-def raw (w : EnsembleWitness (base image source target final)) (id : Source) : Table F :=
+def raw (w : EnsembleWitness (base image source target final)) (id : Source) : Table SP1Field :=
   (originalSlot image source target final id).table w
 
 theorem raw_registered (w : EnsembleWitness (base image source target final)) (id : Source) :
     (raw w id).component = original id := (originalSlot image source target final id).table_component w
 
-private theorem published_fields (id : Source) (t : Table F) (component : t.component = original id) :
+private theorem published_fields (id : Source) (t : Table SP1Field) (component : t.component = original id) :
     let extended := publish id t component
     extended.component = publisher id ∧ extended.table = t.table ∧ extended.data = t.data := by
   cases id <;> exact ⟨rfl, rfl, rfl⟩

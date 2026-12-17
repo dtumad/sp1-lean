@@ -10,7 +10,6 @@ compiler. The final Byte provider installation preserves the charge on those sam
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 /-- A release execution in the installed preset produces a checked 123-table witness
 whose two transfer tables charge its actual guest-write usage. -/
@@ -19,8 +18,8 @@ theorem compiled_hint_write_bytes {ctx : InstalledAssembly.Context} {events : Li
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
       hintWriteBytes ctx w = executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨mixed,route,packets,_,base,b,_,rows⟩ := compiled (ctx := ctx) execution preset data hint
   let w := accountReads base
   let typed := rows.byteReaders

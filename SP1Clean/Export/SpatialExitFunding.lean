@@ -12,9 +12,8 @@ its original signed balance and field-fitting occurrence count.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
-private theorem silent (c : Component F) (names : "SP1Exit" ∉ c.circuit.channels.map RawChannel.name) :
+private theorem silent (c : Component SP1Field) (names : "SP1Exit" ∉ c.circuit.channels.map RawChannel.name) :
     exitChannel.toRaw ∉ c.circuit.channels := fun member => names (List.mem_map_of_mem member)
 
 private theorem source_silent (ctx : InstalledAssembly.Context) (id : TableId) :
@@ -26,7 +25,7 @@ private theorem source_silent (ctx : InstalledAssembly.Context) (id : TableId) :
     exact of_decide_eq_true rfl
   all_goals exact of_decide_eq_true rfl
 
-private theorem finals_silent (c : Component F) (used : c ∈ OrderedGaps.finalComponents) : exitChannel.toRaw ∉ c.circuit.channels := by
+private theorem finals_silent (c : Component SP1Field) (used : c ∈ OrderedGaps.finalComponents) : exitChannel.toRaw ∉ c.circuit.channels := by
   simp only [OrderedGaps.finalComponents,List.mem_cons,List.not_mem_nil,or_false] at used
   rcases used with rfl|rfl|rfl <;> apply silent <;> exact of_decide_eq_true rfl
 
@@ -37,11 +36,11 @@ private theorem clients_silent (ctx : InstalledAssembly.Context) (role : Snapsho
   rw [MemorySnapshot.registerTable]
   exact of_decide_eq_true rfl
 
-private theorem packet_silent (c : Component F) (used : c ∈ packetComponents) : exitChannel.toRaw ∉ c.circuit.channels := by
+private theorem packet_silent (c : Component SP1Field) (used : c ∈ packetComponents) : exitChannel.toRaw ∉ c.circuit.channels := by
   simp only [packetComponents,List.mem_cons,List.not_mem_nil,or_false] at used
   rcases used with rfl|rfl|rfl|rfl|rfl <;> apply silent <;> exact of_decide_eq_true rfl
 
-private theorem extra_silent (ctx : InstalledAssembly.Context) (c : Component F) (used : c ∈ extra ctx) : exitChannel.toRaw ∉ c.circuit.channels := by
+private theorem extra_silent (ctx : InstalledAssembly.Context) (c : Component SP1Field) (used : c ∈ extra ctx) : exitChannel.toRaw ∉ c.circuit.channels := by
   simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at used
   rcases used with rfl|rfl <;> apply silent
   all_goals
@@ -62,10 +61,10 @@ theorem compiled_exit {ctx : InstalledAssembly.Context} {events : List Execution
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds

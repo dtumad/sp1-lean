@@ -7,10 +7,8 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-
 /-- Reconstructing the read observer preserves the ordered ledger of each native channel. -/
-theorem readObserver_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (HostResources.assembly ctx)) (ch : RawChannel F)
+theorem readObserver_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (HostResources.assembly ctx)) (ch : RawChannel SP1Field)
     (native : ch ∈ (NativeShard.assembly ctx).channels) :
     (HostResources.readObserver ctx w).interactionsWith ch = w.interactionsWith ch := by
   have reg : ch ∈ (HostResources.base ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ native))
@@ -21,7 +19,7 @@ theorem readObserver_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitne
 theorem boundary_ledger_iff (ctx : InstalledAssembly.Context) (k : ExecutionBoundaryCheck)
     (w : EnsembleWitness (HostResources.assembly ctx)) :
     let xs := w.interactionsWith (k.channel ctx)
-    xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx w.publicInput) := by
+    xs.length = k.sites ∧ (((Balance.logUp (F := SP1Field)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx w.publicInput) := by
   rw [← readObserver_ledger ctx w _ (k.native_registered ctx),← HostResources.readObserver_header ctx w]
   exact k.ledger_iff ctx _
 
@@ -38,7 +36,7 @@ theorem boundary_funded (ctx : InstalledAssembly.Context) (k : ExecutionBoundary
 theorem closedBoundary_ledger_iff (ctx : InstalledAssembly.Context) (k : ClosedBoundaryCheck)
     (w : EnsembleWitness (HostResources.assembly ctx)) :
     let xs := w.interactionsWith (k.channel ctx)
-    xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx) := by
+    xs.length = k.sites ∧ (((Balance.logUp (F := SP1Field)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx) := by
   rw [← readObserver_ledger ctx w _ (k.native_registered ctx)]
   exact k.ledger_iff ctx _
 
@@ -46,7 +44,7 @@ theorem closedBoundary_ledger_iff (ctx : InstalledAssembly.Context) (k : ClosedB
 theorem allocation_closedBoundary_ledger_iff (ctx : InstalledAssembly.Context) (k : ClosedBoundaryCheck)
     (w : EnsembleWitness (withAllocationLimit ctx)) :
     let xs := w.interactionsWith (k.channel ctx)
-    xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx) := by
+    xs.length = k.sites ∧ (((Balance.logUp (F := SP1Field)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx) := by
   rw [← allocationObserver_ledger ctx w (k.channel ctx)]
   exact closedBoundary_ledger_iff ctx k _
 

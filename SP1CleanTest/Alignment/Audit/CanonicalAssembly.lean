@@ -42,7 +42,7 @@ theorem uncommittedInitialPcAbsent {context : Context}
 /-- A nonempty generation-time entry cannot become committed data without a physical table. -/
 theorem seedCannotChooseCommittedData {context : Context}
     (witness : EnsembleWitness (assembly context))
-    (generationData : ProverData Fp) (nonempty : generationData.tables "sp1.pc_start" 3 ≠ #[]) :
+    (generationData : ProverData SP1Field) (nonempty : generationData.tables "sp1.pc_start" 3 ≠ #[]) :
     witness.data ≠ generationData := by
   intro same
   apply nonempty

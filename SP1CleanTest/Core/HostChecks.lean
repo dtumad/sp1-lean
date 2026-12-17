@@ -16,27 +16,26 @@ namespace SP1CleanTest.Core.HostChecks
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
 /-- Active interactions retained for fixture balance and endpoint checks. -/
-abbrev Ledger := List (String × List Fp × Fp)
+abbrev Ledger := List (String × List SP1Field × SP1Field)
 
-private instance byteDecidable (op : ByteOpcode) (a b c : Fp) : Decidable (op.constrain a b c) := by
+private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
 
-private def byteValid (values : List Fp) : Bool :=
+private def byteValid (values : List SP1Field) : Bool :=
   match values with
   | [opcode, a, b, c] =>
     [ByteOpcode.AND, .OR, .XOR, .U8Range, .LTU, .MSB, .Range].any fun op =>
-      opcode == (op.idx : Fp) && decide (op.constrain a b c)
+      opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
 /-- Execute Clean's witness program, check its local constraints and fixture channel meanings,
 and retain active interactions. An optional offset corrupts one generated witness cell. -/
-def evaluateProgram (program : Circuit Fp Unit) (inputs : List Fp)
-    (corrupt : Option ℕ := none) (lookups : List (FiniteLookup Fp) := [])
+def evaluateProgram (program : Circuit SP1Field Unit) (inputs : List SP1Field)
+    (corrupt : Option ℕ := none) (lookups : List (FiniteLookup SP1Field) := [])
     (programAddress : ℕ := 2 ^ 16) : Bool × Ledger :=
-  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
-  let env : Environment Fp := { honest with get := fun i =>
+  let honest := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) inputs).toEnvironment
+  let env : Environment SP1Field := { honest with get := fun i =>
     if corrupt == (some (i - inputs.length)) && inputs.length ≤ i then honest.get i + 1 else honest.get i }
   let operations := (program.operations inputs.length).toFlat
   let valid := operations.all fun operation =>

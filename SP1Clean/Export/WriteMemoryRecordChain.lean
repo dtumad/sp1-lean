@@ -12,12 +12,11 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem record_chains (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
     (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (program : core.BalancedChannel programChannel.toRaw)
-    (data : ProverData Fp) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+    (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
     (accesses : ∀ word ∈ words, HostRamTouches.AccessFacts (HintReadCoverage.rowInput word).ram) :
     let cpu := LocalCore.executionRows core
     let rows := cpu.map (eventFacts data words)
@@ -85,7 +84,7 @@ private theorem record_chains (valid : image.Valid) (core : EnsembleWitness (Loc
 /-- Every location in the eight-call execution has either an empty history or a single
 chronological physical record chain between its two genuine Memory endpoints. -/
 theorem physical_record_chains (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)

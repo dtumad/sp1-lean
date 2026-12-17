@@ -11,18 +11,17 @@ observation. The fixed providers and unused host roles have no Byte occurrences.
 namespace SP1Clean.Export.OriginalResidualByteWidths
 open Circuit Air.Flat Machine Semantics Soundness TraceGen WriteProbe.AccessInventory
 open WriteSparseByteCapacity (onByte silent_sites word_sites add_sites compare_sites)
-private abbrev F := ZMod SP1Prime
 
 /-- Number of literal Byte sites in a component row, including guarded occurrences. -/
-def sites (c : Component F) := c.rowOperations.interactions.countP onByte
+def sites (c : Component SP1Field) := c.rowOperations.interactions.countP onByte
 
-private theorem unused (c : Component F) (absent : c.circuit.channels.all (fun ch => ch.name != "SP1Byte") = true) :
+private theorem unused (c : Component SP1Field) (absent : c.circuit.channels.all (fun ch => ch.name != "SP1Byte") = true) :
     sites c = 0 := silent_sites c.circuit.base absent _ _
 
-private theorem clock (i : Var ClockOrder.Inputs F) (n : ℕ) :
+private theorem clock (i : Var ClockOrder.Inputs SP1Field) (n : ℕ) :
     ((ClockOrder.circuit.main i).operations n).interactions.countP onByte = 0 := silent_sites ClockOrder.circuit.base (by rfl) i n
 
-private theorem bound (b : ℕ) (fit : b < 2^64) (i : Var BoundedWord.Inputs F) (n : ℕ) :
+private theorem bound (b : ℕ) (fit : b < 2^64) (i : Var BoundedWord.Inputs SP1Field) (n : ℕ) :
     (((BoundedWord.circuit b fit).main i).operations n).interactions.countP onByte = 1 := by
   simp only [BoundedWord.circuit,BoundedWord.main,circuit_norm,FormalAssertion.toSubcircuit_interactions,List.countP_append,word_sites,compare_sites]
 
@@ -35,7 +34,7 @@ theorem bank (d : Bool) (slot : HostCommitBank.Index) :
     change (((Guarded.main (HostCommitChip.activeCircuit d slot) inferInstance (varFromOffset HostCommitChip.RowInput 0)).operations
       (size HostCommitChip.RowInput)).interactions.countP onByte) = 5
     rw [Guarded.main_interactions,List.countP_map]
-    have u16 (i : Var U16toU8OperationSafe.Inputs F) (n : ℕ) :
+    have u16 (i : Var U16toU8OperationSafe.Inputs SP1Field) (n : ℕ) :
         ((U16toU8OperationSafe.circuit.main i).operations n).interactions.countP onByte = 4 := by
       simp only [U16toU8OperationSafe.circuit,U16toU8OperationSafe.main,circuit_norm]
       rfl

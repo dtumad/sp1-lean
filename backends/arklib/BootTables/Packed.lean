@@ -32,12 +32,10 @@ open CleanArkLib
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private abbrev F := ZMod SP1Prime
-
 /-- At a fixed installation the generic table adapter recovers a complete released
 execution and its public header. The boot relation below also binds the call sequence. -/
 theorem shard_iff (ctx : InstalledAssembly.Context)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO F) :
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO SP1Field) :
     (∃ hs arrays, (TableSystem.system (description ctx)).satisfies hs header () arrays) ↔
       ∃ events, header = SP1StateBoundary.ofExecution ctx.source ctx.target ctx.commitments ∧
         FormalModel.Shard.ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments
@@ -49,15 +47,15 @@ section Changes
 open Circuit TableSystem.Slots FinalMemoryChange
 
 variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
-  (cells : SlotInput ctx caps F) {n : Nat} (words : Opening n F)
+  (cells : SlotInput ctx caps SP1Field) {n : Nat} (words : Opening n SP1Field)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithRam (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (ram : Prop) : Prop :=
+def WithRam (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (ram : Prop) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
-  let wires : Var (Opening n) F := varFromOffset (Opening n) 0
+  let wires : Var (Opening n) SP1Field := varFromOffset (Opening n) 0
   let fixed := ReplaceFixed ens hs cells.toArray
     (⟨[Registers.position], Registers.Installed c caps words cells.toArray⟩ ::
      ⟨[Ram.position], ram⟩ :: extra)
@@ -66,12 +64,12 @@ def WithRam (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (
       (toElements (M := Opening n) words) cells
 
 /-- Use the RAM opening solely to bind the final provider. -/
-def WithChanges (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) : Prop :=
+def WithChanges (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) : Prop :=
   WithRam ctx caps cells words c header extra (Ram.Installed c caps words cells.toArray)
 
 /-- A second consumer can check the very same opening. The set of physical
 positions being replaced is unchanged. -/
-theorem withRam_and (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (a b : Prop) :
+theorem withRam_and (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (a b : Prop) :
     WithRam ctx caps cells words c header extra (a ∧ b) ↔
       WithRam ctx caps cells words c header extra a ∧ b := by
   simp only [WithRam, Remaining, LocalWith, ReplaceFixed, List.forall_mem_cons]
@@ -79,7 +77,7 @@ theorem withRam_and (c : BootClaim) (header : SP1PublicIO F) (extra : List Fixed
 
 /-- The RAM substitution already checks the shared opening. The register bank
 and the symbolic pulls may therefore use the same edits without another check. -/
-theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
+theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO SP1Field}
     {extra : List FixedCheck} (ok : WithChanges ctx caps cells words c header extra) :
     BootChangeCheck.Accepts c.image.memorySnapshot words := by
   obtain ⟨⟨⟨_, _, _, _, checked, _⟩, _⟩, _⟩ := ok
@@ -89,7 +87,7 @@ theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
 
 /-- The verifier pays for live edits once. No equality of the changed addresses
 with an externally supplied inventory is required. -/
-theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
+theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO SP1Field)
     (events : c.limits.events = ctx.limits.events)
     (source : ctx.source.sail.memorySnapshot = c.image.memorySnapshot)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
@@ -98,9 +96,9 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
     (extra : List FixedCheck) (ok : ∀ check ∈ extra, MatchesGroup (assembly ctx) (capacities ctx caps) cells.toArray check) :
     WithChanges ctx caps cells words c header extra ↔
       (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) header () cells := by
-  let wires : Var (Opening n) F := varFromOffset (Opening n) 0
+  let wires : Var (Opening n) SP1Field := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
-  let env := Environment.fromArray x.toArray (.empty F)
+  let env := Environment.fromArray x.toArray (.empty SP1Field)
   have read : eval env wires = words := by
     apply EnsembleWiring.eval_input (Q := Opening n)
     intro i hi
@@ -112,12 +110,12 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
     rw [decoded, source, ← read]
     exact BootChangeCheck.matches_of_accepts (s := c.image.memorySnapshot)
       (words := wires) (env := env) (by rw [read]; exact good)
-  let hdr : Var (fields (size SP1PublicIO)) F := varFromOffset (fields (size SP1PublicIO)) 0
-  let native := Environment.fromArray (eval (Environment.fromArray cells.toArray (.empty F)) hdr).toArray (.empty F)
+  let hdr : Var (fields (size SP1PublicIO)) SP1Field := varFromOffset (fields (size SP1PublicIO)) 0
+  let native := Environment.fromArray (eval (Environment.fromArray cells.toArray (.empty SP1Field)) hdr).toArray (.empty SP1Field)
   have eq : verifierValues (assembly ctx) FinalMemoryChange.channel.toRaw cells.toArray =
       (FinalMemoryChangeBoundary.closed (p := SP1Prime) ctx.source.sail.memorySnapshot
         ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
-    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
+    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty SP1Field),
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
   refine replace_external_iff _ _ _ _ x cells (replace_fixed_iff _ _ _ _ _ ?_) (change_registered ctx) ?_
   · intro check member
@@ -135,7 +133,7 @@ public input from the LogUp statement, even outside the compiler preset. -/
 theorem physical_header_iff :
     let ens := assembly ctx
     let hs := capacities ctx caps
-    let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells.toArray (.empty F))
+    let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells.toArray (.empty SP1Field))
     (TableSystem.Slots.system ens).satisfies hs header () cells ↔
       (TableSystem.Slots.system ens).satisfies hs ctx.header () cells := by
   intro ens hs header
@@ -408,7 +406,7 @@ abbrev Policy := BootClaim → BootExecution.Layout
 
 variable (layout : Policy)
 
-private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
+private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
     List TableSystem.Slots.FixedCheck :=
   HintNodes.checks c (layout c).tables w.advice.source cells ++
     (HintWords.checks c (layout c).tables w.advice.source cells ++
@@ -435,7 +433,7 @@ def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let v := w.packed
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO
-    (Environment.fromArray w.cells.toArray (.empty F))
+    (Environment.fromArray w.cells.toArray (.empty SP1Field))
   Controls w ∧ WithChanges ctx (layout c).tables v.installed w.edits c header
     (providers layout c w v.installed.toArray) ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
@@ -446,7 +444,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     Satisfies layout c w ↔ w.Valid ∧ slotSystem.satisfies (c, (layout c).tables) () () w.packed := by
   let v := w.packed
   let ctx := context c v.hints v.target
-  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
   suffices replace : Satisfies layout c w ↔ w.Valid ∧
       WithChanges ctx (layout c).tables v.installed w.edits c header
         (providers layout c w v.installed.toArray) ∧
@@ -457,7 +455,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
       (w.memory good) _ (providers_cover layout c w good.2)).trans ?_
     have same : v.installed.toArray = w.cells.toArray := fields_eq v
     rw [show header = SlotEnsemble.header SP1PublicIO
-        (Environment.fromArray v.installed.toArray (.empty F)) by rw [same]]
+        (Environment.fromArray v.installed.toArray (.empty SP1Field)) by rw [same]]
     exact physical_header_iff ctx (layout c).tables v.installed
   constructor
   · rintro ⟨controls, changes, decls⟩
@@ -489,7 +487,7 @@ theorem boundary_of_satisfies (c : BootClaim) (w : EditWitness c (layout c))
 boundary budgets without assuming any relationship to the compiler. -/
 theorem endpoints_of_satisfies (c : BootClaim) (w : EditWitness c (layout c))
     (ok : Satisfies layout c w) :
-    SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F)) = bootHeader c w.cells.toArray ∧
+    SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field)) = bootHeader c w.cells.toArray ∧
       (c.boot w.hints).resources.Fits c.limits ∧ w.packed.target.resources.Fits c.limits := by
   have valid := boundary_of_satisfies layout c w ok
   have bounds := (ResourceBoundary.checkBounds_iff ..).mp valid.2.2.2
@@ -517,7 +515,7 @@ theorem inRange_of_satisfies (c : BootClaim) (preset : c.limits.LE InstalledAsse
       ((host_cost_le incoming).trans_lt limit) ((host_cost_le outgoing).trans_lt limit)
 
 /-- Every fixed queue and stream bank at a safe layout. -/
-def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
+def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
     List TableSystem.Slots.FixedCheck :=
   let caps := (layout c).tables
   [⟨[HintNodes.position, HintNodes.suffixPosition],
@@ -536,7 +534,7 @@ theorem providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
       let ctx := context c w.hints w.packed.target
       let cells := w.packed.installed.toArray
       let caps := (layout c).tables
-      let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+      let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
       InRange c (layout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
         (sharedProviders layout c w cells) ∧
         Declarations.Installed c caps w.cells.toArray := by
@@ -555,11 +553,11 @@ theorem providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
 with the three terminal rows. The remaining row and verifier operations are
 still those of the native installation at the opened context. -/
 def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
-    (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) : Prop :=
+    (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) : Prop :=
   let ctx := context c w.hints w.packed.target
   let cells := w.packed.installed.toArray
   let caps := (layout c).tables
-  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
   InRange c (layout c) ∧ Controls w ∧ Terminals.Clock w.cells.toArray ∧ Terminals.Queues c w q ∧
     WithRam ctx caps w.packed.installed w.edits c header (sharedProviders layout c w cells)
       (Terminals.Charged c (layout c) w cells z) ∧
@@ -569,7 +567,7 @@ def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
 the other two terminal tuples are forced by the shared counters and bytes. -/
 theorem withTerminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) :
+    (w : EditWitness c (layout c)) (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) :
     WithTerminals layout c w q z ↔
       Satisfies layout c w ∧
       q = BootQueueSeal.encode c (c.boot w.hints).host.io.hints w.packed.target.host.io.hints ∧
@@ -625,7 +623,7 @@ theorem terminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
 guard equations. All their adder witnesses are local to the gates. -/
 theorem withTerminals_guards (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters SP1Field} {z : BootPayload.Measurements SP1Field}
     (ok : WithTerminals layout c w q z) :
     BootGuards.Checked HintNodes.add c w.advice (BootGuards.header w) := by
   obtain ⟨accepted, _, measured, _⟩ := (withTerminals_iff layout c preset safe w q z).mp ok
@@ -640,7 +638,7 @@ arguments specialize to the native operations at the checked assignment.
 The final-memory ports have their own padded substitution. -/
 theorem withTerminals_verifier (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters SP1Field} {z : BootPayload.Measurements SP1Field}
     (ok : WithTerminals layout c w q z) :
     (assembly (context c w.hints w.packed.target)).verifierOperations.interactions =
       BootVerifier.interactions c (BootGuards.values c w.advice (BootGuards.header w) q)

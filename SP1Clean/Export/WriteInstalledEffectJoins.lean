@@ -6,22 +6,21 @@ import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteSourceRegistry WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- Channels connecting the real buffer, request, word decoder, dispatcher and group table. -/
-def effectProtocols : List (RawChannel F) :=
+def effectProtocols : List (RawChannel SP1Field) :=
   [WriteBuffer.effectHeaderChannel.toRaw,WriteBuffer.wordChannel.toRaw,WriteEffects.requestChannel.toRaw,WriteEffects.octetsChannel.toRaw]
 
-private theorem installed_effect_join (w : EnsembleWitness (base image source target final)) (suffix : List (Table F))
-    (reg : suffix.map Table.component = tables source target) (ch : RawChannel F) (fresh : ch ∈ channels)
+private theorem installed_effect_join (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
+    (reg : suffix.map Table.component = tables source target) (ch : RawChannel SP1Field) (fresh : ch ∈ channels)
     (distinct : ch ≠ WriteProbe.readbackChannel.toRaw)
     (silent : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name])
-    (i j : Fin 19) (support : selectedSlots source target ch = [i,j]) (left right : Table F) {height : Nat}
+    (i j : Fin 19) (support : selectedSlots source target ch = [i,j]) (left right : Table SP1Field) {height : Nat}
     (atLeft : suffix[i.val]? = some left) (atRight : suffix[j.val]? = some right) (join : EffectJoin ch left right height) :
     let ledger := (withPublicChecks (build w suffix reg)).interactionsWith ch
-    ledger.length = 2 * height ∧ LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length = true ∧
+    ledger.length = 2 * height ∧ LogUpBalanced ledger ∧ (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧
       BalancedInteractions ledger := by
   dsimp only
   rw [build_pair_ledger w suffix reg ch fresh distinct silent i j support left right atLeft atRight]
@@ -29,8 +28,8 @@ private theorem installed_effect_join (w : EnsembleWitness (base image source ta
 
 /-- All four exact-count joins survive the shared installation at their six actual registry
 positions. The other thirteen tables may be constructed independently. -/
-theorem installed_effect_joins (w : EnsembleWitness (base image source target final)) (suffix : List (Table F))
-    (reg : suffix.map Table.component = tables source target) (spans words requests decoders dispatches groups : Table F)
+theorem installed_effect_joins (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
+    (reg : suffix.map Table.component = tables source target) (spans words requests decoders dispatches groups : Table SP1Field)
     (callHeight wordHeight : Nat)
     (hs : suffix[3]? = some spans) (hw : suffix[4]? = some words) (hr : suffix[5]? = some requests)
     (ho : suffix[6]? = some decoders) (hd : suffix[8]? = some dispatches) (hg : suffix[9]? = some groups)
@@ -41,7 +40,7 @@ theorem installed_effect_joins (w : EnsembleWitness (base image source target fi
     ∀ (route : Fin 4), let ch := effectProtocols[route.val]'route.isLt
       let ledger := (withPublicChecks (build w suffix reg)).interactionsWith ch
       ledger.length = 2 * [callHeight,wordHeight,callHeight,wordHeight][route.val]'route.isLt ∧
-        LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
+        LogUpBalanced ledger ∧ (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger := by
   intro route
   fin_cases route
   · exact installed_effect_join w suffix reg WriteBuffer.effectHeaderChannel.toRaw (by simp [channels]) (by apply ne_of_apply_ne RawChannel.name; decide) (by decide) 3 5 rfl _ _ hs hr header

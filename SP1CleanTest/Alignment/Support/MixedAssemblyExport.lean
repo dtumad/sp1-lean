@@ -15,7 +15,7 @@ namespace SP1CleanTest.Alignment.MixedAssemblyExport
 open Lean Circuit SP1Clean SP1Clean.Export.InstalledAssembly InstalledAssembly InstalledAssemblyReference
 
 /-- Independently located finite cuts and host programs, with complete boundary observations. -/
-def instances : List (String × Except String (Context × List Seed × SP1PublicIO Fp)) :=
+def instances : List (String × Except String (Context × List Seed × SP1PublicIO SP1Field)) :=
   [("installed_ordinary", OrdinaryAssembly.prepare),
    ("installed_ordinary_prefix", OrdinaryAssembly.prepare 0 2),
    ("installed_ordinary_suffix", OrdinaryAssembly.prepare 2 7),
@@ -27,12 +27,12 @@ def instances : List (String × Except String (Context × List Seed × SP1Public
    ("installed_enter_once", EnterAssembly.prepare 0)]
 
 /-- Native rows and the full physical ledger; endpoint and terminal mutations must reject. -/
-def reference (context : Context) (consumers : List Seed) (header : SP1PublicIO Fp) : IO Json := do
+def reference (context : Context) (consumers : List Seed) (header : SP1PublicIO SP1Field) : IO Json := do
   let prepared ← match InstalledAssemblyExport.prepare context consumers with
     | .ok value => pure value
     | .error message => throw (IO.userError message)
   let input := prepared.data
-  let base : fields input.size Fp := ⟨input, rfl⟩
+  let base : fields input.size SP1Field := ⟨input, rfl⟩
   let some terminal := prepared.samples[88]?
     | throw (IO.userError "missing bank terminal")
   let changed := Vector.ofFn fun index : Fin input.size =>

@@ -15,14 +15,14 @@ and Rust reference. Native source-queue authentication is separate from full hos
 namespace SP1CleanTest.Core.HintSourceExport
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue
-open ComponentExport (Fp)
+open ComponentExport (SP1Field)
 
 /-- A production fixed inventory and its existing semantic channel. -/
 structure Source (Row : TypeMap) [ProvableType Row] where
   /-- Literal source meanings owned by the model. -/
-  table : StaticTable Fp Row
+  table : StaticTable SP1Field Row
   /-- Existing consumer channel; no additional membership protocol is introduced. -/
-  channel : Channel Fp Row
+  channel : Channel SP1Field Row
   /-- Static membership establishes the channel's local semantic guarantee. -/
   valid : ∀ row, table.Spec row → ∀ data, channel.Guarantees row data
   /-- Every physical row is representable by the upstream scheduler. -/
@@ -44,11 +44,11 @@ def words (hints : List Bytes) : Source WordRecord :=
 variable {Row : TypeMap} [ProvableType Row]
 
 /-- Retain the production component, fixed columns and semantic circuit. -/
-def component (source : Source Row) : Component Fp :=
+def component (source : Source Row) : Component SP1Field :=
   source.table.payloadComponent source.channel source.valid source.bounded
 
 /-- Every supplied record is a separate public unit request, including repeated records. -/
-def verifier (source : Source Row) (n : ℕ) : Verifier.Program Fp (ProvableVector Row n) where
+def verifier (source : Source Row) (n : ℕ) : Verifier.Program SP1Field (ProvableVector Row n) where
   Spec _ _ := True
   soundness := by intros; trivial
   main requests := Verifier.ofInteractions
@@ -59,7 +59,7 @@ def verifier (source : Source Row) (n : ℕ) : Verifier.Program Fp (ProvableVect
       simp [circuit_norm, ChannelInteraction.Requirements])
 
 /-- A closed source ensemble binds counts to the complete public request ledger. -/
-def ensemble (source : Source Row) (n : ℕ) : Ensemble Fp (ProvableVector Row n) where
+def ensemble (source : Source Row) (n : ℕ) : Ensemble SP1Field (ProvableVector Row n) where
   tables := [component source]
   unique_names := by simp
   channels := [source.channel.toRaw]
@@ -87,13 +87,13 @@ def description (source : Source Row) (n : ℕ) : EnsembleCheck (ensemble source
     simp [ensemble, component, Component.lookups_eq, Component.rowOperations,
       StaticTable.payloadComponent, StaticTable.payloadProvider, circuit_norm]
 /-- Generate the fixed inventory and counts entirely through Clean's shared scheduler. -/
-def generate (source : Source Row) (requests : List (Row Fp)) :
+def generate (source : Source Row) (requests : List (Row SP1Field)) :
     Except String (EnsembleWitness (ensemble source requests.length)) :=
   WitnessGeneration.generate (ensemble source requests.length)
     (2 * requests.length + 2) ⟨requests.toArray, by simp⟩ () |>.mapError toString
 
 /-- Source-only regressions expose the actual table ledger, including every zero count. -/
-def observe (source : Source Row) (record : Row Fp) : Bool × List (String × List Fp × Fp) :=
+def observe (source : Source Row) (record : Row SP1Field) : Bool × List (String × List SP1Field × SP1Field) :=
   match generate source [record] with
   | .error _ => (false, [])
   | .ok witness =>

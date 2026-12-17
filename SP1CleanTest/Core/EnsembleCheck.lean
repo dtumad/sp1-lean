@@ -14,13 +14,12 @@ consume capacity. These computations use the test library's existing compiler tr
 namespace SP1CleanTest.Core.EnsembleCheck
 
 open Air.Flat Circuit
-abbrev Fp := ZMod SP1Clean.SP1Prime
 
-def values : Channel Fp field where
+def values : Channel SP1Clean.SP1Field field where
   name := "values"
   Guarantees _ _ := True
 
-def allowed : StaticTable Fp field where
+def allowed : StaticTable SP1Clean.SP1Field field where
   name := "allowed"
   length := 2
   row index := if index.val = 0 then 7 else 9
@@ -35,7 +34,7 @@ def allowed : StaticTable Fp field where
       · exact ⟨0, rfl⟩
       · exact ⟨1, rfl⟩
 
-def provider : GeneralFormalCircuit Fp field unit where
+def provider : GeneralFormalCircuit SP1Clean.SP1Field field unit where
   main value := do
     lookup allowed.toTable value
     values.push value
@@ -49,18 +48,18 @@ def provider : GeneralFormalCircuit Fp field unit where
     circuit_proof_start [allowed, values]
     simp_all
 
-def verifier : Verifier.Program Fp field where
+def verifier : Verifier.Program SP1Clean.SP1Field field where
   main value := Verifier.pull values value
   Spec _ _ := True
   soundness := by intro _ _; trivial
 
-private def generation : WitnessGeneration.Generation Fp field := .demand {
+private def generation : WitnessGeneration.Generation SP1Clean.SP1Field field := .demand {
   channel := values
   trigger := .pull
   input value := pure (.witness (.expr value))
 }
 
-def ensemble : Ensemble Fp field where
+def ensemble : Ensemble SP1Clean.SP1Field field where
   tables := [{ circuit := provider, generation, Assumptions := (provider).Assumptions }]
   unique_names := by simp
   channels := [values.toRaw]
@@ -84,14 +83,14 @@ def description : Air.Flat.EnsembleCheck ensemble where
     simp [ensemble, Component.lookups_eq, Component.rowOperations, provider, circuit_norm]
     rfl
 /-- Static lookups need no prover-supplied data. -/
-def data (rows : List Fp) : ProverData Fp :=
+def data (rows : List SP1Clean.SP1Field) : ProverData SP1Clean.SP1Field :=
   { publicInput := #[], tables := fun _ arity => (rows.map fun value => Vector.replicate arity value).toArray }
 
 /-- Physical provider rows with the exact public input retained in the verifier. -/
-def witness (publicInput : Fp) (rows : List Fp)
+def witness (publicInput : SP1Clean.SP1Field) (rows : List SP1Clean.SP1Field)
     (bounded : rows.length ≤ UInt64.size := by decide) : EnsembleWitness ensemble :=
   EnsembleWitness.ofTables ensemble
-    [Table.build { circuit := provider, generation, Assumptions := (provider).Assumptions } rows (data rows) (ProverHint.empty Fp) bounded (by trivial) rfl] publicInput rfl
+    [Table.build { circuit := provider, generation, Assumptions := (provider).Assumptions } rows (data rows) (ProverHint.empty SP1Clean.SP1Field) bounded (by trivial) rfl] publicInput rfl
 
 /-- Both allowed values accept; malformed membership and boundary inventories reject. -/
 def outcomes : List (String × Bool × Bool) :=
@@ -155,7 +154,7 @@ theorem disabled_capacity_is_raw :
   exact Bool.false_ne_true ∘ (at_capacity.symm.trans ·)
 
 /-- The public assertion keeps its original semantic proof boundary. -/
-def assertedVerifier : GeneralFormalCircuit Fp field unit where
+def assertedVerifier : GeneralFormalCircuit SP1Clean.SP1Field field unit where
   main value := assertZero (value - 7)
   Spec value _ _ := value = 7
   ProverAssumptions value _ _ := value = 7
@@ -167,7 +166,7 @@ def assertedVerifier : GeneralFormalCircuit Fp field unit where
     simp_all
 
 /-- The existing semantic assertion is installed through ordinary verifier interactions. -/
-def publicCheck : PublicVerifier Fp field where
+def publicCheck : PublicVerifier SP1Clean.SP1Field field where
   name := "boundary"
   circuit := assertedVerifier
   assumptions := by intros; trivial
@@ -176,7 +175,7 @@ def publicCheck : PublicVerifier Fp field where
   interactions := by intros; rfl
 
 /-- Public checks need no physical prover table. -/
-def boundaryEnsemble : Ensemble Fp field := publicCheck.install (.empty Fp field)
+def boundaryEnsemble : Ensemble SP1Clean.SP1Field field := publicCheck.install (.empty SP1Clean.SP1Field field)
 
 /-- The generated check channel is the only channel in this table-free ensemble. -/
 def boundaryDescription : Air.Flat.EnsembleCheck boundaryEnsemble where
@@ -184,7 +183,7 @@ def boundaryDescription : Air.Flat.EnsembleCheck boundaryEnsemble where
   lookups_unique := by simp
   lookups_complete := by simp [boundaryEnsemble, PublicVerifier.install, Ensemble.empty]
 /-- Public input is retained even with no prover tables. -/
-def boundaryWitness (value : Fp) : EnsembleWitness boundaryEnsemble :=
+def boundaryWitness (value : SP1Clean.SP1Field) : EnsembleWitness boundaryEnsemble :=
   EnsembleWitness.ofTables boundaryEnsemble [] value rfl
 
 /-- The satisfying public assertion accepts. -/

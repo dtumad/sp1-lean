@@ -13,10 +13,8 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Soundness TraceGen Machine FormalModel.Shard WitnessGeneration
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-private theorem constraints_of_rows {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
-    (w : EnsembleWitness (base image source target finish)) (id : Source) (t : Table F) (registered : t.component = original id)
+private theorem constraints_of_rows {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
+    (w : EnsembleWitness (base image source target finish)) (id : Source) (t : Table SP1Field) (registered : t.component = original id)
     (same : (raw w id).table = t.table) (checked : t.Constraints) : (raw w id).Constraints := by
   have originalMem := List.mem_of_getElem? (original_at image source target finish id)
   have free := HostObserved.lookupFree (image := image) (source := source) (target := target) (final := finish) (original id) originalMem
@@ -31,8 +29,8 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
     (packets : List WriteObservations.Packet)
 
 /-- All original physical Memory sources obey their constraints after canonical data derivation,
@@ -111,7 +109,7 @@ theorem compiled_supply_fit :
 
 /-- The actual allocated supplier fits on every canonical supervisor around the same mixed run. -/
 theorem supply_index_fit (requests : List (Counted.Request (Counted.live (records (raw
-    (ofExecution run routed finish data hint header remaining packets)))).length F)) :
+    (ofExecution run routed finish data hint header remaining packets)))).length SP1Field)) :
     let w := ofExecution run routed finish data hint header remaining packets
     demandHeight (Counted.allocated (Counted.live (records (raw w))) requests).length ≤ UInt64.size := by
   simp only [Counted.allocated, List.length_ofFn, compiled_records run routed data hint packets finish header remaining]

@@ -15,9 +15,7 @@ The source snapshot can contain discarded nodes that no longer occur in the publ
 namespace SP1CleanTest.Core.HintSnapshotGeneration
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue HostHintQueue HostHintSnapshot
 
-private abbrev F := ZMod SP1Prime
-
-private def verifier (hints : List Bytes) : Verifier.Program F State where
+private def verifier (hints : List Bytes) : Verifier.Program SP1Field State where
   Spec _ _ := True
   soundness := by intros; trivial
   main actual := Verifier.ofInteractions
@@ -28,7 +26,7 @@ private def verifier (hints : List Bytes) : Verifier.Program F State where
         simp [AbstractInteraction.Requirements, ChannelInteraction.toRaw, stateChannel, Channel.toRaw, circuit_norm])
 
 /-- Two independent production inventories supply the immutable source records used in this fixture. -/
-private def ensemble (source target : List Bytes) (allowance : ℕ) : Ensemble F State where
+private def ensemble (source target : List Bytes) (allowance : ℕ) : Ensemble SP1Field State where
   tables := [HostHintQueue.source source, HostHintQueue.sourceWord source, component target, Seal.Allocations.component target (source.length + allowance)]
   unique_names := of_decide_eq_true rfl
   channels := [nodeChannel.toRaw, wordChannel.toRaw, channel.toRaw, stateChannel.toRaw]

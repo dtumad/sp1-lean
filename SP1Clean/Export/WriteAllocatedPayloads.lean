@@ -8,7 +8,6 @@ import SP1Clean.Export.WriteAllocationStoreUnique
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 attribute [local instance 2000] FiniteField.instDecidableEq
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Raw native acceptance fixes one persistent store and an exhaustive chronological WRITE
@@ -18,8 +17,8 @@ and its returned buffers. The whole tape exhausts the supplied replies, includin
 with no returned hints. -/
 theorem native_allocated_payloads (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
-    ∃! store, PersistentQueue w store ∧ ∃ path : List (Dispatch F), path.Perm (physicalDispatches (observed w)) ∧
-      (∃ prior : fields 3 F, Multiset.Walk.IsWalk (fun d : Dispatch F => (d.previous,d.next d.flags)) (initialCursor source.clock)
+    ∃! store, PersistentQueue w store ∧ ∃ path : List (Dispatch SP1Field), path.Perm (physicalDispatches (observed w)) ∧
+      (∃ prior : fields 3 SP1Field, Multiset.Walk.IsWalk (fun d : Dispatch SP1Field => (d.previous,d.next d.flags)) (initialCursor source.clock)
         ({finalCursor target.clock (.fromEndpoints source.host target.host) with clock := prior}) path) ∧
       (path.map (fun d => Address.toNat d.request.header.clock)).Pairwise (· < ·) ∧
       path.countP (fun d => decide (d.flags.hook = 1)) = (WriteStreams.fromEndpoints source.host target.host).hooks.length ∧

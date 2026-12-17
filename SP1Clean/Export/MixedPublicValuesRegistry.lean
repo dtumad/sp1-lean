@@ -12,13 +12,11 @@ and verifier have no sites on this channel.
 namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Channels Machine Semantics Soundness TraceGen FormalModel.Shard WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 private theorem resources_silent (w : EnsembleWitness (base image source target finish)) :
     (HostLocalHandoff.resourceTables (hostWitness w)).flatMap (·.interactionsWith publicValuesChannel.toRaw) = [] := by
   let ts := HostLocalHandoff.resourceTables (hostWitness w)
-  let usesBus := fun (c : Component F) =>
+  let usesBus := fun (c : Component SP1Field) =>
     (c.circuit.channels.map RawChannel.arity).contains (publicValuesChannel (p := SP1Prime)).toRaw.arity && (c.circuit.channels.map RawChannel.name).contains (publicValuesChannel (p := SP1Prime)).toRaw.name
   have quiet : (ts.map Table.component).any usesBus = false := by
     dsimp only [ts]
@@ -36,7 +34,7 @@ private theorem resources_silent (w : EnsembleWitness (base image source target 
 variable {events : List ExecutionEvent} {mixed : List MixedCompiledRow}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (finish : HostHintQueue.State F) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (finish : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field)
     (packets : List WriteObservations.Packet) (bank : WriteMixedControlTables.Remaining image source target finish)
 
 private theorem control_quiet (k : WriteMixedControlTables.Index) : publicValuesChannel.toRaw ∉ (WriteMixedControlTables.component k).circuit.channels := by

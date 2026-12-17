@@ -8,9 +8,8 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
 open WriteObservationHistory (effectPush? carry wordAt)
-private abbrev F := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
 
 private theorem effect_index (timeline : Timeline) {j n : Nat} (loc : MemLoc)
@@ -42,12 +41,12 @@ private theorem changed_at (replay : RealizedMemoryReplay w paths) (h : ReplayIn
   exact ⟨key,eq ▸ emitted,time⟩
 
 private theorem absent_effect {row : RowFacts SP1Prime} {loc : MemLoc} (absent : effectPush? loc row = none)
-    {msg : MemoryMsg F} (inside : msg ∈ row.memPushes) (key : MemoryMsg.locOf msg = loc)
+    {msg : MemoryMsg SP1Field} (inside : msg ∈ row.memPushes) (key : MemoryMsg.locOf msg = loc)
     (time : MemoryMsg.timeNat msg = StateMsg.timeNat row.statePull + writeOffset loc) : False := by
   apply List.find?_eq_none.mp absent msg inside
   exact decide_eq_true ⟨key,time⟩
 
-private theorem held_initial {xs : List Pair} {first last : MemoryMsg F} (walk : Multiset.Walk.IsWalk id first last xs)
+private theorem held_initial {xs : List Pair} {first last : MemoryMsg SP1Field} (walk : Multiset.Walk.IsWalk id first last xs)
     {t : Nat} (fixed : ∀ e ∈ xs, MemoryMsg.timeNat e.2 ≤ t → e.2.value = e.1.value) :
     heldAt first.value.toBitVec64 t (xs.map ofRecords) = first.value.toBitVec64 := by
   induction xs generalizing first with

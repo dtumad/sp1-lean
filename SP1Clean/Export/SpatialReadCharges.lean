@@ -13,7 +13,6 @@ installed cumulative ledgers include the physical padding and the initial and fi
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteSourceRegistry WriteObservationAssembly WriteEffects WriteEffects.Witness CumulativeBudget
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Exact work, capacity and the two full raw ledgers of the public read-byte installation. -/
@@ -35,11 +34,11 @@ structure ReadCharges (ctx : InstalledAssembly.Context) (events : List Execution
       (2 * (((dispatchSlot ctx).table w).table.length + 1))
 
 /-- The physical dispatcher occupies the ninth observer slot, with its actual generated input arrays. -/
-theorem observation_dispatch_cells {events : List ExecutionEvent} (data : ProverData F)
+theorem observation_dispatch_cells {events : List ExecutionEvent} (data : ProverData SP1Field)
     {source target : ExecutionSnapshot} {entries : List Entry}
-    (front : List (Table F)) (registered : front.map Table.component = (tables source target).take 5)
+    (front : List (Table SP1Field)) (registered : front.map Table.component = (tables source target).take 5)
     (s : SixTables entries source.host target.host) (cap : EffectFits events entries (.fromEndpoints source.host target.host))
-    (metadata : Table F) (hints plans : List (Table F)) :
+    (metadata : Table SP1Field) (hints plans : List (Table SP1Field)) :
     ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).map Table.table)[8]? =
       some (dispatchTable (inputs entries).dispatches data cap.dispatches).table := by
   have size : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
@@ -68,7 +67,7 @@ private theorem dispatcher_length {image : ProgramImage} {source target : Execut
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-    (bounds : ctx.limits.LE (.native SP1Prime)) (data : ProverData F)
+    (bounds : ctx.limits.LE (.native SP1Prime)) (data : ProverData SP1Field)
 
 include execution bounds in
 private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
@@ -89,7 +88,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
     have cost : e.packet.1.toNat ≤ WriteObservations.requestedBytes (inputs entries).packets :=
       List.le_sum_of_mem (List.mem_map_of_mem (f := fun r : WriteObservations.Packet => r.1.toNat) (List.mem_map_of_mem (f := Entry.packet) mem))
     exact cost.trans_lt (work ▸ limit.trans_lt limitWidth)
-  have active : (WitnessGeneration.guardedRows (F := F) (inputs entries).dispatches).filter (fun r => decide (r.2 = 1)) =
+  have active : (WitnessGeneration.guardedRows (F := SP1Field) (inputs entries).dispatches).filter (fun r => decide (r.2 = 1)) =
       (inputs entries).dispatches.map (fun r => (r,1)) := by
     simp [WitnessGeneration.guardedRows,List.filter_map,Function.comp_def]
   have reads : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) =
@@ -107,7 +106,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
   have packetCount := WriteObservations.packets_length observed
   rw [packetCount,← count] at ceiling
   have height : ((dispatchSlot ctx).table w).table.length ≤ 2^16 := size.le.trans ceiling
-  have honest := WitnessGeneration.guardedRows_all (F := F) (Dispatch.Valid (p := SP1Prime)) valid.dispatches
+  have honest := WitnessGeneration.guardedRows_all (F := SP1Field) (Dispatch.Valid (p := SP1Prime)) valid.dispatches
   have bits : ∀ x ∈ CumulativeInstallation.readSource _ (dispatchSlot ctx) w, IsBool x.2 := by
     intro x mem
     obtain ⟨row,used,rfl⟩ := List.mem_map.mp mem
@@ -124,7 +123,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
   exact ⟨size.trans (congrArg _ count),height,reads,within,width,bounded,CheckedLedger.of_size_lt chargeSize (by omega) charge,
     CheckedLedger.of_size_lt stateSize (by omega) state⟩
 
-private theorem source_from_cells (w : EnsembleWitness (withEventCounter ctx)) (xs : List (Dispatch F)) (fit)
+private theorem source_from_cells (w : EnsembleWitness (withEventCounter ctx)) (xs : List (Dispatch SP1Field)) (fit)
     (cells : ((dispatchSlot ctx).table w).table = (dispatchTable xs data fit).table) :
     CumulativeInstallation.sourceRows _ (dispatchSlot ctx) w = WitnessGeneration.guardedRows xs := by
   let t := (dispatchSlot ctx).table w
@@ -153,9 +152,9 @@ attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly Program
 packet and event-counter installations at its original physical position. -/
 theorem compiled_observer_cell {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (b : Block) (roles added) {i : ℕ} {cells : List (Array F)}
+    (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (b : Block) (roles added) {i : ℕ} {cells : List (Array SP1Field)}
     (after : packetComponents.length ≤ i) (found : (suffix.map Table.table)[i]? = some cells) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
@@ -177,8 +176,8 @@ theorem compiled_observer_cell {mixed : List MixedCompiledRow}
 funds both new cumulative buses at their real heights. -/
 theorem compiled_read_charges {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (b : Block) (roles added) {readers : WriteAllocation.Readers} (emitted : native? ctx.image ctx.source events readers = some entries)
     {streams : WriteStreams} (cap : EffectFits events entries streams)
     (found : (suffix.map Table.table)[8]? = some (dispatchTable (inputs entries).dispatches data cap.dispatches).table) :

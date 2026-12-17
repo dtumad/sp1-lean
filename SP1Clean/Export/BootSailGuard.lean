@@ -16,7 +16,6 @@ without cancellation. The very same flag chooses the terminal observation clock.
 namespace SP1Clean.Export.BootSailGuard
 open Air.Flat Circuit Semantics Machine FormalModel BootExecution OrdinaryObservation
 
-private abbrev Fp := ZMod SP1Prime
 variable {cap : AdviceCapacity} {n : Nat}
 
 /-- The scalar checked on the Sail assertion channel. -/
@@ -28,15 +27,15 @@ def terminal {R : Type} [Zero R] [One R] [Add R] [OfNat R 16777216]
     (x : Advice cap n R) : OrdinaryObservation.State R :=
   ⟨16777216 + x.increment, 0, x.retired, PrivateRamByte.addressDigits x.nextPC, 1⟩
 
-theorem eval_guard (env : Environment Fp) (x : Var (Advice cap n) Fp) :
+theorem eval_guard (env : Environment SP1Field) (x : Var (Advice cap n) SP1Field) :
     eval env (guard x) = guard (eval env x) := by
   rw [ProvableStruct.eval_eq_eval (α := Advice cap n)]
   rcases x with ⟨_, _, _, _, _, pc, _, flag⟩
-  change _ = (eval env pc)[3] + ((1 : Fp) - eval env flag) *
+  change _ = (eval env pc)[3] + ((1 : SP1Field) - eval env flag) *
     ((eval env pc)[0] + (eval env pc)[1] + (eval env pc)[2])
   simp only [guard, circuit_norm]
 
-theorem eval_terminal (env : Environment Fp) (x : Var (Advice cap n) Fp) :
+theorem eval_terminal (env : Environment SP1Field) (x : Var (Advice cap n) SP1Field) :
     eval env (terminal x) = terminal (eval env x) := by
   rw [ProvableStruct.eval_eq_eval (α := Advice cap n)]
   rcases x with ⟨_, _, _, _, _, pc, count, flag⟩
@@ -44,26 +43,26 @@ theorem eval_terminal (env : Environment Fp) (x : Var (Advice cap n) Fp) :
     (PrivateRamByte.addressDigits (eval env pc)) 1
   simp only [terminal, PrivateRamByte.eval_addressDigits, circuit_norm]
 
-private theorem high_iff (v : Word Fp) (small : v.isU64) :
+private theorem high_iff (v : Word SP1Field) (small : v.isU64) :
     v[3] = 0 ↔ v.toBitVec64.toNat < 2^48 := by
   obtain ⟨lo, mid, hi, _⟩ := Word.lt_cases_of_isU64 small
   rw [← ZMod.val_eq_zero, Word.toBitVec64_toNat small, Word.toNat_def]
   omega
 
-private theorem sum_iff (v : Word Fp) (small : v.isU64) :
+private theorem sum_iff (v : Word SP1Field) (small : v.isU64) :
     v[3] + (v[0] + v[1] + v[2]) = 0 ↔ v.toBitVec64 = 0 := by
   obtain ⟨a, b, d, e⟩ := Word.lt_cases_of_isU64 small
   have room : v[3].val + (v[0].val + v[1].val + v[2].val) < SP1Prime := by
     have : 2^18 < SP1Prime := by decide
     omega
-  have cast : ((v[3].val + (v[0].val + v[1].val + v[2].val) : Nat) : Fp) =
+  have cast : ((v[3].val + (v[0].val + v[1].val + v[2].val) : Nat) : SP1Field) =
       v[3] + (v[0] + v[1] + v[2]) := by simp
   rw [← cast, ← ZMod.val_eq_zero, ZMod.val_natCast_of_lt room, ← BitVec.toNat_inj,
     Word.toBitVec64_toNat small, Word.toNat_def, show (0 : BitVec 64).toNat = 0 from rfl]
   omega
 
 /-- Only canonical advice is needed to interpret the sum as a saved-PC test. -/
-theorem guard_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+theorem guard_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (valid : Advice.Valid x) :
     guard x = 0 ↔ (Advice.endpoint c x).nextPC.toNat < 2^48 ∧
       ((Advice.endpoint c x).increment = false → (Advice.endpoint c x).nextPC = 0) := by
@@ -97,11 +96,11 @@ theorem packed_iff (controls : w.Controls) (advanced : 1 < endpointClock w.cells
 
 /-- The actual public header already supplies the entire remaining clock bound. -/
 theorem header_iff (controls : w.Controls) (advanced : 1 < endpointClock w.cells.toArray)
-    (header : SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty Fp)) =
+    (header : SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field)) =
       bootHeader c w.cells.toArray) :
     SailBoundary.checkStatic (c.boot w.hints) w.packed.target = true ↔ guard w.advice = 0 := by
   have bounded : (SlotEnsemble.header SP1PublicIO
-      (Environment.fromArray w.cells.toArray (.empty Fp))).LimbBounds := by
+      (Environment.fromArray w.cells.toArray (.empty SP1Field))).LimbBounds := by
     rw [header, ← w.header_eq]
     exact SP1StateBoundary.ofExecution_limbBounds (p := SP1Prime) (c.boot w.packed.hints)
       w.packed.target c.commitments
@@ -110,7 +109,7 @@ theorem header_iff (controls : w.Controls) (advanced : 1 < endpointClock w.cells
 
 /-- The execution bit is fixed even when the trace contains only a HALT. -/
 theorem execution_eq (advanced : 1 < endpointClock w.cells.toArray) :
-    SailBoundary.executionShardFlag (F := Fp) (c.boot w.hints) w.packed.target = 1 :=
+    SailBoundary.executionShardFlag (F := SP1Field) (c.boot w.hints) w.packed.target = 1 :=
   ite_eq_right (show (c.boot w.hints).clock ≠ w.packed.target.clock from Nat.ne_of_lt advanced)
 
 /-- Compute the native terminal pull directly from the three advice controls. -/
@@ -120,7 +119,7 @@ theorem packed_eq (valid : Advice.Valid w.advice) (checked : guard w.advice = 0)
   have packed := ((Advice.valid_iff c w.advice).mp valid).2
   have bit : w.advice.increment = if w.endpoint.increment then 1 else 0 :=
     congrArg Advice.increment packed
-  have sentinel : (16777216 : Fp) + w.advice.increment =
+  have sentinel : (16777216 : SP1Field) + w.advice.increment =
       (if w.endpoint.increment then Mode.nonempty else Mode.empty).sentinel := by
     rw [bit]
     cases w.endpoint.increment <;> decide

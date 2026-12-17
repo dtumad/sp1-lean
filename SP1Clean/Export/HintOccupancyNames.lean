@@ -10,8 +10,6 @@ preferred name or end in an underscore. Neither case can shadow the suffix and b
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Air.Flat Circuit Semantics Soundness TraceGen HostResources
 
-private abbrev F := ZMod SP1Prime
-
 /-- Roles introduced by the hint occupancy and complete payload extensions. -/
 inductive NewName where
   | ticket | lookup | fixed | fresh
@@ -42,7 +40,7 @@ private theorem generated (n : NewName) (preferred : String) (registry : List St
     simp [List.replicate_succ']
   · exact distinct
 
-private theorem verifier (n : NewName) (stem : String) (ens : Ensemble F SP1PublicIO) :
+private theorem verifier (n : NewName) (stem : String) (ens : Ensemble SP1Field SP1PublicIO) :
     n.text ≠ (VerifierChannel.channel stem ens).name := by
   intro eq
   apply ending n
@@ -90,7 +88,7 @@ theorem absent_channels (n : NewName) : n.text ∉ (withAllocationLimit ctx).cha
   simp only [List.mem_cons,not_or]
   exact ⟨total_name ctx n,charge_name ctx n,program_name ctx n,by cases n <;> decide,by cases n <;> decide,base_channels ctx n⟩
 
-private theorem supervisor (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State F) (n : NewName) :
+private theorem supervisor (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State SP1Field) (n : NewName) :
     n.text ∉ (WriteSourceRegistry.base image initial target last).tables.map (·.circuit.name) := by
   rw [WriteSourceRegistry.base,HostObserved.table_names]
   simp only [HostFinalMemory.Installed,HostFinalMemory.ensemble,ClosedVerifier.install,HostFinalMemory.withReceipts,

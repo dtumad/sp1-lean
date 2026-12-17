@@ -9,13 +9,12 @@ disabled ECALL rows. Its length is the scheduler's rounded ECALL demand.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- Number of generic syscall routing sites, including the disabled suffix. -/
 def syscallSites (rows : List MixedCompiledRow) : ℕ :=
   WitnessGeneration.demandHeight (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length
 
-private theorem of_disabled {xs : List (Interaction F)} {n : ℕ}
+private theorem of_disabled {xs : List (Interaction SP1Field)} {n : ℕ}
     (weights : xs.map Interaction.mult = List.replicate n 0) (bound : n < SP1Prime) : CheckedLedger xs n := by
   have count := congrArg List.length weights
   simp only [List.length_map,List.length_replicate] at count
@@ -28,7 +27,7 @@ private theorem of_disabled {xs : List (Interaction F)} {n : ℕ}
     have zero : site.mult = 0 := List.eq_of_mem_replicate (weights ▸ List.mem_map_of_mem (List.mem_filter.mp occurs).1)
     unfold Interaction.signedMult
     split <;> simp only [zero,neg_zero]
-  have fit : (Balance.logUp (F := F)).fits xs.length := by
+  have fit : (Balance.logUp (F := SP1Field)).fits xs.length := by
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n,count] using bound
   exact ⟨count,signed,fit,Balance.logUp.balancedInteractions_of_balanced _ fit signed⟩
 
@@ -36,8 +35,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 include execution preset routed in
@@ -52,7 +51,7 @@ private theorem site_bound : syscallSites rows < SP1Prime := by
 
 /-- The generic router's signed balance and active matching obligations hold at its exact
 physical height on the same spatial witness that supplies the execution and host observations. -/
-theorem compiled_syscall (block added : List (Table F)) (roles extraRows) :
+theorem compiled_syscall (block added : List (Table SP1Field)) (roles extraRows) :
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds

@@ -11,21 +11,20 @@ WRITE. The verifier endpoints and the seal rebase are separate signed occurrence
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat WitnessGeneration Semantics HintQueue Machine Soundness TraceGen FormalModel.Shard
 open HostHintQueue WriteAllocation WriteEffects.Witness MutableHintQueue
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
-  (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData F)
+  (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData SP1Field)
 
 /-- Four endpoint occurrences and two signed sites at every physical row of all four demand tables. -/
 noncomputable def mutableQueueSites (entries : List Entry) : Nat :=
   2 * ((HintHandlers.readTable run data).length + (HintHandlers.lengthTable run false data).length +
     (HintHandlers.lengthTable run true data).length + demandHeight (inputs entries).openings.length) + 4
 
-private theorem pair_size {I : Type} (rows : List I) [Zero I] (edge : I → State F × State F) :
+private theorem pair_size {I : Type} (rows : List I) [Zero I] (edge : I → State SP1Field × State SP1Field) :
     ((guardedRows rows).flatMap (pair edge)).length = 2 * demandHeight rows.length := by
   simp [List.length_flatMap,pair,List.map_const',guardedRows_length,Nat.mul_comm]
 
-private theorem pair_sum {I : Type} [Zero I] (rows : List I) (edge : I → State F × State F) (msg : Array F) :
+private theorem pair_sum {I : Type} [Zero I] (rows : List I) (edge : I → State SP1Field × State SP1Field) (msg : Array SP1Field) :
     balanceOf ((guardedRows rows).flatMap (pair edge)) msg =
       balanceOf ((rows.map edge).flatMap (fun e => [stateChannel.pulledValue e.1,stateChannel.pushedValue e.2])) msg := by
   rw [guardedRows_balanceOf]
@@ -33,10 +32,10 @@ private theorem pair_sum {I : Type} [Zero I] (rows : List I) (edge : I → State
     rfl
   · unfold pair
     rw [balanceOf_cons,balanceOf_cons]
-    simp [Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,show balanceOf ([] : List (Interaction F)) msg = 0 from rfl]
+    simp [Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,show balanceOf ([] : List (Interaction SP1Field)) msg = 0 from rfl]
     exact ite_self 0
 
-private theorem units {initial actual : State F} {g : List (State F × State F)}
+private theorem units {initial actual : State SP1Field} {g : List (State SP1Field × State SP1Field)}
     (linked : (initial :: g.map Prod.snd).Perm (actual :: g.map Prod.fst)) :
     LogUpBalanced (stateChannel.transitionLedger initial actual g id) := by
   have matched := (stateChannel.transitionLedger_balanced_iff initial actual g id).mpr linked
@@ -50,8 +49,8 @@ Disabled sites and the public rebase are included in the physical fit bound. -/
 theorem mutableQueue_funded (readers : Readers) {entries : List Entry}
     (compiled : native? ctx.image ctx.source events readers = some entries) (openFit) :
     let ch := (stateChannel (p := SP1Prime)).toRaw
-    let initial : State F := HostHintQueueBoundary.initial ctx.source.host.io.hints
-    let final : State F := ctx.rebasedHintQueue
+    let initial : State SP1Field := HostHintQueueBoundary.initial ctx.source.host.io.hints
+    let final : State SP1Field := ctx.rebasedHintQueue
     let sealed := HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints (outgoingState (ctx := ctx) run) data
     let handlers := (HintHandlers.readTable run data).interactionsWith ch ++
       ((HintHandlers.lengthTable run false data).interactionsWith ch ++ (HintHandlers.lengthTable run true data).interactionsWith ch)
@@ -63,9 +62,9 @@ theorem mutableQueue_funded (readers : Readers) {entries : List Entry}
   let rd := HintHandlers.readRows hs
   let ln := fun empty => HintHandlers.lengthRows empty hs
   let os := (inputs entries).openings
-  let er (r : HostHintReadChip.Inputs F) := (r.previous,r.next)
-  let el (r : HostHintLengthChip.Inputs F) := (r.previous,r.next)
-  let eo (r : Open F) := (r.previous,r.outgoing)
+  let er (r : HostHintReadChip.Inputs SP1Field) := (r.previous,r.next)
+  let el (r : HostHintLengthChip.Inputs SP1Field) := (r.previous,r.next)
+  let eo (r : Open SP1Field) := (r.previous,r.outgoing)
   let physical := rd.map er ++ (ln false).map el ++ (ln true).map el ++ os.map eo
   let actual := outgoingState (ctx := ctx) run
   have trace := ordered run readers (HintQueueReaders.finalCursor_done run)
@@ -79,7 +78,7 @@ theorem mutableQueue_funded (readers : Readers) {entries : List Entry}
     exact List.perm_append_comm
   have link : (initial :: physical.map Prod.snd).Perm (actual :: physical.map Prod.fst) :=
     ((generated.map _).cons initial).trans (order.trans ((generated.symm.map _).cons actual))
-  let signed (e : State F × State F) := [stateChannel.pulledValue e.1,stateChannel.pushedValue e.2]
+  let signed (e : State SP1Field × State SP1Field) := [stateChannel.pulledValue e.1,stateChannel.pushedValue e.2]
   have paid := stateChannel.logUp_append_terminal initial actual final (physical.flatMap signed) (units link)
   have opened := opening_ledger data (inputs entries).openings openFit
   have sealedLedger : sealed.interactionsWith ch = [stateChannel.pulledValue actual,stateChannel.pushedValue final] := by

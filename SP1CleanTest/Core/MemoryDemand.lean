@@ -6,23 +6,22 @@ import Clean.Air.WitnessGeneration
 namespace SP1CleanTest.Core.MemoryDemand
 
 open SP1Clean Air.Flat.WitnessGeneration
-abbrev Fp := ZMod SP1Prime
 
-def first : MemoryFinalizeChip.Inputs Fp :=
+def first : MemoryFinalizeChip.Inputs SP1Field :=
   ⟨3, 17, 12288, 0, 4096, #v[1, 2, 3, 4], 1⟩
-def second : MemoryFinalizeChip.Inputs Fp :=
+def second : MemoryFinalizeChip.Inputs SP1Field :=
   ⟨3, 17, 12288, 0, 8192, #v[5, 6, 7, 8], 1⟩
 
-def accepts (record : Channels.MemoryMsg Fp) : Except String Bool := do
+def accepts (record : Channels.MemoryMsg SP1Field) : Except String Bool := do
   let prepared ← Witgen.HintIndex.prepare (Input := MemoryFinalizeChip.Inputs)
     [(17592186056704, first), (35184372101120, second)]
   let name := (MemoryFinalizeChip.circuit (p := SP1Prime)).name
-  let hint : ProverHint Fp := readNamedRows [
+  let hint : ProverHint SP1Field := readNamedRows [
     (name ++ ".index", .ofRows (prepared.index.map (·.toArray)) 1),
     (name, .ofRows (prepared.inputs.map (·.toArray)) (size MemoryFinalizeChip.Inputs))]
   match MemoryFinalizeChip.generation (p := SP1Prime) with
   | .demand mode => pure (mode.accepts
-      ⟨(Channels.memoryChannel (p := SP1Prime)).name, (toElements record).toArray, 1⟩ (.empty Fp) hint)
+      ⟨(Channels.memoryChannel (p := SP1Prime)).name, (toElements record).toArray, 1⟩ (.empty SP1Field) hint)
   | .preallocated _ => throw "finalization must preserve unit occurrences"
 
 example : accepts first.toMessage = .ok true := by native_decide

@@ -13,18 +13,15 @@ namespace SP1CleanTest.Core.ComponentExport
 
 open Air.Flat SP1Clean
 
-/-- The released SP1 field shared by native export fixtures and Rust comparisons. -/
-abbrev Fp := ZMod SP1Prime
-
 /-- Row-only fixtures never ask the scheduler to create a row. Their inputs are supplied directly
 by the comparison harness before calling upstream witness completion. -/
 def component {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit Fp Input Output)
-    (padding : Array Fp := Array.replicate (size Input) 0) : Component Fp where
+    (circuit : GeneralFormalCircuit SP1Field Input Output)
+    (padding : Array SP1Field := Array.replicate (size Input) 0) : Component SP1Field where
   circuit
   Assumptions := circuit.Assumptions
   generation := .demand {
-    channel := ({ name := "component.fixture", Guarantees _ _ := True } : Channel Fp unit)
+    channel := ({ name := "component.fixture", Guarantees _ _ := True } : Channel SP1Field unit)
     trigger := .pull
     guard _ := .false
     input _ := pure (fromElements (Vector.ofFn fun column : Fin (size Input) =>
@@ -35,7 +32,7 @@ def component {Input Output : TypeMap} [ProvableType Input] [ProvableType Output
 /-- These exported test ensembles make no public semantic claim. Their complete production
 circuits and registries are retained; native witness and Rust comparisons are executable tests. -/
 def fixture {PublicIO : TypeMap} [ProvableType PublicIO]
-    (ensemble : Ensemble Fp PublicIO) : FormalEnsemble Fp PublicIO .logUp where
+    (ensemble : Ensemble SP1Field PublicIO) : FormalEnsemble SP1Field PublicIO .logUp where
   ensemble
   Spec _ := True
   soundness := fun _ _ _ _ => True.intro
@@ -44,8 +41,8 @@ def fixture {PublicIO : TypeMap} [ProvableType PublicIO]
 The disabled demand mode contains no fixed or count cells; full ensemble generation is tested
 through `ensembleToRust` elsewhere. -/
 def exportRust {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit Fp Input Output)
-    (padding : Array Fp := Array.replicate (size Input) 0) : Except String String := do
+    (circuit : GeneralFormalCircuit SP1Field Input Output)
+    (padding : Array SP1Field := Array.replicate (size Input) 0) : Except String String := do
   let row := component circuit padding
   let lowered ← Backends.lowerComponent 0 row |>.mapError toString
   let mode ← Backends.lowerGeneration 0 row none |>.mapError toString

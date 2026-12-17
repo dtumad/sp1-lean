@@ -11,8 +11,7 @@ namespace SP1Clean.Export.WriteByteProviderInstallation
 open Circuit Air.Flat Semantics Soundness Machine WriteSourceRegistry LookupAccessList
 open Soundness.ByteProviderDemand hiding component table tables
 
-private abbrev F := ZMod SP1Prime
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- Component identity in the original verifier order, relative to position 32. -/
 def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
@@ -23,7 +22,7 @@ theorem ofFn_provider {α : Type*} (f : Id → α) :
   List.ofFn_getElem_eq_map all f
 
 /-- Pointwise registrations determine the complete ordered window, including its length. -/
-theorem window_of_registered {components : List (Component F)}
+theorem window_of_registered {components : List (Component SP1Field)}
     (installed : ∀ i : Fin 23, components[32 + i.val]? = some (ByteProviderDemand.component (provider i))) :
     (components.drop 32).take 23 = (sp1ProviderTables (p := SP1Prime)).take 23 := by
   change _ = all.map (ByteProviderDemand.component (p := SP1Prime))
@@ -38,7 +37,7 @@ theorem window_of_registered {components : List (Component F)}
 
 /-- Build all 23 installed provider buckets from a single native tally. The only partial
 step checks the physical height used by Clean's table constructor. -/
-def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 23 → Table F) :=
+def tables? (reads : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option (Fin 23 → Table SP1Field) :=
   let ledger := tally reads
   let support := ledger.demands.map fun d => messageKey d.message
   let count := fun k : LookupKey => (ledger.net ("SP1Byte",fieldMessage k)).natAbs
@@ -47,7 +46,7 @@ def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 2
   else none
 
 /-- Successful native funding preserves the exact registered provider order. -/
-theorem tables?_components {reads : List (Interaction F)} {data : ProverData F} {paid : Fin 23 → Table F}
+theorem tables?_components {reads : List (Interaction SP1Field)} {data : ProverData SP1Field} {paid : Fin 23 → Table SP1Field}
     (made : tables? reads data = some paid) :
     (List.ofFn paid).map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23 := by
   dsimp only [tables?] at made
@@ -59,7 +58,7 @@ theorem tables?_components {reads : List (Interaction F)} {data : ProverData F} 
 
 /-- The real registered readers guarantee that all 23 height checks succeed. Each
 result is the original paid table, including its multiplicity cells and padding. -/
-theorem tables?_of_readers (reads : List (Interaction F)) (data : ProverData F)
+theorem tables?_of_readers (reads : List (Interaction SP1Field)) (data : ProverData SP1Field)
     (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
     tables? reads data = some (fun i => ByteProviderDemand.table (requested reads) (readerCount reads)
       (requested_servable reads serve) data (provider i)) := by
@@ -114,7 +113,7 @@ theorem source_registered (pos : Fin 23) :
     WriteSourceRegistry.decorate, (window image source target finish pos).1]
   rfl
 
-variable (support : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k ∈ support, ByteServable k) (data : ProverData F)
+variable (support : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k ∈ support, ByteServable k) (data : ProverData SP1Field)
 
 /-- The 23 generated native providers fill all remaining original physical positions. -/
 def remaining : WriteMixedControlTables.Remaining image source target finish :=
@@ -144,7 +143,7 @@ theorem remaining_valid : ∀ i a b c d, let t := (remaining image source target
 
 /-- Every original remaining slot is generated from the support and counts of the native
 tally on the physical reads. -/
-def ofReaders (reads : List (Interaction F))
+def ofReaders (reads : List (Interaction SP1Field))
     (serve : ∀ item ∈ reads, item.mult ≠ 0 → ByteServable (messageKey item.msg)) :
     WriteMixedControlTables.Remaining image source target finish :=
   remaining image source target finish (requested reads) (readerCount reads) (requested_servable reads serve) data

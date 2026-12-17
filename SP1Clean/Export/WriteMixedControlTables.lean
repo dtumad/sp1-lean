@@ -8,7 +8,6 @@ import SP1Clean.Proofs.Completeness.HostControlTables
 
 namespace SP1Clean.Export.WriteMixedControlTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- The original clock normalization, checkpoint Exit, HALT, ENTER/VERIFY and immutable queue receivers. -/
 inductive Index
@@ -33,7 +32,7 @@ def position : Index → Nat
 def indexAt (i : Nat) : Option Index := [.stateBump,.haltPadding,.halt,.noop,.hintRead,.hintLength false,.hintLength true].find? (fun k => position k == i)
 
 /-- Actual components registered in the released-instruction supervisor. -/
-def component : Index → Component F
+def component : Index → Component SP1Field
   | .stateBump => providerTableFor .stateBump
   | .haltPadding => HaltPaddingChip.component
   | .halt => HostCallReceivers.halt.component
@@ -41,7 +40,7 @@ def component : Index → Component F
   | .hintRead => HostHintReadChip.component
   | .hintLength empty => HostHintLengthChip.component empty
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- Every generated control table occupies its registered supervisor position. -/
 theorem registered_at (k : Index) : (base image source target finish).tables[position k]? = some (component k) := by
@@ -59,7 +58,7 @@ private abbrev components := (base image source target finish).tables.drop 6
 /-- The still-unconstructed original components after the clock, exit and HINT tables are installed. -/
 def Remaining := (i : Fin (components image source target finish).length) →
   sourceAt (6 + i.val) = none → WriteMixedHostTables.indexAt (6 + i.val) = none → WriteMixedFixedResources.indexAt (6 + i.val) = none →
-  indexAt (6 + i.val) = none → { t : Table F // t.component = (components image source target finish)[i] }
+  indexAt (6 + i.val) = none → { t : Table SP1Field // t.component = (components image source target finish)[i] }
 
 /-- The remaining table indices are exactly the Byte and range providers at positions 32–54. -/
 theorem remaining_positions : ((List.range' 6 (components image source target finish).length).filter (fun i =>
@@ -76,11 +75,11 @@ variable {image source target finish} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F)
+    (data : ProverData SP1Field)
 
 /-- The state companion of the original mixed register refresh and the endpoint-selected
 legacy Exit table, together with HALT, the two no-effect calls and the three queue receivers. -/
-noncomputable def table : Index → Table F
+noncomputable def table : Index → Table SP1Field
   | .stateBump => (InstalledAssembly.bumpTables (MixedBumpInput.memoryRows (rows.map MixedCompiledRow.bumpInput))
       (MixedBumpInput.stateRows (rows.map MixedCompiledRow.bumpInput)) data (WriteMixedSourceTables.heights run routed).memory (WriteMixedSourceTables.heights run routed).state).2
   | .haltPadding => MixedHaltPadding.table source target data
@@ -104,7 +103,7 @@ private instance (events : List ExecutionEvent) (rs : List MixedCompiledRow) (hs
 
 /-- Generate all seven control roles from the chronological instruction and HINT handler inputs. -/
 def tables? (source target : ExecutionSnapshot) (events : List ExecutionEvent) (rs : List MixedCompiledRow)
-    (hs : List HintHandlers.Row) (data : ProverData F) : Option (Index → Table F) :=
+    (hs : List HintHandlers.Row) (data : ProverData SP1Field) : Option (Index → Table SP1Field) :=
   if fits : Fits events rs hs then
     some fun
       | .stateBump => (InstalledAssembly.bumpTables (MixedBumpInput.memoryRows (rs.map MixedCompiledRow.bumpInput))
@@ -178,7 +177,7 @@ theorem install_valid (remaining : Remaining image source target finish)
   · exact checked i a h f _
   · exact table_valid run routed data _
 
-variable (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+variable (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : Remaining image source target finish)
 
 /-- The real supervisor has exactly the generated control and hint row arrays. -/
@@ -215,13 +214,13 @@ theorem original_arrays (k : Index) :
   rwa [same,offset] at physical
 
 /-- A physical native control table after receipt installation and canonical data replacement. -/
-def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish)) (k : Index) (original : Table F) : Prop :=
+def InstalledAt (full : EnsembleWitness (WriteObservationAssembly.preprocessing image source target finish)) (k : Index) (original : Table SP1Field) : Prop :=
   ∃ actual, full.tables[position k]? = some actual ∧ actual.component = component k ∧ actual.table = original.table ∧
     actual.data = full.data ∧ actual.Constraints ∧ actual.Guarantees ∧ ∀ ch, actual.interactionsWith ch = original.interactionsWith ch
 
-private theorem transfer (k : Index) (i : Interaction F) (member : i.channel ∈ (component k).circuit.channels)
-    {old fresh : ProverData F} (accepted : i.Guarantees old) : i.Guarantees fresh := by
-  have every : ∀ ch ∈ (component k).circuit.channels, ∀ (item : Interaction F), item.channel = ch → item.Guarantees old → item.Guarantees fresh := by
+private theorem transfer (k : Index) (i : Interaction SP1Field) (member : i.channel ∈ (component k).circuit.channels)
+    {old fresh : ProverData SP1Field} (accepted : i.Guarantees old) : i.Guarantees fresh := by
+  have every : ∀ ch ∈ (component k).circuit.channels, ∀ (item : Interaction SP1Field), item.channel = ch → item.Guarantees old → item.Guarantees fresh := by
     rcases k with _ | _ | _ | _ | _ | (_ | _)
     all_goals repeat' refine List.forall_mem_cons.mpr ⟨?_,?_⟩
     all_goals first
@@ -231,7 +230,7 @@ private theorem transfer (k : Index) (i : Interaction F) (member : i.channel ∈
 
 /-- The real control slots retain their generated traces, local assertions and complete physical
 ledgers on the assembled witness, independently of the other original table generators. -/
-theorem installed_at (suffix : List (Table F)) (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) (k : Index) :
+theorem installed_at (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) (k : Index) :
     let fixed := install run routed data remaining
     let host := WriteMixedFixedResources.install run routed data hint packets fixed
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets

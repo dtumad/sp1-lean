@@ -31,9 +31,8 @@ namespace SP1CleanTest.Core.LocalCore
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Row := ℕ × List Fp
-private abbrev Ledger := List (String × List Fp × Fp)
+private abbrev Row := ℕ × List SP1Field
+private abbrev Ledger := List (String × List SP1Field × SP1Field)
 
 open Fixture
 
@@ -47,12 +46,12 @@ private def evaluateRow (image : ProgramImage) (source : ExecutionSnapshot) (row
     let result := evaluate image source component row.2
     (StaticMembership.acceptsSeed component && result.1, result.2)
 
-private def check (image : ProgramImage) (source : ExecutionSnapshot) (pi : SP1PublicIO Fp) (rows : List Row)
+private def check (image : ProgramImage) (source : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) (rows : List Row)
     (guarded : Bool := false) : Bool :=
   let assembly := if guarded then Soundness.ProtectedLocalCore.ensemble (p := SP1Prime) image source
     else Soundness.LocalCore.ensemble image source
   let head := (true, assembly.verifierOperations.interactionValues
-    (Environment.fromInput pi (ProverData.empty Fp)) |>.map fun interaction =>
+    (Environment.fromInput pi (ProverData.empty SP1Field)) |>.map fun interaction =>
       (interaction.channel.name, interaction.msg.toList, interaction.signedMult))
   let initial := head :: rows.map (fun row => evaluateRow image source row guarded)
   let demands := (initial.flatMap Prod.snd).filterMap byteProvider
@@ -87,7 +86,7 @@ private def secondAdd : Row := (7, TraceGenTests.rTypeEventInputs
 
 private def paddingAdd : Row := (7, List.replicate (size AddChip.Inputs) 0)
 
-private def twoPublic : SP1PublicIO Fp :=
+private def twoPublic : SP1PublicIO SP1Field :=
   { publicInput with final_clk_0_16 := 25, final_pc0 := 8 }
 
 private def twoRows : List Row :=
@@ -96,7 +95,7 @@ private def twoRows : List Row :=
     secondAdd, paddingAdd, (7, Audit.OneAddNativePremises.inputs),
     (57, List.replicate (size HaltChip.Inputs) 0)]
 
-private def identityPublic : SP1PublicIO Fp :=
+private def identityPublic : SP1PublicIO SP1Field :=
   { publicInput with final_clk_0_16 := 9, final_pc0 := 0, is_execution_shard := 0 }
 
 private def identityRows : List Row :=
@@ -122,7 +121,7 @@ private def aliasRows : List Row :=
 private def clockEvent (clock : ℕ) : TraceGenTests.AluEventRec :=
   { Audit.OneAddNativePremises.event with clk := clock, tsA := clock + 4, tsB := clock + 3, tsC := clock + 2 }
 
-private def clockPublic (clock : ℕ) : SP1PublicIO Fp :=
+private def clockPublic (clock : ℕ) : SP1PublicIO SP1Field :=
   { publicInput with
     init_clk_0_16 := (clock % 65536 : ℕ)
     init_clk_16_24 := (clock / 65536 % 256 : ℕ)
@@ -139,7 +138,7 @@ private def clockRows (clock : ℕ) : List Row :=
 private def clockCarry : Row := (56, (toElements ({
     next_clk_32_48 := 0, next_clk_24_32 := 1, next_clk_16_24 := 0, next_clk_0_16 := 1,
     clk_high := 0, clk_low := 2 ^ 24 + 1, next_pc0 := 4, next_pc1 := 1, next_pc2 := 0,
-    pc0 := 4, pc1 := 1, pc2 := 0, is_clk := 1, is_real := 1 } : StateBumpChip.Inputs Fp)).toList)
+    pc0 := 4, pc1 := 1, pc2 := 0, is_clk := 1, is_real := 1 } : StateBumpChip.Inputs SP1Field)).toList)
 
 private def syscallImage : ProgramImage := ⟨[(65536, 0x00000073)], 65536, []⟩
 
@@ -154,18 +153,18 @@ private def syscallSource : ExecutionSnapshot where
   host := { io := ⟨[[1, 2, 3]], []⟩ }
   clock := 9
 
-private def syscallInput (result : ℕ) : SyscallInstrsChip.Inputs Fp :=
+private def syscallInput (result : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
   { state := ⟨0, 0, 9, #v[0, 1, 0]⟩
     op_a := 5, op_a_memory := ⟨word 240, ⟨0, 12⟩⟩, op_a_0 := 0
     op_b := 10, op_b_memory := ⟨word 7, ⟨0, 11⟩⟩
     op_c := 11, op_c_memory := ⟨word 9, ⟨0, 10⟩⟩
     next_pc := #v[4, 1, 0], is_halt := 0
     op_a_value := word result, syscall_id_bytes := U16toU8OperationSafe.populate (word 240)
-    is_enter_unconstrained := IsZeroOperation.populate (237 : Fp)
-    is_hint_len := IsZeroOperation.populate (0 : Fp)
-    is_halt_zero := IsZeroOperation.populate (240 : Fp)
-    is_commit := IsZeroOperation.populate (224 : Fp)
-    is_commit_deferred := IsZeroOperation.populate (214 : Fp)
+    is_enter_unconstrained := IsZeroOperation.populate (237 : SP1Field)
+    is_hint_len := IsZeroOperation.populate (0 : SP1Field)
+    is_halt_zero := IsZeroOperation.populate (240 : SP1Field)
+    is_commit := IsZeroOperation.populate (224 : SP1Field)
+    is_commit_deferred := IsZeroOperation.populate (214 : SP1Field)
     digest_index_bits := Vector.replicate 8 0, digest_word := 0
     op_b_cmp := ⟨1⟩, op_c_cmp := ⟨1⟩, is_real := 1 }
 
@@ -178,7 +177,7 @@ private def syscallRows (result : ℕ) : List Row :=
     (3, finalRecord 0 5 13 result), (3, finalRecord 6 10 12 7), (3, finalRecord 11 11 11 9), terminal 5 12,
     (57, List.replicate (size HaltChip.Inputs) 0), (58, (toElements (syscallInput result)).toList)]
 
-private def syscallPublic : SP1PublicIO Fp := { publicInput with final_clk_0_16 := 273 }
+private def syscallPublic : SP1PublicIO SP1Field := { publicInput with final_clk_0_16 := 273 }
 
 private def commitSource : ExecutionSnapshot :=
   { syscallSource with
@@ -193,19 +192,19 @@ private def commitSource : ExecutionSnapshot :=
 private def commitTarget : HostState :=
   { commitSource.host with committed := commitSource.host.committed.set 0 65537 }
 
-private def commitInstruction : SyscallInstrsChip.Inputs Fp :=
+private def commitInstruction : SyscallInstrsChip.Inputs SP1Field :=
   { syscallInput 16 with
       op_a_memory.prev_value := word 16, op_b_memory.prev_value := word 0,
       op_c_memory.prev_value := word 65537,
       syscall_id_bytes := U16toU8OperationSafe.populate (word 16),
-      is_enter_unconstrained := IsZeroOperation.populate (13 : Fp),
-      is_hint_len := IsZeroOperation.populate (-224 : Fp),
-      is_halt_zero := IsZeroOperation.populate (16 : Fp),
-      is_commit := IsZeroOperation.populate (0 : Fp),
-      is_commit_deferred := IsZeroOperation.populate (-10 : Fp),
+      is_enter_unconstrained := IsZeroOperation.populate (13 : SP1Field),
+      is_hint_len := IsZeroOperation.populate (-224 : SP1Field),
+      is_halt_zero := IsZeroOperation.populate (16 : SP1Field),
+      is_commit := IsZeroOperation.populate (0 : SP1Field),
+      is_commit_deferred := IsZeroOperation.populate (-10 : SP1Field),
       digest_index_bits := #v[1, 0, 0, 0, 0, 0, 0, 0], digest_word := #v[1, 0, 1, 0] }
 
-private def commitHandler : HostCommitChip.Inputs Fp :=
+private def commitHandler : HostCommitChip.Inputs SP1Field :=
   HostCommitChip.populate false (HostCallChip.message commitInstruction)
     (HostCommitBoundary.start (HostCommitEnsemble.sourceValues false commitSource.host))
 
@@ -229,7 +228,7 @@ private def commitStatement : CommitmentStatement :=
 
 /-- Separate Memory balance only to identify the cause of a negative fixture. Full acceptance
 below requires both checks. The first still checks every constraint, lookup and other channel. -/
-private def hostAssembly (source : ExecutionSnapshot) (target : HostState) : Ensemble Fp SP1PublicIO :=
+private def hostAssembly (source : ExecutionSnapshot) (target : HostState) : Ensemble SP1Field SP1PublicIO :=
   let registered := HostFinalMemory.source_registration (p := SP1Prime) syscallImage source source.sail.memorySnapshot
   HostHintQueueBoundary.ensemble syscallImage source
     (SP1Clean.HostHintQueueBoundary.initial source.host.io.hints) target HostCallReceivers.available
@@ -239,7 +238,7 @@ private def hostAssembly (source : ExecutionSnapshot) (target : HostState) : Ens
       simpa only [List.append_assoc] using
         List.mem_append_left (FinalMemoryChecks.checkTables source.sail.memorySnapshot) member)) registered.boundary
 
-private def installedChecks (source : ExecutionSnapshot) (input : SP1PublicIO Fp)
+private def installedChecks (source : ExecutionSnapshot) (input : SP1PublicIO SP1Field)
     (target : HostState) (rows : List Row) (statement : CommitmentStatement := default) : Bool × Bool :=
   let assembly := hostAssembly source target
   let evaluateAt (row : Row) := match assembly.tables[row.1]? with
@@ -248,7 +247,7 @@ private def installedChecks (source : ExecutionSnapshot) (input : SP1PublicIO Fp
       let result := evaluate syscallImage source component row.2
       (StaticMembership.acceptsSeed component && result.1, result.2)
   let head := (true, assembly.verifierOperations.interactionValues
-    (Environment.fromInput input (ProverData.empty Fp)) |>.map fun interaction =>
+    (Environment.fromInput input (ProverData.empty SP1Field)) |>.map fun interaction =>
       (interaction.channel.name, interaction.msg.toList, interaction.signedMult))
   let initial := head :: rows.map evaluateAt
   let demands := (initial.flatMap Prod.snd).filterMap byteProvider
@@ -265,7 +264,7 @@ private def installedChecks (source : ExecutionSnapshot) (input : SP1PublicIO Fp
     StaticMembership.payloadLedger (CommitmentDeclaration.table statement)
       CommitmentDeclaration.channel (fun _ _ _ => trivial) consumers
       (CommitmentDeclaration.height_bounded statement)
-  let balanced (entry : String × List Fp × Fp) :=
+  let balanced (entry : String × List SP1Field × SP1Field) :=
     ((ledger.filter (fun other => other.1 == entry.1 && other.2.1 == entry.2.1)).map
       (fun other => other.2.2)).sum == 0
   (evaluated.all Prod.fst && program.1 && decide (ledger.length < SP1Prime) &&
@@ -287,12 +286,12 @@ private def checkCommit (target : HostState) (rows : List Row) : Bool :=
 
 private def epochRows (epoch : ℕ) : List Row :=
   let refresh (index value : ℕ) : Row :=
-    let input : MemoryBumpChip.Inputs Fp :=
+    let input : MemoryBumpChip.Inputs SP1Field :=
       { access := ⟨word value, ⟨0, 0, 0, ((epoch - 1) % 65536 : ℕ), ((epoch - 1) / 65536 : ℕ)⟩⟩
         addr := index, clk_0_16 := 0, clk_16_24 := 0, clk_24_32 := (epoch % 256 : ℕ)
         clk_32_48 := (epoch / 256 : ℕ), is_real := 1 }
     (55, (toElements input).toList)
-  let input := { syscallInput 3 with state.clk_high := (epoch : Fp) }
+  let input := { syscallInput 3 with state.clk_high := (epoch : SP1Field) }
   ((((syscallRows 3).set 4 (3, finalRecord 0 5 13 3 epoch)).set 5 (3, finalRecord 6 10 12 7 epoch)).set
     6 (3, finalRecord 11 11 11 9 epoch)).set 9 (58, (toElements input).toList) ++
       [refresh 5 240, refresh 10 7, refresh 11 9]
@@ -301,14 +300,14 @@ private def haltSource (exit : ℕ) : ExecutionSnapshot :=
   { syscallSource with
     sail.registers := (syscallSource.sail.registers.insert .x5 0).insert .x10 (BitVec.ofNat 64 exit) }
 
-private def haltInput (exit : ℕ) : HaltChip.Inputs Fp :=
+private def haltInput (exit : ℕ) : HaltChip.Inputs SP1Field :=
   { state := ⟨0, 0, 9, #v[0, 1, 0]⟩
     x5_memory := ⟨word 0, ⟨0, 12⟩⟩
     x10_memory := ⟨word exit, ⟨0, 11⟩⟩
     x11_memory := ⟨word 9, ⟨0, 10⟩⟩
     is_real := 1 }
 
-private def haltPublic (exit : ℕ) : SP1PublicIO Fp :=
+private def haltPublic (exit : ℕ) : SP1PublicIO SP1Field :=
   { syscallPublic with final_pc0 := 1, final_pc1 := 0, exit_code := exit }
 
 private def haltRows (exit : ℕ) : List Row :=
@@ -324,16 +323,16 @@ private def unchangedBanks (host : HostState) : List Row :=
   [(88, (toElements (HostCommitBoundary.start (HostCommitEnsemble.sourceValues false host))).toList),
    (89, (toElements (HostCommitBoundary.start (HostCommitEnsemble.sourceValues true host))).toList)]
 
-private def haltInstruction (exit : ℕ) : SyscallInstrsChip.Inputs Fp :=
+private def haltInstruction (exit : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
   { syscallInput 0 with
       op_a_memory.prev_value := word 0, op_b_memory.prev_value := word exit,
       next_pc := #v[1, 0, 0], is_halt := 1,
       syscall_id_bytes := U16toU8OperationSafe.populate (word 0),
-      is_enter_unconstrained := IsZeroOperation.populate (-3 : Fp),
-      is_hint_len := IsZeroOperation.populate (-240 : Fp),
-      is_halt_zero := IsZeroOperation.populate (0 : Fp),
-      is_commit := IsZeroOperation.populate (-16 : Fp),
-      is_commit_deferred := IsZeroOperation.populate (-26 : Fp) }
+      is_enter_unconstrained := IsZeroOperation.populate (-3 : SP1Field),
+      is_hint_len := IsZeroOperation.populate (-240 : SP1Field),
+      is_halt_zero := IsZeroOperation.populate (0 : SP1Field),
+      is_commit := IsZeroOperation.populate (-16 : SP1Field),
+      is_commit_deferred := IsZeroOperation.populate (-26 : SP1Field) }
 
 private def installedHaltRows (exit : ℕ) (legacy : Bool) : List Row :=
   (if legacy then haltRows exit else
@@ -359,7 +358,7 @@ private def storeRomSource : ExecutionSnapshot :=
     sail := { registers := ((configuredState 65536).regs.insert .x1 0).insert .x2 65536
               memory := storeRomImage.initialMemory } }
 
-private def storeRomInput : StoreByteChip.Inputs Fp :=
+private def storeRomInput : StoreByteChip.Inputs SP1Field :=
   { is_real := 1, state := ⟨0, 0, 9, #v[0, 1, 0]⟩
     adapter :=
       { op_a := 1, op_a_memory := ⟨word 0, ⟨0, 12⟩⟩, op_a_0 := 0,
@@ -367,7 +366,7 @@ private def storeRomInput : StoreByteChip.Inputs Fp :=
     memory_access :=
       { prev_value := word 0x00110023, access_timestamp := ⟨0, 0, 1, 9, 0⟩ }
     offset_bit := #v[0, 0, 0], mem_limb := 0x23, mem_limb_low_byte := 0x23
-    register_low_byte := 0, increment := -(0x23 : Fp), store_value := word 0x00110000 }
+    register_low_byte := 0, increment := -(0x23 : SP1Field), store_value := word 0x00110000 }
 
 private def storeRomRows : List Row :=
   let sourceRow (previous index : ℕ) : Row :=
@@ -389,7 +388,7 @@ private def permissionRow (address : ℕ) : Row :=
 private def sameValueRomSource : ExecutionSnapshot :=
   { storeRomSource with sail.registers := storeRomSource.sail.registers.insert .x1 0x23 }
 
-private def sameValueRomInput : StoreByteChip.Inputs Fp :=
+private def sameValueRomInput : StoreByteChip.Inputs SP1Field :=
   { storeRomInput with
     adapter.op_a_memory.prev_value := word 0x23,
     register_low_byte := 0x23, increment := 0, store_value := word 0x00110023 }
@@ -411,7 +410,7 @@ private def besideRomSource : ExecutionSnapshot :=
   { storeRomSource with
     sail.registers := (storeRomSource.sail.registers.insert .x1 127).insert .x2 65540 }
 
-private def besideRomInput : StoreByteChip.Inputs Fp :=
+private def besideRomInput : StoreByteChip.Inputs SP1Field :=
   { storeRomInput with
     adapter.op_a_memory.prev_value := word 127
     adapter.op_b_memory.prev_value := word 65540
@@ -431,11 +430,11 @@ private def besideRomRows : List Row :=
     (4, finalRecord 3 65536 10 0x7f00110023), terminal 5 65537,
     (25, (toElements besideRomInput).toList), (57, List.replicate (size HaltChip.Inputs) 0)]
 
-private def receiptStore (source : ExecutionSnapshot) (input : StoreByteChip.Inputs Fp) :=
+private def receiptStore (source : ExecutionSnapshot) (input : StoreByteChip.Inputs SP1Field) :=
   evaluate storeRomImage source (ProtectedOrdinaryReceipt.component .storeByte) (toElements input).toList
 
-private def receiptPermission (source : ExecutionSnapshot) (input : StoreByteChip.Inputs Fp)
-    (permissions : List (List Fp)) : Bool :=
+private def receiptPermission (source : ExecutionSnapshot) (input : StoreByteChip.Inputs SP1Field)
+    (permissions : List (List SP1Field)) : Bool :=
   let produced := receiptStore source input
   let providers := permissions.map fun row =>
     evaluate storeRomImage source (WritePermissionProvider.component storeRomImage) row
@@ -723,12 +722,12 @@ def checks : List (String × (Unit → Bool)) := [
       check image { source with host.exitCode := some 0 } identityPublic rows true = true))]
 
 /-- Shared active ADD fixture for extensions of the same native physical assembly. -/
-def addFixture : ProgramImage × ExecutionSnapshot × SP1PublicIO Fp × List Row :=
+def addFixture : ProgramImage × ExecutionSnapshot × SP1PublicIO SP1Field × List Row :=
   (image, source, publicInput, baseRows)
 
 /-- Execute actual row programs and fixed lookups, allowing an extension's additional fixed tables. -/
-def evaluateComponent (image : ProgramImage) (source : ExecutionSnapshot) (component : Component Fp)
-    (inputs : List Fp) (extraLookups : List (FiniteLookup Fp)) : Bool × Ledger :=
+def evaluateComponent (image : ProgramImage) (source : ExecutionSnapshot) (component : Component SP1Field)
+    (inputs : List SP1Field) (extraLookups : List (FiniteLookup SP1Field)) : Bool × Ledger :=
   evaluate image source component inputs extraLookups
 
 /-- Construct real Byte/Range providers at their stable local-assembly positions. -/

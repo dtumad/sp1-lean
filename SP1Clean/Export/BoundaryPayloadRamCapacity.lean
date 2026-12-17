@@ -9,7 +9,6 @@ Both bounds include every original physical row, even when the source gate is ze
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 /-- The physical ordinary RAM source occurrences, with zero multiplicities retained. -/
 def ordinaryRamSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) : ℕ :=
@@ -59,8 +58,8 @@ theorem compiled_ram_sites {ctx : InstalledAssembly.Context} {events : List Exec
     (made : SparseTape.compileHintPeaks? ctx events = some w) :
     ordinaryRamSites ctx w ≤ 2 * events.length ∧ 4 * hintRamSites ctx w ≤
       executionResources (FormalModel.Shard.policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
     execution.1.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨mixed,route,packets,_,base,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint

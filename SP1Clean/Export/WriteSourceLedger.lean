@@ -6,9 +6,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 attribute [local irreducible] base withSources
 
@@ -19,7 +17,7 @@ theorem readback_absent : readbackChannel.toRaw ∉ (base image source target fi
   exact fun used => names.1 (List.mem_map_of_mem (f := RawChannel.name) used)
 
 /-- Publishing the original Memory sources introduces no verifier readback occurrences. -/
-theorem verifier_silent (env : Environment F) :
+theorem verifier_silent (env : Environment SP1Field) :
     (withSources image source target final).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
   change ((withSources image source target final).verifier.operations.circuitOperations).interactionValuesWith _ env = []
   rw [verifier_eq]
@@ -38,7 +36,7 @@ theorem verifier_silent (env : Environment F) :
 variable {image source target final}
 
 /-- The original source tables, with all their rows and canonical supervisor data. -/
-def rawSource (w : EnsembleWitness (withSources image source target final)) (id : Source) : Table F :=
+def rawSource (w : EnsembleWitness (withSources image source target final)) (id : Source) : Table SP1Field :=
   raw (project w) id
 
 theorem rawSource_component (w : EnsembleWitness (withSources image source target final)) (id : Source) :
@@ -58,7 +56,7 @@ private theorem table_ledger_at (w : EnsembleWitness (withSources image source t
     have pos : position id = i.val := eq_of_beq (List.find?_some (p := fun s => position s == i.val) found)
     simp only [Option.toList_some, List.flatMap_cons, List.flatMap_nil, List.append_nil, rawSource, raw, publish_project]
     unfold TableSlot.table
-    apply congrArg (fun t : Table F => t.interactionsWith readbackChannel.toRaw)
+    apply congrArg (fun t : Table SP1Field => t.interactionsWith readbackChannel.toRaw)
     exact getElem_congr_idx (pos.symm.trans (publisherSlot_index image source target final id).symm)
   | none =>
     change w.tables[i.val].interactionsWith readbackChannel.toRaw = []
@@ -79,7 +77,7 @@ private theorem indexOrder (n : ℕ) (size : n = 98) :
 
 /-- Enumerate the complete 98-slot publisher prefix in the canonical source order.
 A slot with no source contributes an empty ledger. -/
-theorem readback_slots (rows : List (Table F)) (size : rows.length = 98) (f : Source → List (Interaction F))
+theorem readback_slots (rows : List (Table SP1Field)) (size : rows.length = 98) (f : Source → List (Interaction SP1Field))
     (atSlot : ∀ i : Fin rows.length, rows[i.val].interactionsWith readbackChannel.toRaw = (sourceAt i.val).toList.flatMap f) :
     (rows.flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap f) := by
   have ordered := (indexOrder rows.length size).flatMap (f := f) (g := f) (fun _ _ => List.Perm.refl _)

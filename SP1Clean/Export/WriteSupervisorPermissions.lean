@@ -5,15 +5,14 @@ import SP1Clean.Export.WritePermissionSupport
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory
 open WriteMixedSourceTables
-private abbrev F := ZMod SP1Prime
 private abbrev bus := (channel (p := SP1Prime)).toRaw
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 attribute [local irreducible] base ofExecution
 
 private noncomputable def physical (w : EnsembleWitness (base image source target finish)) (i : ℕ) :=
   w.tables[i]?.toList.flatMap (·.interactionsWith bus)
 
-private theorem physical_at {component : Component F} (w : EnsembleWitness (base image source target finish))
+private theorem physical_at {component : Component SP1Field} (w : EnsembleWitness (base image source target finish))
     (slot : TableSlot (base image source target finish).tables component) :
     physical w slot.index.val = (slot.table w).interactionsWith bus := by
   have inside : slot.index.val < w.tables.length := w.same_length ▸ slot.index.isLt
@@ -59,7 +58,7 @@ theorem supervisor_ledger (w : EnsembleWitness (base image source target finish)
 theorem supervisor_balanced {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedFixedResources.Remaining image source target finish) :
     let host := WriteMixedFixedResources.install run routed data hint packets remaining
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets

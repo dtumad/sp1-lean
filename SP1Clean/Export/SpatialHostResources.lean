@@ -10,7 +10,6 @@ length. The same two appended tables receive both kinds and fix one terminal per
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Soundness CumulativeBudget Semantics
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- Event-counted spatial assembly on which both producers already reside. -/
@@ -44,7 +43,7 @@ def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSl
 def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
   CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) (hintSlot ctx) (by change (106 : ℕ) ≠ 63; decide)
 
-private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
+private theorem hint_channels (ens : Ensemble SP1Field SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
     (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : (HintSource.component (names ctx)).circuit.channels ⊆ ens.channels := by
   intro ch used
   rw [HintSource.channels] at used
@@ -55,15 +54,15 @@ private theorem hint_channels (ens : Ensemble F SP1PublicIO) (slot : TableSlot e
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly
 
 /-- Install the existing guarded source's charge without changing any owned table rows. -/
-private def markHint (ens : Ensemble F SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
-    (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : Ensemble F SP1PublicIO :=
+private def markHint (ens : Ensemble SP1Field SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
+    (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : Ensemble SP1Field SP1PublicIO :=
   ens.replaceComponent slot (HintSource.component (names ctx)) rfl (hint_channels ctx ens slot charge)
 
 /-- All 121 original tables, with the two source receipts installed in their original places. -/
-def sources : Ensemble F SP1PublicIO := markHint ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self)
+def sources : Ensemble SP1Field SP1PublicIO := markHint ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self)
 
 /-- The public 123-table spatial assembly with both resource ceilings fixed in one terminal registry. -/
-def assembly : Ensemble F SP1PublicIO :=
+def assembly : Ensemble SP1Field SP1PublicIO :=
   let whole := CumulativeInstallation.assembly (base ctx) (dispatchSlot ctx) (limits ctx) (by decide)
   let slot := (prefixHint ctx).appendLeft (CumulativeInstallation.extra (base ctx) (limits ctx) (by decide))
   markHint ctx whole slot (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -84,7 +83,7 @@ theorem table_count : (assembly ctx).tables.length = 123 := by
   rw [List.length_set,CumulativeInstallation.table_count,withEventCounter_count]
 
 /-- Every slot away from the two publishers survives both charge decorations. -/
-def retainedSourceSlot {c : Component F} (old : TableSlot (base ctx).tables c)
+def retainedSourceSlot {c : Component SP1Field} (old : TableSlot (base ctx).tables c)
     (hint : old.index.val ≠ (hintSlot ctx).index.val) (dispatch : old.index.val ≠ (dispatchSlot ctx).index.val) :
     TableSlot (sources ctx).tables c :=
   let read := CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) old dispatch.symm
@@ -138,7 +137,7 @@ theorem project_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).ta
   exact a.trans (b.trans d)
 
 /-- Earlier ledgers retain their complete ordered lists, including every disabled occurrence. -/
-theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (base ctx).channels) :
+theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch := by
   rw [project,sourceBase,(CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).ledger _ ch old,
     (retained ctx).ledger _ ch (CumulativeInstallation.old_distinct (base ctx) ch old).1]

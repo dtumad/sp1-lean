@@ -14,7 +14,7 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel.StockGlobalInteraction
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 theorem supervisor_syscall_send_byte (kind : SyscallKind) :
     kind.code.extractLsb' 8 8 = 0 := by cases kind <;> decide
@@ -28,12 +28,12 @@ def shardInteractions? (image : ProgramImage) (shards : List (Context × List Ex
   return List.zipWith ofMemory locals chunks
 
 /-- Publish one pair of fields per record. Reject missing or surplus record templates. -/
-private def publishRecords? : List Interactions → List (SP1PublicValues Fp) → Option (List (SP1PublicValues Fp))
+private def publishRecords? : List Interactions → List (SP1PublicValues SP1Field) → Option (List (SP1PublicValues SP1Field))
   | [], [] => some []
   | i :: is, v :: vs => return (← i.publish? v) :: (← publishRecords? is vs)
   | _, _ => none
 
-private theorem publishRecords?_self_iff (interactions : List Interactions) (records : List (SP1PublicValues Fp)) :
+private theorem publishRecords?_self_iff (interactions : List Interactions) (records : List (SP1PublicValues SP1Field)) :
     publishRecords? interactions records = some records ↔ List.Forall₂ Interactions.Realizes interactions records := by
   induction interactions generalizing records with
   | nil => cases records <;> simp [publishRecords?]
@@ -47,18 +47,18 @@ private theorem publishRecords?_self_iff (interactions : List Interactions) (rec
 /-- Fill the Global count and curve digest of each template using the checked image,
 native retirement tapes and global rows. The incoming Global fields are ignored. -/
 def publishShardInteractions? (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
-    (records : List (SP1PublicValues Fp)) : Option (List (SP1PublicValues Fp)) := do
+    (records : List (SP1PublicValues SP1Field)) : Option (List (SP1PublicValues SP1Field)) := do
   let interactions ← shardInteractions? image ss chunks
   publishRecords? interactions records
 
 /-- Pair every record with one derived count and signed curve sum. -/
 def opensShardInteractions (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
-    (records : List (SP1PublicValues Fp)) : Bool :=
+    (records : List (SP1PublicValues SP1Field)) : Bool :=
   (shardInteractions? image ss chunks).any fun interactions =>
     decide (List.Forall₂ (fun i v => i.opens v = true) interactions records)
 
 theorem opensShardInteractions_iff (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
-    (records : List (SP1PublicValues Fp)) :
+    (records : List (SP1PublicValues SP1Field)) :
     opensShardInteractions image ss chunks records = true ↔ ∃ interactions,
       shardInteractions? image ss chunks = some interactions ∧
       List.Forall₂ Interactions.Realizes interactions records := by
@@ -66,12 +66,12 @@ theorem opensShardInteractions_iff (image : ProgramImage) (ss : List (Context ×
 
 /-- The checker accepts precisely the record lists reproduced by the field constructor. -/
 theorem publishShardInteractions?_self_iff (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
-    (records : List (SP1PublicValues Fp)) :
+    (records : List (SP1PublicValues SP1Field)) :
     publishShardInteractions? image ss chunks records = some records ↔ opensShardInteractions image ss chunks records = true := by
   rw [opensShardInteractions_iff]
   cases h : shardInteractions? image ss chunks <;> simp [publishShardInteractions?,h,publishRecords?_self_iff]
 
-private theorem publishRecords?_sound {interactions : List Interactions} {templates records : List (SP1PublicValues Fp)}
+private theorem publishRecords?_sound {interactions : List Interactions} {templates records : List (SP1PublicValues SP1Field)}
     (built : publishRecords? interactions templates = some records) :
     List.Forall₂ Interactions.Realizes interactions records ∧ List.Forall₂ (fun v w =>
       w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) templates records := by
@@ -89,7 +89,7 @@ private theorem publishRecords?_sound {interactions : List Interactions} {templa
 /-- Each constructed contribution opens against the original physical rows, and the other
 fields survive publication in their original record positions. -/
 theorem publishShardInteractions?_sound {image : ProgramImage} {ss : List (Context × List ExecutionEvent)}
-    {chunks : List Rows} {templates records : List (SP1PublicValues Fp)}
+    {chunks : List Rows} {templates records : List (SP1PublicValues SP1Field)}
     (built : publishShardInteractions? image ss chunks templates = some records) :
     opensShardInteractions image ss chunks records = true ∧ List.Forall₂ (fun v w =>
       w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) templates records := by

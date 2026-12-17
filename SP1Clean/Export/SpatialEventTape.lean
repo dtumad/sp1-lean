@@ -12,15 +12,14 @@ calls. A candidate can be checked directly against one physical table of any acc
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine NativeCore WriteObservationAssembly WriteSourceRegistry HostHintReadCPU
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Read active host-call observations from the original ECALL columns, including the HALT arm. -/
-def callsOfRows (rows : List (Array F)) : List CoreSyscallEvent :=
-  let inputs := rows.map fun cells => HostCallLedger.input (Environment.fromArray cells (ProverData.empty F))
+def callsOfRows (rows : List (Array SP1Field)) : List CoreSyscallEvent :=
+  let inputs := rows.map fun cells => HostCallLedger.input (Environment.fromArray cells (ProverData.empty SP1Field))
   (inputs.filter fun row => decide (row.is_real = 1)).map syscallEventOfRow
 
-private theorem callsOfRows_eq (table : Table F) (data : ProverData F) :
+private theorem callsOfRows_eq (table : Table SP1Field) (data : ProverData SP1Field) :
     callsOfRows table.table = (HostCallLedger.activeRows table data).map (fun env => syscallEventOfRow (HostCallLedger.input env)) := by
   simp only [callsOfRows, HostCallLedger.activeRows, List.filter_map, List.map_map, Function.comp_def]
   rfl

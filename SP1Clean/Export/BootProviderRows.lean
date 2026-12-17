@@ -10,10 +10,9 @@ complete ensemble, whose height and channel checks still inspect those same tabl
 
 namespace SP1Clean.Export.BootProviderRows
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution HostHintQueue.PrivateSource NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
-private def installed (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) : List (Table Fp) :=
+private def installed (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) : List (Table SP1Field) :=
   [(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,(hintSuffixSlot ctx).table w,
     (targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w]
 
@@ -24,7 +23,7 @@ def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.as
 /-- Restoration preserves all five provider certificates at their native slots. The
 header, occurrence bounds and selected channel balances retain their original checks. -/
 theorem check_iff {n b k : Nat} (c : BootClaim) (h : HintOpening n b k) (ts : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w}
     (made : h.restoredRows? c ts rs ram = some w)
     (ids : ts.Installed (c.publicInputs.hints ++ h.suffix c)) (checks : ts.Checked)
     (ramId : ram.component = (TraceGen.MixedTargetMemory.targetMembers (h.endpoint.snapshot c).sail.memorySnapshot true).component
@@ -34,7 +33,7 @@ theorem check_iff {n b k : Nat} (c : BootClaim) (h : HintOpening n b k) (ts : Pr
     checkRowsSelected c (h.suffix c) target w BootReaderRows.remaining channels = true ↔
       checkRowsSelected c (h.suffix c) target w (remaining ctx w) channels = true := by
   intro target ctx
-  have copy (a t : Table Fp) (member : t ∈ w.tables) (id : t.component = a.component)
+  have copy (a t : Table SP1Field) (member : t ∈ w.tables) (id : t.component = a.component)
       (raw : t.table = a.table) (ok : a.Constraints) : t ∈ w.tables ∧ t.Constraints := by
     have free := Payload.lookupFree ctx _ (EnsembleWitness.component_mem_tables_of_mem member)
     exact ⟨member,Table.constraints_of_same_cells a t id raw (id ▸ free) ok⟩

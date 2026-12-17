@@ -7,19 +7,17 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- The spatial witness funds the complete PublicValues ledger of both COMMIT variants
 at the actual ECALL and sixteen bank heights, including all disabled sites. -/
-theorem compiled_publicValues (block added : List (Table F)) (roles extraRows) :
+theorem compiled_publicValues (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial

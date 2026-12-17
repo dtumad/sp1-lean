@@ -10,7 +10,6 @@ tables after the compiler has populated the physical Byte providers.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 private abbrev charge (ctx : InstalledAssembly.Context) := CumulativeBudget.chargeChannel (p := SP1Prime) (names ctx)
 private abbrev state (ctx : InstalledAssembly.Context) := CumulativeBudget.stateChannel (p := SP1Prime) (names ctx)
 
@@ -49,7 +48,7 @@ theorem fundedBase_cells (w : EnsembleWitness (base ctx))
   exact projected.trans ((ByteFunding.slot_arrays ctx counted typed i.val outside).trans original)
 
 /-- The data viewed by a retained original table slot agrees before and after Byte funding. -/
-theorem funded_slot_cells {c : Component F} (w : EnsembleWitness (base ctx))
+theorem funded_slot_cells {c : Component SP1Field} (w : EnsembleWitness (base ctx))
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx (accountReads w)))
     (slot : TableSlot (base ctx).tables c) (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) :
     (slot.table w).table = (slot.table (fundedBase ctx w typed)).table := by
@@ -62,7 +61,7 @@ theorem funded_slot_cells {c : Component F} (w : EnsembleWitness (base ctx))
 private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources ctx)) (w : EnsembleWitness (assembly ctx))
     (paid : CompilerFunding ctx old) (header : w.publicInput = old.publicInput) (constraints : w.Constraints)
     (prior : ∀ ch ∈ (base ctx).channels, w.interactionsWith ch = old.interactionsWith ch)
-    (meters : ∀ ch ∈ [(charge ctx).toRaw,(state ctx).toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
+    (meters : ∀ ch ∈ [(charge ctx).toRaw,(state ctx).toRaw], (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧
       LogUpBalanced (w.interactionsWith ch)) : CompilerFunding ctx w := by
   have byteReg : Channels.byteChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_byte_registered ctx)
   have programReg : Channels.programChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_program_registered ctx)
@@ -115,11 +114,11 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ w : EnsembleWitness (assembly ctx), resourceWitness? ctx execution preset = some w ∧ CompilerFunding ctx w ∧
       ((w.tables.map Table.table)[109]?) = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
-        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty F)).table ∧
-      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
+        (WriteObservationAssembly.outgoingState (ctx := ctx) run) (.empty SP1Field)).table ∧
+      AllocatorOrigin run (.empty SP1Field) ((w.tables.map Table.table)[114]?) := by
   intro run
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨mixed,route,packets,_,original,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
   let typed := rows.byteReaders
   let old := ByteFunding.replace ctx (accountReads original) typed

@@ -14,17 +14,15 @@ namespace SP1CleanTest.Core.HintNodeAllocate
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def checked (input : SP1Clean.HintNodeAllocate.Inputs Fp)
+private def checked (input : SP1Clean.HintNodeAllocate.Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (do
     let _ ← SP1Clean.HintNodeAllocate.main (varFromOffset SP1Clean.HintNodeAllocate.Inputs 0)
     pure ()) (toElements input).toList corrupt
 
-private def evaluatedOutput (input : SP1Clean.HintNodeAllocate.Inputs Fp) : HostHintQueue.State Fp :=
+private def evaluatedOutput (input : SP1Clean.HintNodeAllocate.Inputs SP1Field) : HostHintQueue.State SP1Field :=
   let program := SP1Clean.HintNodeAllocate.main (varFromOffset SP1Clean.HintNodeAllocate.Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   Eval.eval env (program.output (size SP1Clean.HintNodeAllocate.Inputs))
 
 /-- Carries cross both limb boundaries, while the last available identity is still usable. -/

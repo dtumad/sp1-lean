@@ -7,13 +7,12 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness WriteObservationAssembly WriteSourceRegistry WriteProbe
 
-private abbrev F := ZMod SP1Prime
-private abbrev registry {ens : Ensemble F SP1PublicIO} (_ : EnsembleWitness ens) := ens.channels
+private abbrev registry {ens : Ensemble SP1Field SP1PublicIO} (_ : EnsembleWitness ens) := ens.channels
 private abbrev sourceCheck (ctx : InstalledAssembly.Context) := LocalSourceBoundary.checker (p := SP1Prime) ctx.image ctx.source
 private abbrev sailCheck (ctx : InstalledAssembly.Context) := SailBoundary.checker (p := SP1Prime) ctx.source ctx.target
 private abbrev memory (ctx : InstalledAssembly.Context) := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
-private abbrev sourceBase (ctx : InstalledAssembly.Context) : Ensemble F SP1PublicIO :=
+private abbrev sourceBase (ctx : InstalledAssembly.Context) : Ensemble SP1Field SP1PublicIO :=
   let reg := HostFinalMemory.source_registration (p := SP1Prime) ctx.image ctx.source ctx.target.sail.memorySnapshot
   HostLocalCore.baseEnsemble ctx.image ctx.source _ _
     (HostFinalMemory.source_unique_names ctx.image ctx.source ctx.target.sail.memorySnapshot) reg.unique reg.tables
@@ -23,12 +22,12 @@ inductive ExecutionBoundaryCheck where
   | source | sail
 
 /-- The verifier's original single-field channel for this boundary assertion. -/
-def ExecutionBoundaryCheck.channel (ctx : InstalledAssembly.Context) : ExecutionBoundaryCheck → RawChannel F
+def ExecutionBoundaryCheck.channel (ctx : InstalledAssembly.Context) : ExecutionBoundaryCheck → RawChannel SP1Field
   | .source => (sourceCheck ctx).channel (sourceBase ctx)
   | .sail => (sailCheck ctx).channel (memory ctx)
 
 /-- Semantic contract checked on the witness's public input at this boundary. -/
-def ExecutionBoundaryCheck.Spec (ctx : InstalledAssembly.Context) (input : SP1PublicIO F) : ExecutionBoundaryCheck → Prop
+def ExecutionBoundaryCheck.Spec (ctx : InstalledAssembly.Context) (input : SP1PublicIO SP1Field) : ExecutionBoundaryCheck → Prop
   | .source => LocalSourceBoundary.Spec ctx.image ctx.source input
   | .sail => SailBoundary.Spec ctx.source ctx.target input
 
@@ -59,7 +58,7 @@ theorem ExecutionBoundaryCheck.native_registered (ctx : InstalledAssembly.Contex
 private abbrev supervisorOf (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :=
   supervisor (observed (hostObserver ctx w))
 
-private theorem supervisor_publicInput {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+private theorem supervisor_publicInput {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target finish)) :
     (supervisor (observed w)).publicInput = w.publicInput := by
   let appended := WriteObservationAssembly.appended image source target finish
@@ -86,7 +85,7 @@ private theorem sail_ledger (ctx : InstalledAssembly.Context)
     (sailWitness ctx w).interactionsWith (ExecutionBoundaryCheck.sail.channel ctx) =
       w.interactionsWith (ExecutionBoundaryCheck.sail.channel ctx) := by
   let ch := ExecutionBoundaryCheck.sail.channel ctx
-  have different {other : RawChannel F} (n : other.arity ≠ 1) : ch ≠ other := fun eq => n (eq ▸ rfl)
+  have different {other : RawChannel SP1Field} (n : other.arity ≠ 1) : ch ≠ other := fun eq => n (eq ▸ rfl)
   exact (HostOrdinaryReceipts.baseWitness_interactions (HostObserved.producerWitness w) ch (different (by decide))).trans
     (HostObserved.producerWitness_interactions w ch (different (by decide)))
 
@@ -97,7 +96,7 @@ private theorem source_ledger (ctx : InstalledAssembly.Context)
   let ch := ExecutionBoundaryCheck.source.channel ctx
   let m := HostObserved.baseWitness w
   let b := HostFinalMemory.baseWitness m
-  have different {other : RawChannel F} (n : other.arity ≠ 1) : ch ≠ other := fun eq => n (eq ▸ rfl)
+  have different {other : RawChannel SP1Field} (n : other.arity ≠ 1) : ch ≠ other := fun eq => n (eq ▸ rfl)
   have reg : ch ∈ ((sourceCheck ctx).install (sourceBase ctx)).channels := List.mem_append_right _ (List.mem_singleton_self _)
   have boundaryReg : ch ∈ registry b := List.mem_append_left _ reg
   have memoryReg : ch ∈ (memory ctx).channels := List.mem_append_left _ boundaryReg
@@ -113,10 +112,10 @@ def ExecutionBoundaryCheck.sites : ExecutionBoundaryCheck → Nat
   | .source => 16
   | .sail => 14
 
-private def Contract (xs : List (Interaction F)) (sites : Nat) (meaning : Prop) : Prop :=
-  xs.length = sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ meaning)
+private def Contract (xs : List (Interaction SP1Field)) (sites : Nat) (meaning : Prop) : Prop :=
+  xs.length = sites ∧ (((Balance.logUp (F := SP1Field)).fits xs.length ∧ LogUpBalanced xs) ↔ meaning)
 
-private theorem installed_contract (check : PublicVerifier F SP1PublicIO) {lower : Ensemble F SP1PublicIO}
+private theorem installed_contract (check : PublicVerifier SP1Field SP1PublicIO) {lower : Ensemble SP1Field SP1PublicIO}
     (w : EnsembleWitness (check.install lower)) {count : Nat} (size : 2 * (check.assertions (varFromOffset SP1PublicIO 0)).length = count)
     (bounded : check.CountBound) {spec : Prop} (meaning : check.Checks w.publicInput w.data ↔ spec) :
     Contract (w.interactionsWith (check.channel lower)) count spec :=
@@ -144,7 +143,7 @@ spatial witness they fit and balance precisely when the supplied public header m
 theorem ExecutionBoundaryCheck.ledger_iff (ctx : InstalledAssembly.Context) (k : ExecutionBoundaryCheck)
     (w : EnsembleWitness (withCumulativeResources ctx)) :
     let xs := w.interactionsWith (k.channel ctx)
-    xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx w.publicInput) := by
+    xs.length = k.sites ∧ (((Balance.logUp (F := SP1Field)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx w.publicInput) := by
   change Contract _ _ _
   rw [← supervisor_assertion_ledger ctx w (k.channel ctx) (original_registered ctx k) (by cases k <;> rfl),← supervisor_header ctx w]
   cases k with
@@ -160,7 +159,7 @@ theorem ExecutionBoundaryCheck.canonical_spec (ctx : InstalledAssembly.Context) 
   | source => exact specs.2.1
   | sail => exact specs.2.2.2.1
 
-private theorem checked_of_contract {xs : List (Interaction F)} {count : Nat} {meaning : Prop}
+private theorem checked_of_contract {xs : List (Interaction SP1Field)} {count : Nat} {meaning : Prop}
     (result : Contract xs count meaning) (holds : meaning) : CheckedLedger xs count := by
   obtain ⟨fit,paid⟩ := result.2.mpr holds
   exact ⟨result.1,paid,fit,Balance.logUp.balancedInteractions_of_balanced _ fit paid⟩

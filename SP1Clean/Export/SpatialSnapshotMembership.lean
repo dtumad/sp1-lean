@@ -13,9 +13,8 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteObservationAssembly OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
 
-private def readerComponent (ctx : InstalledAssembly.Context) (closing ram : Bool) : Component F :=
+private def readerComponent (ctx : InstalledAssembly.Context) (closing ram : Bool) : Component SP1Field :=
   if closing then MixedTargetMemory.checkComponent ctx.target.sail.memorySnapshot ram
   else OrderedMemoryGapProviders.component ctx.source.sail.memorySnapshot (if ram then .ram else .registers)
 
@@ -29,7 +28,7 @@ variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (old : EnsembleWitness (NativeShard.assembly ctx))
 
 private theorem physical (closing ram : Bool) :
@@ -80,8 +79,8 @@ theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    (old : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table F))
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (old : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table SP1Field))
     (roles : block.map Table.component = packetComponents) (extraRows : added.map Table.component = extra ctx)
     (closing ram : Bool) :
     let native := run.mono (InstalledAssembly.nativeBounds preset)
@@ -91,17 +90,17 @@ theorem compiled {ctx : InstalledAssembly.Context} {events : List ExecutionEvent
     CheckedLedger (event.interactionsWith (channel ctx closing ram)) (sites ctx closing ram events mixed packets data hint) := by
   intro native ordered spatial event
   let ch := channel ctx closing ram
-  have absent {c : Component F} (off : (c.circuit.channels.map RawChannel.name).contains (name closing ram) = false) :
+  have absent {c : Component SP1Field} (off : (c.circuit.channels.map RawChannel.name).contains (name closing ram) = false) :
       ch ∉ c.circuit.channels := by
     intro used
     have named := List.mem_map_of_mem (f := RawChannel.name) used
     change (channel ctx closing ram).name ∈ _ at named
     rw [channel_name] at named
     exact Bool.false_ne_true (off.symm.trans (List.contains_iff_mem.mpr named))
-  have packetOff (c : Component F) (used : c ∈ packetComponents) : ch ∉ c.circuit.channels := by
+  have packetOff (c : Component SP1Field) (used : c ∈ packetComponents) : ch ∉ c.circuit.channels := by
     simp only [packetComponents,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl | rfl | rfl | rfl <;> apply absent <;> cases closing <;> cases ram <;> rfl
-  have addedOff (c : Component F) (used : c ∈ extra ctx) : ch ∉ c.circuit.channels := by
+  have addedOff (c : Component SP1Field) (used : c ∈ extra ctx) : ch ∉ c.circuit.channels := by
     simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl <;> apply absent
     all_goals change ((QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name :: _).contains _ = false

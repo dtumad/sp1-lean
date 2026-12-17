@@ -9,12 +9,12 @@ entry PC, configuration, initial global sum, every shard contribution and the na
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 /-- Validate the released global curve loop on the same records as the native boot check. -/
-def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (ctx : Context) (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard)
-    (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+    (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   key.pc_start == corePc ctx.image.entry && ctx.source.equivalent (bootSource ctx.image input) &&
     ctx.target.host.exitCode == some exit &&
     ((raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
@@ -24,9 +24,9 @@ def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1Mac
 
 /-- Exact acceptance on the public key and arbitrary submitted arrays, including the strict
 shard limit, every partial curve addition and the final equality to the offset point. -/
-theorem checkKeyedBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+theorem checkKeyedBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (ctx : Context) (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard)
-    (chunks : List Rows) (raw : List (Array Fp)) :
+    (chunks : List Rows) (raw : List (Array SP1Field)) :
     checkKeyedBootCore layout key experimental ctx input exit ss chunks raw = true ↔
       key.pc_start = corePc ctx.image.entry ∧
       checkBootCore layout key.untrusted_config experimental ctx input exit ss chunks raw = true ∧
@@ -39,9 +39,9 @@ theorem checkKeyedBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key 
 
 /-- A passing key-based opening gives the exact tape's boot-to-HALT trace as well as the
 released global sum computed from the initial point in the same key. -/
-theorem checkKeyedBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey Fp D}
+theorem checkKeyedBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey SP1Field D}
     {experimental : Bool} {ctx : Context} {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard}
-    {chunks : List Rows} {raw : List (Array Fp)}
+    {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkKeyedBootCore layout key experimental ctx input exit ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     (∃ valid : ctx.image.Valid, BootToHalt (policy SP1Prime ctx.image) ctx.image valid input events.length ctx.target.realize exit) ∧
@@ -55,18 +55,18 @@ theorem checkKeyedBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {ke
 
 /-- Check a submitted Core chain and recompute the initial global digest from its loaded
 image. The untrusted-program flag determines whether page permissions enter setup. -/
-def checkProgramBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+def checkProgramBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (pages : FormalModel.StockProgramSetup.ProtectionImage) (experimental : Bool) (ctx : Context)
     (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows)
-    (raw : List (Array Fp)) : Bool :=
+    (raw : List (Array SP1Field)) : Bool :=
   FormalModel.StockProgramSetup.opensSetup ctx.image pages key &&
     checkKeyedBootCore layout key experimental ctx input exit ss chunks raw
 
 /-- Both the setup and the released shard loop bind the same point in the same key.
 The input to setup is the image used in the boot execution. -/
-theorem checkProgramBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+theorem checkProgramBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (pages : FormalModel.StockProgramSetup.ProtectionImage) (experimental : Bool) (ctx : Context)
-    (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) :
+    (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) :
     checkProgramBootCore layout key pages experimental ctx input exit ss chunks raw = true ↔
       (key.untrusted_config.enable_untrusted_programs = (if pages.isSome then 1 else 0) ∧
         ∃ points, (FormalModel.StockProgramSetup.messages ctx.image pages).mapM FormalModel.StockGlobalInteraction.lift? = some points ∧
@@ -77,9 +77,9 @@ theorem checkProgramBootCore_iff {D : Type} (layout : SP1PublicValuesLayout) (ke
 
 /-- Acceptance recovers one boot-to-HALT execution. Starting the released shard scan
 at the point computed from that execution's loaded image returns the offset. -/
-theorem checkProgramBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey Fp D}
+theorem checkProgramBootCore_sound {D : Type} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey SP1Field D}
     {pages : FormalModel.StockProgramSetup.ProtectionImage} {experimental : Bool} {ctx : Context}
-    {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkProgramBootCore layout key pages experimental ctx input exit ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     (∃ valid : ctx.image.Valid, BootToHalt (policy SP1Prime ctx.image) ctx.image valid input events.length ctx.target.realize exit) ∧

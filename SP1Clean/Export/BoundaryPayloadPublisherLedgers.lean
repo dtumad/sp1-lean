@@ -9,7 +9,6 @@ channel is omitted from the physical height.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 private def onlyRam : Publisher → Option RamSources.Family
@@ -25,7 +24,7 @@ private theorem host_order : physicalPublishers.filterMap onlyHost = hostFamilie
 
 attribute [local irreducible] HintPeaks.assembly marked
 
-private theorem old_quiet (f : Publisher) (ch : RawChannel F) (fresh : ch ∈ channels) :
+private theorem old_quiet (f : Publisher) (ch : RawChannel SP1Field) (fresh : ch ∈ channels) :
     ch ∉ (original ctx f).circuit.channels := fun used =>
   old_separate ctx ch ((prior ctx).tables_channels _ (List.mem_of_getElem? (original_at ctx f)) used) fresh
 

@@ -7,17 +7,15 @@ import ToClean.Air.EnsembleCheck
 namespace SP1CleanTest.Core.BootHintNodes
 open Air.Flat Circuit Gadgets SP1Clean SP1Clean.Export BootHintSpans
 
-private abbrev Fp := ZMod SP1Prime
-
 -- Public two-byte prefix, then an empty hint and a one-byte private suffix.
 -- The spare slot follows the final boundary.
 private def tape := ByteChunks.append
   (ByteChunks.pack (p := SP1Prime) 3 [[10, 11]]) (ByteChunks.pack 4 [[], [12]])
 
-private def balanced (ss : List (Span Fp)) : Bool :=
+private def balanced (ss : List (Span SP1Field)) : Bool :=
   let w := ByteChunks.weights tape
   let ports := BootHintCuts.ports [1, 1, 1, 0] (ss.map (const (M := Span))) (const (M := fields 8) w)
-  checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty Fp))))
+  checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty SP1Field))))
 
 -- Node order is reversed. Both the empty node and the padding row have zero length.
 example : balanced [row 4 1, row 3 0, row 0 2, blank] = true := by native_decide
@@ -31,7 +29,7 @@ example : balanced [row 4 1, row 3 0, row 3 0, blank] = false := by native_decid
 -- Offsets cannot wrap. Arithmetic is checked independently of the marker ledger.
 private def plus (a b c : Nat) : Bool :=
   checkLocal AddressSum.circuit
-    (⟨Address.ofNat a, Address.ofNat b, Address.ofNat c⟩ : AddressSum.Inputs Fp)
+    (⟨Address.ofNat a, Address.ofNat b, Address.ofNat c⟩ : AddressSum.Inputs SP1Field)
 
 example : plus (2^48 - 2) 1 (2^48 - 1) = true := by native_decide
 example : plus (2^48 - 1) 1 0 = false := by native_decide

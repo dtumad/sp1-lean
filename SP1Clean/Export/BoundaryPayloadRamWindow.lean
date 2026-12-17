@@ -9,14 +9,13 @@ octet of that word proves the entire aligned word index is in range.
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
   {w : EnsembleWitness (assembly image source target final)}
 
 /-- A posted RAM word in any genuine CPU event addresses a represented Sail cell. -/
 theorem RealizedMemoryReplay.post_in_window {paths : MemoryPaths} (replay : RealizedMemoryReplay w paths)
     {e : ExecutionRow SP1Prime} (live : e ∈ LocalCore.executionRows (cpuCore w))
-    {m : MemoryMsg F} (posted : m ∈ (eventFacts (cpuBoundary w).data (cpuWords w) e).memPushes)
+    {m : MemoryMsg SP1Field} (posted : m ∈ (eventFacts (cpuBoundary w).data (cpuWords w) e).memPushes)
     {cell : RamCell} (key : MemoryMsg.locOf m = .ram cell) : cell.toNat < 2^45 := by
   obtain ⟨prior, used⟩ := replay.cpu_push live posted
   rw [key] at used

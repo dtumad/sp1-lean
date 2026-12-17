@@ -16,7 +16,7 @@ providers. Only the initial and final queue states span the complete sequence.
 
 namespace SP1CleanTest.Core.WriteAllocationExport
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue WriteAllocation WriteEffects
-open ComponentExport (Fp)
+open ComponentExport (SP1Field)
 
 private def guest : Bytes := [16,32,48,64,80,96,112,128,144]
 private def aligned : Bytes := [1,2,3,4,5,6,7,8]
@@ -30,14 +30,14 @@ private def calls : List (Batch × Nat × Nat × Store × Nat) :=
   let second := prepend first.1 first.2 returned
   [(.direct guest,1,257,#[],0),(.hook 0 1 returned,257,265,first.1,first.2),(.hook 1 0 [],265,273,second.1,second.2)]
 
-private def opens : List (Open Fp) := calls.map (fun (b,prior,clk,store,head) => b.openRow prior clk store head)
-private def paired : List (Step Fp × Bytes) := calls.flatMap fun (b,_,clk,store,head) =>
+private def opens : List (Open SP1Field) := calls.map (fun (b,prior,clk,store,head) => b.openRow prior clk store head)
+private def paired : List (Step SP1Field × Bytes) := calls.flatMap fun (b,_,clk,store,head) =>
   (b.steps clk store head (fun _ => 1)).zip b.buffers.reverse
-private def words : List (Words.Row Fp) := paired.flatMap fun (r,bytes) =>
+private def words : List (Words.Row SP1Field) := paired.flatMap fun (r,bytes) =>
   Words.walk r.contents bytes (fun _ => 1) (fun _ => 1)
 private def finalStore : Store := (prepend (prepend #[] 0 [guest]).1 1 returned).1
 
-private def verifier : Verifier.Program Fp HostHintQueue.State where
+private def verifier : Verifier.Program SP1Field HostHintQueue.State where
   Spec _ _ := True
   soundness := by intros; trivial
   main outgoing := do
@@ -50,24 +50,24 @@ private def verifier : Verifier.Program Fp HostHintQueue.State where
       for w in List.range (wordCount node.bytes) do
         Verifier.pull HostHintQueue.wordChannel (const (WordRecord.encode (i+1) node.bytes w))
     for i in List.range (blockCount guest) do
-      let block : StreamBlock Fp :=
-        ⟨14,Address.ofNat 1,0,Address.ofNat i,Words.extent guest i,(wordBytes guest i).map (fun b => (b.toNat : Fp))⟩
+      let block : StreamBlock SP1Field :=
+        ⟨14,Address.ofNat 1,0,Address.ofNat i,Words.extent guest i,(wordBytes guest i).map (fun b => (b.toNat : SP1Field))⟩
       Verifier.pull blockChannel (const block)
 
-private def registry : List (RawChannel Fp) :=
+private def registry : List (RawChannel SP1Field) :=
   [queueEffectChannel.toRaw,HostHintQueue.stateChannel.toRaw,WriteAllocation.cursorChannel.toRaw,
    HostHintQueue.nodeChannel.toRaw,contentsChannel.toRaw,recordChannel.toRaw,Words.cursorChannel.toRaw,
    blockChannel.toRaw,HostHintQueue.wordChannel.toRaw,Channels.byteChannel.toRaw]
 
-private def components : List (Component Fp) :=
+private def components : List (Component SP1Field) :=
   [openComponent,stepComponent,Words.seedComponent,Words.wordComponent,streamComponent source target,
    blockComponent source target,RangeChip.componentFor 16]
 
 private structure PrivateInput where
-  cells : Array Fp := #[]
+  cells : Array SP1Field := #[]
   views : List HintTable := []
 
-private def pack {I : TypeMap} [ProvableType I] (name : String) (rows : List (List UInt64 × I Fp))
+private def pack {I : TypeMap} [ProvableType I] (name : String) (rows : List (List UInt64 × I SP1Field))
     (previous : PrivateInput) : Except String PrivateInput := do
   let packed ← Witgen.HintIndex.prepareKeys (Input := I) rows
   let cells := previous.cells ++ (packed.inputs.map (·.toArray)).flatten
@@ -85,7 +85,7 @@ private def prepare : Except String PrivateInput := do
   pack (I := ProvablePair Words.Row field) (Words.wordCircuit (p := SP1Prime)).name (words.map fun r =>
     ([UInt64.ofNat (Address.toNat r.prior.contents.pointer),UInt64.ofNat (Address.toNat r.prior.index)],(r,1))) third
 
-private def ensemble (privateInput : PrivateInput) : Ensemble Fp HostHintQueue.State where
+private def ensemble (privateInput : PrivateInput) : Ensemble SP1Field HostHintQueue.State where
   tables := components
   unique_names := by decide
   channels := registry

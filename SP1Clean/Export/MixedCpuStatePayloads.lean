@@ -11,7 +11,6 @@ message when a carry occurs. The scheduler retains the disabled suffix.
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- Every generated ECALL carries its actual incoming coordinates and raw successor,
 including the selected HALT parking address and a possibly uncarried clock. -/
@@ -43,12 +42,12 @@ theorem ecall_edge (f : AccessFrontier) (call : CoreSyscallEvent) :
 /-- Decode all input columns of the installed StateBump table under the evaluator of
 the final witness, preserving the chronological selection and every padding input. -/
 theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpEvent)
-    (data evaluation : ProverData F) (mh sh) :
+    (data evaluation : ProverData SP1Field) (mh sh) :
     (InstalledAssembly.bumpTables registers pushes data mh sh).2.table.map (stateBumpRow evaluation) =
       stateBumpTraceInputs pushes ++ List.replicate (WitnessGeneration.demandPadding pushes.length)
         StateBumpChip.paddingInputs := by
   let c := providerTableFor (p := SP1Prime) .stateBump
-  have decode (ins : List (c.Input F)) (gen : ProverData F) (fits fixed consistent) :
+  have decode (ins : List (c.Input SP1Field)) (gen : ProverData SP1Field) (fits fixed consistent) :
       (Table.build c ins gen (.empty _) fits fixed consistent).table.map (stateBumpRow evaluation) = ins :=
     Table.build_inputs c ins gen (.empty _) fits fixed consistent evaluation
   unfold InstalledAssembly.bumpTables
@@ -59,7 +58,7 @@ theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpE
   simp only [stateBumpTraceInputs,List.length_map]
 
 /-- The physical two-site contribution of one generated normalization row. -/
-def bumpPair (r : SP1Clean.StateBumpChip.Inputs F) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
+def bumpPair (r : SP1Clean.StateBumpChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (StateBumpChip.pulledMessage r,StateBumpChip.pushedMessage r)
 
 /-- The active normalization inputs carry the raw and normalized record of each
@@ -84,7 +83,7 @@ theorem bump_active (inputs : List MixedBumpInput) :
 /-- The exact physical normalization table, ordered by mixed tape position. A changed
 record pays a raw pull and a normalized push, followed by the physical padding pairs. -/
 theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpInput)
-    (data : ProverData F) (mh sh) :
+    (data : ProverData SP1Field) (mh sh) :
     let states := MixedBumpInput.stateRows inputs
     let t := (InstalledAssembly.bumpTables registers states data mh sh).2
     typedTableInteractionsWith t Channels.stateChannel =
@@ -101,7 +100,7 @@ theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpIn
   exact bump_active inputs
 
 /-- The CPU State pull/push pair at one ECALL input, including its physical selector. -/
-def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs F) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
+def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs SP1Field) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (SyscallInstrsChip.statePulledMessage r,SyscallInstrsChip.statePushedMessage r)
 
 /-- Chronological ECALL State edges, before the generated demand padding. -/
@@ -136,8 +135,8 @@ theorem system_inputs {image : ProgramImage} {source target : ExecutionSnapshot}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish) :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
     let core := HostLocalCore.localWitness (hostWitness w)
@@ -151,7 +150,7 @@ theorem system_inputs {image : ProgramImage} {source target : ExecutionSnapshot}
   have actual := system_cells run routed finish data hint header packets bank
   rw [actual.1,actual.2.1,actual.2.2,List.map_map]
   refine ⟨bump_inputs _ _ data core.data _ _, MixedHaltPadding.all_inputs source target data core.data,?_⟩
-  have originalInput (cells : Array F) :
+  have originalInput (cells : Array SP1Field) :
       syscallInstrsRow core.data (cells.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) =
       HostCallLedger.input (Environment.fromArray cells core.data) := HostCallProjection.input_prefix cells core.data core.data
   simp only [Function.comp_def,originalInput]

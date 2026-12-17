@@ -5,12 +5,11 @@ import SP1Clean.Export.WriteGuestLanes
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem stored_group_lane (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (g : WriteEffects.Group F) (mg : g ∈ allocationGroups (observed w)) (direct : g.previous.sink = 14)
+    (g : WriteEffects.Group SP1Field) (mg : g ∈ allocationGroups (observed w)) (direct : g.previous.sink = 14)
     {node : HintQueue.Node} (found : node? store (Address.toNat g.previous.owner) = some node)
     (j : Fin 8) (small : j.val < g.plan.size.val) :
     BitVec.ofNat 8 g.octets.bytes[(g.plan.first.val + j.val)%8].val =
@@ -18,7 +17,7 @@ private theorem stored_group_lane (w : EnsembleWitness (native image source targ
   have retained : g.previous.sink ≠ 0 := by
     intro h
     have impossible := congrArg ZMod.val (direct.symm.trans h)
-    rw [show (14 : F).val = 14 by decide,ZMod.val_zero] at impossible
+    rw [show (14 : SP1Field).val = 14 by decide,ZMod.val_zero] at impossible
     contradiction
   obtain ⟨side,gate,k,_,position,lanes⟩ := native_placement_block w ok fit raw g mg retained j small
   obtain ⟨r,mr,_,_,block⟩ := native_direct_group w ok fit raw g mg side gate direct
@@ -34,11 +33,11 @@ private theorem stored_group_lane (w : EnsembleWitness (native image source targ
   have rawByte := Words.Row.stored_lane ((native_word_endpoints w ok fit raw).2 r mr) (stored.words r mr) nodeAt k
   change BitVec.ofNat 8 r.payload.bytes[k].val = (node.bytes[Address.toNat r.direct.index * 8 + k.val]?.getD 0) at rawByte
   rw [index,position] at rawByte
-  exact (congrArg (fun x : F => BitVec.ofNat 8 x.val) lanes).trans rawByte
+  exact (congrArg (fun x : SP1Field => BitVec.ofNat 8 x.val) lanes).trans rawByte
 
 /-- The actual persistent direct node has the specified byte length. Its i-th byte comes
 from the original aligned Memory word covering x11+i at the incoming dispatcher clock. -/
-def DirectBufferAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch F) : Prop :=
+def DirectBufferAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
     ∃ node, node? store (Address.toNat d.pointer) = some node ∧ node.bytes.length = Address.toNat d.length ∧
       ∀ i : Fin node.bytes.length, GuestByteAt w d i.val node.bytes[i.val]
 
@@ -47,7 +46,7 @@ original guest byte at x11 plus its index, read at that dispatcher's incoming cl
 exact length and pointer come from the physical allocation, including the empty case. -/
 theorem native_direct_buffer (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1) :
+    (d : Dispatch SP1Field) (md : d ∈ allocatingDispatches (observed w)) (direct : d.flags.direct = 1) :
     DirectBufferAt w store d := by
   obtain ⟨_,_,_,_,_,_,_,_,_,node,found,length,_⟩ := native_direct_node w ok fit raw stored d md direct
   refine ⟨node,found,length,?_⟩

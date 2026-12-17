@@ -11,10 +11,9 @@ terminal records, with no separate reader assignments or semantic provider proof
 namespace SP1Clean.Export.WriteMixedFixedResources
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteSourceRegistry WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 /-- Materialize the original guard and its fixed interval provider from real write-byte occurrences. -/
-def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverData F) : Option (Table F × Table F) := do
+def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverData SP1Field) : Option (Table SP1Field × Table SP1Field) := do
   if h : demandHeight bytes.length ≤ UInt64.size then
     let guard := PermissionTables.table image bytes data h
     let intervals ← (image.writePermissionTable (p := SP1Prime)).countedMembership? (WritePermissionProvider.membership_height_lt_uint64 image) guard data
@@ -22,8 +21,8 @@ def permissionTables? (image : ProgramImage) (bytes : List Nat) (data : ProverDa
   else none
 
 /-- Materialize the initial membership, target checker and target membership for one address kind. -/
-def endpointTables? (source target : MemorySnapshot) (ram : Bool) (ends : List (Terminal F)) (data : ProverData F) :
-    Option (Table F × Table F × Table F) := do
+def endpointTables? (source target : MemorySnapshot) (ram : Bool) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field) :
+    Option (Table SP1Field × Table SP1Field × Table SP1Field) := do
   if h : demandHeight (ends.filter (fun r => r.ram == ram)).length ≤ UInt64.size then
     let init := initialTable source ram ends data h
     let check := MixedTargetMemory.checkTable source target ram ends data h
@@ -36,11 +35,11 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (keys : List Nat)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List Nat)
 
-private abbrev closing (target : ExecutionSnapshot) : HostHintQueue.State F := HostHintQueueBoundary.initial target.host.io.hints
+private abbrev closing (target : ExecutionSnapshot) : HostHintQueue.State SP1Field := HostHintQueueBoundary.initial target.host.io.hints
 
-private theorem inventory_channel {R : TypeMap} [ProvableType R] (t : StaticTable F R) (bounded) :
+private theorem inventory_channel {R : TypeMap} [ProvableType R] (t : StaticTable SP1Field R) (bounded) :
     t.channel.toRaw ∈ (t.component bounded).circuit.channels := List.mem_cons_self
 
 /-- The permission guard and provider agree exactly with the existing released execution compiler. -/
@@ -63,7 +62,6 @@ theorem permissionTables?_of_execution :
   change ((t.countedMembership? _ guard data).bind _) = _
   rw [counted]
   rfl
-
 
 private theorem initial_installed (ram : Bool) :
     (client run.1 routed data hint keys false ram).component ∈ (base image source target (closing target)).tables := by

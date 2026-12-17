@@ -15,27 +15,25 @@ namespace SP1CleanTest.Core.SnapshotBoundary
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-
 private def snapshot : MemorySnapshot :=
   ⟨Vector.ofFn (fun index => BitVec.ofNat 64 (index.val * 0x123456789abcdef)),
     ⟨[(65536, 42), (65543, 171), (131071, 255), (2 ^ 48 - 1, 197)]⟩⟩
 
-private instance byteDecidable (op : ByteOpcode) (a b c : Fp) : Decidable (op.constrain a b c) := by
+private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
 
-private def byteValid (values : List Fp) : Bool :=
+private def byteValid (values : List SP1Field) : Bool :=
   match values with
   | [opcode, a, b, c] =>
     [ByteOpcode.AND, .OR, .XOR, .U8Range, .LTU, .MSB, .Range].any fun op =>
-      opcode == (op.idx : Fp) && decide (op.constrain a b c)
+      opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
 private def evaluate {Input : TypeMap} [ProvableType Input]
-    (program : Var Input Fp → Circuit Fp (Var Channels.MemoryMsg Fp))
-    (input : Input Fp) : Bool × List Fp :=
+    (program : Var Input SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field))
+    (input : Input SP1Field) : Bool × List SP1Field :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let valid := operations.all fun operation =>
     match operation with
@@ -66,7 +64,7 @@ theorem constructedRegisters : (List.range 32).all (fun index =>
     let payload := SnapshotRegisterProvider.populate snapshot (BitVec.ofNat 5 index)
     let input := OrderedSnapshotProvider.populate payload index index
     evaluate (OrderedSnapshotProvider.registerCircuit name snapshot).main input ==
-      (true, [0, 0, (index : Fp), 0, 0] ++ payload.value.toList)) = true := by native_decide
+      (true, [0, 0, (index : SP1Field), 0, 0] ++ payload.value.toList)) = true := by native_decide
 
 /-- Changed values in any limb, a substituted index, an invalid index, and a forged x0 all fail. -/
 theorem rejectsForgedRegisters :
@@ -82,7 +80,7 @@ theorem rejectsForgedRegisters :
 theorem fixedRegisterOccurrences :
     let source := snapshot.registerTable (p := SP1Prime)
     let message := (toElements (snapshot.registerRow (p := SP1Prime) 5)).toList ++ [1]
-    let requests : StaticMembership.Ledger Fp :=
+    let requests : StaticMembership.Ledger SP1Field :=
       [(source.channel.name, message, -1), (source.channel.name, message, -1)]
     let built := StaticMembership.table source requests (SnapshotRegisterProvider.membership_height_lt_uint64 snapshot)
     let ledger := StaticMembership.providerLedger source requests (SnapshotRegisterProvider.membership_height_lt_uint64 snapshot)
@@ -97,9 +95,9 @@ theorem fixedRegisterOccurrences :
 theorem emptyAndDuplicateFixedRows :
     let row := snapshot.registerRow (p := SP1Prime) 5
     let duplicate := StaticTable.ofRows "duplicate" [row, row]
-    let empty := StaticTable.ofRows (Row := RegisterSnapshotRow) (F := Fp) "empty" []
+    let empty := StaticTable.ofRows (Row := RegisterSnapshotRow) (F := SP1Field) "empty" []
     let message := (toElements row).toList ++ [1]
-    let requests : StaticMembership.Ledger Fp := [("duplicate", message, -1), ("duplicate", message, -1)]
+    let requests : StaticMembership.Ledger SP1Field := [("duplicate", message, -1), ("duplicate", message, -1)]
     (StaticMembership.table duplicate requests).length = 2 ∧
       (StaticMembership.providerLedger duplicate requests).map (·.2.2) = [2, 0] ∧
       StaticMembership.check duplicate requests = true ∧
@@ -113,7 +111,7 @@ theorem constructedRam : [65536, 131064, 131072, 2 ^ 48 - 8].all (fun address =>
     ((OrderedSnapshotProvider.populateRam? 32 address).map fun input =>
       let result := evaluate (OrderedSnapshotProvider.ramCircuit name snapshot).main input
       let word := bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
-      result == (true, [(0 : Fp), 0, word[0], word[1], word[2]] ++
+      result == (true, [(0 : SP1Field), 0, word[0], word[1], word[2]] ++
         (bitVecToWord (p := SP1Prime) (snapshot.memory.readWord address)).toList)).getD false) = true := by
   native_decide
 

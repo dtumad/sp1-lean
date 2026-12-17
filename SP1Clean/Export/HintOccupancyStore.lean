@@ -10,12 +10,11 @@ readers. The contiguous allocation frontier supplies coverage of every fresh roo
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HintNodeOccupancy
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 theorem occupancy_stored (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (r : HintNodeOccupancy.Step F) (n : WriteAllocation.Step F) (member : n ∈ (allocationInputs (observed w)).2)
+    (r : HintNodeOccupancy.Step SP1Field) (n : WriteAllocation.Step SP1Field) (member : n ∈ (allocationInputs (observed w)).2)
     (same : n.node.node = r.node) : r.Stored store := by
   obtain ⟨path,walk,physical⟩ := node_word_walk w ok fit raw n member
   have checks (v) (m : v ∈ path) := (native_word_endpoints w ok fit raw).2 v (physical v m)
@@ -30,7 +29,7 @@ theorem occupancy_stored (w : EnsembleWitness (native image source target)) (ok 
 ceilings for the full persistent store of an accepting native witness. -/
 theorem physical_store_peaks (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (limits : ResourceLimits) (input : QueueFits limits source.host.io.hints) (rows : List (HintNodeOccupancy.Step F))
+    (limits : ResourceLimits) (input : QueueFits limits source.host.io.hints) (rows : List (HintNodeOccupancy.Step SP1Field))
     (localCheck : ∀ r ∈ rows, r.parent.Bounded → r.Valid limits)
     (tickets : ((allocationInputs (observed w)).2.map (·.node.node)).Perm (rows.map (·.node)))
     (parents : ∀ r ∈ rows,(sourceTable source.host.io.hints).Spec r.parent ∨ ∃ q ∈ rows,q.child = r.parent) :
@@ -52,8 +51,8 @@ theorem physical_store_peaks (w : EnsembleWitness (native image source target)) 
     rw [stored.frontier,size] at within
     omega
   obtain ⟨n,m,ptr⟩ := List.mem_map.mp range
-  have checkedNode := tickets.mem_iff.mp (List.mem_map_of_mem (f := fun r : WriteAllocation.Step F => r.node.node) (used.mem_iff.mp m))
+  have checkedNode := tickets.mem_iff.mp (List.mem_map_of_mem (f := fun r : WriteAllocation.Step SP1Field => r.node.node) (used.mem_iff.mp m))
   obtain ⟨r,found,eq⟩ := List.mem_map.mp checkedNode
-  exact ⟨r,found,(congrArg (fun node : NodeRecord F => Address.toNat node.pointer) eq).trans ptr⟩
+  exact ⟨r,found,(congrArg (fun node : NodeRecord SP1Field => Address.toNat node.pointer) eq).trans ptr⟩
 
 end SP1Clean.Export.WriteObservationAssembly

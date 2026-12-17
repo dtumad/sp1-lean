@@ -4,14 +4,13 @@ import SP1Clean.Export.NativeWriteGrounding
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- The full native assembly balances both original physical permission channels. -/
 theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (ch : RawChannel F) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
+    (ch : RawChannel SP1Field) (which : ch = WritePermissionProvider.channel.toRaw ∨ ch = image.writePermissionTable.channel.toRaw) :
     (nativeHost w).BalancedChannel ch := by
   let old := supervisor (observed w)
   have reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::

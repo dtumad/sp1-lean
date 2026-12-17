@@ -14,11 +14,11 @@ open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocati
 /-- All six native component obligations, three private-channel matches, plus an external
 block count and matching proof for this exact same generated table package. -/
 structure MatchedWriteAllocation {entries : List Witness.Entry} {source target : HostState}
-    (tables : Witness.SixTables entries source target) (data : ProverData Fp) : Prop extends tables.Checked data where
+    (tables : Witness.SixTables entries source target) (data : ProverData SP1Field) : Prop extends tables.Checked data where
   /-- Total physical occurrences, counting all padding and independently guarded sites. -/
   blockBound : (tables.blockLedger data).length ≤ 7*2^27
   /-- The original block bus passes Clean's configured characteristic test. -/
-  blockFit : (Balance.logUp (F := Fp)).fits (tables.blockLedger data).length = true
+  blockFit : (Balance.logUp (F := SP1Field)).fits (tables.blockLedger data).length = true
   /-- Each active physical block occurrence has a matching opposite occurrence. -/
   blockMatches : BalancedInteractions (tables.blockLedger data)
 
@@ -27,8 +27,8 @@ six real tables together. All four channel checks refer to the same funded physi
 table. Independent immutable queue readers retain their chosen counts and original values. -/
 theorem fixedProviderPreset_write_allocation {ctx : Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (data : ProverData Fp)
-    (nodeReads : HintQueue.NodeRecord Fp → Fp) (wordReads : HintQueue.WordRecord Fp → Fp) :
+    (preset : ctx.limits.LE fixedProviderPreset) (data : ProverData SP1Field)
+    (nodeReads : HintQueue.NodeRecord SP1Field → SP1Field) (wordReads : HintQueue.WordRecord SP1Field → SP1Field) :
     let readers : Readers := ⟨nodeReads,fun _ => 0,wordReads⟩
     ∃ entries, Witness.native? ctx.image ctx.source events readers = some entries ∧
       ∃ tables : Witness.SixTables entries ctx.source.host ctx.target.host, MatchedWriteAllocation tables data := by

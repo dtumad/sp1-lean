@@ -16,7 +16,6 @@ namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel BootClaim
 open NativeShard.SpatialReads.Payload
 
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] assembly
 
 /-- Public capacities for physical rows, edits and private streams. -/
@@ -60,11 +59,11 @@ theorem releaseLayout_safe (c : BootClaim) (preset : c.limits.LE InstalledAssemb
 /-- The complete assignment. Only `edits` carries final memory advice. -/
 structure EditWitness (c : BootClaim) (layout : Layout) where
   /-- Source suffix, endpoint streams and control data in bounded fields. -/
-  advice : Advice layout.advice c.publicInputs.replies.length Fp
+  advice : Advice layout.advice c.publicInputs.replies.length SP1Field
   /-- Shared by the endpoint decoder and the verifier's final-memory ports. -/
-  edits : FinalMemoryChange.Opening layout.words Fp
+  edits : FinalMemoryChange.Opening layout.words SP1Field
   /-- Every physical row and its private occupancy bit. -/
-  cells : Vector Fp (cellCount c layout.tables)
+  cells : Vector SP1Field (cellCount c layout.tables)
 
 variable {c : BootClaim} {layout : Layout}
 
@@ -82,7 +81,7 @@ def EditWitness.packed (w : EditWitness c layout) : SlotWitness c layout.tables 
 
 /-- Reconstruct the required header using the parked HALT PC and the terminal
 clock read from the table assignment. No queue or host observation enters here. -/
-def bootHeader (c : BootClaim) (cells : Array Fp) : SP1PublicIO Fp :=
+def bootHeader (c : BootClaim) (cells : Array SP1Field) : SP1PublicIO SP1Field :=
   SP1StateBoundary.ofEndpoints (c.boot []).clock (c.boot []).pc (endpointClock cells) haltPc
     c.exitCode.toNat c.commitments
 

@@ -14,7 +14,6 @@ The other control data are two 64-bit words and one Boolean.
 namespace SP1Clean.Export.BootExecution
 open Circuit Gadgets Semantics Machine FormalModel BootClaim
 
-private abbrev Fp := ZMod SP1Prime
 private theorem byte_lt : 2^8 < SP1Prime := by decide
 
 /-- Each queue has a separate copy of the same public capacity. The two
@@ -60,14 +59,14 @@ instance (hs : List Bytes) (d : EndpointData c) : Decidable (Fits cap hs d) := b
 
 /-- Populate all eight ranges once. -/
 def pack (cap : AdviceCapacity) (hs : List Bytes) (d : EndpointData c) :
-    Advice cap c.publicInputs.replies.length Fp :=
+    Advice cap c.publicInputs.replies.length SP1Field :=
   ⟨ByteChunks.pack cap.queue hs, ByteChunks.pack cap.queue d.remainingHints,
     ByteBuffer.pack cap.output d.stdout, ByteBuffer.pack cap.output d.stderr,
     Vector.ofFn fun i => if i.val < d.consumed.val then 1 else 0,
     bitVecToWord d.nextPC, bitVecToWord d.retired, if d.increment then 1 else 0⟩
 
 /-- Decode the endpoint once. The cursor controls both requests and replies. -/
-def endpoint (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) : EndpointData c :=
+def endpoint (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : EndpointData c :=
   ⟨x.nextPC.toBitVec64, x.retired.toBitVec64, decide (x.increment = 1), ByteChunks.opened x.target,
     ⟨PrefixMask.length x.repliesUsed, Nat.lt_succ_of_le (by
       unfold PrefixMask.length
@@ -84,7 +83,7 @@ theorem unpack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
   congr 1
   · exact toBitVec64_bitVecToWord _
   · exact toBitVec64_bitVecToWord _
-  · change decide ((if d.increment then (1 : Fp) else 0) = 1) = d.increment
+  · change decide ((if d.increment then (1 : SP1Field) else 0) = 1) = d.increment
     cases d.increment <;> simp
   · exact ByteChunks.opened_pack byte_lt room.2.1
   · exact Fin.ext used
@@ -92,7 +91,7 @@ theorem unpack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
   · exact ByteBuffer.opened_pack byte_lt room.2.2.2
 
 /-- The checks share the same opening across all uses of each stream. -/
-def Valid {replies : Nat} (x : Advice cap replies Fp) : Prop :=
+def Valid {replies : Nat} (x : Advice cap replies SP1Field) : Prop :=
   (ByteChunks.circuit cap.queue byte_lt).Spec x.source ∧
   (ByteChunks.circuit cap.queue byte_lt).Spec x.target ∧
   (ByteBuffer.circuit cap.output byte_lt).Spec x.stdout ∧
@@ -103,7 +102,7 @@ def Valid {replies : Nat} (x : Advice cap replies Fp) : Prop :=
 
 /-- A single assertion over public dimensions. All consumers of streams, control
 words and host counters refer to fields of the same advice assignment. -/
-def circuit (cap : AdviceCapacity) (replies : Nat) : FormalAssertion Fp (Advice cap replies) where
+def circuit (cap : AdviceCapacity) (replies : Nat) : FormalAssertion SP1Field (Advice cap replies) where
   main x := do
     assertion (ByteChunks.circuit cap.queue byte_lt) x.source
     assertion (ByteChunks.circuit cap.queue byte_lt) x.target
@@ -133,7 +132,7 @@ theorem valid_pack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d)
 /-- Every accepted field vector is the unique encoding of its decoded streams,
 two words and reply cursor. This is also a direct decision procedure for the
 conjunction of circuit specifications. -/
-theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) :
+theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) :
     Valid x ↔
       Fits cap (ByteChunks.opened x.source) (endpoint c x) ∧
       x = pack cap (ByteChunks.opened x.source) (endpoint c x) := by
@@ -142,12 +141,12 @@ theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length 
       ⟨k, room, mask⟩, next, last, flag⟩
     have eq : ByteChunks.opened x.source = hs := by rw [heq, ByteChunks.opened_pack byte_lt hcap]
     have used := PrefixMask.count_eq _ room mask
-    have cursor : x.repliesUsed = Vector.ofFn (fun i => if i.val < k then (1 : Fp) else 0) := by
+    have cursor : x.repliesUsed = Vector.ofFn (fun i => if i.val < k then (1 : SP1Field) else 0) := by
       apply Vector.ext
       intro i hi
       rw [Vector.getElem_ofFn]
       exact mask ⟨i, hi⟩
-    have word (w : Word Fp) (good : Word.isU64 w) :
+    have word (w : Word SP1Field) (good : Word.isU64 w) :
         w = bitVecToWord w.toBitVec64 := Word.eq_of_toBitVec64_eq good
           (isU64_bitVecToWord _) (toBitVec64_bitVecToWord _).symm
     have inc : x.increment = if decide (x.increment = 1) then 1 else 0 := by
@@ -160,11 +159,11 @@ theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length 
     exact eq.symm ▸ valid_pack room
 
 /-- Execute the structural checks by canonical re-encoding. -/
-def check (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) : Bool :=
+def check (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : Bool :=
   decide (Fits cap (ByteChunks.opened x.source) (endpoint c x) ∧
     x = pack cap (ByteChunks.opened x.source) (endpoint c x))
 
-theorem check_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) :
+theorem check_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) :
     check c x = true ↔ Valid x := by
   rw [check, decide_eq_true_eq, valid_iff]
 

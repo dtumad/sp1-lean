@@ -12,12 +12,11 @@ usage of the entire trace is measured on the same realized execution.
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness HostHintReadCPU NativeCore FormalModel.Shard WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
-variable {ctx : InstalledAssembly.Context} {header : SP1PublicIO F} {events : List ExecutionEvent}
+variable {ctx : InstalledAssembly.Context} {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
 
 /-- Public header binding, complete endpoint execution, and the release/resource facts
 which the 118-table verifier establishes on that same tape. -/
-structure ExecutionFacts (ctx : InstalledAssembly.Context) (header : SP1PublicIO F) (events : List ExecutionEvent) : Prop where
+structure ExecutionFacts (ctx : InstalledAssembly.Context) (header : SP1PublicIO SP1Field) (events : List ExecutionEvent) : Prop where
   /-- The supplied public input is the canonical encoding of this very statement. -/
   header_eq : header = ctx.header
   /-- The initial snapshot passes all image, ROM, platform and source checks. -/
@@ -38,14 +37,14 @@ structure ExecutionFacts (ctx : InstalledAssembly.Context) (header : SP1PublicIO
 attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservationAssembly.preprocessing WriteObservationAssembly.assembly
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
-private theorem public_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+private theorem public_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final)) : (observed w).publicInput = w.publicInput := rfl
 
-private theorem source_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+private theorem source_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (WriteSourceRegistry.withSources image source target final)) :
     (WriteSourceRegistry.project w).publicInput = w.publicInput := (WriteSourceRegistry.sameRows ..).publicInput w
 
-private theorem supervisor_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+private theorem supervisor_header {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (preprocessing image source target final)) : (supervisor w).publicInput = w.publicInput :=
   (source_header ((appended image source target final).project w)).trans ((appended image source target final).publicInput w)
 

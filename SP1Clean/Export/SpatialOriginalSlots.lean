@@ -9,15 +9,14 @@ the same complete ledger on every channel preserved by the WRITE readback decora
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- Read an original supervisor position on the final 123-table witness. -/
-def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table F :=
+def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; omega)
 
 /-- A retained physical row array has the height of the table that generated it. -/
-theorem original_height_of_cells {ctx : InstalledAssembly.Context} {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {t : Table F}
+theorem original_height_of_cells {ctx : InstalledAssembly.Context} {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {t : Table SP1Field}
     (cells : (w.tables.map Table.table)[i.val]? = some t.table) : (originalTable ctx w i).length = t.length := by
   have inside : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
   rw [List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some] at cells
@@ -56,9 +55,9 @@ theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : 
       (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? :=
   (resource_component_at ctx i.val (by omega) rom (by omega)).trans (spatial_component_at ctx i afterBoundary)
 
-private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop} (same : Ensemble.SameRows keep a b)
-    {i : ℕ} {old new : Component F} (source : a.tables[i]? = some old) (dest : b.tables[i]? = some new)
-    (ch : RawChannel F) (retained : keep ch) : new.operations.interactionsWith ch = old.operations.interactionsWith ch := by
+private theorem same_operations {a b : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop} (same : Ensemble.SameRows keep a b)
+    {i : ℕ} {old new : Component SP1Field} (source : a.tables[i]? = some old) (dest : b.tables[i]? = some new)
+    (ch : RawChannel SP1Field) (retained : keep ch) : new.operations.interactionsWith ch = old.operations.interactionsWith ch := by
   have bound := (List.getElem?_eq_some_iff.mp source).1
   have oldEq := Option.some.inj ((List.getElem?_eq_getElem bound).symm.trans source)
   have newEq := Option.some.inj ((List.getElem?_eq_getElem (same.length ▸ bound)).symm.trans dest)
@@ -67,11 +66,11 @@ private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChanne
 
 /-- Before counter installation, every physical table retained from the original supervisor
 evaluates its original ledger when its row arrays agree, including the fixed ROM itself. -/
-theorem spatial_original_ledger (i : Fin 98) (afterBoundary : 3 ≤ i.val) (placed generated : Table F)
+theorem spatial_original_ledger (i : Fin 98) (afterBoundary : 3 ≤ i.val) (placed generated : Table SP1Field)
     (atSlot : (assembly ctx).tables[i.val]? = some placed.component)
     (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : placed.table = generated.table)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     placed.interactionsWith ch = generated.interactionsWith ch := by
   apply Table.interactionsWith_eq_of_rows _ _ _ cells
   exact same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue) registered
@@ -80,9 +79,9 @@ theorem spatial_original_ledger (i : Fin 98) (afterBoundary : 3 ≤ i.val) (plac
 /-- A retained original supervisor position has exactly its original symbolic sites on every
 channel other than the added readback publication. -/
 theorem original_table_operations (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98)
-    (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
+    (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component SP1Field)
     (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w i).component.operations.interactionsWith ch = c.operations.interactionsWith ch := by
   have size : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
   have found : w.tables[i.val]? = some (originalTable ctx w i) := List.getElem?_eq_getElem size
@@ -94,10 +93,10 @@ theorem original_table_operations (w : EnsembleWitness (withCumulativeResources 
 /-- A retained original array evaluates its original signed ledger in the final data store.
 Readback publication is the sole additional channel on the original source rows. -/
 theorem original_table_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98)
-    (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) (generated : Table F)
+    (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) (generated : Table SP1Field)
     (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w i).interactionsWith ch = generated.interactionsWith ch := by
   have size : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
   have found : w.tables[i.val]? = some (originalTable ctx w i) := List.getElem?_eq_getElem size
@@ -107,15 +106,15 @@ theorem original_table_ledger (w : EnsembleWitness (withCumulativeResources ctx)
 
 /-- Every unchanged channel sees the signed occurrences of the original publisher on these exact cells. -/
 theorem publisher_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (id : WriteProbe.AccessInventory.Source)
-    (generated : Table F) (registered : generated.component = WriteProbe.AccessInventory.original id)
+    (generated : Table SP1Field) (registered : generated.component = WriteProbe.AccessInventory.original id)
     (cells : (w.tables.map Table.table)[position id]? = some generated.table)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w (publisherIndex id)).interactionsWith ch = generated.interactionsWith ch := by
   apply original_table_ledger ctx w (publisherIndex id) (publisher_position id).1 (publisher_position id).2.1 _ _ cells ch keep
   exact (WriteSourceRegistry.original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue id).trans (congrArg some registered.symm)
 
 /-- All original cells before the packet window survive replacement and event counting. -/
-theorem event_original_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block added : List (Table F))
+theorem event_original_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block added : List (Table SP1Field))
     (roles extra) (i : Fin 98) :
     let spatial := install ctx w block added roles extra
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events

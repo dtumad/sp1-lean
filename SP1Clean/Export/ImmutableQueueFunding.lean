@@ -17,20 +17,18 @@ namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen HintQueue HostHintQueue
 open WriteEffects.Witness WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
-private theorem funded {ledger : List (Interaction F)} {sites : Nat} (count : ledger.length = sites)
+private theorem funded {ledger : List (Interaction SP1Field)} {sites : Nat} (count : ledger.length = sites)
     (small : sites < SP1Prime) (signed : LogUpBalanced ledger) : CheckedLedger ledger sites := by
-  have fits : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fits : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simpa only [Balance.logUp, decide_eq_true_eq, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n, count] using small
   exact ⟨count, signed, fits, Balance.logUp.balancedInteractions_of_balanced _ fits signed⟩
 
-private theorem outside (t : Table F) (ch : RawChannel F) (h : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
+private theorem outside (t : Table SP1Field) (ch : RawChannel SP1Field) (h : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
     t.interactionsWith ch = [] :=
   t.interactionsWith_nil_of_channel_not_mem fun used => h (List.mem_map_of_mem used)
 
-private theorem assemble {M : TypeMap} [ProvableType M] (ch : Channel F M) (heads fixed ending fresh : List (Interaction F))
-    (calls snapshot : List (M F)) (paid : LogUpBalanced (fixed ++ fresh ++ (calls ++ snapshot).map ch.pulledValue))
+private theorem assemble {M : TypeMap} [ProvableType M] (ch : Channel SP1Field M) (heads fixed ending fresh : List (Interaction SP1Field))
+    (calls snapshot : List (M SP1Field)) (paid : LogUpBalanced (fixed ++ fresh ++ (calls ++ snapshot).map ch.pulledValue))
     (reads : ∀ msg, balanceOf heads msg = balanceOf (calls.map ch.pulledValue) msg)
     (last : ∀ msg, balanceOf ending msg = balanceOf (snapshot.map ch.pulledValue) msg) :
     LogUpBalanced (heads ++ (fixed ++ (ending ++ fresh))) := by
@@ -42,11 +40,11 @@ private theorem assemble {M : TypeMap} [ProvableType M] (ch : Channel F M) (head
   linear_combination closed
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
 
 /-- Physical readers and publishers in original registry order, followed by the final snapshot
 and the node and word tables from the same WRITE allocation. -/
-noncomputable def immutableTables {entries : List Entry} (s : SixTables entries source.host target.host) : List (Table F) :=
+noncomputable def immutableTables {entries : List Entry} (s : SixTables entries source.host target.host) : List (Table SP1Field) :=
   let final := HintQueueReaders.finalCursor run
   let snap := HostHintSnapshot.tableFor final.1 final.2 target.host.io.hints (admissible_hint_snapshot_fits run) data
   HintHandlers.readerTables run data ++ [HintQueueReaders.fixedNodes run data, HintQueueReaders.fixedWords run data,

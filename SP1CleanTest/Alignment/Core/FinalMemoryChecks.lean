@@ -15,21 +15,20 @@ namespace SP1CleanTest.Alignment.Core.FinalMemoryChecks
 
 open Circuit Air.Flat SP1Clean SP1Clean.Soundness SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Row := ℕ × List Fp
-private abbrev Ledger := List (String × List Fp × Fp)
+private abbrev Row := ℕ × List SP1Field
+private abbrev Ledger := List (String × List SP1Field × SP1Field)
 
 private def source : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
 private def target : MemorySnapshot :=
   ⟨source.registers.set 1 123, ⟨[(65536, 9), (65543, 17)]⟩⟩
 
-private def auxiliary : List (Component Fp) :=
+private def auxiliary : List (Component SP1Field) :=
   MemoryProviderChip.component :: (sp1ProviderTables (p := SP1Prime)).take 23
 
 private theorem names (target : MemorySnapshot) :
     (((FinalMemoryEnsemble.inventory (p := SP1Prime)).views.map TransitionView.component ++
       (Soundness.FinalMemoryChecks.checkTables target ++ auxiliary)).map
-        (fun component : Component Fp => component.circuit.name)).Nodup := by
+        (fun component : Component SP1Field => component.circuit.name)).Nodup := by
   simp only [Soundness.FinalMemoryChecks.checkTables, List.map_append, List.map_cons, List.map_nil,
     StaticTable.component, StaticTable.provider, FinalRegisterValue.membership, InitialMemoryLookup.membership]
   exact of_decide_eq_true rfl
@@ -58,7 +57,7 @@ private def assembly (target : MemorySnapshot) :=
 
 /-- The real provider family satisfies the static interface used by the soundness theorem. -/
 theorem resourceInterface (target : MemorySnapshot) : Soundness.FinalMemoryChecks.Interface target auxiliary := by
-  have members (component : Component Fp) (member : component ∈ auxiliary) :
+  have members (component : Component SP1Field) (member : component ∈ auxiliary) :
       component ∈ (sp1Ensemble (p := SP1Prime)).tables := by
     apply List.mem_append_right
     rcases List.mem_cons.mp member with rfl | provider
@@ -95,27 +94,27 @@ theorem resourceInterface (target : MemorySnapshot) : Soundness.FinalMemoryCheck
     rw [present] at silent
     simp at silent
 
-private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def record (address value : ℕ) : Channels.MemoryMsg Fp :=
+private def record (address value : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨0, 0, (word address)[0], (word address)[1], (word address)[2], word value⟩
 
 private def registers := record 1 123
 private def ram := record 65536 (target.memory.readWord 65536).toNat
 
-private def finalizer (index previous : ℕ) (record : Channels.MemoryMsg Fp) : Row :=
+private def finalizer (index previous : ℕ) (record : Channels.MemoryMsg SP1Field) : Row :=
   (index, (toElements (OrderedMemoryProvider.populate record previous
     (Word.toNat (MemoryBoundary.address record)))).toList)
 
-private def memory (record : Channels.MemoryMsg Fp) : Row :=
+private def memory (record : Channels.MemoryMsg SP1Field) : Row :=
   (7, (toElements (⟨record.clk_high, record.clk_low, record.addr0, record.addr1,
-    record.addr2, record.value, 1⟩ : MemoryProviderChip.Inputs Fp)).toList)
+    record.addr2, record.value, 1⟩ : MemoryProviderChip.Inputs SP1Field)).toList)
 
-private def registerCheck (record : Channels.MemoryMsg Fp) (selected : Fp) : Row :=
-  (3, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput Fp)).toList)
+private def registerCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1Field) : Row :=
+  (3, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput SP1Field)).toList)
 
-private def ramCheck (record : Channels.MemoryMsg Fp) (selected : Fp) : Row :=
-  (4, (toElements (M := FinalRamCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRamCheck.RowInput Fp)).toList)
+private def ramCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1Field) : Row :=
+  (4, (toElements (M := FinalRamCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRamCheck.RowInput SP1Field)).toList)
 
 private def terminal (previous : ℕ) : Row :=
   (2, (toElements (OrderedBoundaryEnd.populate (word previous)
@@ -125,10 +124,10 @@ private def rows : List Row :=
   [finalizer 0 0 registers, finalizer 1 2 ram, terminal 65537,
     registerCheck registers 1, ramCheck ram 1, memory registers, memory ram]
 
-private def evaluate (_target : MemorySnapshot) (component : Component Fp) (inputs : List Fp) :
+private def evaluate (_target : MemorySnapshot) (component : Component SP1Field) (inputs : List SP1Field) :
     Bool × Ledger :=
   let program := component.circuit.main component.rowInputVar
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) inputs).toEnvironment
   let operations := (program.operations component.rowOffset).toFlat
   let valid := inputs.length == component.rowOffset && operations.all fun operation =>
     match operation with
@@ -143,7 +142,7 @@ private def evaluateRow (target : MemorySnapshot) (row : Row) : Bool × Ledger :
   | none => (false, [])
   | some component => evaluate target component row.2
 
-private def byteProvider (entry : String × List Fp × Fp) : Option Row :=
+private def byteProvider (entry : String × List SP1Field × SP1Field) : Option Row :=
   if entry.1 != "SP1Byte" || entry.2.2 == 0 then none else
   match entry.2.1 with
   | [opcode, a, b, c] =>
@@ -155,7 +154,7 @@ private def byteProvider (entry : String × List Fp × Fp) : Option Row :=
   | _ => some (31, [])
 
 private def verifierLedger (target : MemorySnapshot) : Ledger :=
-  let env : Environment Fp := Environment.fromInput (Input := unit) () (.empty Fp)
+  let env : Environment SP1Field := Environment.fromInput (Input := unit) () (.empty SP1Field)
   (assembly target).verifierOperations.interactions.map fun interaction =>
     let value := AbstractInteraction.eval env interaction
     (value.channel.name, value.msg.toList, value.signedMult)

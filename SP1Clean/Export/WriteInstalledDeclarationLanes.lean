@@ -9,8 +9,7 @@ public and deferred COMMIT rows. The mixed constructor reads those same sixteen 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 attribute [local irreducible] base withSources preprocessing WriteMixedSourceTables.ofExecution
 
@@ -34,9 +33,9 @@ theorem public_declaration_lanes (w : EnsembleWitness (assembly image source tar
 variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedHostTables.Remaining image source target finish) (packets : List WriteObservations.Packet)
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
+    (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables source target)
 
 /-- The public declaration ledger equals all physical generated lane ledgers, retaining
 padding requests and repeated messages, for any data at the remaining physical slots. -/
@@ -54,7 +53,7 @@ theorem installed_declaration_lanes :
     have cells := Option.some.inj ((built_hint_host_rows w suffix reg (declarationLane d i)).symm.trans
       (WriteMixedHostTables.original_arrays run routed data hint header remaining packets id))
     apply Table.interactionsWith_eq_of_rows _ _ _ cells
-    apply congrArg (fun c : Component F => c.operations.interactionsWith CommitmentDeclaration.channel.toRaw)
+    apply congrArg (fun c : Component SP1Field => c.operations.interactionsWith CommitmentDeclaration.channel.toRaw)
     rw [hintHostTable_component, WriteMixedHostTables.registered]
     cases d <;> fin_cases i <;> rfl
   exact congrArg₂ List.append (List.flatMap_congr (fun i _ => perLane false i))

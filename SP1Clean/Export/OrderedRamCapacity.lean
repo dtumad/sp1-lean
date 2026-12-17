@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 attribute [local irreducible] NativeShard.assembly assembly
 
@@ -21,11 +20,11 @@ private theorem after_boundaries {α : Type*} (sources finals old : List α) (hs
     (sources ++ (finals ++ old.drop 6))[95]? = old[95]? := by
   rw [List.getElem?_append_right (by omega),hs,List.getElem?_append_right (by omega),hf,List.getElem?_drop]
 
-private theorem byte_count_at {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens)
-    {i n width : Nat} {c : Component F} (component : ens.tables[i]? = some c)
+private theorem byte_count_at {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens)
+    {i n width : Nat} {c : Component SP1Field} (component : ens.tables[i]? = some c)
     (size : w.heights[i]? = some n) (cost : c.channelWidth Channels.byteChannel.toRaw = width) :
     w.tables[i]?.map (fun t => (t.interactionsWith Channels.byteChannel.toRaw).length) = some (n * width) := by
-  have reg := congrArg (fun cs : List (Component F) => cs[i]?) w.tables_map_component
+  have reg := congrArg (fun cs : List (Component SP1Field) => cs[i]?) w.tables_map_component
   change (w.tables.map Table.component)[i]? = ens.tables[i]? at reg
   rw [List.getElem?_map,component] at reg
   obtain ⟨t,placed,rfl⟩ := Option.map_eq_some_iff.mp reg
@@ -53,7 +52,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (old : EnsembleWitness (NativeShard.assembly ctx)) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (old : EnsembleWitness (NativeShard.assembly ctx)) :
     let native := run.mono (InstalledAssembly.nativeBounds preset)
     let trace := MixedMemoryHistory.stream ctx.image ctx.source events mixed
     let ht := WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells trace).card

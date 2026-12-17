@@ -4,16 +4,15 @@ import SP1Clean.Export.WriteAllocationCalls
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Every actually allocating dispatcher owns a matching complete header-to-header node
 walk, including the empty walk for a hook returning zero buffers. -/
 theorem native_dispatch_batch (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ allocatingDispatches (observed w)) :
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ rows,
-      Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
+      Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) call.first call.last rows ∧
       rows.length = Address.toNat call.count ∧ ∀ n ∈ rows,n ∈ (allocationInputs (observed w)).2 := by
   obtain ⟨tickets,_⟩ := native_allocation_tickets w ok fit raw
   obtain ⟨call,mc,ticket⟩ := List.mem_map.mp (tickets.mem_iff.mp (List.mem_map_of_mem (f := fun d => d.ticket d.flags) md))
@@ -25,9 +24,9 @@ theorem native_dispatch_batch (w : EnsembleWitness (native image source target))
   obtain ⟨walk,count⟩ := (List.forall₂_iff_zip.mp paired).2 both
   exact ⟨call,mc,ticket,batch,walk,count,fun r m => used.mem_iff.mp (List.mem_flatten.mpr ⟨batch,(List.of_mem_zip both).2,m⟩)⟩
 
-private theorem dispatch_hook_metadata {final : HostHintQueue.State F} (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
-    (hook : d.flags.hook = 1) {record : Record F} (asked : record ∈ d.metadataReads) : record.Binds (.fromEndpoints source.host target.host) := by
+private theorem dispatch_hook_metadata {final : HostHintQueue.State SP1Field} (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ allocatingDispatches (observed w))
+    (hook : d.flags.hook = 1) {record : Record SP1Field} (asked : record ∈ d.metadataReads) : record.Binds (.fromEndpoints source.host target.host) := by
   let seen := observed w
   have on := ((native_allocation_tickets w ok fit raw).2 d md).2
   obtain ⟨r,kept,same⟩ := List.mem_map.mp md
@@ -53,8 +52,8 @@ private theorem dispatch_hook_metadata {final : HostHintQueue.State F} (w : Ense
   apply List.mem_map.mpr
   exact ⟨record,asked,by rw [enabled,hook,one_mul]; rfl⟩
 
-private theorem walk_sources {rows : List (Step F)} {start finish : WriteAllocation.Cursor F}
-    (walk : Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) start finish rows) (valid : ∀ n ∈ rows,n.Valid) :
+private theorem walk_sources {rows : List (Step SP1Field)} {start finish : WriteAllocation.Cursor SP1Field}
+    (walk : Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) start finish rows) (valid : ∀ n ∈ rows,n.Valid) :
     ∀ i : Fin rows.length, let r := rows[i.val]
       r.source = start.source ∧ Address.toNat r.index + (i.val+1) = Address.toNat start.remaining := by
   induction rows generalizing start with
@@ -65,8 +64,8 @@ private theorem walk_sources {rows : List (Step F)} {start finish : WriteAllocat
     subst start
     have v := valid n List.mem_cons_self
     have one := v.2.2.2.2.2.2
-    change Address.toNat n.remaining = Address.toNat n.index + Address.toNat (#v[1,0,0] : fields 3 F) at one
-    rw [show Address.toNat (#v[1,0,0] : fields 3 F) = 1 by decide] at one
+    change Address.toNat n.remaining = Address.toNat n.index + Address.toNat (#v[1,0,0] : fields 3 SP1Field) at one
+    rw [show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide] at one
     rintro ⟨i,inside⟩
     cases i with
     | zero => exact ⟨rfl,one.symm⟩
@@ -79,7 +78,7 @@ private theorem walk_sources {rows : List (Step F)} {start finish : WriteAllocat
 /-- The endpoint reply assigned to an actual hook call has exactly its dispatched number
 of buffers. The authenticated descriptor and input length come from that same reply. -/
 theorem native_hook_reply (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w))
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ allocatingDispatches (observed w))
     (hook : d.flags.hook = 1) :
     ∃ reply, (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
       reply.hints.length = Address.toNat d.returned ∧ reply.request.descriptor.toNat = d.request.route.val ∧
@@ -92,11 +91,11 @@ theorem native_hook_reply (w : EnsembleWitness (native image source target)) (ok
   have size := (dispatch_hook_metadata w ok fit raw d md hook (record := d.metadata 0 d.length)
     (by simp [Dispatch.metadataReads])).lookup
   have k3 : (d.metadata 3 d.returned).query? = some (.returnCount (Address.toNat d.previous.replies)) := by
-    simp only [Dispatch.metadata,Record.query?,show (3 : F).val = 3 by decide]; rfl
+    simp only [Dispatch.metadata,Record.query?,show (3 : SP1Field).val = 3 by decide]; rfl
   have k2 : (d.metadata 2 #v[d.request.route,0,0]).query? = some (.descriptor (Address.toNat d.previous.replies)) := by
-    simp only [Dispatch.metadata,Record.query?,show (3 : F).val = 3 by decide,show (2 : F).val = 2 by decide]; rfl
+    simp only [Dispatch.metadata,Record.query?,show (3 : SP1Field).val = 3 by decide,show (2 : SP1Field).val = 2 by decide]; rfl
   have k0 : (d.metadata 0 d.length).query? = some (.length (.request (Address.toNat d.previous.replies))) := by
-    simp only [Dispatch.metadata,Record.query?,show (3 : F).val = 3 by decide,ZMod.val_zero]; rfl
+    simp only [Dispatch.metadata,Record.query?,show (3 : SP1Field).val = 3 by decide,ZMod.val_zero]; rfl
   rw [k3,Option.bind_some] at count
   rw [k2,Option.bind_some] at desc
   rw [k0,Option.bind_some] at size
@@ -108,13 +107,13 @@ theorem native_hook_reply (w : EnsembleWitness (native image source target)) (ok
   rw [found,Option.map_some,Option.map_some,Option.some.injEq] at size
   exact ⟨reply,found,number,by simpa [Dispatch.metadata,Address.toNat,circuit_norm] using desc,size⟩
 
-private theorem hook_count {d : Dispatch F} {c : Open F} (ticket : c.ticket = d.ticket d.flags)
+private theorem hook_count {d : Dispatch SP1Field} {c : Open SP1Field} (ticket : c.ticket = d.ticket d.flags)
     (hook : d.flags.hook = 1) (notDirect : d.flags.direct = 0) : c.count = d.returned := by
   apply Vector.ext
   intro i hi
   interval_cases i <;> simp [Open.count,ticket,Dispatch.ticket,hook,notDirect,threeLimbs,circuit_norm]
 
-private theorem hook_node {d : Dispatch F} {c : Open F} {n : Step F}
+private theorem hook_node {d : Dispatch SP1Field} {c : Open SP1Field} {n : Step SP1Field}
     (ticket : c.ticket = d.ticket d.flags) (origin : n.source = c.source)
     (hook : d.flags.hook = 1) (notDirect : d.flags.direct = 0) :
     n.direct = 0 ∧ n.reply = d.previous.replies := by
@@ -128,15 +127,15 @@ private theorem hook_node {d : Dispatch F} {c : Open F} {n : Step F}
   refine ⟨node,?_⟩
   apply Vector.ext
   intro i hi
-  have eq := congrArg (fun v : fields 3 F => v[i]) owner
+  have eq := congrArg (fun v : fields 3 SP1Field => v[i]) owner
   interval_cases i <;> simpa [Step.source,node,Dispatch.ticket,Dispatch.owner,hook,notDirect,threeLimbs,circuit_norm] using eq
 
 /-- One physical allocating header and its complete prepend walk bind the public hook's
 returned buffers, in their original indexed order, to the actual persistent store. -/
-def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch F) : Prop :=
+def ReturnedBatchAt (w : EnsembleWitness (native image source target)) (store : Store) (d : Dispatch SP1Field) : Prop :=
     ∃ call ∈ (allocationInputs (observed w)).1, call.ticket = d.ticket d.flags ∧ ∃ reply rows,
       (WriteStreams.fromEndpoints source.host target.host).hooks[Address.toNat d.previous.replies]? = some reply ∧
-      Multiset.Walk.IsWalk (fun n : Step F => (n.before,n.after)) call.first call.last rows ∧
+      Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) call.first call.last rows ∧
       rows.length = reply.hints.length ∧ (∀ n ∈ rows, n ∈ (allocationInputs (observed w)).2) ∧ ∀ i : Fin rows.length, let n := rows[i.val]
         n.direct = 0 ∧ n.reply = d.previous.replies ∧ Address.toNat n.index = rows.length-(i.val+1) ∧
         ∃ bytes, reply.hints[rows.length-(i.val+1)]? = some bytes ∧
@@ -147,7 +146,7 @@ Every returned hint is prepended in reverse order at its actual permanent identi
 empty buffers. A reply with no hints has an actual matching header and an empty walk. -/
 theorem native_hook_batch (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (d : Dispatch F) (md : d ∈ allocatingDispatches (observed w)) (hook : d.flags.hook = 1) :
+    (d : Dispatch SP1Field) (md : d ∈ allocatingDispatches (observed w)) (hook : d.flags.hook = 1) :
     ReturnedBatchAt w store d := by
   obtain ⟨reply,found,number,_,_⟩ := native_hook_reply w ok fit raw d md hook
   have gate := ((native_allocation_tickets w ok fit raw).2 d md).2

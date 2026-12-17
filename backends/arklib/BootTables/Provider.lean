@@ -13,21 +13,20 @@ open Air.Flat Circuit Gadgets Semantics Machine FormalModel Soundness BootExecut
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
-private abbrev F := ZMod SP1Prime
 
 /-- Locate the cells using a public reference context. No private endpoints
 enter the layout, and the caller supplies the check on the physical arrays. -/
-def publicProvider (c : BootClaim) (caps : Vector Nat 130) (pos : Nat) (cells : Array F)
-    (check : Nat → List F → List (Array F) → Prop) : Prop :=
+def publicProvider (c : BootClaim) (caps : Vector Nat 130) (pos : Nat) (cells : Array SP1Field)
+    (check : Nat → List SP1Field → List (Array SP1Field) → Prop) : Prop :=
   let ctx := context c [] (c.boot [])
   Slots.Provider (blocks (assembly ctx) (capacities ctx caps)) pos cells check
 
 theorem provider_matches (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (cells : SlotInput ctx caps F)
-    (pos : Nat) (lt : pos < 130) (component : Component F)
+    (events : c.limits.events = ctx.limits.events) (cells : SlotInput ctx caps SP1Field)
+    (pos : Nat) (lt : pos < 130) (component : Component SP1Field)
     (found : (assembly ctx).tables[pos]? = some component)
-    (check : Nat → List F → List (Array F) → Prop)
-    (same : ∀ {width m : Nat} (input : TableSlots.Input width m F),
+    (check : Nat → List SP1Field → List (Array SP1Field) → Prop)
+    (same : ∀ {width m : Nat} (input : TableSlots.Input width m SP1Field),
       (PrefixMask.circuit m).Spec input.1 → m = caps[pos] →
       (check m input.1.toList (input.2.toList.map Vector.toArray) ↔
         WitnessGeneration.Fits component ((TableSlots.opened input).map Vector.toArray))) :

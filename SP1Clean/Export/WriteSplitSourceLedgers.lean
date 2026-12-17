@@ -14,9 +14,7 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
-private theorem supply_versions (t : Table F) (registered : t.component = ReadbackSupply.component) :
+private theorem supply_versions (t : Table SP1Field) (registered : t.component = ReadbackSupply.component) :
     (t.interactionsWith versionChannel.toRaw).length = t.length := by
   simp only [Table.interactionsWith,registered,ReadbackSupply.version_values,List.length_flatMap,List.length_singleton,Table.length]
   simp
@@ -27,7 +25,7 @@ theorem checked_point_protocols {image : ProgramImage} {source target : Executio
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F) (opens : List (QuietOpening.Inputs F)) (queries : List (Inputs F))
+    (needed : Bool) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (opens : List (QuietOpening.Inputs SP1Field)) (queries : List (Inputs SP1Field))
     (smallOpen : demandHeight opens.length ≤ 2^28) (smallQuery : demandHeight queries.length ≤ 2^28) :
     let keys := registerRequests needed
     let original := sourcesForKeys run routed data hint keys

@@ -11,11 +11,10 @@ only additional executable guard is that the four dynamic heights fit UInt64.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- One contribution for every active native receiver, with its original clock and both unsigned amounts. -/
-def receiverReceipts (ram : List (Ram F)) (host : List (Host F)) : List (Contribution F) :=
+def receiverReceipts (ram : List (Ram SP1Field)) (host : List (Host SP1Field)) : List (Contribution SP1Field) :=
   ram.map Ram.measured ++ host.map Host.receipt
 
 /-- Compute the receiver input lists once and share them with the chronological scan and table generation. -/

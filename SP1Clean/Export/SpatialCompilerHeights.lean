@@ -11,18 +11,16 @@ heights from the original RAM history and the chronological WRITE packets.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteObservationAssembly WriteSourceRegistry WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-    (data : ProverData F)
+    (data : ProverData SP1Field)
 
 attribute [local irreducible] NativeShard.assembly withDeclarations withFundedDeclarations
   WriteSourceRegistry.base WriteObservationAssembly.build WriteObservationAssembly.preprocessing
 
 private theorem declaration_heights (w : EnsembleWitness (observer ctx)) :
     (statementWitness (ctx := ctx) execution w data).heights = (withFundedDeclarations (ctx := ctx) execution w data).heights := rfl
-
 
 private theorem declaration_prefix (w : EnsembleWitness (observer ctx)) (inside : 104 < w.heights.length) :
     (withFundedDeclarations (ctx := ctx) execution w data).heights[104]? = w.heights[104]? := by
@@ -31,7 +29,7 @@ private theorem declaration_prefix (w : EnsembleWitness (observer ctx)) (inside 
 
 private theorem decoder_from_build
     (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target) :
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables ctx.source ctx.target) :
     (statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).heights[104]? =
       (suffix.map Table.length)[6]? := by
   let pre := build original suffix registered
@@ -46,9 +44,9 @@ private theorem decoder_from_build
 
 /-- The chronological observer places its real aligned-word octet decoder at suffix slot six. -/
 theorem observation_decoder_height {source target : ExecutionSnapshot} {entries : List Entry}
-    (front : List (Table F)) (registered : front.map Table.component = (tables source target).take 5)
+    (front : List (Table SP1Field)) (registered : front.map Table.component = (tables source target).take 5)
     (s : SixTables entries source.host target.host) (cap : EffectFits events entries (.fromEndpoints source.host target.host))
-    (realized : cap.Realized data) (metadata : Table F) (hints plans : List (Table F)) :
+    (realized : cap.Realized data) (metadata : Table SP1Field) (hints plans : List (Table SP1Field)) :
     ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).map Table.length)[6]? =
       some (WitnessGeneration.demandHeight (WriteObservations.wordProbes (inputs entries).packets)) := by
   have size : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
@@ -59,7 +57,7 @@ private theorem snapshot_decoder_height (w : EnsembleWitness (NativeShard.assemb
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (hint : ProverHint F) (packets : List WriteObservations.Packet) :
+    (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) :
     (OrderedGaps.withSnapshots ctx run routed data hint packets w).heights[104]? = w.heights[104]? := by
   let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let base := SnapshotClients.install ctx run routed data hint keys w
@@ -114,8 +112,8 @@ attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly
 decoder in the observation suffix and the word table in the replacement packet block. -/
 theorem compiled_byte_heights (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
     (b : Block) (roles added)
     (wordHeight : b.words.length = WitnessGeneration.demandHeight (WriteObservations.wordProbes packets))
     (decoderHeight : (suffix.map Table.length)[6]? = some b.words.length) :

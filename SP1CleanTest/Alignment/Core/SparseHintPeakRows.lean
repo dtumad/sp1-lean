@@ -12,13 +12,12 @@ namespace SP1CleanTest.Alignment.Core.SparseHintPeakRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.HintNodeOccupancy
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
-private abbrev F := ZMod SP1Prime
 
-private def occurrences (table : Table F) (name : String) (direction : Channel.Direction) : List (Array F × Nat) :=
+private def occurrences (table : Table SP1Field) (name : String) (direction : Channel.Direction) : List (Array SP1Field × Nat) :=
   table.interactions.filterMap fun i =>
     if i.channel.name == name && i.direction == direction then some (i.msg,i.mult.val) else none
 
-private def receipt (pointer count bytes readers : Nat) : Array F × Nat :=
+private def receipt (pointer count bytes readers : Nat) : Array SP1Field × Nat :=
   ((toElements (Receipt.encode (p := SP1Prime) pointer ⟨count,bytes⟩)).toArray,readers)
 
 private def peaks? : Option Bool := do

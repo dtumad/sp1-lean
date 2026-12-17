@@ -12,7 +12,6 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -46,7 +45,7 @@ def physicalReadBytes (w : EnsembleWitness (native image source target)) : ℕ :
   ((physicalDispatches (observed w)).map (fun d => d.request.header.length.toNat)).sum
 
 /-- The same full CPU/Sail replay values every active dispatch header exactly once. -/
-theorem NativeRealizedExecution.readBytes {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.readBytes {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution w valid c paths last) (writes : SailWrites w valid c ds paths position)
     (tape : ObservedWriteTape w store ds) (replay : RealizedMemoryReplay w paths)

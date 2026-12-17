@@ -11,7 +11,6 @@ All 64 earlier channel sizes are preserved on the installed witness.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 private theorem registered (ctx : InstalledAssembly.Context) : (assembly ctx).channels = channels ++ (prior ctx).channels := rfl
 
@@ -23,8 +22,8 @@ private theorem double_rows {A B : Type*} (xs : List A) (f g : A → B) :
   | nil => rfl
   | cons a as ih => simp only [List.flatMap_cons,List.length_append,List.length_cons,List.length_nil,ih]; omega
 
-private theorem fits_field {xs : List (Interaction F)} (small : xs.length < SP1Prime) :
-    (Balance.logUp (F := F)).fits xs.length := by
+private theorem fits_field {xs : List (Interaction SP1Field)} (small : xs.length < SP1Prime) :
+    (Balance.logUp (F := SP1Field)).fits xs.length := by
   simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using small
 
 private theorem fit_all (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) (oldFit : w.InteractionsFit .logUp)
@@ -40,7 +39,7 @@ private theorem fit_all (ctx : InstalledAssembly.Context) (w : EnsembleWitness (
   rw [registered] at member
   rcases List.mem_append.mp member with fresh | prior
   · apply fits_field
-    have privateEq (channel : RawChannel F) (new : channel ∈ channels)
+    have privateEq (channel : RawChannel SP1Field) (new : channel ∈ channels)
         (r : channel.name ≠ (ramChannel (p := SP1Prime)).toRaw.name) (h : channel.name ≠ (headerChannel (p := SP1Prime)).toRaw.name) :=
       compiled_internal ctx w input fit valid channel new ⟨ne_of_apply_ne RawChannel.name r,ne_of_apply_ne RawChannel.name h⟩
     have present := fresh

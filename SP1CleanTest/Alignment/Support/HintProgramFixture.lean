@@ -26,7 +26,7 @@ def actions (length : ℕ) : List Action :=
   calls ++ [.addi 5 0 0, .addi 10 0 0, .ecall]
 
 /-- Complete finite instance; the second read overwrites an already authenticated RAM cell. -/
-def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   unless length = 0 ∨ length = 9 ∨ length = 16 do throw "unsupported finite hint case"
   let program := actions length
   let incoming : ExecutionSnapshot := {

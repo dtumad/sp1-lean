@@ -11,7 +11,6 @@ data as every original slot.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WitnessGeneration
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx))
 
@@ -50,12 +49,12 @@ theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 
   have b := (bound _).trans h.hintHeight
   exact demandHeight_le_pow (by omega)
 
-private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table F) :=
+private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table SP1Field) :=
   [hostAdditionTable (names ctx) (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w)) w.data fit,
    terminalTable (names ctx) (limits ctx) #v[activeReads (readWork ctx w),activeReads (hintWork ctx w)] (by decide) w.data]
 
 /-- Canonical arithmetic rows from the installed source inventory. -/
-def suffix (h : CompilerInputs ctx w) : List (Table F) :=
+def suffix (h : CompilerInputs ctx w) : List (Table SP1Field) :=
   suffixAtHeight ctx w ((additionHeight_le ctx w h).trans (by decide))
 
 private theorem suffix_components (h : CompilerInputs ctx w) :
@@ -87,7 +86,7 @@ theorem compile_arrays (h : CompilerInputs ctx w) : (compile ctx w h).tables.map
   rw [compile,Ensemble.AppendedTables.extend_arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
 
 /-- Every earlier registered ledger is preserved in full physical order. -/
-theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel F) (old : ch ∈ (base ctx).channels) :
+theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
     (compile ctx w h).interactionsWith ch = w.interactionsWith ch := by
   have silent : (suffix ctx w h).flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
@@ -107,7 +106,7 @@ private theorem roundtrip :
     readWork ctx old = readWork ctx w ∧ hintWork ctx old = hintWork ctx w := by
   have arrays : (sourceBase ctx (installed ctx w)).tables.map Table.table = w.tables.map Table.table := by
     rw [sourceBase,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
-  have rows {c : Component F} (slot : TableSlot (base ctx).tables c) :
+  have rows {c : Component SP1Field} (slot : TableSlot (base ctx).tables c) :
       (slot.table (sourceBase ctx (installed ctx w))).table = (slot.table w).table := by
     have selected := List.getElem_of_eq arrays (i := slot.index.val) (by
       rw [List.length_map,← EnsembleWitness.same_length]; exact slot.index.isLt)

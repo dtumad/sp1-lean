@@ -14,14 +14,12 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
 open WriteBuffer WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 /-- A released mixed execution constructs the two suppliers, the joint probe and all three packet
 consumers. All five read protocols have their exact physical sizes, field fit, signed balance
 and matching occurrences. -/
 theorem split_packet_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∃ (mixed : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed),
       ∃ packets, WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets ∧

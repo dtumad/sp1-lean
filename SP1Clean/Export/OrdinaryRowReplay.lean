@@ -12,13 +12,12 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
-private abbrev F := ZMod SP1Prime
 
 private theorem pc_lt (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) :
     (RoutedEvent.mk id e).pc < 2 ^ 48 := by
   cases id <;> first | exact valid.pc_lt | exact valid.1.pc_lt | exact valid.1.toITypeWellFormed.pc_lt
 
-private theorem generated_pc {base pc : ℕ} (v : Trace.RowView F) (state : v.state = cpuStateCols base pc)
+private theorem generated_pc {base pc : ℕ} (v : Trace.RowView SP1Field) (state : v.state = cpuStateCols base pc)
     (fit : pc < 2 ^ 48) : rcvPcOf (stateAccess v) = BitVec.ofNat 64 pc := by
   simp only [rcvPcOf, stateAccess, state, cpuStateCols_pc_zero, cpuStateCols_pc_one, cpuStateCols_pc_two,
     Nat.shiftRight_eq_div_pow, pcBitsOfVals]
@@ -37,7 +36,7 @@ theorem replay {image : ProgramImage} (imageValid : image.Valid)
     (made : compileInstructionEvent? view frontier source.clock = some result) (phase : activeClockPhase source.clock)
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
     (listed : InstructionProgram.message result.routed.id result.routed.event ∈ image.programRows)
-    (valid : result.routed.id.Valid result.routed.event) (data : ProverData F) (hint : ProverHint F) :
+    (valid : result.routed.id.Valid result.routed.event) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩

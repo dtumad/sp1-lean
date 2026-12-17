@@ -13,25 +13,23 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard WriteSourceRegistry WriteAllocation WriteEffects.Witness
 
-private abbrev F := ZMod SP1Prime
-
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 attribute [local irreducible] base preprocessing withSources assembly
 
 /-- The three internal protocols of the allocation call, node, contents seed and padded words. -/
-def allocationProtocols : List (RawChannel F) := [cursorChannel.toRaw,contentsChannel.toRaw,Words.cursorChannel.toRaw]
+def allocationProtocols : List (RawChannel SP1Field) := [cursorChannel.toRaw,contentsChannel.toRaw,Words.cursorChannel.toRaw]
 
 /-- Physical tables in their installed order, with each family padded exactly once per shard. -/
-def allocationTables (r : WriteEffects.Witness.Inputs) (data : ProverData F)
+def allocationTables (r : WriteEffects.Witness.Inputs) (data : ProverData SP1Field)
     (hc : WitnessGeneration.demandHeight r.openings.length ≤ UInt64.size)
     (hn : WitnessGeneration.demandHeight r.nodes.length ≤ UInt64.size)
     (hs : WitnessGeneration.demandHeight r.contents.length ≤ UInt64.size)
-    (hw : WitnessGeneration.demandHeight r.words.length ≤ UInt64.size) : List (Table F) :=
+    (hw : WitnessGeneration.demandHeight r.words.length ≤ UInt64.size) : List (Table SP1Field) :=
   [openTable r.openings data hc,stepTable r.nodes data hn,Words.seedTable r.contents data hs,Words.wordTable r.words data hw]
 
-private theorem earlier_silent (earlier : List (Table F)) (registered : earlier.map Table.component = (tables source target).take 15)
-    (ch : RawChannel F) (member : ch ∈ allocationProtocols) : earlier.flatMap (·.interactionsWith ch) = [] := by
+private theorem earlier_silent (earlier : List (Table SP1Field)) (registered : earlier.map Table.component = (tables source target).take 15)
+    (ch : RawChannel SP1Field) (member : ch ∈ allocationProtocols) : earlier.flatMap (·.interactionsWith ch) = [] := by
   have absent : ch.name ∉ ((tables source target).take 15).flatMap (fun c => c.circuit.channels.map RawChannel.name) := by
     simp only [allocationProtocols,List.mem_cons,List.not_mem_nil,or_false] at member
     rcases member with rfl | rfl | rfl <;> exact of_decide_eq_true rfl
@@ -40,7 +38,7 @@ private theorem earlier_silent (earlier : List (Table F)) (registered : earlier.
   apply t.interactionsWith_nil_of_channel_not_mem
   exact fun here => absent (List.mem_flatMap.mpr ⟨t.component, registered ▸ List.mem_map_of_mem used, List.mem_map_of_mem here⟩)
 
-private theorem quiet (t : Table F) (ch : RawChannel F) (absent : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
+private theorem quiet (t : Table SP1Field) (ch : RawChannel SP1Field) (absent : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
     t.interactionsWith ch = [] :=
   t.interactionsWith_nil_of_channel_not_mem (fun mem => absent (List.mem_map_of_mem mem))
 
@@ -48,14 +46,14 @@ private theorem quiet (t : Table F) (ch : RawChannel F) (absent : ch.name ∉ t.
 and supplies all active matches on their three full ensemble ledgers. Earlier generators may
 be installed afterwards. Their registration determines complete silence on these channels. -/
 theorem native_installed_allocation_matches {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData SP1Field) :
     ∃ entries, native? image source events readers = some entries ∧
       ∃ hc hn hs hw, let block := allocationTables (inputs entries) data hc hn hs hw
-      ∀ (baseWitness : EnsembleWitness (base image source target final)) (earlier : List (Table F))
+      ∀ (baseWitness : EnsembleWitness (base image source target final)) (earlier : List (Table SP1Field))
         (registered : earlier.map Table.component = (tables source target).take 15),
         let full := withPublicChecks (build baseWitness (earlier ++ block) (by
           rw [List.map_append,registered,show block.map Table.component = (tables source target).drop 15 from rfl,List.take_append_drop]))
-        ∀ ch ∈ allocationProtocols, (Balance.logUp (F := F)).fits (full.interactionsWith ch).length = true ∧
+        ∀ ch ∈ allocationProtocols, (Balance.logUp (F := SP1Field)).fits (full.interactionsWith ch).length = true ∧
           BalancedInteractions (full.interactionsWith ch) := by
   obtain ⟨entries,built,hc,hn,hs,hw,paid⟩ := native_private_matches run readers data
   refine ⟨entries,built,hc,hn,hs,hw,?_⟩
@@ -76,7 +74,7 @@ theorem native_installed_allocation_matches {events : List ExecutionEvent}
   let seed := Words.seedTable r.contents data hs
   let word := Words.wordTable r.words data hw
   let block := [call,node,seed,word]
-  change (Balance.logUp (F := F)).fits (block.flatMap (·.interactionsWith ch)).length = true ∧ BalancedInteractions (block.flatMap (·.interactionsWith ch))
+  change (Balance.logUp (F := SP1Field)).fits (block.flatMap (·.interactionsWith ch)).length = true ∧ BalancedInteractions (block.flatMap (·.interactionsWith ch))
   simp only [allocationProtocols,List.mem_cons,List.not_mem_nil,or_false] at member
   dsimp only at paid
   rcases member with rfl | rfl | rfl

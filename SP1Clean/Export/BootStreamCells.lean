@@ -17,19 +17,18 @@ namespace SP1Clean.Export.BootStreamCells
 
 open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects BootStreamRows
 
-private abbrev Fp := ZMod SP1Prime
 variable {cap : AdviceCapacity} {width m : Nat}
 
 /-- Extend the array by the fixed provider's inactive payload. -/
 def entry (bank : Array Entry) (i : Nat) : Entry := bank[i]?.getD blank
 
-private theorem at_index (name : String) (rs : List (Record Fp)) (fresh : rs.Nodup)
+private theorem at_index (name : String) (rs : List (Record SP1Field)) (fresh : rs.Nodup)
     (tail : List Entry) (off : ∀ e ∈ tail, e = blank) (i : Nat) :
-    let bank := (rs.map (fun r => StaticTable.Entry.mk r (1 : Fp)) ++ tail).toArray
-    let t : StaticTable Fp Record := StaticTable.ofRows name rs
+    let bank := (rs.map (fun r => StaticTable.Entry.mk r (1 : SP1Field)) ++ tail).toArray
+    let t : StaticTable SP1Field Record := StaticTable.ofRows name rs
     entry bank i = t.fixedEntry i ∧ (entry bank i).eligible = if i < t.length then 1 else 0 := by
   intro bank t
-  let real := rs.map (fun r => StaticTable.Entry.mk r (1 : Fp))
+  let real := rs.map (fun r => StaticTable.Entry.mk r (1 : SP1Field))
   have len : real.length = rs.length := List.length_map _
   have read : entry bank i = (real ++ tail)[i]?.getD blank := by
     change (real ++ tail).toArray[i]?.getD blank = _
@@ -52,7 +51,7 @@ private theorem at_index (name : String) (rs : List (Record Fp)) (fresh : rs.Nod
       rw [off e (List.mem_of_getElem? he)]
       exact ⟨rfl, rfl⟩
 
-private theorem fixed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+private theorem fixed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (valid : Advice.Valid x) (small : publicCost c cap < 2^48) (source target : HostState)
     (same : WriteStreams.fromEndpoints source target = streams c (Advice.endpoint c x)) (i : Nat) :
     let t := streamTable (p := SP1Prime) source target
@@ -64,11 +63,11 @@ private theorem fixed (c : BootClaim) (x : Advice cap c.publicInputs.replies.len
   exact at_index _ _ (nodup_metadata _ ok) tail off i
 
 /-- Check the first omitted tag as well as the exact physical occupancy. -/
-def Valid (bank : Array Entry) (bits : Vector Fp m) : Prop :=
+def Valid (bank : Array Entry) (bits : Vector SP1Field m) : Prop :=
   (entry bank m).eligible = 0 ∧
     TablePadding.Equations (bits, Vector.ofFn fun i => (entry bank i.val).eligible)
 
-private theorem shape (bank : Array Entry) (bits : Vector Fp m) (t : StaticTable Fp Record)
+private theorem shape (bank : Array Entry) (bits : Vector SP1Field m) (t : StaticTable SP1Field Record)
     (tags : ∀ i, (entry bank i).eligible = if i < t.length then 1 else 0) :
     Valid bank bits ↔ t.height ≤ m ∧
       ∀ i : Fin m, bits[i.val] = if i.val < t.height then 1 else 0 := by
@@ -92,16 +91,16 @@ private theorem shape (bank : Array Entry) (bits : Vector Fp m) (t : StaticTable
     exact ⟨room, t.length, room, realBits, pad, flags⟩
 
 /-- Bind every occupied row to its metadata and the original free count column. -/
-def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
-    (m : Nat) (flags : List Fp) (rows : List (Array Fp)) : Prop :=
+def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+    (m : Nat) (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   let bank := entries c x
-  ∃ (bits : Vector Fp m), ∃ counts, bits.toList = flags ∧ Valid bank bits ∧
+  ∃ (bits : Vector SP1Field m), ∃ counts, bits.toList = flags ∧ Valid bank bits ∧
     StaticTable.Wired bits (fun i => entry bank i.val) counts rows
 
 /-- Agreement with the native fixed cells precedes channel balance. In particular,
 an unfunded row is still required to carry all its fixed fields. -/
-theorem installed_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
-    (input : TableSlots.Input width m Fp) (mask : (PrefixMask.circuit m).Spec input.1)
+theorem installed_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+    (input : TableSlots.Input width m SP1Field) (mask : (PrefixMask.circuit m).Spec input.1)
     (valid : Advice.Valid x) (small : publicCost c cap < 2^48) (source target : HostState)
     (same : WriteStreams.fromEndpoints source target = streams c (Advice.endpoint c x)) :
     Installed c x m input.1.toList (input.2.toList.map Vector.toArray) ↔

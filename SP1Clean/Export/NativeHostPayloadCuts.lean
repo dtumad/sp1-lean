@@ -11,7 +11,6 @@ consumes exactly the unpadded item. All other retirements preserve host payload.
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding
   HostHintReadCPU HostHintReadLocal WriteSourceRegistry WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
@@ -20,7 +19,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 def hintDebit (e : ExecutionEvent) : ℤ := ((HintReadDemand.length? e).map fun (n : ℕ) => 8 + (n : ℤ)).getD 0
 
 /-- Signed host work of the genuine WRITE route and full guest length. -/
-def dispatchDelta (d : Dispatch F) : ℤ :=
+def dispatchDelta (d : Dispatch SP1Field) : ℤ :=
   let change := d.route.payloadChange d.request.header.length.toNat
   (change.produced : ℤ) - change.consumed
 
@@ -43,7 +42,7 @@ private theorem nonwrite {policy : HostPolicy} {program : Semantics.GuestProgram
       norm_num at *
       omega
 
-private theorem write_event_debit {c : GroundingCarrier (cpuBoundary w)} {d : Dispatch F} {i : Fin c.ordered.length}
+private theorem write_event_debit {c : GroundingCarrier (cpuBoundary w)} {d : Dispatch SP1Field} {i : Fin c.ordered.length}
     (issued : DispatchAt c i d) : hintDebit c.ordered[i.val].event = 0 := by
   obtain ⟨_,row,ordered,code,_⟩ := issued
   rw [ordered]
@@ -56,7 +55,7 @@ private theorem write_event_debit {c : GroundingCarrier (cpuBoundary w)} {d : Di
 /-- The full decoded host size at a cut plus the items consumed by HINT_READ equals
 the incoming size plus every classified WRITE contribution strictly before that cut. -/
 theorem NativeRealizedExecution.host_payload_prefix {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    {ds : List (Dispatch SP1Field)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
     {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
     (writes : SailWrites w valid c ds paths position) (tape : ObservedWriteTape w store ds)
     (reads : ∀ d ∈ ds, RealizedWriteInput paths image source target store d)
@@ -66,7 +65,7 @@ theorem NativeRealizedExecution.host_payload_prefix {valid : image.Valid} {c : G
     (current.host.payloadCost : ℤ) + ((c.events.take cut).map hintDebit).sum = source.host.payloadCost +
       ((physicalDispatches (observed w)).map fun d =>
         if Address.toNat d.request.header.clock < c.timeline.start cut then dispatchDelta d else 0).sum := by
-  let stamp (d : Dispatch F) := c.timeline.stepOf (Address.toNat d.request.header.clock)
+  let stamp (d : Dispatch SP1Field) := c.timeline.stepOf (Address.toNat d.request.header.clock)
   let cost (n : ℕ) : ℤ := ((c.pairedTrajectory valid n).map (fun s => (s.host.payloadCost : ℤ))).getD 0
   let meter (n : ℕ) := cost n - source.host.payloadCost + ((c.events.take n).map hintDebit).sum
   have ranked (k : Fin ds.length) : stamp ds[k.val] = (position k).val := by

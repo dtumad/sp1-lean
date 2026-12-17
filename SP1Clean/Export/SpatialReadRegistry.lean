@@ -12,14 +12,13 @@ occupy their original observer positions.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen WriteProbe WriteObservationAssembly
 open OrderedMemoryGapProviders SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 private abbrev wordName := "sp1.native.write_source_words"
 variable (ctx : InstalledAssembly.Context)
 private abbrev mem := ctx.source.sail.memory
 private abbrev source := QuietOpening.source (p := SP1Prime) (mem ctx)
 
 /-- The opening table and its snapshot-owned fixed word source. -/
-def extra : List (Component F) :=
+def extra : List (Component SP1Field) :=
   [QuietOpening.component (mem ctx), (source ctx).component (WordIntervalReads.index_bound (mem ctx) _)]
 
 private theorem source_name : (source ctx).name = wordName := by
@@ -31,7 +30,7 @@ private theorem extra_names : (extra ctx).map (·.circuit.name) =
   rw [source_name]
   rfl
 
-private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
+private theorem verifier_name (stem : String) (ens : Ensemble SP1Field SP1PublicIO) :
     wordName ≠ (VerifierChannel.channel stem ens).name := by
   intro equal
   have ending := congrArg (fun n : String => n.toList.getLast?) equal
@@ -57,7 +56,6 @@ private theorem wordChannelFresh : wordName ∉ (NativeShard.assembly ctx).chann
     List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
   exact ⟨⟨⟨⟨by decide,by decide,original⟩,verifier_name _ _⟩,verifier_name _ _⟩,verifier_name _ _⟩
 
-
 /-- The aligned-word snapshot channel is genuinely fresh in the ordered shard. -/
 theorem word_channel_absent : (source ctx).channel.toRaw ∉ (OrderedGaps.assembly ctx).channels := by
   intro listed
@@ -75,7 +73,7 @@ private theorem names_unchanged :
 
 private abbrev newNames := ["sp1.native.write_quiet_opening","sp1.native.write_source_words.provider"]
 
-private theorem supervisor_fresh (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State F) :
+private theorem supervisor_fresh (image : ProgramImage) (initial target : ExecutionSnapshot) (last : HostHintQueue.State SP1Field) :
     List.Disjoint ((WriteSourceRegistry.base image initial target last).tables.map (·.circuit.name)) newNames := by
   rw [WriteSourceRegistry.base,HostObserved.table_names]
   simp only [HostFinalMemory.Installed,HostFinalMemory.ensemble,ClosedVerifier.install,HostFinalMemory.withReceipts,
@@ -142,7 +140,7 @@ private theorem extra_channels :
 
 /-- The full 120-table spatial endpoint registry. The existing ROM can independently
 receive the one-table public event counter after the spatial rows have been installed. -/
-def assembly : Ensemble F SP1PublicIO :=
+def assembly : Ensemble SP1Field SP1PublicIO :=
   let old := OrderedGaps.assembly ctx
   { old with
     tables := old.tables ++ extra ctx

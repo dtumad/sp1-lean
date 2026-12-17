@@ -40,7 +40,7 @@ def fixedReservations (ctx : Context) : List (String × ℕ) :=
      (InitialMemoryLookup.membership (p := SP1Prime) ctx.target.sail.memory (2 ^ 48) "sp1.native.target_memory").height),
    ((CommitmentDeclaration.channel (p := SP1Prime)).name, 16), ((HostHintQueue.stateChannel (p := SP1Prime)).name, 2)]
 
-private theorem restrict_fixed (tables : List (Component Fp)) (name : String) :
+private theorem restrict_fixed (tables : List (Component SP1Field)) (name : String) :
     (tables.map fun t => fixedHeight t * rowOccurrences t name).sum =
     ((tables.filterMap asFixed).map fun t => fixedHeight t * rowOccurrences t name).sum := by
   induction tables with
@@ -50,7 +50,7 @@ private theorem restrict_fixed (tables : List (Component Fp)) (name : String) :
       simp only [List.map_cons, List.sum_cons, List.filterMap_cons, asFixed, gen, fixedHeight] at ih ⊢ <;>
       simp [ih]
 
-private theorem weighted (tables : List (Component Fp)) (name : String) :
+private theorem weighted (tables : List (Component SP1Field)) (name : String) :
     (tables.map fun t => fixedHeight t * rowOccurrences t name).sum =
     (List.zipWith (fun h (ks : List String) => h * ks.countP (· == name))
       (tables.map fixedHeight) (tables.map rowChannelNames)).sum := by
@@ -112,14 +112,14 @@ theorem fixed_occurrences_le (ctx : Context) {events : List ExecutionEvent}
 
 /-- The three physical HINT_READ heights obtained by independently padding the handler, the
 continuing word transfers and the final word of each call. Other events remain in the path. -/
-def hintReadHeights (events : List ExecutionEvent) (table : Component Fp) : ℕ :=
+def hintReadHeights (events : List ExecutionEvent) (table : Component SP1Field) : ℕ :=
   let lengths := events.filterMap HintReadDemand.length?
   let calls := WitnessGeneration.demandHeight lengths.length
   slotRows HostHintReadCoverage.handler calls table +
     slotRows (HintReadCoverage.component false) (WitnessGeneration.demandHeight (HintReadDemand.continuing lengths)) table +
     slotRows (HintReadCoverage.component true) calls table
 
-private theorem width_le (table : Component Fp) (name : String) (bound : ℕ)
+private theorem width_le (table : Component SP1Field) (name : String) (bound : ℕ)
     (length : (table.operations.interactions.map (·.channel)).length ≤ bound) :
     rowOccurrences table name ≤ bound :=
   List.countP_le_length.trans (by simpa only [List.length_map] using length)
@@ -166,7 +166,7 @@ def verifierOccurrences (ctx : Context) (name : String) : ℕ :=
   (assembly ctx).verifierOperations.interactions.countP (·.channel.name == name)
 
 /-- Each channel pays its verifier cost plus its actual weighted table heights. -/
-theorem total_count (ctx : Context) (rows : Component Fp → ℕ) (name : String) :
+theorem total_count (ctx : Context) (rows : Component SP1Field → ℕ) (name : String) :
     (assembly ctx).interactionCount name (physicalHeights ctx rows) =
       verifierOccurrences ctx name + additionalOccurrences ctx rows name := by
   simp only [Ensemble.interactionCount, physicalHeights, verifierOccurrences, additionalOccurrences, rowOccurrences]
@@ -181,7 +181,7 @@ simultaneously whenever the verifier and the other physical rows spend the indic
 remaining budget. Their costs are read from the actual complete 100-slot verifier map. -/
 theorem fixedProviderPreset_mixed_fit (ctx : Context) {events : List ExecutionEvent}
     (execution : FormalModel.Shard.AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, verifierOccurrences ctx ch.name + additionalOccurrences ctx other ch.name
         ≤ SP1Prime - 1 - 2 ^ 30 - 14 * 2 ^ 24) :
     (assembly ctx).interactionsFit .logUp (physicalHeights ctx

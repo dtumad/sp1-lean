@@ -38,9 +38,9 @@ private theorem state_height (events : List StateBumpEvent) :
 
 /-- Construct the two installed bump tables on a shared named input map. The first table is
 MemoryBump and the second is StateBump, matching the physical registry. -/
-def bumpTables (registers : List MemoryBumpEvent) (pushes : List StateBumpEvent) (data : ProverData Fp)
+def bumpTables (registers : List MemoryBumpEvent) (pushes : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
-    (sh : WitnessGeneration.demandHeight pushes.length ≤ UInt64.size) : Table Fp × Table Fp :=
+    (sh : WitnessGeneration.demandHeight pushes.length ≤ UInt64.size) : Table SP1Field × Table SP1Field :=
   let m := padded (memoryBumpTraceInputs (p := SP1Prime) registers) MemoryBumpChip.paddingInputs
   let s := padded (stateBumpTraceInputs (p := SP1Prime) pushes) StateBumpChip.paddingInputs
   let shared := memory.inputData m (state.inputData s data)
@@ -53,14 +53,14 @@ def bumpTables (registers : List MemoryBumpEvent) (pushes : List StateBumpEvent)
 
 /-- The register refresh table pays the independently rounded demand of its own generated events. -/
 theorem bumpTables_registerLength (registers : List MemoryBumpEvent) (states : List StateBumpEvent)
-    (data : ProverData Fp) (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
+    (data : ProverData SP1Field) (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     (bumpTables registers states data mh sh).1.length = WitnessGeneration.demandHeight registers.length :=
   (List.length_map ..).trans (memory_height registers)
 
 /-- Exact committed register refresh rows, including the scheduler's disabled suffix. -/
 theorem bumpTables_registerRows (registers : List MemoryBumpEvent) (states : List StateBumpEvent)
-    (data : ProverData Fp) (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
+    (data : ProverData SP1Field) (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     let source := (bumpTables registers states data mh sh).1
     source.table = ((memoryBumpTraceInputs registers) ++
@@ -77,7 +77,7 @@ private theorem padded_valid {α : Type} (rows : List α) (padding : α) (P : α
 
 /-- The generated register refresh table satisfies its installed constraints for every
 well-formed event, including its canonical disabled padding. -/
-theorem bumpTables_registerValid (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData Fp)
+theorem bumpTables_registerValid (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) (valid : ∀ e ∈ registers, e.WellFormed) :
     (bumpTables registers states data mh sh).1.Constraints ∧ (bumpTables registers states data mh sh).1.Guarantees := by
@@ -90,13 +90,13 @@ theorem bumpTables_registerValid (registers : List MemoryBumpEvent) (states : Li
     exact rows
 
 /-- The companion CPU-state table uses its own rounded demand height. -/
-theorem bumpTables_stateLength (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData Fp)
+theorem bumpTables_stateLength (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size) (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     (bumpTables registers states data mh sh).2.length = WitnessGeneration.demandHeight states.length :=
   (List.length_map ..).trans (state_height states)
 
 /-- Every actual normalization and every disabled row of its native component is valid. -/
-theorem bumpTables_stateValid (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData Fp)
+theorem bumpTables_stateValid (registers : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight registers.length ≤ UInt64.size) (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size)
     (valid : ∀ e ∈ states, e.WellFormed) :
     (bumpTables registers states data mh sh).2.Constraints ∧ (bumpTables registers states data mh sh).2.Guarantees := by
@@ -110,7 +110,7 @@ theorem bumpTables_stateValid (registers : List MemoryBumpEvent) (states : List 
 shared prover input. Their heights are the ones charged by the 44-component preset. -/
 theorem bump_constructed_tables (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (data : ProverData Fp) :
+    (data : ProverData SP1Field) :
     ∃ inputs, routeBumpInputs? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some inputs ∧
       ∃ mh sh, let registers := MixedBumpInput.memoryRows inputs
                let pushes := MixedBumpInput.stateRows inputs

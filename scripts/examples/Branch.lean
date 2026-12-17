@@ -1,3 +1,4 @@
+import SP1Clean.Math.SP1Field
 import SP1CleanTest.Alignment.Audit.BranchEnsembleRoundTrip
 import Lean.Data.Json
 
@@ -10,7 +11,7 @@ open Lean Circuit Air.Flat SP1Clean
 open SP1Clean.Audit.BranchEnsemble
 
 /-- Count the actual installed component operations for its physical rows. -/
-private def rowStats (position : Nat) (table : Table Fp) : Json :=
+private def rowStats (position : Nat) (table : Table SP1Field) : Json :=
   let operations := table.component.operations
   Json.mkObj [
     ("position", toJson position),

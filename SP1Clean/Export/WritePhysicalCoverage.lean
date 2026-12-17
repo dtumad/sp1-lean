@@ -11,11 +11,10 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
-private theorem first_later (first last : MemoryMsg Fp) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
+private theorem first_later (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
     (clock : ℕ) (after : MemoryMsg.timeNat first ≤ clock) :
     (∃ e ∈ path, MemoryMsg.timeNat e.1 ≤ clock ∧ clock < MemoryMsg.timeNat e.2) ∨ MemoryMsg.timeNat last ≤ clock := by
   induction path generalizing first with
@@ -33,7 +32,7 @@ private theorem upper_of_window {cut owner endTime : ℕ} (cutPhase : activeCloc
   omega
 
 private theorem cpu_phase (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
-    (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (data : ProverData Fp)
+    (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (data : ProverData SP1Field)
     {event : ExecutionRow SP1Prime} (present : event ∈ LocalCore.executionRows core) :
     activeClockPhase (StateMsg.timeNat (event.edge data).1) ∧ StateMsg.timeNat (event.edge data).1 < 2 ^ 48 := by
   have high := (LocalCore.executionRows_good_of_orderingChannels core checked ordering present).1.1
@@ -45,12 +44,12 @@ private theorem cpu_phase (core : EnsembleWitness (LocalCore.ensemble (p := SP1P
   omega
 
 /-- An original positive receipt over this decoded location at the specified physical cut. -/
-def FundedAt (tables : Source → Table Fp) (loc : MemLoc) (time : ℕ) (r : Readback Fp) : Prop :=
+def FundedAt (tables : Source → Table SP1Field) (loc : MemLoc) (time : ℕ) (r : Readback SP1Field) : Prop :=
   (1, r) ∈ records tables ∧ keyLocation r.key = loc ∧
     clkNat r.previousHigh r.previousLow ≤ time ∧ time ≤ clkNat r.currentHigh r.currentLow
 
 private theorem cpu_receipt (w : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : w.Constraints)
-    (data : ProverData Fp) (cut : ℕ) (phase : activeClockPhase cut)
+    (data : ProverData SP1Field) (cut : ℕ) (phase : activeClockPhase cut)
     {event : ExecutionRow SP1Prime} (member : event ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness w)))
     (ownerPhase : activeClockPhase (StateMsg.timeNat (event.edge data).1))
     (t : Touch SP1Prime) (valid : TouchOK (StateMsg.timeNat (event.edge data).1) t.1 t.2)
@@ -63,7 +62,7 @@ private theorem cpu_receipt (w : EnsembleWitness (HostObserved.ensemble image so
 
 private theorem edge_receipt (w : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : w.Constraints)
     (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness w)))
-    (data : ProverData Fp) (aligned : List (RowFacts SP1Prime))
+    (data : ProverData SP1Field) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness w))).map (ExecutionRow.facts data)))
     (bytes : ∀ last, (raw w (.host (.word last))).ChannelGuarantees byteChannel.toRaw) (cut : ℕ) (phase : activeClockPhase cut)
     (edge : Pair) (window : MemoryMsg.timeNat edge.1 ≤ cut ∧ cut < MemoryMsg.timeNat edge.2) :
@@ -95,7 +94,7 @@ private theorem edge_receipt (w : EnsembleWitness (HostObserved.ensemble image s
     · obtain ⟨word, inside, rfl⟩ := List.mem_map.mp host
       obtain ⟨event, member, owner⟩ := List.mem_flatMap.mp inside
       have access := word_access w checked bytes word (List.mem_filter.mp owner).1
-      have atClock := congrArg (fun k : Fp × Fp => clkNat k.1 k.2) (of_decide_eq_true (List.mem_filter.mp owner).2)
+      have atClock := congrArg (fun k : SP1Field × SP1Field => clkNat k.1 k.2) (of_decide_eq_true (List.mem_filter.mp owner).2)
       change wordTime word = StateMsg.timeNat (event.edge data).1 at atClock
       have valid : TouchOK (StateMsg.timeNat (event.edge data).1) (touch word).1 (touch word).2 := atClock ▸ access.touch
       exact ⟨_, cpu_receipt w checked data cut phase member (phaseOf member) _ valid window
@@ -107,7 +106,7 @@ private theorem edge_receipt (w : EnsembleWitness (HostObserved.ensemble image s
 The selected unit receipt is present in the complete original table inventory and
 its value agrees with the common, Sail-seeded replay for all observations at this location. -/
 theorem physical_coverage_at_cuts (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)

@@ -11,7 +11,6 @@ each grounded CPU carrier and the read work on that very observer.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Soundness WriteEffects WriteObservationAssembly HostHintReadCPU CumulativeBudget
 
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
@@ -20,7 +19,7 @@ attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObserv
   WriteObservationAssembly.assembly WriteSourceRegistry.withSources WriteSourceRegistry.base
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
-private theorem table_rows_at {a b : List (Table F)} {i : ℕ} (ha : i < a.length) (hb : i < b.length)
+private theorem table_rows_at {a b : List (Table SP1Field)} {i : ℕ} (ha : i < a.length) (hb : i < b.length)
     (same : (a.map Table.table)[i]? = (b.map Table.table)[i]?) : a[i].table = b[i].table := by
   simpa only [List.getElem?_map,List.getElem?_eq_getElem ha,List.getElem?_eq_getElem hb,Option.map_some,
     Option.some.injEq] using same

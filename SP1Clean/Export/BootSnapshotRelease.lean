@@ -10,7 +10,6 @@ The native verifier still enforces the field occurrence bound on every channel.
 
 namespace SP1Clean.Export.BootSnapshotRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
 /-- All five providers, the physical register reader and the eight pulls of each RAM word. -/
@@ -20,7 +19,7 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
 
 /-- Both channel assertions read their publisher columns from the same provider assignment. -/
 def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (registers ram : Nat) : FormalAssertion Fp (Input c hc r registers ram) :=
+    (r : BootProviders.RamCapacity) (registers ram : Nat) : FormalAssertion SP1Field (Input c hc r registers ram) :=
   ((BootRegisterBalance.withProviders c hc r registers).contramap (J := Input c hc r registers ram)
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
       ((BootRamBalance.circuit r.ports ram).contramap (fun x => (x.1.1.ram.2,x.2)) (fun x => (x.1.1.ram.2,x.2))
@@ -28,7 +27,7 @@ def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity
 
 /-- Every typed assignment is in the source domain of the arithmetic verifier. -/
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (registers ram : Nat) (x : Input c hc r registers ram Fp) :
+    (r : BootProviders.RamCapacity) (registers ram : Nat) (x : Input c hc r registers ram SP1Field) :
     (circuit c hc r registers ram).Assumptions x :=
   ⟨⟨BootProviders.assumptions c hc r x.1.1,trivial⟩,trivial⟩
 
@@ -39,16 +38,16 @@ def remaining (name : String) : Bool :=
 /-- Read both sets of physical cells at the public allocation, retaining the opening's
 original signed ports in the shared RAM provider. -/
 def input? {n b k : Nat} (c : BootClaim) (r : BootProviders.RamCapacity) (registers ram : Nat)
-    (h : HintOpening n b k) (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r registers ram Fp) := do
+    (h : HintOpening n b k) (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r registers ram SP1Field) := do
   let regs ← BootRegisterBalance.joint? c r registers h bank
   let pair ← BootRamBalance.pack? r.ports ram h.ramPorts h.ramReaderCells
   return (regs,pair.2)
 
 private theorem restored_iff {n b k publishers rows : Nat} (c : BootClaim) (h : HintOpening n b k)
-    (tables : HostHintQueue.PrivateSource.Providers.Tables) (regs : PrivateRegisterProvider.Rows Fp)
+    (tables : HostHintQueue.PrivateSource.Providers.Tables) (regs : PrivateRegisterProvider.Rows SP1Field)
     (good : BootRamLedger.check c.image.memorySnapshot h.endpoint.entries h.ramPorts = true)
     {x} (packed : BootRamBalance.pack? publishers rows h.ramPorts h.ramReaderCells = some x) :
-    let ram := BootRamLedger.restore c h.endpoint h.ramPorts good (.empty Fp)
+    let ram := BootRamLedger.restore c h.endpoint h.ramPorts good (.empty SP1Field)
     h.checkRestoredOn c tables regs ram BootRegisterBalance.remaining = true ↔
       h.checkRestoredOn c tables regs ram remaining = true ∧ (BootRamBalance.circuit publishers rows).Spec x := by
   intro ram
@@ -64,7 +63,7 @@ private theorem restored_iff {n b k publishers rows : Nat} (c : BootClaim) (h : 
     let provider := targetMemorySlot ctx true
     have same := Table.interactionsWith_eq_of_rows (provider.table w) ram ch bank
       (by rw [provider.table_component]; rfl)
-    have funds (key : Array Fp) := BootRamLedger.restore_balance c h.endpoint h.ramPorts good (.empty Fp) key
+    have funds (key : Array SP1Field) := BootRamLedger.restore_balance c h.endpoint h.ramPorts good (.empty SP1Field) key
     have checked := BootRamBalance.rows_of_publications_iff w h.ramPorts
       (fun key => (congrArg (fun es => balanceOf es key) same).trans (funds key)) (client ▸ packed)
     change (BootRamBalance.circuit publishers rows).Spec x ↔ LogUpBalanced (w.interactionsWith ch) at checked

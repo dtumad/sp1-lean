@@ -10,17 +10,16 @@ arrays outside that provider window survive these installations unchanged.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard HostResources WitnessGeneration
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
-private theorem seal_cells (w : EnsembleWitness (HostResources.assembly ctx)) (state : HostHintQueue.State F)
+private theorem seal_cells (w : EnsembleWitness (HostResources.assembly ctx)) (state : HostHintQueue.State SP1Field)
     (i : ℕ) (other : i ≠ 109) :
     ((sealWitness ctx w state).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   unfold sealWitness TableSlot.installTable
   rw [EnsembleWitness.ofTables_tables,withDerivedData_map_table,List.map_set,List.getElem?_set_ne]
   exact Ne.symm other
 
-private theorem peak_cells (base : EnsembleWitness (HintPeaks.prior ctx)) (extra : List (Table F)) (reg)
+private theorem peak_cells (base : EnsembleWitness (HintPeaks.prior ctx)) (extra : List (Table SP1Field)) (reg)
     (i : ℕ) (inside : i < 123) :
     (((HintPeaks.appended ctx).extend ((HintPeaks.preserved ctx).symm.transport base) extra reg).tables.map Table.table)[i]? =
       (base.tables.map Table.table)[i]? := by
@@ -28,7 +27,7 @@ private theorem peak_cells (base : EnsembleWitness (HintPeaks.prior ctx)) (extra
   rw [List.length_map,← base.same_length,allocation_table_count]
   exact inside
 
-private theorem peak_height (base : EnsembleWitness (HintPeaks.prior ctx)) (fixed fresh : Table F) (reg) :
+private theorem peak_height (base : EnsembleWitness (HintPeaks.prior ctx)) (fixed fresh : Table SP1Field) (reg) :
     ((HintPeaks.appended ctx).extend ((HintPeaks.preserved ctx).symm.transport base) [fixed,fresh] reg).heights[124]? =
       some fresh.length := by
   have size : base.heights.length = 123 := by
@@ -52,8 +51,8 @@ theorem compiled_host_cells
       ∃ entries, WriteEffects.Witness.native? ctx.image ctx.source events (HintQueueReaders.freshDemand run).readers = some entries ∧
         w.heights[124]? = some (demandHeight (WriteEffects.Witness.inputs entries).nodes.length) := by
   intro run
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨_,_,_,_,base,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset data hint
   have same : counted = base := Option.some.inj (was.symm.trans (computed rfl rfl))
   subst counted

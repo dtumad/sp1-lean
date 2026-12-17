@@ -13,12 +13,11 @@ disabled sites.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
-private def selected {R : Type*} (xs : List R) (gate : R → F) := xs.filter (fun r => gate r = 1)
+private def selected {R : Type*} (xs : List R) (gate : R → SP1Field) := xs.filter (fun r => gate r = 1)
 
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private theorem padded_filter {A : Type*} (rows : List A) (pad : A) (gate : A → F) (zero : gate pad = 0) :
+private theorem padded_filter {A : Type*} (rows : List A) (pad : A) (gate : A → SP1Field) (zero : gate pad = 0) :
     live (padded rows pad) gate = live rows gate := by
   unfold padded live
   rw [List.filter_append]
@@ -29,7 +28,7 @@ private theorem padded_filter {A : Type*} (rows : List A) (pad : A) (gate : A �
   rw [erase,List.append_nil]
 
 /-- Filtering a native activity gate recovers every real row and removes exactly its disabled padding. -/
-theorem padded_active {A : Type*} (rows : List A) (pad : A) (gate : A → F) (zero : gate pad = 0)
+theorem padded_active {A : Type*} (rows : List A) (pad : A) (gate : A → SP1Field) (zero : gate pad = 0)
     (one : ∀ a ∈ rows, gate a = 1) : live (padded rows pad) gate = rows := by
   rw [padded_filter rows pad gate zero]
   exact List.filter_eq_self.mpr (fun a mem => decide_eq_true (one a mem))
@@ -39,15 +38,15 @@ private theorem pair_order {A M : Type*} (rs : List A) (before after : A → M) 
   apply List.Perm.trans _ List.perm_append_comm
   simpa only [← List.map_eq_flatMap] using (List.map_append_flatMap_perm rs before (fun r => [after r])).symm
 
-private theorem two_sources {M : TypeMap} [ProvableType M] {A B C : Type*} (ch : Channel F M)
-    (as : List A) (ga : A → F) (ma : A → M F) (bs : List B) (gb : B → F) (mb : B → M F)
-    (cs : List C) (gc : C → F) (mc : C → M F) (ab : ∀ a ∈ as, IsBool (ga a)) (bb : ∀ b ∈ bs, IsBool (gb b))
+private theorem two_sources {M : TypeMap} [ProvableType M] {A B C : Type*} (ch : Channel SP1Field M)
+    (as : List A) (ga : A → SP1Field) (ma : A → M SP1Field) (bs : List B) (gb : B → SP1Field) (mb : B → M SP1Field)
+    (cs : List C) (gc : C → SP1Field) (mc : C → M SP1Field) (ab : ∀ a ∈ as, IsBool (ga a)) (bb : ∀ b ∈ bs, IsBool (gb b))
     (cb : ∀ c ∈ cs, IsBool (gc c))
     (same : ((live as ga).map ma ++ (live bs gb).map mb).Perm ((live cs gc).map mc)) :
     LogUpBalanced ((as.map (fun a => ch.pushedIfValue (ga a) (ma a)) ++ bs.map (fun b => ch.pushedIfValue (gb b) (mb b))) ++
       cs.map (fun c => ch.pulledIfValue (gc c) (mc c))) := by
   let all := as.map (fun a => (ga a,ma a)) ++ bs.map (fun b => (gb b,mb b))
-  have bits (x : F × M F) (mem : x ∈ all) : IsBool x.1 := by
+  have bits (x : SP1Field × M SP1Field) (mem : x ∈ all) : IsBool x.1 := by
     rcases List.mem_append.mp mem with left | right
     · obtain ⟨a,m,rfl⟩ := List.mem_map.mp left
       exact ab a m
@@ -68,7 +67,7 @@ private theorem tape_parts {gs : List RetirementGroup} (l rank initial final : �
     · exact ⟨g.parts_valid good r first,compileParts_active 0 0 0 g.receipts r first⟩
     · exact ih _ _ next _ later
 
-private theorem live_same {R : Type*} (xs : List R) (gate : R → F) :
+private theorem live_same {R : Type*} (xs : List R) (gate : R → SP1Field) :
     selected xs gate = live xs gate := by
   apply List.filter_congr
   exact fun _ _ => Bool.eq_iff_iff.mpr (by simp only [decide_eq_true_eq])
@@ -85,8 +84,8 @@ theorem Inputs.grouped_funding (ctx : InstalledAssembly.Context) (input : Inputs
   let rs := input.encoded
   let ps := input.parts
   let steps := compileRetirements 0 input.groups
-  let opens : Cut F := (Address.ofNat 0,Address.ofNat (ctx.source.resources .boundaryBytes))
-  let stops : Cut F := (rs.endpoint.1,Address.ofNat (ctx.target.resources .boundaryBytes))
+  let opens : Cut SP1Field := (Address.ofNat 0,Address.ofNat (ctx.source.resources .boundaryBytes))
+  let stops : Cut SP1Field := (rs.endpoint.1,Address.ofNat (ctx.target.resources .boundaryBytes))
   have parts := tape_parts _ _ _ _ valid.tape
   have ret := compileRetirements_valid _ _ _ _ _ valid.tape
   have realParts := padded_active ps BoundaryPayload.Part.padding BoundaryPayload.Part.active (zero_add 0) (fun r m => (parts r m).2)
@@ -106,7 +105,7 @@ theorem Inputs.grouped_funding (ctx : InstalledAssembly.Context) (input : Inputs
     simp only [List.filter_map,List.map_map,Function.comp_def]
     exact congrArg (List.map Ram.measured) (padded_active _ Ram.padding Ram.active rfl ramLive)
   have realHost : live rs.host Host.active = input.host := padded_active _ Host.padding Host.active rfl hostLive
-  have ramBits (x : Ram F × Contribution F) (m : x ∈ rs.ram) : IsBool x.1.active := by
+  have ramBits (x : Ram SP1Field × Contribution SP1Field) (m : x ∈ rs.ram) : IsBool x.1.active := by
     change x ∈ (padded input.ram Ram.padding).map (fun r => (r,r.measured)) at m
     obtain ⟨r,mr,rfl⟩ := List.mem_map.mp m
     exact padded_all input.ram Ram.padding (fun r => IsBool r.active) (fun r m => (valid.ram r m).1) (Or.inl rfl) r mr
@@ -121,9 +120,9 @@ theorem Inputs.grouped_funding (ctx : InstalledAssembly.Context) (input : Inputs
     rw [realParts]
     exact receipts.symm.trans (List.Perm.of_eq (tape_receipts input.groups).symm)
   · rw [SuffixRows.prefix_ledger]
-    let pull (r : BoundaryPayload.Part F) := prefixChannel.pulledIfValue r.active r.before
-    let push (r : BoundaryPayload.Part F) := prefixChannel.pushedIfValue r.more r.next
-    let op (r : Retirement F) := prefixChannel.pushedIfValue r.active r.start
+    let pull (r : BoundaryPayload.Part SP1Field) := prefixChannel.pulledIfValue r.active r.before
+    let push (r : BoundaryPayload.Part SP1Field) := prefixChannel.pushedIfValue r.more r.next
+    let op (r : Retirement SP1Field) := prefixChannel.pushedIfValue r.active r.start
     have rearranged := ((pair_order rs.parts pull push).append_right (rs.retirements.map op)).trans List.perm_append_comm
     rw [← List.append_assoc] at rearranged
     intro msg

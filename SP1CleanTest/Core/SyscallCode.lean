@@ -13,11 +13,9 @@ namespace SP1CleanTest.Core.SyscallCode
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-
-private def accepts (input : SyscallCodeGuard.Inputs Fp) : Bool :=
+private def accepts (input : SyscallCodeGuard.Inputs SP1Field) : Bool :=
   let program := SyscallCodeGuard.main (varFromOffset SyscallCodeGuard.Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   (program.operations (size SyscallCodeGuard.Inputs)).toFlat.all fun operation =>
     match operation with
     | .assert expression => env expression == 0
@@ -38,13 +36,13 @@ theorem rejectedCodes :
 /-- Padding imposes no code bound, but still checks that its gate is boolean. -/
 theorem padding : accepts ⟨#v[65536, 91, 123, 90000], 0⟩ = true := by native_decide
 
-private def chipGuardAccepts (code : Word Fp) : Bool :=
-  let input : SyscallInstrsChip.Inputs Fp :=
+private def chipGuardAccepts (code : Word SP1Field) : Bool :=
+  let input : SyscallInstrsChip.Inputs SP1Field :=
     { (fromElements (Vector.replicate (size SyscallInstrsChip.Inputs) 0)) with
       op_a_memory := ⟨code, ⟨0, 0⟩⟩, is_real := 1 }
   let vars := varFromOffset SyscallInstrsChip.Inputs 0
   let program := CoreSyscallChip.circuit.main vars
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let ops := program.operations (size SyscallInstrsChip.Inputs)
   let original := (SyscallInstrsChip.circuit.main vars).operations (size SyscallInstrsChip.Inputs)
   let guard := ops.constraints.drop original.constraints.length

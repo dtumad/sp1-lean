@@ -11,7 +11,6 @@ The first registry key encodes the independently advertised read-byte ceiling.
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)
@@ -29,7 +28,7 @@ def eventDispatchSlot : TableSlot (withEventCounter ctx).tables dispatchComponen
     (TableSlot.ofGetElem? (dispatcher_at ctx)) (by change (6 : ℕ) ≠ 106; decide)
 
 /-- The shared resource accounting installation hosting the authenticated WRITE charge. -/
-def withCumulativeResources : Ensemble F SP1PublicIO :=
+def withCumulativeResources : Ensemble SP1Field SP1PublicIO :=
   CumulativeInstallation.assembly (withEventCounter ctx) (eventDispatchSlot ctx) #v[ctx.limits.readBytes] (by decide)
 
 /-- Addition and terminal rows are shared across the supported cumulative resources. -/

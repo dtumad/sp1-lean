@@ -11,14 +11,14 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel
-open InstalledAssembly (Fp)
+open InstalledAssembly (SP1Field)
 
 /-- Core verifying key with the released KoalaBear preprocessing digest. -/
-abbrev SupervisorKey := SP1MachineVerifyingKey Fp StockBasefold.Digest
+abbrev SupervisorKey := SP1MachineVerifyingKey SP1Field StockBasefold.Digest
 
 /-- Stock key configuration of a supervisor file. The feature-enabled layout includes the
 addresses of the three trap slots if the symbol exists, even without an untrusted heap. -/
-def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1UntrustedConfig Fp)
+def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1UntrustedConfig SP1Field)
   | .base => some ⟨0,none⟩
   | .mprotect => (Elf.trapContext? file).map fun trap =>
       let slots := Vector.ofFn fun i : Fin 3 =>
@@ -27,7 +27,7 @@ def supervisorConfig? (file : ByteArray) : SP1PublicValuesLayout → Option (SP1
 
 /-- Precisely the supervisor files whose derived key configuration can appear in a Core
 shard. The mprotect AIR disallows a trap handler when the untrusted-program flag is zero. -/
-theorem supervisorConfig_airAdmissible {file : ByteArray} {layout : SP1PublicValuesLayout} {cfg : SP1UntrustedConfig Fp}
+theorem supervisorConfig_airAdmissible {file : ByteArray} {layout : SP1PublicValuesLayout} {cfg : SP1UntrustedConfig SP1Field}
     (got : supervisorConfig? file layout = some cfg) :
     cfg.checkAir layout = true ↔ layout = .base ∨ Elf.trapContext? file = some none := by
   cases layout with
@@ -85,7 +85,7 @@ checking many records can keep the key returned by setup and call the record che
 def checkElfMachineCore (file : ByteArray) (layout : SP1PublicValuesLayout)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
     (exit : BitVec 32) (output : Bytes) (status : StockPublicOutput.ExpectedStatus)
-    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   (elfMachineKey? file layout).any fun key =>
     checkElfPublicCore file layout key experimental input target banks exit output status ss chunks raw
 
@@ -94,7 +94,7 @@ The accepted record check supplies its boot, trace, per-shard and public-output 
 theorem checkElfMachineCore_iff (file : ByteArray) (layout : SP1PublicValuesLayout)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
     (exit : BitVec 32) (output : Bytes) (status : StockPublicOutput.ExpectedStatus)
-    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) :
+    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) :
     checkElfMachineCore file layout experimental input target banks exit output status ss chunks raw = true ↔
       ∃ key, elfMachineKey? file layout = some key ∧
         checkElfPublicCore file layout key experimental input target banks exit output status ss chunks raw = true :=
@@ -104,7 +104,7 @@ theorem checkElfMachineCore_iff (file : ByteArray) (layout : SP1PublicValuesLayo
 theorem checkElfMachineCore_layout {file : ByteArray} {layout : SP1PublicValuesLayout}
     {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot} {banks : CommitmentStatement}
     {exit : BitVec 32} {output : Bytes} {status : StockPublicOutput.ExpectedStatus}
-    {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (checked : checkElfMachineCore file layout experimental input target banks exit output status ss chunks raw = true) :
     layout = .base ∨ Elf.trapContext? file = some none := by
   obtain ⟨key,setup,opened⟩ := (checkElfMachineCore_iff ..).mp checked
@@ -123,7 +123,7 @@ same public file. The commitment is computed before the prover supplies shard da
 theorem checkElfMachineCore_sound {file : ByteArray} {layout : SP1PublicValuesLayout}
     {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot} {banks : CommitmentStatement}
     {exit : BitVec 32} {output : Bytes} {status : StockPublicOutput.ExpectedStatus}
-    {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (checked : checkElfMachineCore file layout experimental input target banks exit output status ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     target.realize.host.io.publicOutput = output ∧ ∃ image key,

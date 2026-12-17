@@ -11,12 +11,11 @@ namespace SP1Clean.Export.NativeShard
 
 open Circuit Air.Flat Machine Semantics FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
 private abbrev declarationChannel := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-  (w : EnsembleWitness (observer ctx)) (data : ProverData F)
+  (w : EnsembleWitness (observer ctx)) (data : ProverData SP1Field)
 
 /-- Install both public checks on the same physical rows, header and canonical data. -/
 def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (assembly ctx) :=
@@ -24,13 +23,13 @@ def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : Ensemb
     (ens := (CommitmentBoundary.checker ctx.commitments).install (withDeclarations ctx))
     ((CommitmentBoundary.checker ctx.commitments).lift (ens := withDeclarations ctx) base)
 
-private theorem lift_ledger {base : Ensemble F SP1PublicIO} (check : PublicVerifier F SP1PublicIO)
-    (witness : EnsembleWitness base) (ch : RawChannel F) (member : ch ∈ base.channels) :
+private theorem lift_ledger {base : Ensemble SP1Field SP1PublicIO} (check : PublicVerifier SP1Field SP1PublicIO)
+    (witness : EnsembleWitness base) (ch : RawChannel SP1Field) (member : ch ∈ base.channels) :
     (check.lift witness).interactionsWith ch = witness.interactionsWith ch :=
   (check.project_interactions (check.lift witness) ch (fun equal => check.channel_not_mem base (equal ▸ member))).symm
 
 /-- The two public assertion channels leave the full physical ledger of any registered channel intact. -/
-theorem withStatementChecks_ledger (base : EnsembleWitness (withDeclarations ctx)) (ch : RawChannel F)
+theorem withStatementChecks_ledger (base : EnsembleWitness (withDeclarations ctx)) (ch : RawChannel SP1Field)
     (member : ch ∈ (observer ctx).channels) :
     (withStatementChecks base).interactionsWith ch = base.interactionsWith ch := by
   have retained : ch ∈ (withDeclarations ctx).channels := member
@@ -74,14 +73,14 @@ theorem statementWitness_header : (statementWitness (ctx := ctx) execution w dat
   (checked_header (ctx := ctx) (withFundedDeclarations execution w data)).trans
     (withFundedDeclarations_header execution w data)
 
-theorem statementWitness_ledger (ch : RawChannel F) (member : ch ∈ (observer ctx).channels) :
+theorem statementWitness_ledger (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch ++
       (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch :=
   (withStatementChecks_ledger (ctx := ctx) (withFundedDeclarations execution w data) ch member).trans
     (withFundedDeclarations_ledger execution w data ch)
 
 /-- All prior channels except the declaration bus retain exactly their original traffic. -/
-theorem statementWitness_other (ch : RawChannel F) (member : ch ∈ (observer ctx).channels)
+theorem statementWitness_other (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels)
     (different : ch ≠ declarationChannel) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch := by
   rw [statementWitness_ledger execution w data ch member]

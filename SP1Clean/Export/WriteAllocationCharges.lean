@@ -10,19 +10,18 @@ The physical count is unchanged by row permutations, padding and zero-buffer hoo
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects
 
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The natural size encoded by a physical allocation ticket. -/
-def allocationTicketCount (t : QueueTicket F) : ℕ :=
-  Address.toNat #v[t.direct + ((1 : F) - t.direct) * t.returned[0],((1 : F) - t.direct) * t.returned[1],((1 : F) - t.direct) * t.returned[2]]
+def allocationTicketCount (t : QueueTicket SP1Field) : ℕ :=
+  Address.toNat #v[t.direct + ((1 : SP1Field) - t.direct) * t.returned[0],((1 : SP1Field) - t.direct) * t.returned[1],((1 : SP1Field) - t.direct) * t.returned[2]]
 
 /-- A physical WRITE contributes its ticket's batch size exactly when it allocates. -/
-def dispatchAllocations (d : Dispatch F) : ℕ :=
+def dispatchAllocations (d : Dispatch SP1Field) : ℕ :=
   if d.flags.direct + d.flags.hook = 1 then allocationTicketCount (d.ticket d.flags) else 0
 
-private theorem gated_allocations (rows : List (Dispatch F × F)) (valid : ∀ r ∈ rows, IsBool r.2) :
+private theorem gated_allocations (rows : List (Dispatch SP1Field × SP1Field)) (valid : ∀ r ∈ rows, IsBool r.2) :
     ((enabledInputs rows).map dispatchAllocations).sum =
       (((rows.filter (fun r => decide (ticketGate r = 1))).map fun r => allocationTicketCount (r.1.ticket r.1.flags))).sum := by
   induction rows with

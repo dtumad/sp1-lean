@@ -13,8 +13,6 @@ namespace SP1CleanTest.Core.InstructionDecode
 open Circuit LeanRV64D SP1Clean.Semantics SP1Clean.Channels
 open SP1Clean (runSail)
 
-private abbrev Fp := ZMod SP1Clean.SP1Prime
-
 /-- One literal encoding per supported SP1 discriminant, in discriminant order. -/
 private def examples : List (BitVec 32 × Opcode) :=
   [(0x003100b3, .ADD), (0x00710093, .ADDI), (0x403100b3, .SUB),
@@ -42,7 +40,7 @@ theorem opcodeCoverage : examples.map Prod.snd = Opcode.all.take 51 := by native
 /-- Parsing and field projection reach every supported discriminant. -/
 theorem literalEncodings : examples.all (fun (word, opcode) =>
     ((ProgramTable.message? (p := SP1Clean.SP1Prime) (65536, word)).map fun msg =>
-      msg.opcode == (opcode.toNat : Fp)).getD false) = true := by native_decide
+      msg.opcode == (opcode.toNat : SP1Field)).getD false) = true := by native_decide
 
 /-- Signed/discontiguous immediates, all shift-width boundaries, and register endpoints. -/
 theorem operandEdges :

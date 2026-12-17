@@ -15,7 +15,6 @@ open NativeShard.SpatialReads.Payload FinalMemoryChange SlotEnsemble
 open CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
-private abbrev F := ZMod SP1Prime
 
 /-- The final RAM provider follows the fixed physical registry. -/
 def position := WriteMixedFixedResources.position (.final true)
@@ -24,12 +23,12 @@ variable {n : Nat}
 
 /-- This wiring consults only the public boot claim, public capacities and
 the original word and table openings. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
+def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps position cells fun m flags rows =>
     BootRamCells.Installed c.image.memorySnapshot words m flags rows
 
 /-- The checked words used by RAM can be shared with the other providers. -/
-theorem Installed.accepts {c : BootClaim} {caps : Vector Nat 130} {words : Opening n F} {cells : Array F}
+theorem Installed.accepts {c : BootClaim} {caps : Vector Nat 130} {words : Opening n SP1Field} {cells : Array SP1Field}
     (ok : Installed c caps words cells) : BootChangeCheck.Accepts c.image.memorySnapshot words := by
   obtain ⟨_, _, rows⟩ := ok
   exact BootRamCells.Installed.accepts rows
@@ -37,7 +36,7 @@ theorem Installed.accepts {c : BootClaim} {caps : Vector Nat 130} {words : Openi
 /-- The public relation is exactly the fixed check at this position, including
 the terminal padding and all rows of zero demand. -/
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (words : Opening n F) (cells : SlotInput ctx caps F)
+    (events : c.limits.events = ctx.limits.events) (words : Opening n SP1Field) (cells : SlotInput ctx caps SP1Field)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot = c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray position

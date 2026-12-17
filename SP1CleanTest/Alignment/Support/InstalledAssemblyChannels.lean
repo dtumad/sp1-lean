@@ -12,7 +12,7 @@ open SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Channels
 
 /-- Original protocol channels; public assertion channels are allocated separately. -/
-def originalChannels (context : Context) : List (RawChannel Fp) :=
+def originalChannels (context : Context) : List (RawChannel SP1Field) :=
   [HostCallChip.channel.toRaw, WritePermissionProvider.channel.toRaw,
     (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw,
     (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw,
@@ -43,7 +43,7 @@ def componentChannelIndices : List (List (Fin 30)) :=
 the original raw identities, including their requirement and guarantee predicates. -/
 theorem original_table_channels (context : Context) :
     ((HostFinalMemory.Installed context.image context.source context.target (publicCursor context)).tables ++
-      [CommitmentDeclaration.source context.commitments, HostHintQueueTerminal.component (publicCursor context)]).map (fun component : Component Fp => component.circuit.channels) =
+      [CommitmentDeclaration.source context.commitments, HostHintQueueTerminal.component (publicCursor context)]).map (fun component : Component SP1Field => component.circuit.channels) =
       originalChannelIndices.map
         (fun indices => indices.map (fun index => (originalChannels context)[index.val]'(by
           change index.val < 30; exact index.isLt))) := by

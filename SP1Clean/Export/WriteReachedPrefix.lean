@@ -5,8 +5,7 @@ import SP1Clean.Export.WriteCpuDispatch
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 
 /-- The grounded step and frame facts already established at positions strictly before a
@@ -75,7 +74,7 @@ theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native imag
     (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
     (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
+    {i : Fin c.ordered.length} {d : Dispatch SP1Field} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
     ∃ current bytes, c.pairedTrajectory valid i.val = some current ∧ paths.writeBytes? image source d = some bytes ∧
       current.sail.get_reg? 12 = some d.request.header.length.toBitVec64 ∧
@@ -103,7 +102,7 @@ theorem RealizedMemoryReplay.sail_write_execution {w : EnsembleWitness (native i
     (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
     (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
+    {i : Fin c.ordered.length} {d : Dispatch SP1Field} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
     ∃ current bytes, c.pairedTrajectory valid i.val = some current ∧ paths.writeBytes? image source d = some bytes ∧
       ∀ effect, current.host.executeKind (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) .write

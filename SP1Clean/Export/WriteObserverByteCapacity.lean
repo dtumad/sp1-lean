@@ -14,7 +14,6 @@ nodes subsequently consumed by the same execution.
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteAllocation WriteEffects.Witness WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- Physical Byte occurrences computed from the chronological observer inputs. -/
 def observerByteSites (entries : List Entry) : Nat :=
@@ -25,10 +24,10 @@ def observerByteSites (entries : List Entry) : Nat :=
 /-- The actual generated rows attain the count, including the complete zero-weight padding
 of each demand bucket. Unused fixed tables contribute zero at every physical height. -/
 theorem compiled_observer_byte_count (image : ProgramImage) {source target : ExecutionSnapshot}
-    (final : HostHintQueue.State F) {events : List ExecutionEvent} {entries : List Entry}
+    (final : HostHintQueue.State SP1Field) {events : List ExecutionEvent} {entries : List Entry}
     (cap : EffectFits events entries (.fromEndpoints source.host target.host)) (s : SixTables entries source.host target.host)
-    (metadata : Table F) (data : ProverData F) (realized : cap.Realized data)
-    (front hints plans : List (Table F)) {a b c : Nat}
+    (metadata : Table SP1Field) (data : ProverData SP1Field) (realized : cap.Realized data)
+    (front hints plans : List (Table SP1Field)) {a b c : Nat}
     (heights : front.map Table.length = [a, b, c, demandHeight (inputs entries).packets.length,
       demandHeight (WriteObservations.wordProbes (inputs entries).packets)])
     (queue : hints.length = 2) (last : plans.length = 2)

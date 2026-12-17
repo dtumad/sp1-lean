@@ -13,7 +13,6 @@ The same coefficient supplies every occurrence in the row and verifier.
 namespace SP1Clean.Export.BootTables.Parameters
 open Circuit Air.Flat Semantics FormalModel BootExecution BootWriteCursor
 open CleanArkLib.TableSystem.Slots NativeShard.SpatialReads.Payload SlotEnsemble
-private abbrev F := ZMod SP1Prime
 
 /-- Every variable of the coefficient polynomials belongs to one of these four
 pieces. The header is read from the submitted cells, without a second copy. -/
@@ -34,20 +33,20 @@ structure Values (R : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Values
 
-def expressions (c : BootClaim) {cap : AdviceCapacity} (x : Var (Input c cap) F) : Var Values F :=
+def expressions (c : BootClaim) {cap : AdviceCapacity} (x : Var (Input c cap) SP1Field) : Var Values SP1Field :=
   let h := x.2.1
   ⟨x.2.2.1, h.final_clk_high, h.final_clk_low, BootSailGuard.terminal x.1,
     cursorExpr c x.1 (parts h).address, x.2.2.2.1, x.2.2.2.2⟩
 
-def values (c : BootClaim) {cap : AdviceCapacity} (x : Input c cap F) : Values F :=
+def values (c : BootClaim) {cap : AdviceCapacity} (x : Input c cap SP1Field) : Values SP1Field :=
   let h := x.2.1
   ⟨x.2.2.1, h.final_clk_high, h.final_clk_low, BootSailGuard.terminal x.1,
     cursor c x.1 (parts h).address, x.2.2.2.1, x.2.2.2.2⟩
 
 /-- This evaluation identity holds even on inconsistent field assignments.
 It uses neither bit assumptions nor the correctness of the opening. -/
-theorem eval_expressions (env : Environment F) (c : BootClaim) {cap : AdviceCapacity}
-    (x : Var (Input c cap) F) :
+theorem eval_expressions (env : Environment SP1Field) (c : BootClaim) {cap : AdviceCapacity}
+    (x : Var (Input c cap) SP1Field) :
     eval env (expressions c x) = values c (eval env x) := by
   rcases x with ⟨a, h, q, z⟩
   simp only [expressions, values, CircuitType.eval_var_provablePair]
@@ -59,21 +58,21 @@ theorem eval_expressions (env : Environment F) (c : BootClaim) {cap : AdviceCapa
       (congrArg (cursor c (eval env a)) (eval_clock env h))
 
 /-- The coefficient vector of the public installation. -/
-def wires (c : BootClaim) (cap : AdviceCapacity) : Var Values F :=
+def wires (c : BootClaim) (cap : AdviceCapacity) : Var Values SP1Field :=
   expressions c (varFromOffset (Input c cap) 0)
 
 /-- The public table installation. The two functions bind only the coefficient
 expressions. Offsets, fixed cells, channel names, arities and the padded memory
 pulls are stored before a field assignment is available. -/
 structure Program where
-  parameters : Var Values F
-  layout : List (Block F)
-  channels : List (RawChannel F)
-  row : Var Values F → Nat → Component F → Equations F
-  verifier : Var Values F → List (AbstractInteraction F)
-  memory : List (AbstractInteraction F)
+  parameters : Var Values SP1Field
+  layout : List (Block SP1Field)
+  channels : List (RawChannel SP1Field)
+  row : Var Values SP1Field → Nat → Component SP1Field → Equations SP1Field
+  verifier : Var Values SP1Field → List (AbstractInteraction SP1Field)
+  memory : List (AbstractInteraction SP1Field)
 
-private def terms (c : BootClaim) (v : Var Values F) : BootVerifier.Terms :=
+private def terms (c : BootClaim) (v : Var Values SP1Field) : BootVerifier.Terms :=
   BootGuards.bind c v.queue v.high v.low v.retirement v.stop
 
 /-- Installation needs only the loaded claim and the public budget. -/
@@ -93,25 +92,25 @@ def install? (policy : BootClaim → Layout) (elf : ElfBootClaim) : Option Progr
   elf.resolve?.map fun c => program c (policy c)
 
 /-- Close only the parameters. The row, header and demand variables stay free. -/
-def Program.bind (p : Program) (env : Environment F) : Installation F :=
+def Program.bind (p : Program) (env : Environment SP1Field) : Installation SP1Field :=
   let v := eval env p.parameters
-  let args : Var Values F :=
+  let args : Var Values SP1Field :=
     ⟨BootQueueSeal.literals v.queue, .const v.high, .const v.low, const v.retirement,
       const v.stop, const (M := fields 3) v.initial, const (M := fields 3) v.final⟩
   ⟨p.layout, p.row args, p.channels, p.verifier args⟩
 
 def assignment {c : BootClaim} {l : Layout} (w : EditWitness c l)
-    (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) : Environment F :=
-  .fromInput (Input := Input c l.advice) (w.advice, BootGuards.header w, q, z) (.empty F)
+    (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) : Environment SP1Field :=
+  .fromInput (Input := Input c l.advice) (w.advice, BootGuards.header w, q, z) (.empty SP1Field)
 
 /-- The public expressions produce exactly the parameters needed by the
 comparison theorem on arbitrary submitted fields. -/
 theorem bind_eq (c : BootClaim) (l : Layout) (w : EditWitness c l)
-    (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) :
+    (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) :
     (program c l).bind (assignment w q z) = RowInstallation.setup c l.tables
       (BootGuards.values c w.advice (BootGuards.header w) q)
       (const (M := fields 3) z.1, const (M := fields 3) z.2) := by
-  have read : eval (assignment w q z) (varFromOffset (F := F) (Input c l.advice) 0) =
+  have read : eval (assignment w q z) (varFromOffset (F := SP1Field) (Input c l.advice) 0) =
       (w.advice, BootGuards.header w, q, z) :=
     ProvableType.eval_fromInput_varFromOffset_zero (Input := Input c l.advice) _ _
   dsimp only [Program.bind, program, wires]

@@ -6,14 +6,13 @@ import SP1Clean.Soundness.HostQueueCallProjection
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness WriteSourceRegistry HostHintQueue
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State SP1Field}
 
 /-- The original receiver and word tables underneath the native WRITE installation. -/
 abbrev nativeHost (w : EnsembleWitness (assembly image source target final)) := hostWitness (supervisor (observed w))
 
 private theorem record_in_assembly (w : EnsembleWitness (assembly image source target final))
-    (channel : RawChannel F)
+    (channel : RawChannel SP1Field)
     (which : channel = nodeChannel.toRaw ∨ channel = wordChannel.toRaw) :
     (nativeHost w).interactionsWith channel ⊆ w.interactionsWith channel := by
   let old := supervisor (observed w)

@@ -9,11 +9,9 @@ namespace SP1CleanTest.HostHintQueueTerminal
 
 open Circuit Air.Flat SP1Clean SP1Clean.HostHintQueue SP1Clean.HostHintQueueTerminal
 
-private abbrev Fp := ZMod SP1Prime
+private def endpoint : State SP1Field := State.encode (2 ^ 48) 2 3
 
-private def endpoint : State Fp := State.encode (2 ^ 48) 2 3
-
-private def verifier : Verifier.Program Fp State where
+private def verifier : Verifier.Program SP1Field State where
   Spec _ _ := True
   soundness := by intros; trivial
   main previous := Verifier.ofInteractions
@@ -23,7 +21,7 @@ private def verifier : Verifier.Program Fp State where
       rcases member with rfl | rfl <;>
         simp [AbstractInteraction.Requirements, ChannelInteraction.toRaw, stateChannel, Channel.toRaw, circuit_norm])
 
-private def ensemble : Ensemble Fp State where
+private def ensemble : Ensemble SP1Field State where
   tables := [component endpoint]
   unique_names := by simp
   channels := [stateChannel.toRaw]
@@ -54,7 +52,7 @@ private def description : EnsembleCheck ensemble where
     simp [component, Component.lookups_eq, Component.rowOperations, circuit, main,
       Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, Gadgets.ToBits.main, Gadgets.Equality.main, circuit_norm]
 
-private def accepts (message : State Fp) (high low : Fp) : Bool := Id.run do
+private def accepts (message : State SP1Field) (high low : SP1Field) : Bool := Id.run do
   match WitnessGeneration.generate ensemble 8 message (high, low) with
   | .error _ => return false
   | .ok witness => return (witness.tables.map (·.length) == [1]) && description.checkWitness witness

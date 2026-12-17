@@ -14,8 +14,6 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard
 open WriteBuffer WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
@@ -28,7 +26,7 @@ include collected
 /-- The temporal half of the released WRITE demand has a successful deterministic route
 through the 31 physical Memory publishers. Its probes recover exactly those original reads,
 in packet order, including repeated x12 and shared RAM requests. -/
-theorem point_route (data : ProverData F) (hint : ProverHint F) :
+theorem point_route (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events rows
     let batch := packetRows (p := SP1Prime) events packets
     let sourceRows := Counted.live (records (sourcesForKeys run routed data hint (registerRequests (!batch.isEmpty))))
@@ -45,7 +43,7 @@ theorem point_route (data : ProverData F) (hint : ProverHint F) :
 
 /-- The point supplier and probe tables are valid at the native limits. The source ledger and
 temporal-version ledger balance even when many packets use the same source occurrence. -/
-theorem point_tables (data : ProverData F) (hint : ProverHint F) :
+theorem point_tables (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events rows
     let batch := packetRows (p := SP1Prime) events packets
     let keys := registerRequests (!batch.isEmpty)

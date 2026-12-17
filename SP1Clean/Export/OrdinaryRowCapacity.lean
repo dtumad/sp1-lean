@@ -22,7 +22,7 @@ def ordinaryRowBound (name : String) : Nat :=
   else 0
 private def widthsCheck (names : List String) : Bool :=
   names.eraseDups.all fun name => decide (names.count name ≤ ordinaryRowBound name)
-private def site (i : AbstractInteraction Fp) : String × Channel.Direction := (i.channel.name,i.direction)
+private def site (i : AbstractInteraction SP1Field) : String × Channel.Direction := (i.channel.name,i.direction)
 
 private def checkedSites (sites : List (String × Channel.Direction)) : Bool :=
   widthsCheck (sites.map Prod.fst) && sites.all fun s => s.1 != (Channels.byteChannel (p := SP1Prime)).name || s.2 == .pull
@@ -31,8 +31,8 @@ private def withReceipt (sites : List (String × Channel.Direction)) : Bool :=
   checkedSites (sites ++ [((InstructionReceipt.channel (p := SP1Prime)).name,.push)])
 
 private theorem raw_receipt {I O : TypeMap} [ProvableType I] [ProvableType O]
-    (provider : GeneralFormalCircuit Fp I O) (project : Receipt.Projection Fp I Channels.StateMsg)
-    (input : Var I Fp) (offset : ℕ) :
+    (provider : GeneralFormalCircuit SP1Field I O) (project : Receipt.Projection SP1Field I Channels.StateMsg)
+    (input : Var I SP1Field) (offset : ℕ) :
     (((InstructionReceipt.circuit provider project).main input).operations offset).interactions.map site =
     ((provider.main input).operations offset).interactions.map site ++
       [((InstructionReceipt.channel (p := SP1Prime)).name,.push)] := by
@@ -74,104 +74,104 @@ attribute [local circuit_norm] List.map_append List.map_cons List.map_nil
 
 local macro "check_ordinary_channels" : tactic => `(tactic| (simp only [circuit_norm]; first | rfl | decide +kernel))
 
-private theorem add_channels (input : Var AddChip.Inputs Fp) (offset : ℕ) :
+private theorem add_channels (input : Var AddChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((AddChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem addi_channels (input : Var AddiChip.Inputs Fp) (offset : ℕ) :
+private theorem addi_channels (input : Var AddiChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((AddiChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem addw_channels (input : Var AddwChip.Inputs Fp) (offset : ℕ) :
+private theorem addw_channels (input : Var AddwChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((AddwChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem sub_channels (input : Var SubChip.Inputs Fp) (offset : ℕ) :
+private theorem sub_channels (input : Var SubChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((SubChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem subw_channels (input : Var SubwChip.Inputs Fp) (offset : ℕ) :
+private theorem subw_channels (input : Var SubwChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((SubwChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem bitwise_channels (input : Var BitwiseChip.Inputs Fp) (offset : ℕ) :
+private theorem bitwise_channels (input : Var BitwiseChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((BitwiseChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem lt_channels (input : Var LtChip.Inputs Fp) (offset : ℕ) :
+private theorem lt_channels (input : Var LtChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LtChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem shiftLeft_channels (input : Var ShiftLeftChip.Inputs Fp) (offset : ℕ) :
+private theorem shiftLeft_channels (input : Var ShiftLeftChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ShiftLeftChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem shiftRight_channels (input : Var ShiftRightChip.Inputs Fp) (offset : ℕ) :
+private theorem shiftRight_channels (input : Var ShiftRightChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ShiftRightChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem jal_channels (input : Var JalChip.Inputs Fp) (offset : ℕ) :
+private theorem jal_channels (input : Var JalChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((JalChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem jalr_channels (input : Var JalrChip.Inputs Fp) (offset : ℕ) :
+private theorem jalr_channels (input : Var JalrChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((JalrChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem branch_channels (input : Var BranchChip.Inputs Fp) (offset : ℕ) :
+private theorem branch_channels (input : Var BranchChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((BranchChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem uType_channels (input : Var UTypeChip.Inputs Fp) (offset : ℕ) :
+private theorem uType_channels (input : Var UTypeChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((UTypeChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem loadByte_channels (input : Var LoadByteChip.Inputs Fp) (offset : ℕ) :
+private theorem loadByte_channels (input : Var LoadByteChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LoadByteChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem loadHalf_channels (input : Var LoadHalfChip.Inputs Fp) (offset : ℕ) :
+private theorem loadHalf_channels (input : Var LoadHalfChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LoadHalfChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem loadWord_channels (input : Var LoadWordChip.Inputs Fp) (offset : ℕ) :
+private theorem loadWord_channels (input : Var LoadWordChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LoadWordChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem loadDouble_channels (input : Var LoadDoubleChip.Inputs Fp) (offset : ℕ) :
+private theorem loadDouble_channels (input : Var LoadDoubleChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LoadDoubleChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem loadX0_channels (input : Var LoadX0Chip.Inputs Fp) (offset : ℕ) :
+private theorem loadX0_channels (input : Var LoadX0Chip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((LoadX0Chip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem storeByte_channels (input : Var StoreByteChip.Inputs Fp) (offset : ℕ) :
+private theorem storeByte_channels (input : Var StoreByteChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ProtectedStore.byte.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem storeHalf_channels (input : Var StoreHalfChip.Inputs Fp) (offset : ℕ) :
+private theorem storeHalf_channels (input : Var StoreHalfChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ProtectedStore.half.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem storeWord_channels (input : Var StoreWordChip.Inputs Fp) (offset : ℕ) :
+private theorem storeWord_channels (input : Var StoreWordChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ProtectedStore.word.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem storeDouble_channels (input : Var StoreDoubleChip.Inputs Fp) (offset : ℕ) :
+private theorem storeDouble_channels (input : Var StoreDoubleChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((ProtectedStore.double.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem mul_channels (input : Var MulChip.Inputs Fp) (offset : ℕ) :
+private theorem mul_channels (input : Var MulChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((MulChip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
-private theorem divRem_channels (input : Var DivRemChip.Inputs Fp) (offset : ℕ) :
+private theorem divRem_channels (input : Var DivRemChip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((DivRemChip.main input).operations offset).interactions.map site) := by
   simp only [circuit_norm]
   decide +kernel
 
-private theorem aluX0_channels (input : Var AluX0Chip.Inputs Fp) (offset : ℕ) :
+private theorem aluX0_channels (input : Var AluX0Chip.Inputs SP1Field) (offset : ℕ) :
     withReceipt (((AluX0Chip.main input).operations offset).interactions.map site) := by
   check_ordinary_channels
 
@@ -227,7 +227,7 @@ theorem ordinary_row_width (id : InstructionChipId) (name : String) :
   · simp [List.count_eq_zero.mpr present]
 
 /-- A typed channel selects only sites bearing its verifier name. -/
-theorem channelWidth_le_rowOccurrences (table : Component Fp) (ch : RawChannel Fp) :
+theorem channelWidth_le_rowOccurrences (table : Component SP1Field) (ch : RawChannel SP1Field) :
     table.channelWidth ch ≤ rowOccurrences table ch.name := by
   classical
   unfold Component.channelWidth Operations.interactionsWith rowOccurrences
@@ -238,7 +238,7 @@ theorem channelWidth_le_rowOccurrences (table : Component Fp) (ch : RawChannel F
 
 /-- Every actual Byte site on the original 25 instruction circuits is a pull, including
 protected stores and disabled physical rows. -/
-theorem ordinary_byte_direction (id : InstructionChipId) {i : AbstractInteraction Fp}
+theorem ordinary_byte_direction (id : InstructionChipId) {i : AbstractInteraction SP1Field}
     (member : i ∈ (ProtectedOrdinaryReceipt.component id).operations.interactionsWith Channels.byteChannel.toRaw) :
     i.direction = .pull := by
   have onByte := Operations.channel_eq_of_mem_interactionsWith member

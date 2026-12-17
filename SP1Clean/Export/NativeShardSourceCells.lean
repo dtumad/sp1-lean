@@ -10,18 +10,17 @@ the disabled occurrences, on the same public witness.
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
   WriteObservationAssembly WriteSourceRegistry WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-  (data : ProverData F)
+  (data : ProverData SP1Field)
 
 private theorem append_at {α : Type*} {i : ℕ} {xs : List α} {a : α} (member : xs[i]? = some a) (tail : List α) :
     (xs ++ tail)[i]? = some a := by
   rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp member).1]
   exact member
 
-private theorem declarations_at (obs : EnsembleWitness (observer ctx)) {i : ℕ} {cells : List (Array F)}
+private theorem declarations_at (obs : EnsembleWitness (observer ctx)) {i : ℕ} {cells : List (Array SP1Field)}
     (found : (obs.tables.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution obs data).tables.map Table.table)[i]? = some cells := by
   change ((withFundedDeclarations (ctx := ctx) execution obs data).tables.map Table.table)[i]? = _
@@ -36,8 +35,8 @@ attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withS
 /-- Each original physical array survives the entire canonical witness construction. -/
 theorem assembled_original_cells
     (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
-    {i : ℕ} {cells : List (Array F)} (found : (original.tables.map Table.table)[i]? = some cells) :
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
+    {i : ℕ} {cells : List (Array SP1Field)} (found : (original.tables.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[i]? = some cells := by
   apply declarations_at execution data (withPublicChecks (build original suffix registered))
   change ((build original suffix registered).tables.map Table.table)[i]? = _
@@ -47,8 +46,8 @@ theorem assembled_original_cells
 /-- Each observer suffix array preserves its input cells through the public declaration installation. -/
 theorem assembled_suffix_cells
     (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
-    {i : ℕ} {cells : List (Array F)} (found : (suffix.map Table.table)[i]? = some cells) :
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
+    {i : ℕ} {cells : List (Array SP1Field)} (found : (suffix.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[98 + i]? =
       some cells := by
   apply declarations_at execution data (withPublicChecks (build original suffix registered))
@@ -63,8 +62,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (bounds : ctx.limits.LE (.native SP1Prime))
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- All 31 original publishers in the public witness contain the actual generated arrays. -/

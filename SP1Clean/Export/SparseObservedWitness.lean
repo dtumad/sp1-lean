@@ -13,8 +13,6 @@ namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteObservationAssembly WriteGeneratedByteClients
 
-private abbrev F := ZMod SP1Prime
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
@@ -58,22 +56,22 @@ theorem observedRows_suffix {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
     {packets : List WriteObservations.Packet}
     (received : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
-    {front : List (Table F)} (builtFront : WriteProbe.Counted.readFront?
-      (WriteMixedSourceTables.compiledSource (execution.1.mono (InstalledAssembly.nativeBounds preset)) routed (.empty F) (.empty F) packets)
-      (WriteBuffer.packetRows events packets) (.empty F) = some front)
+    {front : List (Table SP1Field)} (builtFront : WriteProbe.Counted.readFront?
+      (WriteMixedSourceTables.compiledSource (execution.1.mono (InstalledAssembly.nativeBounds preset)) routed (.empty SP1Field) (.empty SP1Field) packets)
+      (WriteBuffer.packetRows events packets) (.empty SP1Field) = some front)
     {entries : List WriteEffects.Witness.Entry} (written : WriteEffects.Witness.native? ctx.image ctx.source events
       (HintQueueReaders.freshDemand (execution.1.1.mono (InstalledAssembly.nativeBounds preset))).readers = some entries)
     {six : WriteEffects.Witness.SixTables entries ctx.source.host ctx.target.host}
     (builtSix : WriteEffects.Witness.sixTables? entries ctx.source.host ctx.target.host = some six)
     (cap : WriteEffects.Witness.EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    {plan : Table F} (builtPlan : WriteEffects.Witness.sliceTable? ctx.source.host ctx.target.host entries (.empty F) = some plan) :
+    {plan : Table SP1Field} (builtPlan : WriteEffects.Witness.sliceTable? ctx.source.host ctx.target.host entries (.empty SP1Field) = some plan) :
     let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
-    let data := ProverData.empty F
+    let data := ProverData.empty SP1Field
     let metadata := WriteEffects.Witness.Metadata.table run.1 (HintQueueReaders.freshDemand run.1).readers written data
     (observedRows execution preset).suffix = front ++ fundedSuffix six data (effectMiddle cap data metadata) (outgoingTables (ctx := ctx) run.1 data)
       [plan,WriteEffects.closeTable ctx.source ctx.target events data] := by
   intro run data metadata
-  let hint := ProverHint.empty F
+  let hint := ProverHint.empty SP1Field
   let raw := observedRows execution preset
   have done : observed? ctx events = some raw := (Option.some_get _).symm
   obtain ⟨other,found,n⟩ := admissibleExecution_routeMixedRows run.1
@@ -107,7 +105,7 @@ def observedWitness : EnsembleWitness (NativeShard.observer ctx) :=
 
 /-- Install the remaining declaration table, commitment assertions and resource checks. -/
 def nativeWitness : EnsembleWitness (NativeShard.assembly ctx) :=
-  NativeShard.statementWitness (ctx := ctx) execution (observedWitness execution preset) (.empty F)
+  NativeShard.statementWitness (ctx := ctx) execution (observedWitness execution preset) (.empty SP1Field)
 
 attribute [local irreducible] base WriteGeneratedByteClients.supervisor
   WriteObservationAssembly.build withPublicChecks NativeShard.statementWitness
@@ -121,16 +119,16 @@ theorem nativeWitness_eq_funded {rows : List MixedCompiledRow}
     {entries : List WriteEffects.Witness.Entry}
     (written : WriteEffects.Witness.native? ctx.image ctx.source events
       (HintQueueReaders.freshDemand (execution.1.1.mono (InstalledAssembly.nativeBounds preset))).readers = some entries)
-    {suffix : List (Table F)} (emitted : (observedRows execution preset).suffix = suffix)
+    {suffix : List (Table SP1Field)} (emitted : (observedRows execution preset).suffix = suffix)
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix) :
     nativeWitness execution preset = NativeShard.fundedWitness (ctx := ctx) execution
-      (InstalledAssembly.nativeBounds preset) routed (.empty F) (.empty F) packets prepared := by
+      (InstalledAssembly.nativeBounds preset) routed (.empty SP1Field) (.empty SP1Field) packets prepared := by
   let actual := observedRows execution preset
   let bounds := InstalledAssembly.nativeBounds preset
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
     execution.1.mono bounds
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨_,layout,rs,route,ps,read,_,_,es,wrote,_,cells,_⟩ := observedRows_correct execution preset
   have sameRows := Option.some.inj (route.symm.trans routed)
   have samePackets := Option.some.inj (read.symm.trans received)
@@ -168,8 +166,8 @@ theorem nativeWitness_checked :
   obtain ⟨_,_,_,routed,packets,received,_,_,_,written,prepared,_⟩ := observedRows_correct execution preset
   let bounds := InstalledAssembly.nativeBounds preset
   have installed := nativeWitness_eq_funded execution preset routed received written rfl prepared
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   have rowsChecked := NativeShard.fundedWitness_rows (ctx := ctx) execution bounds routed data hint packets prepared
   dsimp only [w]
   rw [installed]

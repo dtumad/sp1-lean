@@ -11,7 +11,6 @@ store, including all historical allocations.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HintNodeOccupancy WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
@@ -44,7 +43,7 @@ private theorem allocator_cells (w : EnsembleWitness (assembly ctx)) :
   rw [List.getElem?_map,List.getElem?_eq_getElem (show 114 < read.tables.length by rw [← read.same_length,withCumulativeResources_count]; decide),Option.map_some] at joined
   exact first.trans (Option.some.inj joined)
 
-private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table F} (cells : a.table = b.table) :
+private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table SP1Field} (cells : a.table = b.table) :
     guardedInputs I a = guardedInputs I b := by
   unfold guardedInputs
   rw [cells]

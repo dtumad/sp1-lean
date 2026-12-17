@@ -14,7 +14,6 @@ resource bounds are checked by the existing verifier circuits on the resulting w
 namespace SP1Clean.Export.NativeShard
 
 open Circuit Air.Flat Semantics Machine Soundness FormalModel.Shard WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -37,11 +36,11 @@ theorem declarations_registered : CommitmentDeclaration.channel.toRaw ∈ (obser
   exact List.mem_append_right _ (List.mem_cons_of_mem _ HostObserved.declarationsRegistered)
 
 /-- Append the verifier-owned declaration source after the 117 original and observation tables. -/
-def withDeclarations : Ensemble F SP1PublicIO :=
+def withDeclarations : Ensemble SP1Field SP1PublicIO :=
   CommitmentEnsemble.withSource ctx.commitments (observer ctx) (source_fresh ctx) (declarations_registered ctx)
 
 /-- The native shard verifier for a program image, two complete boundaries, commitments and limits. -/
-def assembly : Ensemble F SP1PublicIO :=
+def assembly : Ensemble SP1Field SP1PublicIO :=
   ResourceEnsemble.install ctx.limits ctx.source ctx.target
     (CommitmentEnsemble.install ctx.commitments (observer ctx) (source_fresh ctx) (declarations_registered ctx))
 
@@ -71,20 +70,20 @@ theorem observer_component (i : ℕ) (inside : i < 19) :
   exact ((declarationLayout ctx).prefixSlot old).lookup
 
 /-- Rebind the observer and declaration rows to the same committed data store. -/
-def appendDeclaration (w : EnsembleWitness (observer ctx)) (table : Table F)
+def appendDeclaration (w : EnsembleWitness (observer ctx)) (table : Table SP1Field)
     (component : table.component = CommitmentDeclaration.source ctx.commitments) :
     EnsembleWitness (withDeclarations ctx) :=
   (declarationLayout ctx).extend w [table] (by simp only [List.map_cons, List.map_nil, component])
 
-theorem appendDeclaration_ledger (w : EnsembleWitness (observer ctx)) (table : Table F)
-    (component : table.component = CommitmentDeclaration.source ctx.commitments) (ch : RawChannel F) :
+theorem appendDeclaration_ledger (w : EnsembleWitness (observer ctx)) (table : Table SP1Field)
+    (component : table.component = CommitmentDeclaration.source ctx.commitments) (ch : RawChannel SP1Field) :
     (appendDeclaration ctx w table component).interactionsWith ch = w.interactionsWith ch ++ table.interactionsWith ch := by
   unfold appendDeclaration
   rw [Ensemble.AppendedTables.extend_ledger]
   simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 /-- Exactly the two public contracts added above the funded declaration table. -/
-theorem statement_iff (header : SP1PublicIO F) (heights : List Nat) :
+theorem statement_iff (header : SP1PublicIO SP1Field) (heights : List Nat) :
     (assembly ctx).Statement .logUp header heights ↔
       (withDeclarations ctx).Statement .logUp header heights ∧ CommitmentBoundary.Spec ctx.commitments header ∧
         ResourceBoundary.Spec ctx.limits ctx.source ctx.target header := by
@@ -93,7 +92,7 @@ theorem statement_iff (header : SP1PublicIO F) (heights : List Nat) :
   rw [(CommitmentBoundary.checker ctx.commitments).statement_iff (withDeclarations ctx)
     (CommitmentBoundary.count_bound ctx.commitments) (CommitmentBoundary.Spec ctx.commitments) (fun input data =>
       ⟨CommitmentBoundary.spec_of_checks ctx.commitments,
-       (CommitmentBoundary.checker ctx.commitments).checks_of_proverAssumptions input data (ProverHint.empty F)⟩)]
+       (CommitmentBoundary.checker ctx.commitments).checks_of_proverAssumptions input data (ProverHint.empty SP1Field)⟩)]
   exact and_assoc
 
 /-- A release statement execution discharges both installed public checkers at its generated header

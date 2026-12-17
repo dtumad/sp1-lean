@@ -6,13 +6,12 @@ import SP1Clean.Soundness.WriteStreamPrefixes
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Physical WRITE occurrences and their host observations, including empty input and
 output buffers and hooks with no returned buffers. Byte and reply prefixes use the semantic
 descriptor and original x12 length of every preceding instruction. -/
-structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (store : Store) (path : List (Dispatch F)) : Prop where
+structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (store : Store) (path : List (Dispatch SP1Field)) : Prop where
   /-- Every actual dispatcher appears exactly once. -/
   exhaustive : path.Perm (physicalDispatches (observed w))
   /-- The recovered sequence is sorted by the original CPU's incoming clock. -/
@@ -35,7 +34,7 @@ structure ObservedWriteTape (w : EnsembleWitness (native image source target)) (
   returned : ∀ d ∈ path, ∀ fd, d.route = .hook fd → ReturnedBatchAt w store d
 
 private theorem final_counts (w : EnsembleWitness (native image source target)) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (prior : fields 3 F) :
+    (prior : fields 3 SP1Field) :
     let streams := WriteStreams.fromEndpoints source.host target.host
     StreamCounts.ofCursor ({finalCursor (p := SP1Prime) target.clock streams with clock := prior}) = StreamCounts.ofStreams streams := by
   let s := WriteStreams.fromEndpoints source.host target.host

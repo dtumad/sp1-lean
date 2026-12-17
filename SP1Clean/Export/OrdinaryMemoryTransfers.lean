@@ -11,7 +11,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
 open Circuit Air.Flat Channels Semantics Soundness TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory Semantics Machine
-private abbrev F := ZMod SP1Prime
 
 private theorem previous_window {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}
     {frontier : AccessFrontier} {base : ℕ} {result : CompiledInstructionEvent}
@@ -43,7 +42,7 @@ theorem generated_register_priors {program : GuestProgram} {located : LocatedTra
     (projected : projectSP1Transition? program located = some view)
     (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
-    (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData F) (hint : ProverHint F) :
+    (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
     let e := result.routed.event
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
@@ -69,7 +68,7 @@ theorem priors {program : GuestProgram} {located : LocatedTransition} {view : SP
     (projected : projectSP1Transition? program located = some view)
     (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
-    (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData F) (hint : ProverHint F) :
+    (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩

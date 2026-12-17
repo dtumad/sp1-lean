@@ -5,7 +5,6 @@ import SP1Clean.Export.WriteObservationBuild
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context}
 
 /-- The actual 117-table observer underneath the fixed declaration source. -/
@@ -24,10 +23,10 @@ theorem observer_lookup_free (ctx : InstalledAssembly.Context) : LookupFree (obs
 theorem projectObserver_fit (w : EnsembleWitness (withDeclarations ctx)) (fit : w.InteractionsFit .logUp) :
     (projectObserver w).InteractionsFit .logUp := by
   intro ch member
-  have full : (w.interactionsWith ch).length < ComputableRingChar.char F := of_decide_eq_true (fit ch member)
+  have full : (w.interactionsWith ch).length < ComputableRingChar.char SP1Field := of_decide_eq_true (fit ch member)
   rw [(declarationLayout ctx).ledger w ch,List.length_append] at full
   apply decide_eq_true
-  change ((declarationLayout ctx).project w |>.interactionsWith ch).length < ComputableRingChar.char F
+  change ((declarationLayout ctx).project w |>.interactionsWith ch).length < ComputableRingChar.char SP1Field
   omega
 
 /-- The declaration table changes exactly its own ledger. All other signed occurrences
@@ -44,7 +43,7 @@ theorem projectObserver_open (w : EnsembleWitness (withDeclarations ctx)) (raw :
 
 /-- Raw public acceptance preserves the committed header, checks both public verifier
 contracts, and supplies the physically projected observer with precisely the funding it uses. -/
-theorem observer_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem observer_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly ctx).Statement .logUp header heights) :
     ∃ (w : EnsembleWitness (withDeclarations ctx)), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧

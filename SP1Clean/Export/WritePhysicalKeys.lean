@@ -11,20 +11,19 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
-private theorem address_canonical {a b : MemoryMsg Fp} (equal : MemoryBoundary.address a = MemoryBoundary.address b)
+private theorem address_canonical {a b : MemoryMsg SP1Field} (equal : MemoryBoundary.address a = MemoryBoundary.address b)
     (before : MemoryBoundary.CanonicalSpec a) : MemoryBoundary.CanonicalSpec b := by
-  have same (i : Fin 4) := congrArg (fun w : Word Fp => w[i]) equal
+  have same (i : Fin 4) := congrArg (fun w : Word SP1Field => w[i]) equal
   have zero : a.addr0 = b.addr0 := same 0
   have one : a.addr1 = b.addr1 := same 1
   have two : a.addr2 = b.addr2 := same 2
   have loc : MemoryMsg.locOf a = MemoryMsg.locOf b := by simp only [MemoryMsg.locOf, zero, one, two]
   exact ⟨loc ▸ before.1, equal ▸ before.2.1, (congrArg Word.toNat equal).symm.trans (before.2.2.trans (congrArg MemLoc.busAddress loc))⟩
 
-private theorem canonical_path {first last : MemoryMsg Fp} {path : List Pair} (walk : Multiset.Walk.IsWalk id first last path)
+private theorem canonical_path {first last : MemoryMsg SP1Field} {path : List Pair} (walk : Multiset.Walk.IsWalk id first last path)
     (canonical : MemoryBoundary.CanonicalSpec first) (retain : ∀ e ∈ path, MemoryBoundary.address e.1 = MemoryBoundary.address e.2) :
     ∀ e ∈ path, MemoryBoundary.CanonicalSpec e.1 ∧ MemoryBoundary.CanonicalSpec e.2 := by
   induction path generalizing first with
@@ -38,7 +37,7 @@ private theorem canonical_path {first last : MemoryMsg Fp} {path : List Pair} (w
     · exact ih rest next (fun other h => retain other (List.mem_cons_of_mem _ h)) e inside
 
 private theorem all_addresses (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
-    (data : ProverData Fp) (words : List (HintReadCoverage.Row (p := SP1Prime))) (aligned : List (RowFacts SP1Prime))
+    (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime))) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows core).map (ExecutionRow.facts data))) :
     let extra := ((LocalCore.executionRows core).flatMap (wordsAt data words)).map touch
     ∀ edge ∈ MemoryRecordChain.pairs aligned extra (LocalCore.memoryRefreshes core),
@@ -57,10 +56,10 @@ private theorem all_addresses (core : EnsembleWitness (LocalCore.ensemble (p := 
     rfl
 
 /-- A physical key is the exact canonical three-field encoding of its decoded location. -/
-def CanonicalReceiptKey (r : Readback Fp) : Prop :=
+def CanonicalReceiptKey (r : Readback SP1Field) : Prop :=
   Address.Bounded r.key ∧ Address.toNat r.key = (keyLocation r.key).busAddress
 
-private theorem canonical_key (prior : MemoryMsg Fp) (r : Readback Fp)
+private theorem canonical_key (prior : MemoryMsg SP1Field) (r : Readback SP1Field)
     (key : r.key = #v[prior.addr0, prior.addr1, prior.addr2]) (canon : MemoryBoundary.CanonicalSpec prior) : CanonicalReceiptKey r := by
   have address : Word.toNat (Address.asWord r.key) = (keyLocation r.key).busAddress := by rw [key]; exact canon.2.2
   exact ⟨Address.bounded_of_isU64_asWord (key ▸ canon.2.1), (Address.toNat_asWord r.key).symm.trans address⟩
@@ -68,19 +67,19 @@ private theorem canonical_key (prior : MemoryMsg Fp) (r : Readback Fp)
 /-- A live registry occurrence agrees field-for-field with an actual predecessor or
 terminal record of this original physical history. -/
 theorem physical_representative (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (data : ProverData Fp) (aligned : List (RowFacts SP1Prime))
+    (data : ProverData SP1Field) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness))).map (ExecutionRow.facts data)))
-    (r : Readback Fp) (live : r ∈ Counted.live (records (raw witness))) :
+    (r : Readback SP1Field) (live : r ∈ Counted.live (records (raw witness))) :
     let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
     let extra := ((LocalCore.executionRows core).flatMap (wordsAt data words)).map touch
-    ∃ prior : MemoryMsg Fp, r.key = #v[prior.addr0, prior.addr1, prior.addr2] ∧ r.value = prior.value ∧
+    ∃ prior : MemoryMsg SP1Field, r.key = #v[prior.addr0, prior.addr1, prior.addr2] ∧ r.value = prior.value ∧
       ((∃ next, (prior, next) ∈ MemoryRecordChain.pairs aligned extra (LocalCore.memoryRefreshes core)) ∨
         prior ∈ FinalMemoryEnsemble.records (LocalCore.finalWitness core)) := by
   intro core words extra
@@ -98,7 +97,7 @@ theorem physical_representative (witness : EnsembleWitness (HostObserved.ensembl
 /-- Every live original readback carries the exact address limbs of its canonical
 location. This fact follows even for Memory pulls from register aliases and RAM writes. -/
 theorem live_keys_canonical (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)

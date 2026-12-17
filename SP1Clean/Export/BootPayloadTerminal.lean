@@ -11,16 +11,15 @@ same two cut messages in the physical row.
 
 namespace SP1Clean.Export.BootPayload
 open Circuit Air.Flat BoundaryPayload
-private abbrev Fp := ZMod SP1Prime
-private abbrev row : Var Endpoints Fp := varFromOffset Endpoints 0
+private abbrev row : Var Endpoints SP1Field := varFromOffset Endpoints 0
 
 /-- All rank and ticket constraints at the native auxiliary offset. -/
-def constraints : List (Expression Fp) :=
+def constraints : List (Expression SP1Field) :=
   (.const 0) :: (row.2 - 1) ::
     ((WordRangeCheck.circuit.main (Address.asWord row.1)).operations (size Endpoints)).constraints
 
 /-- One final pull at the private rank and one zero-rank initial push. -/
-def ports (z : Var Measurements Fp) : List (AbstractInteraction Fp) :=
+def ports (z : Var Measurements SP1Field) : List (AbstractInteraction SP1Field) :=
   [(cutChannel.pulled (row.1, z.2)).toRaw,
     (cutChannel.pushedIf row.2 (const (Address.ofNat 0), z.1)).toRaw]
 
@@ -32,10 +31,10 @@ theorem constraints_eq (fits : EndpointsFit limit a b) :
   change ((endpointsMain limit a b row).operations (size Endpoints)).constraints = _
   simp only [endpointsMain, constraints, ite_eq_left fits, circuit_norm]
 
-theorem ports_eq {z : Measurements Fp} (measured : Measured limit a b z) :
+theorem ports_eq {z : Measurements SP1Field} (measured : Measured limit a b z) :
     (endpointsComponent (p := SP1Prime) limit a b).operations.interactions =
       ports (const (M := fields 3) z.1, const (M := fields 3) z.2) := by
-  have silent (x : Var Word Fp) (n : Nat) :
+  have silent (x : Var Word SP1Field) (n : Nat) :
       FlatOperation.interactions (WordRangeCheck.circuit.toSubcircuit n x).ops.toFlat = [] := by
     rw [FormalAssertion.toSubcircuit_interactions]
     exact WordRangeCheck.circuit.base.interactions_eq_nil_of_channels_eq_nil rfl x n
@@ -43,7 +42,7 @@ theorem ports_eq {z : Measurements Fp} (measured : Measured limit a b z) :
   change ((endpointsMain limit a b row).operations (size Endpoints)).interactions = _
   simp only [endpointsMain, circuit_norm, silent, ports]
 
-theorem eval_ports (env : Environment Fp) (z : Var Measurements Fp) :
+theorem eval_ports (env : Environment SP1Field) (z : Var Measurements SP1Field) :
     (ports z).map (AbstractInteraction.eval env) =
       [cutChannel.pulledValue ((eval env row).1, (eval env z).2),
        cutChannel.pushedIfValue (eval env row).2 (Address.ofNat 0, (eval env z).1)] := by

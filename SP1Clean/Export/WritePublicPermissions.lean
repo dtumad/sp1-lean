@@ -6,14 +6,13 @@ import SP1Clean.Export.WriteObservationBuild
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteMixedSourceTables
 open WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 private abbrev bus := (channel (p := SP1Prime)).toRaw
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 /-- Installing read-back receipts, all nineteen observer tables and both public checks
 preserves the complete original ledger of native byte-write permissions. -/
-theorem public_ledger (w : EnsembleWitness (base image source target finish)) (suffix : List (Table F))
+theorem public_ledger (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
     (registered : suffix.map Table.component = tables source target) :
     (withPublicChecks (build w suffix registered)).interactionsWith bus = w.interactionsWith bus := by
   have original : bus ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
@@ -36,9 +35,9 @@ theorem public_ledger (w : EnsembleWitness (base image source target finish)) (s
 theorem public_balanced {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedFixedResources.Remaining image source target finish)
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables source target) :
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target) :
     let host := WriteMixedFixedResources.install run routed data hint packets remaining
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
     LogUpBalanced ((withPublicChecks (build w suffix registered)).interactionsWith bus) := by

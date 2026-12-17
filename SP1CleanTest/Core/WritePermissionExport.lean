@@ -15,7 +15,7 @@ The policy is native ROM exclusion, not SP1's runtime mprotect state machine.
 namespace SP1CleanTest.Core.WritePermissionExport
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics
-open ComponentExport (Fp)
+open ComponentExport (SP1Field)
 
 /-- Three byte addresses, with every native address limb retained. -/
 abbrev Requests := ProvableVector (fields 3) 3
@@ -29,11 +29,11 @@ def image : ProgramImage :=
 def emptyImage : ProgramImage := ⟨[], 0, []⟩
 
 /-- Keep the production permission request and all its assertions. -/
-def requestComponent (rom : ProgramImage) : Component Fp :=
+def requestComponent (rom : ProgramImage) : Component SP1Field :=
   WritePermissionProvider.component rom
 
 /-- Public requests each consume one permission, including repeated addresses. -/
-def verifier : Verifier.Program Fp Requests where
+def verifier : Verifier.Program SP1Field Requests where
   Spec _ _ := True
   soundness := by intros; trivial
   main requests := do
@@ -42,7 +42,7 @@ def verifier : Verifier.Program Fp Requests where
     Verifier.pull WritePermissionProvider.channel requests[2]
 
 /-- Both permission protocols are closed by production components. -/
-def ensemble (rom : ProgramImage) : Ensemble Fp Requests where
+def ensemble (rom : ProgramImage) : Ensemble SP1Field Requests where
   tables := [requestComponent rom, WritePermissionProvider.membershipComponent rom]
   unique_names := by
     simp [requestComponent, WritePermissionProvider.component, WritePermissionProvider.circuit,
@@ -81,7 +81,7 @@ def description (rom : ProgramImage) : EnsembleCheck (ensemble rom) where
       StaticTable.component, StaticTable.provider, circuit_norm]
 
 /-- Generate from addresses alone with Clean's shared interpreter and scheduler. -/
-def generate (rom : ProgramImage) (requests : Requests Fp) :
+def generate (rom : ProgramImage) (requests : Requests SP1Field) :
     Except String (EnsembleWitness (ensemble rom)) :=
   WitnessGeneration.generate (ensemble rom) 8
     requests () |>.mapError toString
@@ -94,7 +94,7 @@ def rustExports : List (String × Except String String) :=
       (ComponentExport.fixture (ensemble emptyImage)) 8)]
 
 /-- Boundary addresses, repeats, code bytes and noncanonical field limbs. -/
-def cases : List (String × Requests Fp × Bool) :=
+def cases : List (String × Requests SP1Field × Bool) :=
   ([0, 65535, 65540, 131071, 131076, 0x200040003, 0x200040008, 2 ^ 48 - 1].map
     fun address => (s!"writable-{address}", #v[Address.ofNat address, Address.ofNat address, Address.ofNat address], true)) ++
   ([65536, 65539, 131072, 131075, 0x200040004, 0x200040007].map

@@ -11,7 +11,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness WriteProbe
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly
 
@@ -61,7 +60,7 @@ theorem spatial_gap_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
   exact fun used => word_channel_absent ctx (List.mem_singleton.mp used ▸ ordered)
 
 private theorem counted_aligned (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    List.Forall₂ (fun id (t : Table F) => OrderedMemoryGapProviders.component ctx.source.sail.memorySnapshot id = t.component)
+    List.Forall₂ (fun id (t : Table SP1Field) => OrderedMemoryGapProviders.component ctx.source.sail.memorySnapshot id = t.component)
       OrderedGaps.sourceIds (w.tables.take 3) := by
   have eq : OrderedGaps.gapComponents ctx.source.sail.memorySnapshot =
       (w.tables.take 3).map Table.component := by
@@ -73,7 +72,7 @@ private theorem counted_aligned (w : EnsembleWitness (OrderedGaps.assembly ctx))
 /-- A checked, active opening matches the two full rank words of an active incoming
 register, RAM, or terminal row. Both rows belong to this same physical witness. -/
 theorem opening_matches_source (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array F)
+    (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) (row : Array SP1Field)
     (found : row ∈ ((openingSlot ctx).table w).table) (active : (openingInput row).2 = 1) :
     let s := ctx.source.sail.memorySnapshot
     let r := (openingInput row).1.1

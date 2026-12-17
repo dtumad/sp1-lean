@@ -43,14 +43,14 @@ def image (actions : List Action) : ProgramImage :=
   ⟨actions.zipIdx.map (fun (action, index) =>
     (BitVec.ofNat 64 (131072 + 4 * index), action.encoding)), 131072, []⟩
 
-private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 structure Construction where
   current : ExecutionSnapshot
   frontier : AccessFrontier := AccessFrontier.initial
   consumers : List Seed := []
-  committed : HostCommitChip.State Fp := HostCommitBoundary.initial
-  deferred : HostCommitChip.State Fp := HostCommitBoundary.initial
+  committed : HostCommitChip.State SP1Field := HostCommitBoundary.initial
+  deferred : HostCommitChip.State SP1Field := HostCommitBoundary.initial
   touched : List MemLoc := []
   store : HintQueue.Store := #[]
   queueHead : ℕ := 0
@@ -141,7 +141,7 @@ def ecall (construction : Construction) (policy : HostPolicy) (program : Semanti
 
 /-- Finish with shared physical memory boundaries, mutable bank terminals and one public Exit. -/
 def finish (image : ProgramImage) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement)
-    (final : Construction) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+    (final : Construction) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let context : Context := {
     image, source := incoming, target := final.current
     commitments }
@@ -160,7 +160,7 @@ def start (incoming : ExecutionSnapshot) : Construction :=
 
 /-- Build one finite program from its complete source and independently chosen statement. -/
 def prepare (actions : List Action) (incoming : ExecutionSnapshot) (commitments : CommitmentStatement) :
-    Except String (Context × List Seed × SP1PublicIO Fp) := do
+    Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let some checked := (image actions).check | throw "invalid host program image"
   let image := checked.val
   let program := image.toGuestProgram checked.property

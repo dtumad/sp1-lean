@@ -16,9 +16,6 @@ namespace SP1Clean.Export.InstalledAssembly
 
 open Circuit Air.Flat Soundness Semantics
 
-/-- The pinned supervisor field. -/
-abbrev Fp := FixedHintAssembly.Fp
-
 /-- Public assembly data sufficient to specify both boundaries of a local segment. -/
 structure Context where
   /-- Committed SP1 program and initial byte image. -/
@@ -33,13 +30,13 @@ structure Context where
   limits : ResourceLimits := ResourceLimits.native SP1Prime
 
 /-- The public input determined by the authenticated snapshots and commitment statement. -/
-def Context.header (context : Context) : SP1PublicIO Fp :=
+def Context.header (context : Context) : SP1PublicIO SP1Field :=
   SP1StateBoundary.ofExecution context.source context.target context.commitments
 
 /-- The outgoing tape as a fresh queue, with clock zero and the allocation
 frontier reset to the target length. The live terminal has its own clock and
 frontier. The fixed-clock verifier's public cursor retains the source frontier. -/
-abbrev Context.rebasedHintQueue (context : Context) : HostHintQueue.State Fp :=
+abbrev Context.rebasedHintQueue (context : Context) : HostHintQueue.State SP1Field :=
   SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) context.target.host.io.hints
 
 /-- Internal interpretation for the existing fixed-clock host proof. -/
@@ -55,14 +52,14 @@ def Context.withClock (context : Context) (clock : BitVec 48) : FixedHintAssembl
 abbrev base (context : Context) (clock : BitVec 48) := FixedHintAssembly.assembly (context.withClock clock)
 
 /-- The canonical verifier endpoint uses the target queue head and the source allocation frontier. -/
-def publicCursor (context : Context) : HostHintQueue.State Fp := (context.withClock 0).finalHints
+def publicCursor (context : Context) : HostHintQueue.State SP1Field := (context.withClock 0).finalHints
 
 theorem fixed_tables (context : Context) (a b : BitVec 48) : (base context a).tables = (base context b).tables := by
   simp only [base, FixedHintAssembly.tables_eq, FixedHintAssembly.withoutCommitments, Shard.installed, HostObserved.ensemble,
     ClosedVerifier.withInteractions, HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble,
     PublicVerifier.install, HostFinalMemory.tables_eq, Context.withClock]
 
-private theorem sameExtension (name : String) (left right : Ensemble Fp SP1PublicIO) (same : left.channels = right.channels) :
+private theorem sameExtension (name : String) (left right : Ensemble SP1Field SP1PublicIO) (same : left.channels = right.channels) :
     left.channels ++ [VerifierChannel.channel name left] = right.channels ++ [VerifierChannel.channel name right] := by
   simp only [VerifierChannel.channel, VerifierChannel.channelName, VerifierChannel.channelNames, same]
 
@@ -96,7 +93,7 @@ private theorem registered (context : Context) :
   simp [HostLocalCore.baseEnsemble, HostLocalCore.registry, HostFinalMemory.sourceChannels]
 
 /-- The final physical slot receives the two authenticated pointers at the private last clock. -/
-def assembly (context : Context) : Ensemble Fp SP1PublicIO :=
+def assembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
   let old := base context 0
   let row := HostHintQueueTerminal.component (publicCursor context)
   { old with tables := old.tables ++ [row]
@@ -143,12 +140,12 @@ def description (context : Context) : EnsembleCheck (assembly context) :=
 
 /-- The private input type and its views determine how Clean generates witnesses. -/
 def proverAssembly (context : Context) (ProverInput : TypeMap) [ProvableType ProverInput]
-    (hints : List HintTable) : Ensemble Fp SP1PublicIO :=
+    (hints : List HintTable) : Ensemble SP1Field SP1PublicIO :=
   (assembly context).withProverInput ProverInput hints
 
 /-- An exported assembly accepts exactly the same raw statements as the installed assembly. -/
 theorem proverStatement_iff (context : Context) (ProverInput : TypeMap) [ProvableType ProverInput]
-    (hints : List HintTable) (header : SP1PublicIO Fp) (heights : List ℕ) :
+    (hints : List HintTable) (header : SP1PublicIO SP1Field) (heights : List ℕ) :
     (proverAssembly context ProverInput hints).Statement .logUp header heights ↔
       (assembly context).Statement .logUp header heights :=
   Ensemble.withProverInput_statement (assembly context) hints .logUp header heights

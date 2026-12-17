@@ -12,8 +12,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The original instruction fetch ledger is untouched by the CPU and host projections. -/
 theorem core_program_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
@@ -24,7 +23,7 @@ theorem core_program_ledger (witness : EnsembleWitness (HostObserved.ensemble im
 
 /-- The two fixed source tables retain the complete address and word membership ledgers. -/
 theorem core_membership_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (ch : RawChannel Fp) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) :
+    (ch : RawChannel SP1Field) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) :
     (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch = witness.interactionsWith ch :=
   (HostLocalCore.localWitness_membership (hostWitness witness) ch member
     (HostHintReadLocal.source_boundary_silent source ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member)))).trans
@@ -45,7 +44,7 @@ theorem word_access (witness : EnsembleWitness (HostObserved.ensemble image sour
   exact bytes last
 
 private theorem consumed_of_balance (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
-    (data : ProverData Fp) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+    (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
     (physical : core.Constraints) (ordering : LocalCore.OrderingChannels core) (fetch : core.BalancedChannel programChannel.toRaw)
     (fixed : ∀ ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot, core.BalancedChannel ch)
     (access : ∀ word ∈ words, HostRamTouches.AccessFacts (HintReadCoverage.rowInput word).ram)
@@ -79,7 +78,7 @@ private theorem consumed_of_balance (valid : image.Valid) (core : EnsembleWitnes
 /-- All consumed records, including physical refresh priors and terminal records, have
 bounded clock limbs on the eight-call execution. -/
 theorem consumed_clock_bounds (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
@@ -109,18 +108,18 @@ theorem consumed_clock_bounds (valid : image.Valid) (witness : EnsembleWitness (
     (execution_memory_balance witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory loc)
 
 /-- Changing prover data preserves the original checked CPU and word-row facts. -/
-theorem eventFacts_setData (event : ExecutionRow SP1Prime) (left right : ProverData Fp)
+theorem eventFacts_setData (event : ExecutionRow SP1Prime) (left right : ProverData SP1Field)
     (words : List (HintReadCoverage.Row (p := SP1Prime))) : eventFacts left words event = eventFacts right words event := by
   unfold eventFacts wordsAt cpuClock
   rw [event.facts_setData left right, event.edge_setData left right]
 
 private theorem bounded_of_sources (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
     (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core)
-    (data : ProverData Fp) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+    (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
     (bounded : ∀ loc, ∀ msg ∈ Multiset.filter (fun m => MemoryMsg.locOf m = loc) (↑(FinalMemoryEnsemble.records (LocalCore.finalWitness core)) : Multiset _) +
       pullsAt ((LocalCore.executionRows core).map (eventFacts data words)) loc +
       Multiset.filter (fun m => MemoryMsg.locOf m = loc) (↑((LocalCore.memoryRefreshes core).map Prod.fst) : Multiset _), MemoryClockBounds msg)
-    (record : Readback Fp)
+    (record : Readback SP1Field)
     (source : (∃ event ∈ LocalCore.executionRows core, ∃ prior time, (prior, time) ∈ (eventFacts core.data words event).memPulls ∧
         record = AccessSupply.atClock (cpuClock core.data event) prior) ∨
       (∃ prior next, (prior, next) ∈ LocalCore.memoryRefreshes core ∧ record = AccessSupply.atClock (next.clk_high, next.clk_low) prior) ∨
@@ -138,13 +137,13 @@ private theorem bounded_of_sources (core : EnsembleWitness (LocalCore.ensemble (
     exact ⟨priorBound.2, priorBound.1, nextBound.2, nextBound.1⟩
   · have priorBound := bounded (MemoryMsg.locOf prior) prior (Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr (Or.inl
       (Multiset.mem_filter.mpr ⟨Multiset.mem_coe.mpr present, rfl⟩)))))
-    have ceiling : (16777215 : Fp).val < 2 ^ 24 := by decide
+    have ceiling : (16777215 : SP1Field).val < 2 ^ 24 := by decide
     exact ⟨priorBound.2, priorBound.1, ceiling, ceiling⟩
 
 /-- Every live predecessor on all 31 physical publishers has both original clock limbs
 in range. This supplies the counted-table compiler's range condition for the entire tape. -/
 theorem live_records_bounded (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)

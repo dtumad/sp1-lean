@@ -9,14 +9,13 @@ checker already establishes canonical tags, addresses, occupancy and minimality.
 
 namespace SP1Clean.Export.BootChangeZero
 open Circuit Semantics FinalMemoryChange
-private abbrev Fp := ZMod SP1Prime
 
 /-- On a canonical slot, only an occupied register row needs a nonzero address. -/
-def Allowed (e : Entry Fp) : Prop :=
+def Allowed (e : Entry SP1Field) : Prop :=
   e.1.1 = 0 ∨ e.1.2.ram = 1 ∨ e.1.2.address[0] ≠ 0
 
 /-- Use a single witness for the register weight divided by the low address limb. -/
-def row : FormalAssertion Fp Entry where
+def row : FormalAssertion SP1Field Entry where
   main e := do
     let low := e.1.2.address[0]
     let reg := e.1.1 * (1 - e.1.2.ram)
@@ -46,22 +45,22 @@ def row : FormalAssertion Fp Entry where
 variable {n : Nat}
 
 /-- Apply the x0 check directly to the shared opening in its original order. -/
-def circuit (n : Nat) : FormalAssertion Fp (Opening n) :=
+def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     row.contramap (fun x => x[i.val]) (fun x => x[i.val])
       (fun _ _ => by simp only [getElem_eval_vector (α := Entry)]))
 
-theorem assumptions (words : Opening n Fp) : (circuit n).Assumptions words := by
+theorem assumptions (words : Opening n SP1Field) : (circuit n).Assumptions words := by
   simp only [circuit, FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
   exact fun _ => trivial
 
-theorem circuit_spec (words : Opening n Fp) :
+theorem circuit_spec (words : Opening n SP1Field) :
     (circuit n).Spec words ↔ ∀ i : Fin n, Allowed words[i.val] := by
   simp only [circuit, FormalAssertion.all_spec, List.forall_mem_ofFn_iff]
   rfl
 
 private theorem reg_low (i : BitVec 5) : (encode (p := SP1Prime) (.reg i)).address[0] = 0 ↔ i = 0 := by
-  change (((BitVec.ofNat 64 i.toNat).extractLsb' 0 16).toNat : Fp) = 0 ↔ _
+  change (((BitVec.ofNat 64 i.toNat).extractLsb' 0 16).toNat : SP1Field) = 0 ↔ _
   have h : ((BitVec.ofNat 64 i.toNat).extractLsb' 0 16).toNat = i.toNat := by
     have := i.isLt
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_zero, BitVec.toNat_ofNat]
@@ -82,7 +81,7 @@ private theorem allowed_encode (x : Option Edit) :
   · simp [Allowed, encodeSlot]
   cases i with
   | reg i =>
-    change (1 = (0 : Fp) ∨ (0 : Fp) = 1 ∨ (encode (p := SP1Prime) (.reg i)).address[0] ≠ 0) ↔ _
+    change (1 = (0 : SP1Field) ∨ (0 : SP1Field) = 1 ∨ (encode (p := SP1Prime) (.reg i)).address[0] ≠ 0) ↔ _
     simp [reg_low]
   | ram i => simp [Allowed, encodeSlot, live, encode]
 
@@ -112,7 +111,7 @@ private theorem unchanged_iff {s : MemorySnapshot} (sourceValid : s.Valid) (t : 
 
 /-- For any accepted opening, the x0 assertion precisely characterizes validity
 of the reconstructed register file. -/
-theorem iff_valid {s : MemorySnapshot} {words : Opening n Fp} (sourceValid : s.Valid)
+theorem iff_valid {s : MemorySnapshot} {words : Opening n SP1Field} (sourceValid : s.Valid)
     (ok : BootChangeCheck.Accepts s words) :
     (circuit n).Spec words ↔ (s.applyPatch (words.toList.filterMap decodeSlot)).Valid := by
   obtain ⟨_, slots, rfl, minimal⟩ := (BootChangeCheck.accepts_iff ..).mp ok
@@ -120,7 +119,7 @@ theorem iff_valid {s : MemorySnapshot} {words : Opening n Fp} (sourceValid : s.V
     (MemorySnapshot.keys_perm_changes minimal).mem_iff, unchanged_iff sourceValid]
 
 /-- The two arithmetic checks together preserve the source snapshot's x0 invariant. -/
-theorem valid {s : MemorySnapshot} {words : Opening n Fp} (sourceValid : s.Valid)
+theorem valid {s : MemorySnapshot} {words : Opening n SP1Field} (sourceValid : s.Valid)
     (ok : BootChangeCheck.Accepts s words) (zero : (circuit n).Spec words) :
     (s.applyPatch (words.toList.filterMap decodeSlot)).Valid :=
   (iff_valid sourceValid ok).mp zero

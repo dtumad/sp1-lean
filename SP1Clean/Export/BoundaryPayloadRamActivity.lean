@@ -5,10 +5,9 @@ import SP1Clean.Soundness.TypedSelectors
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 private theorem ordinary_gate (id : InstructionChipId) (used : id ∈ RamSources.instructions)
-    (data : ProverData F) (cells : Array F) :
+    (data : ProverData SP1Field) (cells : Array SP1Field) :
     let c := RamSources.original (.ordinary id used)
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id,cells⟩
     let env := Environment.fromArray cells data
@@ -52,7 +51,7 @@ private theorem ordinary_gate (id : InstructionChipId) (used : id ∈ RamSources
     rw [← eval_varFromOffset_valueFromOffset StoreDoubleChip.Inputs 0 env]
     simp only [circuit_norm]
 
-private theorem ordinary_bool (id : InstructionChipId) (used : id ∈ RamSources.instructions) (data : ProverData F) (cells : Array F)
+private theorem ordinary_bool (id : InstructionChipId) (used : id ∈ RamSources.instructions) (data : ProverData SP1Field) (cells : Array SP1Field)
     (checked : (RamSources.original (.ordinary id used)).operations.ConstraintsHold (Environment.fromArray cells data)) :
     let c := RamSources.original (.ordinary id used)
     IsBool (Environment.fromArray cells data ((RamSources.projection (.ordinary id used)).gate c.rowInputVar c.rowOffset)) := by
@@ -66,7 +65,7 @@ private theorem ordinary_bool (id : InstructionChipId) (used : id ∈ RamSources
     ProtectedOrdinaryReceipt.constraints,ProtectedOrdinaryReceipt.lookups,
     ProtectedOrdinaryReceipt.provider_constraints,ProtectedOrdinaryReceipt.provider_lookups] using checked
 
-private theorem hint_bool (last : Bool) (env : Environment F) (checked : (RamSources.original (.hint last)).operations.ConstraintsHold env) :
+private theorem hint_bool (last : Bool) (env : Environment SP1Field) (checked : (RamSources.original (.hint last)).operations.ConstraintsHold env) :
     let c := RamSources.original (.hint last)
     IsBool (env ((RamSources.projection (.hint last)).gate c.rowInputVar c.rowOffset)) := by
   intro c

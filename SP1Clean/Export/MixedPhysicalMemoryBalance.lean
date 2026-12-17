@@ -9,9 +9,8 @@ so the signed sum of the full padded 29-table ledger equals that of the genuine 
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory OrdinaryMemoryTransfers
-private abbrev F := ZMod SP1Prime
 
-private theorem raw_sides (rows : List (TypedInteraction (memoryChannel (p := SP1Prime)))) (binary : ∀ i ∈ rows, IsBool i.mult) (msg : Array F) :
+private theorem raw_sides (rows : List (TypedInteraction (memoryChannel (p := SP1Prime)))) (binary : ∀ i ∈ rows, IsBool i.mult) (msg : Array SP1Field) :
     balanceOf (rows.map TypedInteraction.raw) msg =
       balanceOf ((producedMessages rows).map memoryChannel.pushedValue) msg + balanceOf ((consumedMessages rows).map memoryChannel.pulledValue) msg := by
   induction rows with
@@ -67,11 +66,11 @@ private theorem mem_interior (id : Source) (later : 6 ≤ WriteSourceRegistry.po
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (requested : List ℕ) (data : ProverData F) (hint : ProverHint F)
+    (requested : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The signed sum of every committed interior Memory interaction equals the signed sum of
 the complete prior and post records of the mixed execution. -/
-theorem interior_balance (msg : Array F) :
+theorem interior_balance (msg : Array SP1Field) :
     let tables := WriteMixedSourceTables.sourcesForKeys run routed data hint requested
     let tape := MixedMemoryHistory.stream image source events rows
     balanceOf (interior.flatMap (fun id => (tables id).interactionsWith memoryChannel.toRaw)) msg =

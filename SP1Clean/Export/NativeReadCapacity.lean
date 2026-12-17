@@ -11,7 +11,6 @@ This derives the representation width from the physical verifier even at arbitra
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Soundness WriteSourceRegistry WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -43,8 +42,8 @@ theorem readBytes_placement (checked : w.Constraints) (fit : w.InteractionsFit .
   let seen := observed w
   let ds := physicalDispatches seen
   let gs := placementSteps seen
-  let pos (p : Placement F) := Address.toNat p.position
-  have dsStep (d : Dispatch F) (m : d ∈ ds) :
+  let pos (p : Placement SP1Field) := Address.toNat p.position
+  have dsStep (d : Dispatch SP1Field) (m : d ∈ ds) :
       pos (d.finish d.flags) = pos (d.start d.flags) + d.request.header.length.toNat := by
     have valid := (physical_dispatch_valid w checked fit raw.effects d m).1
     have same := valid.guest_length
@@ -52,7 +51,7 @@ theorem readBytes_placement (checked : w.Constraints) (fit : w.InteractionsFit .
     have endPos := finish.2.2.2
     change Address.toNat d.endPosition = Address.toNat d.basePosition + Address.toNat d.payloadLength at endPos
     rwa [base,size,← same] at endPos
-  have gsStep (g : WriteEffects.Group F) (m : g ∈ gs) : pos g.next = pos g.previous + g.plan.size.val ∧ g.plan.size.val ≤ 8 := by
+  have gsStep (g : WriteEffects.Group SP1Field) (m : g ∈ gs) : pos g.next = pos g.previous + g.plan.size.val ∧ g.plan.size.val ≤ 8 := by
     obtain ⟨present,on⟩ := placement_step_active seen ((observed_constraints w).mp checked) g m
     obtain ⟨valid,f,s,o,_,room,_,plan⟩ := native_group_plan w checked fit raw.effects g present
     obtain ⟨_,sampled,_,key,_,_⟩ := native_guest_octets w checked fit raw.effects g present

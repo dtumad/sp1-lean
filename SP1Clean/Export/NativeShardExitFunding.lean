@@ -11,7 +11,6 @@ optional HALT checkpoint and every padded ECALL site.
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 private theorem exit_observed (ctx : InstalledAssembly.Context) : exitChannel.toRaw ∈ (observer ctx).channels := by
   apply List.mem_append_left
@@ -32,8 +31,8 @@ theorem fundedWitness_exit {ctx : InstalledAssembly.Context} {events : List Exec
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix) :
     let bounds := InstalledAssembly.nativeBounds preset
     CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith exitChannel.toRaw)

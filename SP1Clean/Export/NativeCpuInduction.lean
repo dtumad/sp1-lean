@@ -4,8 +4,7 @@ import SP1Clean.Export.WriteCpuReplay
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views LocalCore.tables HostLocalCore.tables
 
@@ -54,7 +53,7 @@ theorem native_cpu_induction (h : ReplayInputs w) (c : GroundingCarrier (cpuBoun
     ∀ loc msg, LocalCore.memoryFinalFrontier (cpuCore w) loc = some msg →
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline loc
         (StateMsg.timeNat (finalBoundaryStateMessage (cpuBoundary w).publicInput)) msg.value := by
-  let inv := fun s : StateMsg F => PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat s))
+  let inv := fun s : StateMsg SP1Field => PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat s))
   let prog := image.toGuestProgram valid
   let traj := c.trajectory valid
   have len : c.rows.length = c.ordered.length := c.aligned.length_eq.trans (List.length_map _)

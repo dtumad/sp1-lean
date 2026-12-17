@@ -10,7 +10,6 @@ messages. The full physical publication ledger still contains all disabled rows.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Semantics
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HintPeaks.assembly marked assembly
@@ -20,7 +19,7 @@ structure SourceFacts (w : EnsembleWitness (prior ctx)) : Prop where
   ramBits : ∀ f x, x ∈ ramOccurrences ctx w f → IsBool x.1
   hostBits : ∀ f x, x ∈ hostOccurrences ctx w f → IsBool x.1
   ram : ∀ m ∈ ramRecords ctx w, m.clk_high.val < 2^24 ∧ m.clk_low.val < 2^24 ∧ m.previous.isU64 ∧ m.current.isU64
-  host : ∀ h ∈ hostRecords ctx w, h.Encoded ∧ (h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : F))
+  host : ∀ h ∈ hostRecords ctx w, h.Encoded ∧ (h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field))
 
 /-- The raw receiver inputs have the validity and activity used by the native compilers. -/
 theorem SourceFacts.receivers {w : EnsembleWitness (prior ctx)} (known : SourceFacts ctx w) (gs : List RetirementGroup) :
@@ -38,7 +37,7 @@ theorem SourceFacts.receivers {w : EnsembleWitness (prior ctx)} (known : SourceF
     exact ⟨Host.fromHeader_valid _ enc tag,(Host.fromHeader_source _ enc).2⟩
 
 /-- Every original signed ledger is unchanged on the constructed 130-table witness. -/
-theorem compiled_original (w : EnsembleWitness (prior ctx)) (input : Inputs) (fit : input.Fits) (ch : RawChannel F)
+theorem compiled_original (w : EnsembleWitness (prior ctx)) (input : Inputs) (fit : input.Fits) (ch : RawChannel SP1Field)
     (old : ch ∈ (prior ctx).channels) : (extendWitness ctx w input fit).interactionsWith ch = w.interactionsWith ch := by
   have separate := old_separate ctx ch old
   have keep : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw :=
@@ -54,7 +53,7 @@ theorem compiled_original (w : EnsembleWitness (prior ctx)) (input : Inputs) (fi
 
 /-- The four non-source payload channels contain only the five tables' concrete decoded rows. -/
 theorem compiled_internal (w : EnsembleWitness (prior ctx)) (input : Inputs) (fit : input.Fits) (valid : input.Valid ctx)
-    (ch : RawChannel F) (fresh : ch ∈ channels) (private_ : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) :
+    (ch : RawChannel SP1Field) (fresh : ch ∈ channels) (private_ : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) :
     (extendWitness ctx w input fit).interactionsWith ch =
       input.encoded.ledger (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes) ch := by
   rw [extendWitness,(appended ctx).extend_ledger,(preserved ctx).symm.ledger _ ch private_,

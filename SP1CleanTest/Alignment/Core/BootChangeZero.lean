@@ -5,9 +5,8 @@ import SP1Clean.Export.BootChangeZero
 
 namespace SP1CleanTest.Core.BootChangeZero
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export.BootChangeZero
-private abbrev Fp := ZMod SP1Prime
 
-private def checked {n : Nat} (words : Opening n Fp) : Bool :=
+private def checked {n : Nat} (words : Opening n SP1Field) : Bool :=
   checkLocal (circuit n) words
 
 -- RAM address zero and a vacancy share x0's zero low limb. A nonzero register

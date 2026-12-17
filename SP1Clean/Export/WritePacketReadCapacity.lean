@@ -11,15 +11,13 @@ namespace SP1Clean.Export.WritePacketReadCapacity
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 /-- Funding an arbitrary physical ordering of the genuine packet reads pays all three
 protocols. The exact counts include both sides and every zero-weight occurrence. -/
 theorem compiled {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (inputs : List (WriteProbe.Inputs F)) :
+    (data : ProverData SP1Field) (inputs : List (WriteProbe.Inputs SP1Field)) :
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     (inputs.map WriteProbe.Inputs.read).Perm ((WriteBuffer.readDemand batch).map Prod.snd) →
     ∀ hq hp hs hw,

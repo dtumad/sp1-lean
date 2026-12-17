@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Air.Flat Circuit Semantics Soundness WriteProbe WriteProbe.SparseBoundary
 open SnapshotMemoryEnsemble OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
 
 /-- Gap-counted replacements for the register, RAM and terminal source components, in order. -/
 abbrev gapComponents (s : MemorySnapshot) :=
@@ -23,7 +22,7 @@ variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly
 
 /-- Widening a Memory source adds just the rank-pair channel to that source's original channels. -/
-theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel F}
+theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel SP1Field}
     (used : ch ∈ (OrderedMemoryGapProviders.component s id).circuit.channels) :
     ch ∈ (viewFor s id).component.circuit.channels ∨ ch = OrderedMemoryGap.channel.toRaw := by
   change ch ∈ (viewFor s id).component.circuit.channelsWithGuarantees ++ ((viewFor s id).component.circuit.channelsWithRequirements ++ [OrderedMemoryGap.channel.toRaw]) at used
@@ -32,7 +31,7 @@ theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel F
 
 /-- The existing Memory components are widened in place. Their register/RAM fixed data,
 terminal, original verifier, and every subsequent table keep the same names and order. -/
-def assembly : Ensemble F SP1PublicIO :=
+def assembly : Ensemble SP1Field SP1PublicIO :=
   let old := NativeShard.assembly ctx
   let s := ctx.source.sail.memorySnapshot
   { old with
@@ -83,21 +82,21 @@ theorem lookupFree (original : LookupFree (NativeShard.assembly ctx).tables) : L
 
 /-- Both original finalizers and their separate terminal are built from precisely the
 key inventory of the widened source tables. Their readback publications stay installed. -/
-def finalTables (rows : List (Terminal F)) (data : ProverData F)
+def finalTables (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size) :
-    List (Table F) :=
+    List (Table SP1Field) :=
   let finish (ram : Bool) := finalTable ram rows data (by simpa only [finalInputs,orderedInputs_length] using fits ram)
   [AccessInventory.publish (.finalizer false) (finish false) rfl,
     AccessInventory.publish (.finalizer true) (finish true) rfl,
     terminalTable OrderedFinalProvider.channelName (by decide) rows data]
 
 /-- The finalizer rows continue to occupy the original components, including their readbacks. -/
-theorem finalTables_components (rows : List (Terminal F)) (data : ProverData F) (fits) :
+theorem finalTables_components (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) :
     (finalTables rows data fits).map Table.component = finalComponents := rfl
 
 /-- The six physical boundary heights use the same two independently padded counts
 in the source and finalizer halves, including their two singleton terminals. -/
-theorem finalTables_heights (rows : List (Terminal F)) (data : ProverData F) (fits) :
+theorem finalTables_heights (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) :
     (finalTables rows data fits).map Table.length =
       [WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length,
        WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length,1] := by
@@ -110,23 +109,23 @@ theorem finalTables_heights (rows : List (Terminal F)) (data : ProverData F) (fi
 /-- Replace both original boundary trios together. Later rows and the public header
 are rebound to the canonical data derived from this six-table replacement. -/
 def install (w : EnsembleWitness (NativeShard.assembly ctx))
-    (rows : List (Terminal F)) (data : ProverData F)
+    (rows : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
-    (openings : List (QuietOpening.Inputs F)) : EnsembleWitness (assembly ctx) :=
+    (openings : List (QuietOpening.Inputs SP1Field)) : EnsembleWitness (assembly ctx) :=
   let funded := gapTables ctx.source.sail.memorySnapshot rows data fits openings
   EnsembleWitness.ofTables (assembly ctx) (funded ++ (finalTables rows data fits ++ w.tables.drop 6)) w.publicInput (by
     rw [boundary_layout,List.map_append,List.map_append,List.map_drop,w.tables_map_component,finalTables_components]
     rfl)
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx))
-    (rows : List (Terminal F)) (data : ProverData F) (fits) (openings : List (QuietOpening.Inputs F)) :
+    (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (openings : List (QuietOpening.Inputs SP1Field)) :
     (install ctx w rows data fits openings).publicInput = w.publicInput := by
   simp only [install,EnsembleWitness.ofTables_publicInput]
 
 /-- All 112 subsequent physical row arrays, including every padding occurrence, are
 preserved when the new boundaries occupy their canonical slots. -/
 theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx))
-    (rows : List (Terminal F)) (data : ProverData F) (fits) (openings : List (QuietOpening.Inputs F)) :
+    (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (openings : List (QuietOpening.Inputs SP1Field)) :
     (install ctx w rows data fits openings).tables.map Table.table =
       (gapTables ctx.source.sail.memorySnapshot rows data fits openings ++
         (finalTables rows data fits ++ w.tables.drop 6)).map Table.table := by
@@ -135,7 +134,7 @@ theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx))
 /-- All gap occurrences of the full installed shard come from its three original
 Memory positions. The canonical commitment data retain their exact counted publications. -/
 theorem install_ledger (w : EnsembleWitness (NativeShard.assembly ctx))
-    (rows : List (Terminal F)) (data : ProverData F) (fits) (openings : List (QuietOpening.Inputs F)) :
+    (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (openings : List (QuietOpening.Inputs SP1Field)) :
     (install ctx w rows data fits openings).interactionsWith OrderedMemoryGap.channel.toRaw =
       (gapTables ctx.source.sail.memorySnapshot rows data fits openings).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) := by
   let next := install ctx w rows data fits openings

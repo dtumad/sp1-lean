@@ -12,7 +12,6 @@ physical channel ledger. Eligibility is fixed by the ordered partition.
 
 namespace SP1Clean.Export.BootRamCells
 open Air.Flat Circuit Semantics BootRamShape BootRamTarget FinalMemoryChange
-private abbrev Fp := ZMod SP1Prime
 
 /-- The native target table, used only on the semantic side of the equivalence. -/
 abbrev table (t : ByteMemory) :=
@@ -38,7 +37,7 @@ private theorem unique {lo : Nat} {prev : Option (BitVec 8)} {rs : List MemoryIn
     intro duplicate
     obtain ⟨s, mem, eq⟩ := List.mem_map.mp duplicate
     obtain ⟨slo, shi⟩ := bounds s mem
-    have same := congrArg (fun x : MemoryIntervalRow Fp => Word.toNat x.lower) eq
+    have same := congrArg (fun x : MemoryIntervalRow SP1Field => Word.toNat x.lower) eq
     simp only [MemoryInterval.encode, endpoint_toNat _ (by omega : s.lower < 2^64),
       endpoint_toNat _ (by omega : r.lower < 2^64)] at same
     omega
@@ -64,7 +63,7 @@ private theorem blank_payload :
   rw [ProvableType.toElements_fromElements]
   decide +kernel
 
-private theorem at_index {t : ByteMemory} {bank : BootRamShape.Input m Fp}
+private theorem at_index {t : ByteMemory} {bank : BootRamShape.Input m SP1Field}
     (valid : Canonical t bank) (i : Fin m) :
     tagged bank.2[i.val] = (table t).fixedEntry i.val := by
   let rs := t.intervals (2^48)
@@ -72,7 +71,7 @@ private theorem at_index {t : ByteMemory} {bank : BootRamShape.Input m Fp}
   let tab := StaticTable.ofRows "sp1.native.target_memory" raw
   rw [table_eq]
   change tagged bank.2[i.val] = tab.fixedEntry i.val
-  have same := congrArg (fun es : List (Mark Fp) => es[i.val]?) valid.2.2.2
+  have same := congrArg (fun es : List (Mark SP1Field) => es[i.val]?) valid.2.2.2
   rw [List.getElem?_eq_getElem (by simp), Vector.getElem_toList,
     List.getElem?_eq_getElem (by
       rw [List.length_append, List.length_map, List.length_replicate, Nat.add_sub_of_le valid.1]
@@ -97,16 +96,16 @@ private theorem at_index {t : ByteMemory} {bank : BootRamShape.Input m Fp}
       simpa only [raw, List.length_map] using h
     rw [List.getElem_append_right (by rw [List.length_map]; exact Nat.le_of_not_lt h),
       List.getElem_replicate, StaticTable.fixedEntry, dite_eq_right outside]
-    exact congrArg (fun x => StaticTable.Entry.mk x (0 : Fp)) blank_payload
+    exact congrArg (fun x => StaticTable.Entry.mk x (0 : SP1Field)) blank_payload
 
 /-- Every public position with active mask must agree with the same physical row. -/
-def Wired (bank : BootRamShape.Input m Fp) (counts : Vector Fp m) (rows : List (Array Fp)) : Prop :=
+def Wired (bank : BootRamShape.Input m SP1Field) (counts : Vector SP1Field m) (rows : List (Array SP1Field)) : Prop :=
   StaticTable.Wired bank.1 (fun i => tagged bank.2[i.val]) counts rows
 
 /-- Fixed-size arithmetic form of the cell wiring. The mask gates one equality
 per column. The two endpoint words, byte, eligibility and count occupy eleven cells. -/
-theorem wired_iff_zero (bank : BootRamShape.Input m Fp) (counts : Vector Fp m)
-    (rows : Vector (Vector Fp 11) m) :
+theorem wired_iff_zero (bank : BootRamShape.Input m SP1Field) (counts : Vector SP1Field m)
+    (rows : Vector (Vector SP1Field 11) m) :
     Wired bank counts (rows.toList.map Vector.toArray) ↔
       ∀ i : Fin m, ∀ j : Fin 11,
         bank.1[i.val] * (rows[i.val][j.val] -
@@ -114,7 +113,7 @@ theorem wired_iff_zero (bank : BootRamShape.Input m Fp) (counts : Vector Fp m)
             (tagged bank.2[i.val], counts[i.val]))[j.val]) = 0 := by
   exact StaticTable.wired_iff_zero bank.1 (fun i => tagged bank.2[i.val]) counts rows
 
-private theorem canonical_exists (t : ByteMemory) (flags : Vector Fp m)
+private theorem canonical_exists (t : ByteMemory) (flags : Vector SP1Field m)
     (room : (table t).height ≤ m)
     (live : ∀ i : Fin m, flags[i.val] = if i.val < (table t).height then 1 else 0) :
     ∃ es, Canonical t (flags, es) := by
@@ -127,29 +126,29 @@ private theorem canonical_exists (t : ByteMemory) (flags : Vector Fp m)
   exact List.toList_toArray
 
 /-- Wiring at public capacities, before any proof relating the rows to a target. -/
-def WithChecks (s : MemorySnapshot) (words : Opening n Fp) (m : Nat)
-    (changes : BootChangeCheck.Input n Fp → BootChangeCheck.Counts s Fp → Prop)
-    (target : BootRamBytes.Input n Fp → BootRamShape.Input m Fp → Prop)
-    (flags : List Fp) (rows : List (Array Fp)) (extra : BootRamBytes.Input n Fp → Prop) : Prop :=
-  ∃ intervals sorted counts, ∃ bank : BootRamShape.Input m Fp, ∃ w cs,
+def WithChecks (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat)
+    (changes : BootChangeCheck.Input n SP1Field → BootChangeCheck.Counts s SP1Field → Prop)
+    (target : BootRamBytes.Input n SP1Field → BootRamShape.Input m SP1Field → Prop)
+    (flags : List SP1Field) (rows : List (Array SP1Field)) (extra : BootRamBytes.Input n SP1Field → Prop) : Prop :=
+  ∃ intervals sorted counts, ∃ bank : BootRamShape.Input m SP1Field, ∃ w cs,
     changes ((words, intervals), sorted) counts ∧
     target ((words, intervals), w) bank ∧ bank.1.toList = flags ∧ Wired bank cs rows ∧
     extra ((words, intervals), w)
 
 /-- Use the local contracts of the edit and target circuits for semantic proofs. -/
-def WithBytes (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
-    (rows : List (Array Fp)) (extra : BootRamBytes.Input n Fp → Prop) : Prop :=
+def WithBytes (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
+    (rows : List (Array SP1Field)) (extra : BootRamBytes.Input n SP1Field → Prop) : Prop :=
   WithChecks s words m (BootChangeCheck.Valid s) (BootRamTarget.Valid s) flags rows extra
 
 /-- The physical RAM provider, with no further consumers of its byte decomposition. -/
-def Installed (s : MemorySnapshot) (words : Opening n Fp) (m : Nat) (flags : List Fp)
-    (rows : List (Array Fp)) : Prop :=
+def Installed (s : MemorySnapshot) (words : Opening n SP1Field) (m : Nat) (flags : List SP1Field)
+    (rows : List (Array SP1Field)) : Prop :=
   WithBytes s words m flags rows (fun _ => True)
 
 /-- A consumer can use the original authenticated bytes without allocating a
 duplicate copy of the words, intervals, order check, weights or byte lanes. -/
-theorem withBytes_iff {s : MemorySnapshot} {words : Opening n Fp} {flags rows}
-    {extra : BootRamBytes.Input n Fp → Prop} {P : Prop}
+theorem withBytes_iff {s : MemorySnapshot} {words : Opening n SP1Field} {flags rows}
+    {extra : BootRamBytes.Input n SP1Field → Prop} {P : Prop}
     (agree : ∀ intervals sorted counts w,
       BootChangeCheck.Valid s ((words, intervals), sorted) counts →
       (BootRamBytes.circuit n).Spec ((words, intervals), w) →
@@ -164,15 +163,15 @@ theorem withBytes_iff {s : MemorySnapshot} {words : Opening n Fp} {flags rows}
       (agree i order counts w edit checked.1).mpr ok⟩
 
 /-- Reuse the edit check in the RAM opening instead of asking for a second copy. -/
-theorem Installed.accepts {s : MemorySnapshot} {words : Opening n Fp} {flags rows}
+theorem Installed.accepts {s : MemorySnapshot} {words : Opening n SP1Field} {flags rows}
     (ok : Installed s words m flags rows) : BootChangeCheck.Accepts s words := by
   obtain ⟨intervals, sorted, counts, _, _, _, edit, _⟩ := ok
   exact ⟨intervals, sorted, counts, edit⟩
 
 /-- The public relation recovers exactly the native fixed rows on a checked mask. -/
-theorem installed_iff (s t : MemorySnapshot) (words : Opening n Fp)
+theorem installed_iff (s t : MemorySnapshot) (words : Opening n SP1Field)
     (good : BootChangeCheck.Accepts s words) (decoded : t = s.applyPatch (BootChangeCheck.entries words))
-    (input : TableSlots.Input width m Fp) (mask : (Gadgets.PrefixMask.circuit m).Spec input.1) :
+    (input : TableSlots.Input width m SP1Field) (mask : (Gadgets.PrefixMask.circuit m).Spec input.1) :
     Installed s words m input.1.toList (input.2.toList.map Vector.toArray) ↔
       WitnessGeneration.Fits (provider t.memory) ((TableSlots.opened input).map Vector.toArray) := by
   rw [provider, StaticTable.membership_fits_iff]

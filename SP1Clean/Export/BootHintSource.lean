@@ -12,7 +12,6 @@ changing any message balance or forgetting the public prefix of the boot input.
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Semantics.HintQueue FormalModel Shard HostHintQueue PrivateSource
 open NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 
 attribute [local irreducible] Payload.assembly sourceWord
 
@@ -51,7 +50,7 @@ variable {c : BootClaim}
 
 /-- Project the installed source table to a fixed public port budget. Its opening
 includes the public FIFO prefix and the complete external suffix, including unread hints. -/
-def Witness.hintSource (w : Witness c) (nodes bytes count : Nat) : SourcePorts nodes bytes count Fp :=
+def Witness.hintSource (w : Witness c) (nodes bytes count : Nat) : SourcePorts nodes bytes count SP1Field :=
   let t := (hintSourceSlot (context c w.hints w.target)).table w.rows
   (pack nodes bytes (c.publicInputs.hints ++ w.hints), StaticTable.packPorts WordRecord count t)
 
@@ -105,12 +104,12 @@ theorem Witness.hasHintCapacity_iff (w : Witness c) {nodes bytes count : Nat} :
   simp only [hasHintCapacity,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,Fits]
 
 /-- Extract the actual publications when the entire FIFO and physical ledger fit. -/
-def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count Fp) :=
+def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count SP1Field) :=
   if w.hasHintCapacity nodes bytes count then some (w.hintSource nodes bytes count) else none
 
 /-- A successful extraction gives the exact bounded source certified by the boot witness. -/
 theorem Witness.hintSource?_eq_some_iff (w : Witness c) {nodes bytes count : Nat}
-    (x : SourcePorts nodes bytes count Fp) :
+    (x : SourcePorts nodes bytes count SP1Field) :
     w.hintSource? nodes bytes count = some x ↔ Fits nodes bytes (c.publicInputs.hints ++ w.hints) ∧
       ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count ∧
       w.hintSource nodes bytes count = x := by

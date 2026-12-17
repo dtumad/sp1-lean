@@ -11,7 +11,6 @@ The registered table's mandatory power-of-two padding issues no extra work.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat WitnessGeneration CumulativeBudget Semantics Soundness TraceGen FormalModel.Shard Machine WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
@@ -46,7 +45,7 @@ theorem compiled_hint_inputs {w : EnsembleWitness (base ctx)} {data}
     rw [cells]
     exact Table.build_inputs HostHintReadChip.component _ _ _ ((guardedRows_length xs).le.trans (height.1.symm.le.trans (height.2.1.trans (by decide))))
       trivial (HostHintReadChip.component.inputData_consistent _ data) t.data
-  let charge (r : HostHintReadChip.RowInput F) := (HintSource.receipt r.1,r.2)
+  let charge (r : HostHintReadChip.RowInput SP1Field) := (HintSource.receipt r.1,r.2)
   have issued : hintWork ctx w = (guardedRows xs).map charge := by
     rw [← original]
     change _ = (t.table.map (fun row => valueFromOffset HintSource.Input 0 (t.environment row))).map charge
@@ -54,7 +53,7 @@ theorem compiled_hint_inputs {w : EnsembleWitness (base ctx)} {data}
     rfl
   have bounded := read_valid run
   have spans (r) (m : r ∈ xs) : HintReadSpan.Spec r.span := (bounded r m).2.2.2.2.2.2.2.1
-  have active : (guardedRows (F := F) xs).filter (fun r => decide (r.2 = 1)) = xs.map (fun r => (r,1)) := by
+  have active : (guardedRows (F := SP1Field) xs).filter (fun r => decide (r.2 = 1)) = xs.map (fun r => (r,1)) := by
     simp [guardedRows,List.filter_map,Function.comp_def]
   have sizes (r) (m : r ∈ xs) : Address.toNat r.span.count = Word.toNat r.call.arg2 / 8 + 1 := by
     rw [(spans r m).2.2.2.2.2.2,(bounded r m).2.2.2.1]
@@ -64,7 +63,7 @@ theorem compiled_hint_inputs {w : EnsembleWitness (base ctx)} {data}
   · intro r member
     obtain ⟨a,mem,rfl⟩ := List.mem_map.mp member
     intro one
-    have on := (guardedRows_all (F := F) (fun x => Address.Bounded x.span.count) (fun x m => (spans x m).2.2.2.2.2.1) a mem).2 one
+    have on := (guardedRows_all (F := SP1Field) (fun x => Address.Bounded x.span.count) (fun x m => (spans x m).2.2.2.2.2.1) a mem).2 one
     exact on
   · have declared := HintHandlers.readRows_lengths run
     have normalized := List.map_congr_left sizes
@@ -81,7 +80,7 @@ theorem compiled_hint_inputs {w : EnsembleWitness (base ctx)} {data}
 /-- The release execution and its native preset provide every compiler bound on this one
 121-table witness. The HINT charge is the original execution's padded byte use divided by eight. -/
 theorem compiled_inputs (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData F}
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData SP1Field}
     {run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events}
     {mixed packets hint original registered} {w : EnsembleWitness (base ctx)} {b}
     (rows : CompiledRows (ctx := ctx) run mixed packets data hint original registered w b) : CompilerInputs ctx w := by

@@ -12,7 +12,6 @@ physical table balances the Byte channel under the same public input.
 namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 
 open Circuit Air.Flat Semantics Soundness Channels ByteProviderDemand LookupAccessList
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -42,14 +41,14 @@ variable (w : EnsembleWitness (withCumulativeResources ctx))
 
 /-- Install a bank in the verified order. Native and proof-driven funding share this
 constructor so both retain exactly the same physical clients and public input. -/
-def installBank (bank : List (Table F))
+def installBank (bank : List (Table SP1Field))
     (roles : bank.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
     EnsembleWitness (withCumulativeResources ctx) :=
   EnsembleWitness.ofTables _ ((providerWindow ctx).fill w bank) w.publicInput
     ((providerWindow ctx).components w bank roles)
 
 /-- Every Byte occurrence outside the provider window, including verifier traffic and padding. -/
-noncomputable def readers : List (Interaction F) :=
+noncomputable def readers : List (Interaction SP1Field) :=
   w.verifierInteractionsWith byteChannel.toRaw ++ (w.tables.take 32 ++ w.tables.drop 55).flatMap (·.interactionsWith byteChannel.toRaw)
 
 private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw := by
@@ -63,7 +62,7 @@ private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw
 variable (typed : WriteByteConsumers.Reads (readers ctx w))
 
 /-- Native provider rows generated from the literal demand and its natural per-message tallies. -/
-noncomputable def providers : List (Table F) :=
+noncomputable def providers : List (Table SP1Field) :=
   ByteProviderDemand.tables (requested (readers ctx w)) (readerCount (readers ctx w))
     (requested_servable _ (fun i m => (typed i m).2)) w.data
 
@@ -84,7 +83,7 @@ theorem arrays : (replace ctx w typed).tables.map Table.table =
   rw [replace, installBank, EnsembleWitness.ofTables_tables, withDerivedData_map_table]
 
 private theorem generated_heights (requests : List LookupKey) (count : LookupKey → ℕ)
-    (valid : ∀ k ∈ requests, ByteServable k) (data : ProverData F) :
+    (valid : ∀ k ∈ requests, ByteServable k) (data : ProverData SP1Field) :
     (ByteProviderDemand.tables requests count valid data).map Table.length =
       all.map (fun id => WitnessGeneration.demandHeight (keys requests id).length) := by
   unfold ByteProviderDemand.tables
@@ -116,28 +115,28 @@ theorem slot_arrays (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) :
   exact congrArg (Option.map Table.table)
     ((providerWindow ctx).retained w _ (providers_components ctx w typed) outside)
 
-private theorem table_ledgers (ch : RawChannel F) :
+private theorem table_ledgers (ch : RawChannel SP1Field) :
     (replace ctx w typed).tables.map (·.interactionsWith ch) =
       ((providerWindow ctx).fill w (providers ctx w typed)).map (·.interactionsWith ch) := by
   rw [replace, installBank, EnsembleWitness.ofTables_tables, withDerivedData_tableLedgers]
 
 /-- A nonprovider table retains its full ordered ledger on every channel at its original slot. -/
-theorem slot_ledger (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) (ch : RawChannel F) :
+theorem slot_ledger (i : ℕ) (outside : i < 32 ∨ 55 ≤ i) (ch : RawChannel SP1Field) :
     ((replace ctx w typed).tables[i]?).map (·.interactionsWith ch) =
       (w.tables[i]?).map (·.interactionsWith ch) := by
   rw [← List.getElem?_map, table_ledgers, List.getElem?_map,
     (providerWindow ctx).retained w _ (providers_components ctx w typed) outside]
 
 /-- A typed client slot keeps every occurrence under the regenerated prover data. -/
-theorem table_ledger {component : Component F} (slot : TableSlot (withCumulativeResources ctx).tables component)
-    (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) (ch : RawChannel F) :
+theorem table_ledger {component : Component SP1Field} (slot : TableSlot (withCumulativeResources ctx).tables component)
+    (outside : slot.index.val < 32 ∨ 55 ≤ slot.index.val) (ch : RawChannel SP1Field) :
     (slot.table (replace ctx w typed)).interactionsWith ch = (slot.table w).interactionsWith ch := by
   have same := slot_ledger ctx w typed slot.index.val outside ch
   rw [slot.table_lookup, slot.table_lookup, Option.map_some, Option.map_some] at same
   exact Option.some.inj same
 
 /-- Every suffix after the provider bank preserves its complete per-table ledgers. -/
-theorem drop_ledgers (start : ℕ) (later : 55 ≤ start) (ch : RawChannel F) :
+theorem drop_ledgers (start : ℕ) (later : 55 ≤ start) (ch : RawChannel SP1Field) :
     ((replace ctx w typed).tables.drop start).map (·.interactionsWith ch) =
       (w.tables.drop start).map (·.interactionsWith ch) := by
   rw [List.map_drop, List.map_drop]
@@ -152,7 +151,7 @@ theorem readers_replace : readers ctx (replace ctx w typed) = readers ctx w := b
   let new := replace ctx w typed
   have first : (new.tables.take 32).map (·.interactionsWith byteChannel.toRaw) = (w.tables.take 32).map (·.interactionsWith byteChannel.toRaw) := by
     rw [List.map_take, table_ledgers, ← List.map_take]
-    exact congrArg (List.map fun t : Table F => t.interactionsWith byteChannel.toRaw) ((providerWindow ctx).take_fill w _)
+    exact congrArg (List.map fun t : Table SP1Field => t.interactionsWith byteChannel.toRaw) ((providerWindow ctx).take_fill w _)
   have verifier : new.verifierInteractionsWith byteChannel.toRaw = w.verifierInteractionsWith byteChannel.toRaw := by
     apply Operations.interactionValuesWith_congr
     rfl
@@ -164,14 +163,14 @@ theorem readers_replace : readers ctx (replace ctx w typed) = readers ctx w := b
   have later := drop_ledgers ctx w typed 55 le_rfl byteChannel.toRaw
   rw [List.map_append, List.map_append, first, later]
 
-private theorem filled_ledger (ch : RawChannel F) :
+private theorem filled_ledger (ch : RawChannel SP1Field) :
     (replace ctx w typed).interactionsWith ch = w.verifierInteractionsWith ch ++
       ((providerWindow ctx).fill w (providers ctx w typed)).flatMap (·.interactionsWith ch) := by
   unfold replace installBank
   exact w.ofTables_ledger (withCumulativeResources ctx) _ _ rfl ch
 
 /-- The literal complete ledger after insertion of the regenerated window, for any channel. -/
-theorem ledger (ch : RawChannel F) : (replace ctx w typed).interactionsWith ch =
+theorem ledger (ch : RawChannel SP1Field) : (replace ctx w typed).interactionsWith ch =
     w.verifierInteractionsWith ch ++ ((w.tables.take 32).flatMap (·.interactionsWith ch) ++
       ((providers ctx w typed).flatMap (·.interactionsWith ch) ++ (w.tables.drop 55).flatMap (·.interactionsWith ch))) := by
   have result := filled_ledger ctx w typed ch
@@ -179,9 +178,9 @@ theorem ledger (ch : RawChannel F) : (replace ctx w typed).interactionsWith ch =
   exact result
 
 /-- Rebuilding the Byte providers preserves the entire ordered raw ledger on every other channel. -/
-theorem other_ledger (ch : RawChannel F) (other : ch ≠ byteChannel.toRaw) :
+theorem other_ledger (ch : RawChannel SP1Field) (other : ch ≠ byteChannel.toRaw) :
     (replace ctx w typed).interactionsWith ch = w.interactionsWith ch := by
-  have quiet (ts : List (Table F)) (reg : ts.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
+  have quiet (ts : List (Table SP1Field)) (reg : ts.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
       ts.flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t seen

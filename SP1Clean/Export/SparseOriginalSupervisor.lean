@@ -14,23 +14,22 @@ hold at the public header determined by the two endpoints and commitment stateme
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteGeneratedByteClients ByteProviderDemand
-private abbrev F := ZMod SP1Prime
 
 /-- Physical rows of the original supervisor together with its actual outgoing queue cursor. -/
 structure OriginalRows where
   /-- Encoded last queue clock, head and immutable allocation frontier at the outgoing cut. -/
-  finish : HostHintQueue.State F
+  finish : HostHintQueue.State SP1Field
   /-- Original 98 tables in verifier order, before canonical replacement of private prover data. -/
-  tables : List (Table F)
+  tables : List (Table SP1Field)
 
 /-- Encode exactly the private state retained at the end of the sparse pass. -/
-def endQueue (out : SparseQueue.Cursor) : HostHintQueue.State F :=
+def endQueue (out : SparseQueue.Cursor) : HostHintQueue.State SP1Field :=
   HostHintQueue.State.encode out.queueClock out.store.2 out.store.1.size
 
 /-- Fund an already generated source family after every native extension has contributed
 its Byte sites. The caller can reuse exactly this family to generate readback observers. -/
-def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State F) (family : Origin → Table F)
-    (extra : List (Interaction F)) (data : ProverData F) : Option OriginalRows := do
+def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State SP1Field) (family : Origin → Table SP1Field)
+    (extra : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option OriginalRows := do
   let clients := ordered ctx.image ctx.source ctx.target finish family
   let demand := collect ctx.image ctx.source ctx.target finish data ctx.header clients ++ extra
   let paid ← WriteByteProviderInstallation.tables? demand data
@@ -39,7 +38,7 @@ def fundFamily? (ctx : InstalledAssembly.Context) (finish : HostHintQueue.State 
 /-- Compile the tables on an actual finite pass. Extension reads participate in the original
 23 buckets when additional observed components are installed. -/
 def fundOriginal? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (groups : List Retirement)
-    (out : SparseQueue.Cursor) (extra : List (Interaction F)) (data : ProverData F) (hint : ProverHint F) : Option OriginalRows := do
+    (out : SparseQueue.Cursor) (extra : List (Interaction SP1Field)) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : Option OriginalRows := do
   let family ← clientFamily? ctx.image ctx.source ctx.target events groups out data hint
   fundFamily? ctx (endQueue out) family extra data
 
@@ -47,7 +46,7 @@ def fundOriginal? (ctx : InstalledAssembly.Context) (events : List ExecutionEven
 def original? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option OriginalRows :=
   match retirements? ctx.image ctx.source events with
   | none => none
-  | some (groups,out) => fundOriginal? ctx events groups out.1 [] (.empty F) (.empty F)
+  | some (groups,out) => fundOriginal? ctx events groups out.1 [] (.empty SP1Field) (.empty SP1Field)
 
 /-- The finite outgoing cursor seals exactly the last queue access of the released execution. -/
 theorem endQueue_eq {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -81,8 +80,8 @@ theorem original?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   obtain ⟨groups,out,pass,ending,len,entries⟩ := retirements?_of_admissible run routed
   let finish := endQueue out.1
   let packets := observedPackets groups
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   let clients := tables release routed finish data hint ctx.header packets
   let input := demand release routed finish data hint ctx.header packets []
   have limbs : ctx.header.LimbBounds := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1

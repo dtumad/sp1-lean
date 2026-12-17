@@ -12,7 +12,7 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel
-open InstalledAssembly (Fp)
+open InstalledAssembly (SP1Field)
 
 private theorem decode_last {α β : Type} (f : α → Option β) {raw : List α} {records : List β}
     (decoded : raw.mapM f = some records) : raw.getLast?.bind f = records.getLast? := by
@@ -26,19 +26,19 @@ private theorem decode_last {α β : Type} (f : α → Option β) {raw : List α
 
 /-- Check that the public bytes are the ones emitted by the recovered guest and the
 ones accepted by the stock SDK for the terminal proof record and requested status. -/
-def checkElfPublicCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+def checkElfPublicCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
     (exit : BitVec 32) (output : Bytes) (status : StockPublicOutput.ExpectedStatus)
-    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+    (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   target.host.io.publicOutput == output &&
     (raw.getLast?.bind (SP1PublicValues.decode? layout)).any (fun r => (StockPublicOutput.ofCore r).accepts output status experimental) &&
     checkElfBootCore file layout key experimental input target banks exit ss chunks raw
 
 /-- The boot-to-HALT trace outputs exactly the supplied bytes. The SDK accepts those
 same bytes on the same decoded records whose curve scan closes from this ELF's initial digest. -/
-theorem checkElfPublicCore_sound {D : Type} {file : ByteArray} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey Fp D}
+theorem checkElfPublicCore_sound {D : Type} {file : ByteArray} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey SP1Field D}
     {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot} {banks : CommitmentStatement} {exit : BitVec 32}
-    {output : Bytes} {status : StockPublicOutput.ExpectedStatus} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    {output : Bytes} {status : StockPublicOutput.ExpectedStatus} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkElfPublicCore file layout key experimental input target banks exit output status ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     target.realize.host.io.publicOutput = output ∧ ∃ image, Elf.supervisor? file = some image ∧

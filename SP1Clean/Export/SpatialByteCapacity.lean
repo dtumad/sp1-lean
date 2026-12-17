@@ -14,7 +14,6 @@ use the same aligned-read height. Every padded row spends its full circuit width
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics TraceGen Soundness
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -67,7 +66,7 @@ structure SharedByteHeights (heights : List ℕ) (ram words : ℕ) : Prop where
   buffer : heights[102]? = some words
   decoder : heights[104]? = some words
 
-private theorem cost_at {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) (i : Fin w.tables.length)
+private theorem cost_at {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i : Fin w.tables.length)
     {h k : ℕ} (height : w.heights[i.val]? = some h)
     (width : (ens.tables.map (·.channelWidth Channels.byteChannel.toRaw))[i.val]? = some k) :
     w.tables[i.val].length * w.tables[i.val].component.channelWidth Channels.byteChannel.toRaw = h * k := by

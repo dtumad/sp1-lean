@@ -11,12 +11,11 @@ their signed messages, multiplicities and occurrence bounds on this projection.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteObservationAssembly
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- Removing the two public checkers retains each physical occurrence on every
 channel registered below them, including the declaration provider. -/
-theorem declarations_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+theorem declarations_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (withDeclarations ctx).channels) :
     (declarationsOf w).interactionsWith ch = w.interactionsWith ch := by
   let commitment := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
@@ -31,7 +30,7 @@ theorem declarations_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch
 
 /-- The two public checks and the immutable declaration source preserve the complete
 ordered ledger of each registered observer channel outside the commitment protocol. -/
-theorem observer_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+theorem observer_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (observer ctx).channels) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
     (projectObserver (declarationsOf w)).interactionsWith ch = w.interactionsWith ch := by
   have fixed := (declarationLayout ctx).ledger_of_silent (declarationsOf w) ch (by
@@ -50,7 +49,7 @@ private theorem replay_inputs_of_endpoint (w : EnsembleWitness (NativeShard.asse
   have old : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ registered)
   change BalancedInteractions ((projectObserver (declarationsOf w)).interactionsWith ch)
   rw [observer_ledger ctx w ch registered separate.1]
-  exact (Balance.logUp (F := F)).balancedInteractions_of_balanced _ (fit ch old) (raw ch old separate.2)
+  exact (Balance.logUp (F := SP1Field)).balancedInteractions_of_balanced _ (fit ch old) (raw ch old separate.2)
 
 /-- The original CPU and HINT word tables have every replay input on the same checked
 123-table witness, including the projected Byte providers, Memory and source checks. -/
@@ -73,7 +72,7 @@ theorem cpu_memory_replay (w : EnsembleWitness (withCumulativeResources ctx)) (c
 
 /-- An accepting public spatial statement supplies CPU and Memory replay on its actual
 witness at the supplied header and table heights. -/
-theorem replay_inputs_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem replay_inputs_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧

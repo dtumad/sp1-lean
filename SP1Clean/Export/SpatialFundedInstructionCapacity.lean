@@ -10,11 +10,10 @@ the provider bank. Their complete Byte ledgers keep the same size after funding.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx))
   (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx w))
 
-private noncomputable abbrev atSlot (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : List (Interaction F) :=
+private noncomputable abbrev atSlot (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : List (Interaction SP1Field) :=
   (w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; exact i.isLt)).interactionsWith Channels.byteChannel.toRaw
 
 private theorem preserved (i : Fin 123) (outside : i.val < 32 ∨ 55 ≤ i.val) :

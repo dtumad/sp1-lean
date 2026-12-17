@@ -10,8 +10,6 @@ physical rows, and inspects the actual receipt emitted by the fourth row.
 namespace SP1CleanTest.Alignment.Core.InstalledDivRemPadding
 open SP1Clean SP1Clean.TraceGen SP1Clean.Soundness Circuit Air.Flat WitnessGeneration
 
-private abbrev Fp := ZMod SP1Prime
-
 private def event (n : Nat) : RTypeEvent where
   clk := 9 + 8 * n
   pc := 65536 + 4 * n
@@ -26,14 +24,14 @@ private def event (n : Nat) : RTypeEvent where
   prevTsB := if n = 0 then 0 else 8 * n + 4
   prevTsC := if n = 0 then 0 else 8 * n + 3
 
-private def decode (row : GeneratedRow Fp) : DivRemChip.Inputs Fp :=
+private def decode (row : GeneratedRow SP1Field) : DivRemChip.Inputs SP1Field :=
   fromElements (rowPrefix (size DivRemChip.Inputs) row.values)
 
 private def check : Bool := Id.run do
   let registered := ProtectedOrdinaryReceipt.component (p := SP1Prime) .divRem
   let initial := ComponentState.initial registered none
-  let data := ProverData.empty Fp
-  let hint := ProverHint.empty Fp
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   let before := [event 0, event 1, event 2].foldl (fun state e => state.pushRow
     (completeRow state (toElements (e.toDivRemInputs (p := SP1Prime))).toArray data hint)) initial
   let (after, interactions) := before.pad data hint

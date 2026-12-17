@@ -11,10 +11,10 @@ open Circuit Air.Flat Soundness Semantics
 open HostHintQueue (stateChannel)
 open scoped Classical
 
-private abbrev Ledger := List (Interaction Fp)
+private abbrev Ledger := List (Interaction SP1Field)
 
 /-- Adding the terminal and the verifier pull preserves each signed cursor balance. -/
-theorem cancel_terminal (first last : Ledger) (publicCursor privateCursor : HostHintQueue.State Fp) :
+theorem cancel_terminal (first last : Ledger) (publicCursor privateCursor : HostHintQueue.State SP1Field) :
     LogUpBalanced (first ++ [stateChannel.pulledValue publicCursor] ++ last ++
       [stateChannel.pulledValue privateCursor, stateChannel.pushedValue publicCursor]) ↔
     LogUpBalanced (first ++ [stateChannel.pulledValue privateCursor] ++ last) := by
@@ -28,14 +28,14 @@ theorem cancel_terminal (first last : Ledger) (publicCursor privateCursor : Host
 private theorem project_heights {context : Context} (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) :
     (project witness clock).heights = witness.heights.take 99 := by
   simp only [EnsembleWitness.heights, project, EnsembleWitness.ofTables_tables, ← List.map_take]
-  change List.map (fun t : Table Fp => t.table.length) (withDerivedData _ _ _) = _
+  change List.map (fun t : Table SP1Field => t.table.length) (withDerivedData _ _ _) = _
   simpa only [List.map_map, Function.comp_def] using
     congrArg (List.map List.length) (withDerivedData_map_table (witness.tables.take 99) _ (toElements witness.publicInput).toArray)
 
 attribute [local irreducible] assembly FixedHintAssembly.assembly
 
 private theorem split_ledgers {context : Context} (witness : EnsembleWitness (assembly context)) (clock : BitVec 48)
-    (channel : RawChannel Fp)
+    (channel : RawChannel SP1Field)
     (physical : ((terminalSlot context).table witness).interactionsWith stateChannel.toRaw =
       [stateChannel.pulledValue (context.withClock clock).finalHints, stateChannel.pushedValue (publicCursor context)]) :
     ∃ first last : Ledger,
@@ -69,7 +69,7 @@ private theorem split_ledgers {context : Context} (witness : EnsembleWitness (as
 
 /-- Every accepted physical witness projects to the old checked assembly at the timestamp of the
 actual terminal row. The retained table heights are the literal public prefix. -/
-theorem project_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem project_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     ∃ clock : BitVec 48, (base context clock).Statement .logUp header (heights.take 99) := by
   obtain ⟨fit, witness, publicEq, heightEq, checked, balance⟩ := accepted
@@ -78,8 +78,8 @@ theorem project_statement (context : Context) {header : SP1PublicIO Fp} {heights
   obtain ⟨clock, physical⟩ := private_clock witness checked
   let old := project witness clock
   have height : old.heights = heights.take 99 := (project_heights witness clock).trans (congrArg (List.take 99) heightEq)
-  have raw (channel : RawChannel Fp) (registered : channel ∈ (base context clock).channels) :
-      (old.interactionsWith channel).length < ringChar Fp ∧ LogUpBalanced (old.interactionsWith channel) := by
+  have raw (channel : RawChannel SP1Field) (registered : channel ∈ (base context clock).channels) :
+      (old.interactionsWith channel).length < ringChar SP1Field ∧ LogUpBalanced (old.interactionsWith channel) := by
     have present : channel ∈ (assembly context).channels := by
       unfold assembly
       change channel ∈ (base context 0).channels
@@ -91,7 +91,7 @@ theorem project_statement (context : Context) {header : SP1PublicIO Fp} {heights
     have funded := balance channel present
     change LogUpBalanced (witness.interactionsWith channel) at funded
     rw [actual] at enough funded
-    change ((project witness clock).interactionsWith channel).length < ringChar Fp ∧
+    change ((project witness clock).interactionsWith channel).length < ringChar SP1Field ∧
       LogUpBalanced ((project witness clock).interactionsWith channel)
     rw [earlier]
     by_cases same : channel = stateChannel.toRaw
@@ -104,14 +104,14 @@ theorem project_statement (context : Context) {header : SP1PublicIO Fp} {heights
   exact fun channel member => by simpa only [Balance.logUp, ComputableRingChar.char_eq, decide_eq_true_eq] using (raw channel member).1
 
 /-- Host and resource checks derived from the public snapshots. -/
-structure TargetChecks (context : Context) (header : SP1PublicIO Fp) : Prop where
+structure TargetChecks (context : Context) (header : SP1PublicIO SP1Field) : Prop where
   /-- The target host contains the authenticated suffix and preserved streams. -/
   host : HostHintTarget.Spec context.source.host context.target.host (Address.toNat (publicCursor context).head)
   /-- Public clocks and resource ceilings hold at both boundaries. -/
   resources : ResourceBoundary.Spec context.limits context.source context.target header
 
 /-- The accepted trace observes the two public hint pointers independently of the terminal clock. -/
-theorem trace_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem trace_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     Shard.SailTrace context.commitments context.image context.source context.target (publicCursor context)
       header ∧ TargetChecks context header := by
@@ -125,7 +125,7 @@ theorem trace_of_statement (context : Context) {header : SP1PublicIO Fp} {height
 
 /-- Public observations of the seven-handler execution between both complete snapshots, including
 the native clock phase, complete memory access spans and released jump-link checks at replayed sources. -/
-structure ExecutionFacts (context : Context) (header : SP1PublicIO Fp)
+structure ExecutionFacts (context : Context) (header : SP1PublicIO SP1Field)
     (events : List Machine.ExecutionEvent) : Prop where
   path : ExecutionPath (FormalModel.Shard.policy SP1Prime context.image) context.image.program
     context.source.realize events context.target.realize
@@ -144,7 +144,7 @@ structure ExecutionFacts (context : Context) (header : SP1PublicIO Fp)
 
 /-- Raw acceptance gives a bounded execution from the authenticated source. All outgoing host,
 clock, memory, public commitment and handler observations refer to that execution. -/
-theorem execution_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem execution_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     ExecutionSourceValid context.image context.source ∧ header.SourceFor context.source ∧
       SailBoundary.Spec context.source context.target header ∧ CommitmentBoundary.Spec context.commitments header ∧
@@ -164,10 +164,9 @@ theorem execution_of_statement (context : Context) {header : SP1PublicIO Fp} {he
     have identity := ExecutionPath.nil_iff.mp path
     exact same ((congrArg ExecutionState.clock identity).symm.trans clock)
 
-
 /-- Raw acceptance determines every cell of the public header, including its numeric Exit
 on a continuing segment, a newly halted segment, and an already stopped identity. -/
-theorem header_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem header_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) : header = context.header := by
   obtain ⟨valid, incoming, sail, commitments, _, facts⟩ := execution_of_statement context accepted
   apply SP1StateBoundary.eq_of_bindings facts.endpoint.limbs valid.2.2.1 sail.ranges.1
@@ -176,7 +175,7 @@ theorem header_of_statement (context : Context) {header : SP1PublicIO Fp} {heigh
 
 /-- Raw acceptance of the exported assembly implies a seven-handler SP1 trace between the
 complete supplied Sail, host and clock states, with one immutable commitment statement. -/
-theorem soundness (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem soundness (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     ∃ events : List Machine.ExecutionEvent, (FormalModel.Shard.sp1Machine SP1Prime context.image).Trace context.source.realize events context.target.realize ∧
       context.commitments.Matches events ∧ ∀ event ∈ events, HostReceiptProfile.event true event := by
@@ -185,7 +184,7 @@ theorem soundness (context : Context) {header : SP1PublicIO Fp} {heights : List 
 
 /-- On an accepted shard the execution flag is zero exactly when the empty tape satisfies
 all clauses of the full resource-bounded statement between the supplied boundaries. -/
-theorem executionFlag_iff_identity (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem executionFlag_iff_identity (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     header.is_execution_shard = 0 ↔
       FormalModel.Shard.StatementExecution context.limits SP1Prime context.commitments context.image context.source context.target [] := by
@@ -208,7 +207,7 @@ theorem executionFlag_iff_identity (context : Context) {header : SP1PublicIO Fp}
 
 /-- Every cut of the recovered execution respects the declared hint, request and output
 ceilings, including the intermediate state and the peak so far. -/
-theorem ExecutionFacts.prefix_host_bounds {context : Context} {header : SP1PublicIO Fp}
+theorem ExecutionFacts.prefix_host_bounds {context : Context} {header : SP1PublicIO SP1Field}
     {events : List Machine.ExecutionEvent} (facts : ExecutionFacts context header events)
     (cut : ℕ) :
     let policy := FormalModel.Shard.policy SP1Prime context.image
@@ -225,7 +224,7 @@ theorem ExecutionFacts.prefix_host_bounds {context : Context} {header : SP1Publi
   exact ⟨(bounds kind member).1.trans ceiling, (bounds kind member).2.trans ceiling⟩
 
 /-- A segment beginning in a stopped host is the complete identity on its actual source. -/
-theorem ExecutionFacts.of_stopped {context : Context} {header : SP1PublicIO Fp}
+theorem ExecutionFacts.of_stopped {context : Context} {header : SP1PublicIO SP1Field}
     {events : List Machine.ExecutionEvent}
     (facts : ExecutionFacts context header events) (stopped : context.source.host.exitCode ≠ none) :
     events = [] ∧ context.target.realize = context.source.realize :=
@@ -233,7 +232,7 @@ theorem ExecutionFacts.of_stopped {context : Context} {header : SP1PublicIO Fp}
 
 /-- For a running-to-stopped segment, an actual final HALT supplies the public exit code.
 The released default exit policy can then be checked on its public field. -/
-theorem ExecutionFacts.halted {context : Context} {header : SP1PublicIO Fp}
+theorem ExecutionFacts.halted {context : Context} {header : SP1PublicIO SP1Field}
     {events : List Machine.ExecutionEvent} {code : BitVec 32}
     (facts : ExecutionFacts context header events) (running : context.source.host.exitCode = none)
     (stopped : context.target.host.exitCode = some code) :

@@ -4,17 +4,16 @@ import SP1Clean.Export.WriteAllocationWalks
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- A physical output may depend on local witness cells. Agreement with its typed input
     on enabled rows suffices to recover the whole enabled message multiset. -/
-theorem guarded_output_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] [ProvableType J] (ch : Channel F M)
+theorem guarded_output_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] [ProvableType J] (ch : Channel SP1Field M)
     (seen : EnsembleWitness (preprocessing image source target final)) (a b : Fin 19)
     (registered : ch.toRaw ∈ channels) (separate : ch.toRaw ≠ WriteProbe.readbackChannel.toRaw) (support : selectedSlots source target ch.toRaw = [a,b])
-    (push : I F → M F) (pull : J F → M F) (output : Environment F → M F)
+    (push : I SP1Field → M SP1Field) (pull : J SP1Field → M SP1Field) (output : Environment SP1Field → M SP1Field)
     (produced : ∀ env, (tables source target)[a.val].operations.interactionValuesWith ch.toRaw env =
       let r := valueFromOffset (ProvablePair I field) 0 env; [ch.pushedIfValue r.2 (output env)])
     (decoded : ∀ row ∈ ((slot image source target final a).table seen).table,
@@ -62,10 +61,10 @@ theorem guarded_output_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] 
   simpa only [enabledInputs,List.map_map,Function.comp_def] using perm
 
 /-- A complete two-slot guarded handoff preserves the multiset of whole enabled messages. -/
-theorem guarded_slots_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] [ProvableType J] (ch : Channel F M)
+theorem guarded_slots_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] [ProvableType J] (ch : Channel SP1Field M)
     (seen : EnsembleWitness (preprocessing image source target final)) (a b : Fin 19)
     (registered : ch.toRaw ∈ channels) (separate : ch.toRaw ≠ WriteProbe.readbackChannel.toRaw) (support : selectedSlots source target ch.toRaw = [a,b])
-    (push : I F → M F) (pull : J F → M F)
+    (push : I SP1Field → M SP1Field) (pull : J SP1Field → M SP1Field)
     (produced : ∀ env, (tables source target)[a.val].operations.interactionValuesWith ch.toRaw env =
       let r := valueFromOffset (ProvablePair I field) 0 env; [ch.pushedIfValue r.2 (push r.1)])
     (consumed : ∀ env, (tables source target)[b.val].operations.interactionValuesWith ch.toRaw env =
@@ -80,7 +79,7 @@ theorem guarded_slots_perm {M I J : TypeMap} [ProvableType M] [ProvableType I] [
     produced (fun _ _ _ => rfl) consumed left right paid
 
 /-- Physical row-local validity transfers to the enabled typed inputs, retaining gate facts for all rows. -/
-theorem guarded_table_facts {I : TypeMap} [ProvableType I] {t : Table F} {P : I F → Prop}
+theorem guarded_table_facts {I : TypeMap} [ProvableType I] {t : Table SP1Field} {P : I SP1Field → Prop}
     (sound : ∀ row ∈ t.table, let x := valueFromOffset (ProvablePair I field) 0 (t.environment row)
       IsBool x.2 ∧ (x.2 = 1 → P x.1)) :
     (∀ x ∈ guardedInputs I t, IsBool x.2) ∧ ∀ x ∈ enabledInputs (guardedInputs I t), P x := by

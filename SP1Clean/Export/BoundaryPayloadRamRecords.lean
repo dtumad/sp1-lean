@@ -6,32 +6,31 @@ import SP1Clean.Export.BoundaryPayloadHintPorts
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness NativeCore BoundaryPayload WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 /-- The optional RAM message of an original decoded instruction, before the activity filter. -/
-noncomputable def decodedRam (data : ProverData F) (row : DecodedInstructionRow SP1Prime) : Option (HostRamAccessChip.Message F) :=
+noncomputable def decodedRam (data : ProverData SP1Field) (row : DecodedInstructionRow SP1Prime) : Option (HostRamAccessChip.Message SP1Field) :=
   let chip := row.toChipRow data
   chip.ramAccess.map (ordinaryMessage chip.view)
 
-private theorem family_on (id : InstructionChipId) (used : id ∈ RamSources.instructions) (data : ProverData F) (cells : Array F) :
+private theorem family_on (id : InstructionChipId) (used : id ∈ RamSources.instructions) (data : ProverData SP1Field) (cells : Array SP1Field) :
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id,cells⟩
     (row.toChipRow data).ramAccess = some (decodedRamAccess row data) := by
   cases id <;> first | rfl | simp [RamSources.instructions] at used
 
-private theorem family_off (id : InstructionChipId) (absent : id ∉ RamSources.instructions) (data : ProverData F) (cells : Array F) :
+private theorem family_off (id : InstructionChipId) (absent : id ∉ RamSources.instructions) (data : ProverData SP1Field) (cells : Array SP1Field) :
     decodedRam data ⟨supportedChipFor id,cells⟩ = none := by
   cases id <;> first | rfl | simp [RamSources.instructions] at absent
 
-private def activeMessages (rows : List (F × HostRamAccessChip.Message F)) :=
+private def activeMessages (rows : List (SP1Field × HostRamAccessChip.Message SP1Field)) :=
   (rows.filter fun r => r.1 = 1).map Prod.snd
 
-private theorem activeMessages_flatMap {A : Type} (xs : List A) (f : A → List (F × HostRamAccessChip.Message F)) :
+private theorem activeMessages_flatMap {A : Type} (xs : List A) (f : A → List (SP1Field × HostRamAccessChip.Message SP1Field)) :
     activeMessages (xs.flatMap f) = xs.flatMap (fun x => activeMessages (f x)) := by
   induction xs with
   | nil => rfl
   | cons x xs ih => simp only [List.flatMap_cons, activeMessages, List.filter_append,List.map_append] at ih ⊢; rw [ih]
 
-private theorem selected_map {A : Type*} {B : Type*} {C : Type*} (xs : List A) (h : A → F) (g : A → B) (f : B → Option C) (k : A → C)
+private theorem selected_map {A : Type*} {B : Type*} {C : Type*} (xs : List A) (h : A → SP1Field) (g : A → B) (f : B → Option C) (k : A → C)
     (same : ∀ x ∈ xs, f (g x) = some (k x)) :
     ((xs.map fun x => (h x,k x)).filter fun p => p.1 = 1).map Prod.snd =
       ((xs.filter fun x => h x = 1).map g).filterMap f := by
@@ -42,11 +41,11 @@ private theorem selected_map {A : Type*} {B : Type*} {C : Type*} (xs : List A) (
     have tail := ih (fun a m => same a (List.mem_cons_of_mem _ m))
     by_cases real : h x = 1 <;> simp [real,head,tail]
 
-private theorem per_chip (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) (data : ProverData F)
+private theorem per_chip (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prior ctx)) (data : ProverData SP1Field)
     (id : InstructionChipId) :
     let old := supervisor (observed (hostObserver ctx (HintPeaks.readWitness ctx w)))
     let raw := (WriteSourceRegistry.raw old (.ordinary id)).table
-    let row (x : Array F) : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id,x⟩
+    let row (x : Array SP1Field) : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id,x⟩
     (if used : id ∈ RamSources.instructions then activeMessages (ramOccurrences ctx w (.ordinary id used)) else []) =
       (((raw.map row).filter fun r => (r.toChipRow data).is_real = 1).filterMap (decodedRam data)) := by
   intro old raw row
@@ -56,7 +55,7 @@ private theorem per_chip (ctx : InstalledAssembly.Context) (w : EnsembleWitness 
     let t := (sourceSlot ctx (.inl (.ordinary id used))).table w
     have same := ram_source_cells ctx w (.ordinary id used)
     change t.table = raw at same
-    have ports (cells : Array F) :=
+    have ports (cells : Array SP1Field) :=
       ordinary_port id used t.data cells
     have rawPairs : ramOccurrences ctx w (.ordinary id used) = raw.map (fun cells =>
         let r := row cells
@@ -68,10 +67,10 @@ private theorem per_chip (ctx : InstalledAssembly.Context) (w : EnsembleWitness 
       apply (ports x).trans
       simp only [decodedRamAccess, row,DecodedInstructionRow.toChipRow_setData _ t.data data]
     rw [rawPairs]
-    let g (x : Array F) := ordinaryMessage ((row x).toChipRow data).view (decodedRamAccess (row x) data)
-    have eqn (x : Array F) : decodedRam data (row x) = some (g x) := by
+    let g (x : Array SP1Field) := ordinaryMessage ((row x).toChipRow data).view (decodedRamAccess (row x) data)
+    have eqn (x : Array SP1Field) : decodedRam data (row x) = some (g x) := by
       exact congrArg (Option.map (ordinaryMessage ((row x).toChipRow data).view)) (family_on id used data x)
-    have result := @selected_map (Array F) (DecodedInstructionRow SP1Prime) (HostRamAccessChip.Message F) raw (fun x => ((row x).toChipRow data).is_real) row (decodedRam data) g
+    have result := @selected_map (Array SP1Field) (DecodedInstructionRow SP1Prime) (HostRamAccessChip.Message SP1Field) raw (fun x => ((row x).toChipRow data).is_real) row (decodedRam data) g
       (fun x _ => eqn x)
     exact result
   · rw [dite_eq_right used]

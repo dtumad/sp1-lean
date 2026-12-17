@@ -12,7 +12,6 @@ interval count.
 
 namespace SP1Clean.Export.BootRamBytes
 open Semantics FinalMemoryChange Circuit PrivateRamByte BootRamEdges
-private abbrev Fp := ZMod SP1Prime
 
 /-- Extra advice local to one edit. -/
 structure Witness (F : Type) where
@@ -27,15 +26,15 @@ provable_struct_eval_lemmas Witness
 
 private abbrev Packed := ProvablePair Word (fields 8)
 
-private def Octets (w : Word Fp) (bs : fields 8 Fp) : Prop :=
+private def Octets (w : Word SP1Field) (bs : fields 8 SP1Field) : Prop :=
   (∀ i : Fin 8, bs[i.val].val < 256) ∧ w = Word.ofBytes bs
 
-private theorem eval_word (env : Environment Fp) (bs : Var (fields 8) Fp) :
+private theorem eval_word (env : Environment SP1Field) (bs : Var (fields 8) SP1Field) :
     eval env (Word.ofBytes bs) = Word.ofBytes (eval env bs) := by
   ext i hi
   interval_cases i <;> simp only [Word.ofBytes, circuit_norm]
 
-private def unpack : FormalAssertion Fp Packed where
+private def unpack : FormalAssertion SP1Field Packed where
   main x := do
     Circuit.forEach x.2 fun b => assertion (Gadgets.ToBits.rangeCheck 8 (by decide)) b
     assertion (Gadgets.Equality.circuit Word) (x.1, Word.ofBytes x.2)
@@ -50,16 +49,16 @@ private def unpack : FormalAssertion Fp Packed where
     subst input
     exact h_spec
 
-private theorem unpack_byte (v : BitVec 64) {bs : fields 8 Fp}
+private theorem unpack_byte (v : BitVec 64) {bs : fields 8 SP1Field}
     (ok : Octets (bitVecToWord v) bs) (i : Fin 8) :
-    bs[i.val] = ((v.extractLsb' (8 * i.val) 8).toNat : Fp) := by
+    bs[i.val] = ((v.extractLsb' (8 * i.val) 8).toNat : SP1Field) := by
   have w := congrArg Word.toBitVec64 ok.2
   rw [Word.toBitVec64_ofByteFields _ ok.1, toBitVec64_bitVecToWord] at w
   rw [w, Word.bytesValue_extract _ i, Fin.getElem_fin, Vector.getElem_map, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (show bs[i.val].val < 256 from ok.1 i), ZMod.natCast_zmod_val]
 
-private def octets (v : BitVec 64) : fields 8 Fp :=
-  (MemorySnapshot.wordBytes v).map fun b => (b.toNat : Fp)
+private def octets (v : BitVec 64) : fields 8 SP1Field :=
+  (MemorySnapshot.wordBytes v).map fun b => (b.toNat : SP1Field)
 
 private theorem octets_spec (v : BitVec 64) : Octets (bitVecToWord v) (octets v) := by
   constructor
@@ -75,7 +74,7 @@ private theorem octets_spec (v : BitVec 64) : Octets (bitVecToWord v) (octets v)
 abbrev Row := ProvablePair Entry (ProvablePair WordIntervalRow Witness)
 
 /-- Authenticate the endpoints and byte decompositions without querying RAM a second time. -/
-def rowCircuit : FormalAssertion Fp Row :=
+def rowCircuit : FormalAssertion SP1Field Row :=
   (windowCircuit.contramap (J := Row) (fun x => (x.1.1.2.address, x.2.2.points))
     (fun x => (x.1.1.2.address, x.2.2.points)) (fun _ _ => by simp only [circuit_norm])).conjunction
     ((unpack.contramap (fun x => (x.2.1.value, x.2.2.before))
@@ -83,7 +82,7 @@ def rowCircuit : FormalAssertion Fp Row :=
       (unpack.contramap (fun x => (x.1.2, x.2.2.after)) (fun x => (x.1.2, x.2.2.after))
         (fun _ _ => by simp only [circuit_norm])))
 
-theorem row_assumptions (x : Row Fp) : rowCircuit.Assumptions x :=
+theorem row_assumptions (x : Row SP1Field) : rowCircuit.Assumptions x :=
   ⟨window_assumptions _, trivial, trivial⟩
 
 /-- A register or vacancy has RAM tag zero, so all its lane weights vanish. -/
@@ -91,7 +90,7 @@ def pieces {R : Type} [Mul R] [Sub R] (x : Row R) : List (MemoryIntervalRow R) :
   lanes (n := 8) (fun i => x.2.2.points[i.val]) fun i =>
     x.1.1.2.ram * (x.2.2.after[i.val] - x.2.2.before[i.val])
 
-theorem pieces_bounded {x : Row Fp} (ok : rowCircuit.Spec x) :
+theorem pieces_bounded {x : Row SP1Field} (ok : rowCircuit.Spec x) :
     ∀ r ∈ pieces x, Bounded r := by
   have window : windowCircuit.Spec (x.1.1.2.address, x.2.2.points) := ok.1
   intro r mem
@@ -106,7 +105,7 @@ private abbrev Edit := MemLoc × BitVec 64
 private def key (e : Option Edit) := (e.getD (.reg 0, 0)).1
 private def word (e : Option Edit) := (e.getD (.reg 0, 0)).2
 
-private theorem resolve (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow Fp)
+private theorem resolve (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
     (paid : ((encodeSlot e).1.2.ram, r) ∈ BootChangeSource.bank s)
     (row : BootChangeRows.Spec (encodeSlot e) r) :
     (key e).busAddress + 8 ≤ 2^48 ∧ bitVecToWord (s.read (key e)) = r.value := by
@@ -125,10 +124,10 @@ private theorem resolve (s : MemorySnapshot) (e : Option Edit) (r : WordInterval
     simp only [MemLoc.busAddress] at bound ⊢
     omega
 
-private def fill (s : MemorySnapshot) (e : Option Edit) : Witness Fp :=
+private def fill (s : MemorySnapshot) (e : Option Edit) : Witness SP1Field :=
   ⟨populateWindow (key e).busAddress, octets (s.read (key e)), octets (word e)⟩
 
-private theorem fill_ok (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow Fp)
+private theorem fill_ok (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
     (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value) :
     rowCircuit.Spec (encodeSlot e, r, fill s e) := by
   have start : (encodeSlot (p := SP1Prime) e).1.2.address = pointWord (key e).busAddress := by cases e <;> rfl
@@ -144,9 +143,9 @@ private theorem fill_ok (s : MemorySnapshot) (e : Option Edit) (r : WordInterval
     rw [new]
     exact octets_spec _
 
-private theorem row_total (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow Fp)
+private theorem row_total (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
     (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value)
-    (w : Witness Fp) (ok : rowCircuit.Spec (encodeSlot e, r, w)) (q : Nat) :
+    (w : Witness SP1Field) (ok : rowCircuit.Spec (encodeSlot e, r, w)) (q : Nat) :
     total (pieces (encodeSlot e, r, w)) q = (e.map (contribution s q)).getD 0 := by
   have start : (encodeSlot (p := SP1Prime) e).1.2.address = pointWord (key e).busAddress := by cases e <;> rfl
   have window : windowCircuit.Spec ((encodeSlot (p := SP1Prime) e).1.2.address, w.points) := ok.1
@@ -184,20 +183,20 @@ abbrev Input (n : Nat) := ProvablePair (BootChangeRows.Input n) (ProvableVector 
 def item {R : Type} (x : Input n R) (i : Fin n) : Row R :=
   (x.1.1[i.val], x.1.2[i.val], x.2[i.val])
 
-private theorem eval_item (env : Environment Fp) (x : Var (Input n) Fp) (i : Fin n) :
+private theorem eval_item (env : Environment SP1Field) (x : Var (Input n) SP1Field) (i : Fin n) :
     eval env (item x i) = item (eval env x) i := by
   simp only [item, circuit_norm, getElem_eval_vector (α := Entry)]
 
 /-- Each original slot supplies eight differences once. -/
-def circuit (n : Nat) : FormalAssertion Fp (Input n) :=
+def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     rowCircuit.contramap (fun x => item x i) (fun x => item x i) (fun env x => eval_item env x i))
 
-theorem assumptions (x : Input n Fp) : (circuit n).Assumptions x := by
+theorem assumptions (x : Input n SP1Field) : (circuit n).Assumptions x := by
   simp only [circuit, FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
   exact fun i => row_assumptions (item x i)
 
-private theorem circuit_spec (x : Input n Fp) :
+private theorem circuit_spec (x : Input n SP1Field) :
     (circuit n).Spec x ↔ ∀ i : Fin n, rowCircuit.Spec (item x i) := by
   simp only [circuit, FormalAssertion.all_spec, List.forall_mem_ofFn_iff]
   rfl
@@ -206,14 +205,14 @@ private theorem circuit_spec (x : Input n Fp) :
 def rows {R : Type} [Mul R] [Sub R] (x : Input n R) : List (MemoryIntervalRow R) :=
   (List.ofFn (item x)).flatMap pieces
 
-private theorem eval_pieces (env : Environment Fp) (x : Var Row Fp) :
+private theorem eval_pieces (env : Environment SP1Field) (x : Var Row SP1Field) :
     (pieces x).map (eval env) = pieces (eval env x) := by
   rw [pieces, lanes, List.map_ofFn, pieces, lanes]
   apply congrArg List.ofFn
   funext i
   simp only [Function.comp_apply, circuit_norm, getElem_eval_vector (α := Word)]
 
-theorem eval_rows (env : Environment Fp) (x : Var (Input n) Fp) :
+theorem eval_rows (env : Environment SP1Field) (x : Var (Input n) SP1Field) :
     (rows x).map (eval env) = rows (eval env x) := by
   rw [rows, List.map_flatMap, rows]
   have eq : List.ofFn (item (eval env x)) = (List.ofFn (item x)).map (eval env) := by
@@ -233,14 +232,14 @@ theorem rows_length {R : Type} [Mul R] [Sub R] (x : Input n R) :
       omega
   rw [rows, count, List.length_ofFn]
 
-theorem rows_bounded {x : Input n Fp} (ok : (circuit n).Spec x) : ∀ r ∈ rows x, Bounded r := by
+theorem rows_bounded {x : Input n SP1Field} (ok : (circuit n).Spec x) : ∀ r ∈ rows x, Bounded r := by
   intro r h
   obtain ⟨e, he, member⟩ := List.mem_flatMap.mp h
   obtain ⟨i, rfl⟩ := List.mem_ofFn.mp he
   exact pieces_bounded ((circuit_spec x).mp ok i) _ member
 
-private theorem paid {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-    {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts)
+private theorem paid {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+    {counts : BootChangeCheck.Counts s SP1Field} (ok : BootChangeCheck.Valid s x counts)
     (i : Fin n) :
     (x.1.1[i.val].1.2.ram, x.1.2[i.val]) ∈ BootChangeSource.bank s ∧
     BootChangeRows.Spec x.1.1[i.val] x.1.2[i.val] := by
@@ -249,12 +248,12 @@ private theorem paid {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
   exact List.mem_ofFn.mpr ⟨i, rfl⟩
 
 /-- Each live edit authenticates the original source and replacement bytes. -/
-theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-    {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts)
+theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+    {counts : BootChangeCheck.Counts s SP1Field} (ok : BootChangeCheck.Valid s x counts)
     {w} (valid : (circuit n).Spec (x.1, w)) (i : Fin n) (loc : MemLoc) (v : BitVec 64)
     (live : x.1.1[i.val] = encodeSlot (some (loc, v))) (j : Fin 8) :
-    w[i.val].before[j.val] = (((s.read loc).extractLsb' (8 * j.val) 8).toNat : Fp) ∧
-    w[i.val].after[j.val] = ((v.extractLsb' (8 * j.val) 8).toNat : Fp) := by
+    w[i.val].before[j.val] = (((s.read loc).extractLsb' (8 * j.val) 8).toNat : SP1Field) ∧
+    w[i.val].after[j.val] = ((v.extractLsb' (8 * j.val) 8).toNat : SP1Field) := by
   have paidAt := paid ok i
   have checked := (circuit_spec _).mp valid i
   simp only [item, live] at paidAt checked
@@ -266,8 +265,8 @@ theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
   exact ⟨unpack_byte _ before j, unpack_byte v checked.2.2 j⟩
 
 /-- The authenticated source and edit rows determine the local witnesses. -/
-theorem supply {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-    {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts) :
+theorem supply {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+    {counts : BootChangeCheck.Counts s SP1Field} (ok : BootChangeCheck.Valid s x counts) :
     ∃ w, (circuit n).Spec (x.1, w) := by
   obtain ⟨slots, eq, _⟩ := BootChangeCheck.extract ok
   refine ⟨slots.map (fill s), (circuit_spec _).mpr fun i => ?_⟩
@@ -276,20 +275,20 @@ theorem supply {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
   obtain ⟨room, old⟩ := resolve s _ _ paidAt.1 paidAt.2
   exact fill_ok s _ _ room old
 
-private theorem sum_flat {α : Type} (xs : List α) (f : α → List (MemoryIntervalRow Fp)) (q : Nat) :
+private theorem sum_flat {α : Type} (xs : List α) (f : α → List (MemoryIntervalRow SP1Field)) (q : Nat) :
     total (xs.flatMap f) q = (xs.map fun x => total (f x) q).sum := by
   induction xs with
   | nil => rfl
   | cons x xs ih => rw [List.flatMap_cons, total_append, ih, List.map_cons, List.sum_cons]
 
-private theorem filter_sum (es : List (Option Edit)) (f : Edit → Fp) :
+private theorem filter_sum (es : List (Option Edit)) (f : Edit → SP1Field) :
     (es.map fun e => (e.map f).getD 0).sum = ((es.filterMap id).map f).sum := by
   induction es with
   | nil => rfl
   | cons e es ih => cases e <;> simp [ih]
 
-private theorem assembled {α : Type} (pieces : α → List (MemoryIntervalRow Fp)) (edits : Fin n → α)
-    (slots : Vector (Option Edit) n) (f : Edit → Fp) (q : Nat)
+private theorem assembled {α : Type} (pieces : α → List (MemoryIntervalRow SP1Field)) (edits : Fin n → α)
+    (slots : Vector (Option Edit) n) (f : Edit → SP1Field) (q : Nat)
     (boundAt : ∀ i : Fin n, total (pieces (edits i)) q = (slots[i.val].map f).getD 0) :
     total ((List.ofFn edits).flatMap pieces) q = ((slots.toList.filterMap id).map f).sum := by
   rw [sum_flat, List.map_ofFn, ← filter_sum]
@@ -303,8 +302,8 @@ private theorem assembled {α : Type} (pieces : α → List (MemoryIntervalRow F
 
 /-- Even on a malicious opening, the per-lane ledger represents the native
 patch difference at each address. -/
-theorem rows_total {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-    {counts : BootChangeCheck.Counts s Fp} (ok : BootChangeCheck.Valid s x counts)
+theorem rows_total {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+    {counts : BootChangeCheck.Counts s SP1Field} (ok : BootChangeCheck.Valid s x counts)
     {w} (valid : (circuit n).Spec (x.1, w)) (q : Nat) :
     total (rows (x.1, w)) q =
       ((BootChangeCheck.entries x.1.1).map (contribution s q)).sum := by

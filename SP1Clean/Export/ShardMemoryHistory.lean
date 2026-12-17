@@ -10,7 +10,7 @@ This accounts for address occurrences before the Global curve contributions are 
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 private theorem retirements_of_batches {image : ProgramImage} {pieces batches}
     (made : stockBatches? image pieces = some batches) (p : Context × List ExecutionEvent) (hp : p ∈ pieces) :

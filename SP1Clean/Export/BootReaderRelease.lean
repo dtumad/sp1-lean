@@ -10,7 +10,6 @@ assembly, all occurrence bounds, and the local predicates of the other tables.
 
 namespace SP1Clean.Export.BootReaderRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
 /-- The five providers and the physical cells of the two readers. -/
@@ -25,7 +24,7 @@ private def channelInput {R : Type} [Mul R] (c : BootClaim) (hc : HostHintQueue.
   ((x.1,pulls.1),pulls.2)
 
 private theorem eval_channelInput (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (env : Environment Fp) (x : Var (Input c hc r regs rows) Fp) :
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (env : Environment SP1Field) (x : Var (Input c hc r regs rows) SP1Field) :
     eval env (channelInput c hc r regs rows x) = channelInput c hc r regs rows (eval env x) := by
   obtain ⟨p,b⟩ := x
   have wire := BootReaderWiring.eval_reads regs rows env b
@@ -35,7 +34,7 @@ private theorem eval_channelInput (c : BootClaim) (hc : HostHintQueue.PrivateSou
 
 /-- One assertion checks the two local predicates and both outgoing ledgers. -/
 def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) : FormalAssertion Fp (Input c hc r regs rows) :=
+    (r : BootProviders.RamCapacity) (regs rows : Nat) : FormalAssertion SP1Field (Input c hc r regs rows) :=
   ((BootSnapshotRelease.circuit c hc r regs rows).contramap (J := Input c hc r regs rows)
     (channelInput c hc r regs rows) (channelInput c hc r regs rows) (eval_channelInput c hc r regs rows)).conjunction
     ((BootReaderRows.circuit c.image.memorySnapshot regs rows).contramap
@@ -43,14 +42,14 @@ def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity
 
 /-- The shared verifier has no precondition on the prover's submitted fields. -/
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (regs rows : Nat) (x : Input c hc r regs rows Fp) :
+    (r : BootProviders.RamCapacity) (regs rows : Nat) (x : Input c hc r regs rows SP1Field) :
     (circuit c hc r regs rows).Assumptions x :=
   ⟨BootSnapshotRelease.assumptions c hc r regs rows (channelInput c hc r regs rows x),trivial,trivial⟩
 
 variable {n b k : Nat}
 
 /-- Encode the same submitted reader bytes that the physical assembler installs. -/
-def readerInput (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input regs rows Fp :=
+def readerInput (regs rows : Nat) (h : HintOpening n b k) : BootReaderRows.Input regs rows SP1Field :=
   BootReaderRows.pack regs rows h.registerReaderCells h.ramReaderCells
 
 private def Fits (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k) : Prop :=
@@ -61,7 +60,7 @@ private instance (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpen
 
 /-- Pack the submitted cells once at the verifier's capacities. The circuit extracts its own channel inputs. -/
 def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k)
-    (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r regs rows Fp) :=
+    (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r regs rows SP1Field) :=
   if Fits r regs rows h then some (BootProviders.input c r h bank,readerInput regs rows h) else none
 
 private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
@@ -80,7 +79,7 @@ private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity)
 
 /-- Check the native predicates and balances remaining after both readers and all five providers. -/
 def residualRows (c : BootClaim) (h : HintOpening n b k)
-    (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (m : Table Fp) : Bool :=
+    (t : HostHintQueue.PrivateSource.Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field) (m : Table SP1Field) : Bool :=
   h.checkRestoredWith c t rs m fun w =>
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
     checkRowsSelected c (h.suffix c) (h.endpoint.snapshot c) w (BootProviderRows.remaining ctx w) BootSnapshotRelease.remaining
@@ -93,13 +92,13 @@ private theorem restored_iff (c : BootClaim) (r : BootProviders.RamCapacity) (h 
     (ok : (BootProviders.circuit c (hintCapacity n b k) r).Spec (BootProviders.input c r h bank)) :
     let t := h.hintTables c ok.1.1
     let rs := (BootProviders.input c r h bank).registers
-    let m := BootRamLedger.restore c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty Fp)
+    let m := BootRamLedger.restore c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty SP1Field)
     h.checkRestoredOn c t rs m BootSnapshotRelease.remaining = true ↔ residualRows c h t rs m = true ∧
       (BootReaderRows.circuit c.image.memorySnapshot regs rows).Spec (readerInput regs rows h) := by
   intro t rs m
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   have hints := h.hintTables_checked c ok.1.1
-  have ram := BootRamLedger.restore_checked c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty Fp)
+  have ram := BootRamLedger.restore_checked c h.endpoint h.ramPorts (BootProviders.ram_checked c r h bank fits opened fields ok) (.empty SP1Field)
   unfold HintOpening.checkRestoredOn residualRows HintOpening.checkRestoredWith
   cases made : h.restoredRows? c t rs m with
   | none => simp

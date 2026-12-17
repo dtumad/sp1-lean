@@ -14,9 +14,7 @@ namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
-
 
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
@@ -52,7 +50,7 @@ private def packetBudget (limits : ResourceLimits) (i : Fin 6) : Nat :=
   | 2 | 3 => demandHeight (writeCalls limits)
   | _ => demandHeight (guestWords limits)
 
-private def packetTable (b : Block) (i : Fin 6) : Table Fp :=
+private def packetTable (b : Block) (i : Fin 6) : Table SP1Field :=
   [b.point,b.probe,b.packet,b.spans,b.words,b.opening][i.val]'i.isLt
 
 include execution preset in
@@ -60,7 +58,7 @@ private theorem packetCosts {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
-    (data : ProverData Fp) (hint : ProverHint Fp) (b : Block) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (b : Block) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono (InstalledAssembly.nativeBounds preset)
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
@@ -100,8 +98,8 @@ private theorem packetCosts {mixed : List MixedCompiledRow}
     exact length.trans_le (demandHeight_mono (size.trans_le (Nat.add_le_add wordBudget callBudget)))
   · let rows := batch.map (fun r => WritePacket.fromHeader r.span.header)
     have size : rows.length = packets.length := (List.length_map ..).trans calls
-    have length := (Table.ofInputs_length (WritePacket.component (p := SP1Prime)) (guardedRows (F := Fp) rows) data
-      ((guardedRows_length _).trans_le hp) (fun _ => trivial)).trans (guardedRows_length (F := Fp) rows)
+    have length := (Table.ofInputs_length (WritePacket.component (p := SP1Prime)) (guardedRows (F := SP1Field) rows) data
+      ((guardedRows_length _).trans_le hp) (fun _ => trivial)).trans (guardedRows_length (F := SP1Field) rows)
     exact length.trans_le (demandHeight_mono (size.trans_le callBudget))
   · change (WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hspan).table.length ≤ _
     rw [WriteBuffer.spanTable_length,List.length_map,calls]
@@ -111,8 +109,8 @@ private theorem packetCosts {mixed : List MixedCompiledRow}
     exact demandHeight_mono ((WriteBuffer.packetRows_words (p := SP1Prime) collected).trans_le wordBudget)
   · let rows := opens.map QuietOpening.PacketOpening.supply
     have length := (Table.ofInputs_length (QuietOpening.component (p := SP1Prime) ctx.source.sail.memory)
-      (guardedRows (F := Fp) rows) data ((guardedRows_length _).trans_le ho) (fun _ => trivial)).trans
-      (guardedRows_length (F := Fp) rows)
+      (guardedRows (F := SP1Field) rows) data ((guardedRows_length _).trans_le ho) (fun _ => trivial)).trans
+      (guardedRows_length (F := SP1Field) rows)
     exact length.trans_le (demandHeight_mono ((QuietOpening.inputs_le_words run.1 collected touched
       (ends.map Terminal.key).toArray).trans wordBudget))
 
@@ -147,10 +145,10 @@ def packet (i : Fin 6) : Rule where
     intro c hs w preset built n found
     let ctx := context c w.hints w.native.target
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,routed,_,collected,base,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,routed,_,collected,base,b,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) run preset (.empty SP1Field) (.empty SP1Field)
     have retained := (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).1
     have inside : 98 ≤ packetIndex i ∧ packetIndex i < 121 ∧ packetIndex i ≠ 109 := by fin_cases i <;> decide
-    have bound := packetCosts (ctx := ctx) run preset routed collected (.empty Fp) (.empty Fp) b rows.scheduledBlock i
+    have bound := packetCosts (ctx := ctx) run preset routed collected (.empty SP1Field) (.empty SP1Field) b rows.scheduledBlock i
     have same := retained _ inside.1 inside.2.1 inside.2.2
     exact (Option.some.inj (found.symm.trans (same.trans (placed rows.placement i)))).trans_le bound
 
@@ -162,7 +160,7 @@ def octets : Rule where
     intro c hs w preset built n found
     let ctx := context c w.hints w.native.target
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,_,_,collected,_,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,_,_,collected,_,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) run preset (.empty SP1Field) (.empty SP1Field)
     have retained := (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).1
     have same := retained 104 (by decide) (by decide) (by decide)
     exact (Option.some.inj (found.symm.trans (same.trans rows.heights.decoder))).trans_le

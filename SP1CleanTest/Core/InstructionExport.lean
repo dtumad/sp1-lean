@@ -38,7 +38,7 @@ open Air.Flat SP1Clean
 
 open ComponentExport
 
-private def registeredPadding (component : Component Fp) : Array Fp :=
+private def registeredPadding (component : Component SP1Field) : Array SP1Field :=
   match component.generation with
   | .demand mode => (toElements mode.padding).toArray
   | .preallocated _ => #[]

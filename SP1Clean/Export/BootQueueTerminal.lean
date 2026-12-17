@@ -10,31 +10,30 @@ from outside the physical row. The verifier shares the same queue lengths.
 namespace SP1Clean.Export.BootQueueSeal
 open Circuit Air.Flat Semantics HostHintQueue HostHintSnapshot
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev row : Var Seal.Inputs Fp := varFromOffset Seal.Inputs 0
+private abbrev row : Var Seal.Inputs SP1Field := varFromOffset Seal.Inputs 0
 
 /-- Both ticket equations and the original comparison on the private frontier. -/
-def constraints (z : Var Counters Fp) : List (Expression Fp) :=
+def constraints (z : Var Counters SP1Field) : List (Expression SP1Field) :=
   [row.1 - 1, row.2.2 - row.1] ++
     ((AddressOrder.circuit.main ⟨row.2.1.allocated, z.ceiling⟩).operations (size Seal.Inputs)).constraints
 
 /-- All seal interactions, in native order and with the original multiplicities. -/
-def ports (z : Var Counters Fp) : List (AbstractInteraction Fp) :=
+def ports (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
   [(stateChannel.pulled row.2.1).toRaw,
    (channel.pushed ⟨const (Address.ofNat 0), row.2.1.head, const (Address.ofNat 0)⟩).toRaw,
    (channel.pulled ⟨z.words, const (M := fields 3) 0, const (M := fields 3) 0⟩).toRaw,
    (stateChannel.pushedIf row.2.2 (rebase z.outgoing)).toRaw]
 
 /-- The verifier opens and closes the same canonical queue states. -/
-def boundary (z : Var Counters Fp) : List (AbstractInteraction Fp) :=
+def boundary (z : Var Counters SP1Field) : List (AbstractInteraction SP1Field) :=
   [(stateChannel.pushed (rebase z.incoming)).toRaw, (stateChannel.pulled (rebase z.outgoing)).toRaw]
 
 /-- Embed all four queue counters as constants for both the seal and the verifier. -/
-def literals (x : Counters Fp) : Var Counters Fp :=
+def literals (x : Counters SP1Field) : Var Counters SP1Field :=
   ⟨const (M := fields 3) x.incoming, const (M := fields 3) x.outgoing,
    const (M := fields 3) x.words, const (M := fields 3) x.ceiling⟩
 
-private theorem literal_state (x : fields 3 Fp) :
+private theorem literal_state (x : fields 3 SP1Field) :
     const (rebase x) = rebase (const (M := fields 3) x) := by
   apply ProvableType.toElements_inj_iff.mp
   rw [ProvableType.const, ProvableType.toElements_fromElements, ProvableType.const_fields]
@@ -47,7 +46,7 @@ private theorem literal_state (x : fields 3 Fp) :
 
 private theorem literal_end (n : Nat) :
     const (endpoint (p := SP1Prime) n 0) =
-      (⟨const (Address.ofNat n), const (M := fields 3) 0, const (M := fields 3) 0⟩ : Var Cursor Fp) := by
+      (⟨const (Address.ofNat n), const (M := fields 3) 0, const (M := fields 3) 0⟩ : Var Cursor SP1Field) := by
   apply ProvableType.toElements_inj_iff.mp
   simp only [ProvableType.const_fields]
   rw [ProvableType.const, ProvableType.toElements_fromElements]
@@ -55,7 +54,7 @@ private theorem literal_end (n : Nat) :
   rw [Vector.toList_map, ProvableStruct.toList_toElements, ProvableStruct.toList_toElements]
   unfold endpoint
   generalize Address.ofNat (p := SP1Prime) n = x
-  let z : fields 3 Fp := 0
+  let z : fields 3 SP1Field := 0
   change (x.toList ++ (z.toList ++ (z.toList ++ []))).map Expression.const =
     (x.map Expression.const).toList ++ ((z.map Expression.const).toList ++ ((z.map Expression.const).toList ++ []))
   simp only [List.map_append, List.map_nil, Vector.toList_map]

@@ -11,13 +11,12 @@ the header, and the execution facts that the queue-peak verifier authenticates.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HintPeaks.assembly publisher
 
 /-- All six new ledgers are absent from the original verifier. -/
-theorem old_separate (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
+theorem old_separate (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
   intro added
   have known := List.mem_map_of_mem (f := RawChannel.name) added
   have present := List.mem_map_of_mem (f := RawChannel.name) old
@@ -54,7 +53,7 @@ attribute [local irreducible] SpatialReads.assembly WriteSourceRegistry.base Wri
 
 /-- Resolve an original slot through resource accounting and the final payload publications. -/
 theorem retained_component {i : Nat} (lower : 3 ≤ i) (upper : i < 98)
-    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component F)
+    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component SP1Field)
     (registered : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
       ctx.rebasedHintQueue).tables[i]? = some oldComponent) :
     (assembly ctx).tables[i]? = some (decorate ctx i oldComponent) := by
@@ -106,7 +105,7 @@ theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).pu
   (stage ctx).header w
 
 /-- Projection preserves the actual raw ledger, including all zero-gated positions. -/
-theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
+theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch :=
   (stage ctx).ledger w ch old
 

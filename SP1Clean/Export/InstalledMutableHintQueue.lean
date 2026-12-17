@@ -11,7 +11,6 @@ at their actual registry slots. Both verifier endpoints remain in the same signe
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics HintQueue Soundness Machine TraceGen FormalModel.Shard HostHintQueue
 open WriteSourceRegistry WriteMixedSourceTables WriteAllocation WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 attribute [local irreducible] withSources preprocessing
 
 private theorem last_two {α : Type*} (xs : List α) (h : 21 ≤ xs.length) :
@@ -26,7 +25,7 @@ private theorem handler_slice {α : Type*} (xs : List α) (h : xs.length = 35) :
     (xs.take 21)[0]'(by simp [h]) :: (xs.take 21).drop 19 = [xs[0],xs[19],xs[20]] := by
   rw [List.getElem_take,last_two xs (by omega)]
 
-private theorem original_handler_queue {image : ProgramImage} {source target : ExecutionSnapshot} {final : State F}
+private theorem original_handler_queue {image : ProgramImage} {source target : ExecutionSnapshot} {final : State SP1Field}
     (w : EnsembleWitness (preprocessing image source target final)) :
     let ch := (stateChannel (p := SP1Prime)).toRaw
     (physicalHintHandlerRows w).flatMap hintQueueValues =
@@ -52,12 +51,12 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
   {rows : List MixedCompiledRow}
   (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-  (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+  (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
 
 /-- All original physical occurrences fund the mutable state channel, independently of the
 remaining provider tables. Their exact arrays are installed before final data is derived. -/
 theorem installed_mutable_queue (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables ctx.source ctx.target)
+    (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables ctx.source ctx.target)
     (readers : Readers) {entries : List Entry} (collected : native? ctx.image ctx.source events readers = some entries)
     (openFit)
     (opening : suffix[15]? = some (openTable (inputs entries).openings data openFit))

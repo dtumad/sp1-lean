@@ -11,9 +11,8 @@ spatial construction, both resource installations and the final Byte provider re
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels
 open WriteProbe WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
-private theorem off_names {cs : List (Component F)} (off : (CommitmentDeclaration.channel (p := SP1Prime)).toRaw.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+private theorem off_names {cs : List (Component SP1Field)} (off : (CommitmentDeclaration.channel (p := SP1Prime)).toRaw.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     ∀ c ∈ cs, CommitmentDeclaration.channel.toRaw ∉ c.circuit.channels :=
   fun c listed seen => off (List.mem_flatMap.mpr ⟨c,listed,List.mem_map_of_mem seen⟩)
 
@@ -55,10 +54,10 @@ theorem compiled_declarations {ctx : InstalledAssembly.Context} {events : List E
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (b : Block) {original : AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg) :
+    (b : Block) {original : AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg) :
     let run := execution.1.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run routed data hint packets initial

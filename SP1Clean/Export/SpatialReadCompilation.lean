@@ -42,7 +42,6 @@ select the same 31 publishers at their genuine positions.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 private theorem checked_rows (b : Block)
     (valid : ∀ t ∈ [b.point,b.opening,b.probe,b.packet,b.spans,b.words], t.Constraints ∧ t.Guarantees)
@@ -60,7 +59,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 include collected in
 private theorem generated :
@@ -91,7 +90,7 @@ private theorem generated :
   obtain ⟨ids,selected,fixedC,fixedG,size,balanced⟩ := QuietOpening.inputs_source_funded ctx.source.sail.memory touched
     (ts.map Terminal.key).toArray batch data ho
   let fixed := src.buildMembership (WordIntervalReads.index_bound ctx.source.sail.memory _)
-    (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+    (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
   let inputs := Counted.probes physical requests ++ opens.flatMap QuietOpening.PacketOpening.probes
   let b : Block := ⟨Counted.table (Counted.allocated physical requests) data hs,WriteProbe.table inputs data hq,
     WritePacket.table (batch.map (fun r => WritePacket.fromHeader r.span.header)) data hp,
@@ -101,8 +100,8 @@ private theorem generated :
   have pointLen : b.point.length = ht physical.length := Counted.supply_height physical requests data hs
   have openingLen : b.opening.length = ht rows.length := by
     change (QuietOpening.table ctx.source.sail.memory rows data ho).table.length = _
-    exact (Table.ofInputs_length (QuietOpening.component (p := SP1Prime) ctx.source.sail.memory) (WitnessGeneration.guardedRows (F := F) rows) data
-      ((WitnessGeneration.guardedRows_length (F := F) rows).trans_le ho) (fun _ => trivial)).trans (WitnessGeneration.guardedRows_length (F := F) rows)
+    exact (Table.ofInputs_length (QuietOpening.component (p := SP1Prime) ctx.source.sail.memory) (WitnessGeneration.guardedRows (F := SP1Field) rows) data
+      ((WitnessGeneration.guardedRows_length (F := SP1Field) rows).trans_le ho) (fun _ => trivial)).trans (WitnessGeneration.guardedRows_length (F := SP1Field) rows)
   have calls : batch.length = packets.length :=
     (WriteBuffer.packetRows_length collected).trans (WriteObservations.packets_length collected).symm
   have wordCount := WriteBuffer.packetRows_words (p := SP1Prime) collected
@@ -118,9 +117,9 @@ private theorem generated :
     change (WritePacket.table _ data hp).table.length = _
     let rs := batch.map (fun r => WritePacket.fromHeader r.span.header)
     have n : rs.length = packets.length := (List.length_map ..).trans calls
-    exact (Table.ofInputs_length (WritePacket.component (p := SP1Prime)) (WitnessGeneration.guardedRows (F := F) rs) data
-      ((WitnessGeneration.guardedRows_length (F := F) rs).trans_le hp) (fun _ => trivial)).trans
-        ((WitnessGeneration.guardedRows_length (F := F) rs).trans (congrArg ht n))
+    exact (Table.ofInputs_length (WritePacket.component (p := SP1Prime)) (WitnessGeneration.guardedRows (F := SP1Field) rs) data
+      ((WitnessGeneration.guardedRows_length (F := SP1Field) rs).trans_le hp) (fun _ => trivial)).trans
+        ((WitnessGeneration.guardedRows_length (F := SP1Field) rs).trans (congrArg ht n))
   have spanLen : b.spans.length = ht packets.length := by
     change (WriteBuffer.spanTable _ data hspan).table.length = _
     rw [WriteBuffer.spanTable_length,List.length_map,calls]
@@ -146,7 +145,7 @@ private theorem generated :
 
 /-- Location of the actual five packet roles and both appended roles in the final
 event-counted witness. All 31 readback array identities refer to this same witness. -/
-structure Block.Placed (b : Block) (w : EnsembleWitness (withEventCounter ctx)) (original : Source → Table F) : Prop where
+structure Block.Placed (b : Block) (w : EnsembleWitness (withEventCounter ctx)) (original : Source → Table SP1Field) : Prop where
   publisher_cells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table
   packet_cells : ((w.tables.map Table.table).drop 98).take 5 = b.previous.map Table.table
   opening_cells : ((w.tables.map Table.table).drop 118).take 2 = b.added.map Table.table
@@ -156,7 +155,7 @@ private theorem slice_prefix {α : Type*} (xs tail : List α) (start width : ℕ
   rw [List.drop_append_of_le_length (by omega),List.take_append_of_le_length (by rw [List.length_drop]; omega)]
 
 private theorem place
-    (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (original : Source → Table F)
+    (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (original : Source → Table SP1Field)
     (registered : ∀ id, (original id).component = AccessInventory.original id) (cert : b.Certified ctx original registered)
     (sourceCells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table) :
     let spatial := install ctx w b.previous b.added cert.previous_roles cert.added_roles
@@ -224,7 +223,7 @@ cumulative witness. The eight physical slots include both continuing and final t
 theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withEventCounter ctx)}
     (reservation : CumulativeByteReservation base)
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData F}
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data : ProverData SP1Field}
     (rows : HintReadRows (ctx := ctx) (events := events) (base.tables.map Table.table)
       (run.mono (InstalledAssembly.nativeBounds preset)) data) :
     let w := accountReads base
@@ -240,15 +239,15 @@ theorem CumulativeByteReservation.with_hint_reads {base : EnsembleWitness (withE
 reader counts chosen from the same admitted run. This provenance survives later changes to
 the verifier, provider bank and queue seal. -/
 def AllocatorOrigin (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    (data : ProverData F) (cells : Option (List (Array F))) : Prop :=
+    (data : ProverData SP1Field) (cells : Option (List (Array SP1Field))) : Prop :=
   ∃ entries, WriteEffects.Witness.native? ctx.image ctx.source events (HintQueueReaders.freshDemand run).readers = some entries ∧
     ∃ fit, cells = some (WriteAllocation.stepTable (WriteEffects.Witness.inputs entries).nodes data fit).table
 
 /-- Facts about one generated spatial witness. The packed rows, resource counters and
 all physical ledgers refer to the same execution and row arrays. -/
 structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    (mixed : List MixedCompiledRow) (packets : List WriteObservations.Packet) (data : ProverData F) (hint : ProverHint F)
-    (original : Source → Table F) (registered : ∀ id, (original id).component = AccessInventory.original id)
+    (mixed : List MixedCompiledRow) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (original : Source → Table SP1Field) (registered : ∀ id, (original id).component = AccessInventory.original id)
     (base : EnsembleWitness (withEventCounter ctx)) (b : Block) : Prop where
   /-- The data-only temporal and quiet routing selects precisely the certified block. -/
   scheduledBlock :
@@ -274,10 +273,10 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
     LogUpBalanced ((accountReads base).interactionsWith Channels.programChannel.toRaw)
   /-- Public and deferred COMMIT lanes read the immutable statement declarations. -/
   declarations : let ledger := (accountReads base).interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
-    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+    (Balance.logUp (F := SP1Field)).fits ledger.length ∧ LogUpBalanced ledger
   /-- The public exit code is balanced against the padded ECALL and checkpoint ledgers. -/
   exitCode : let ledger := (accountReads base).interactionsWith (Channels.exitChannel (p := SP1Prime)).toRaw
-    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+    (Balance.logUp (F := SP1Field)).fits ledger.length ∧ LogUpBalanced ledger
   /-- All physical ordinary producers and the chronological consumer use the same successors. -/
   ordinaryObservation : CheckedLedger ((accountReads base).interactionsWith InstructionReceipt.channel.toRaw)
       (WriteOrdinaryReceipts.sites (mixed.filterMap MixedCompiledRow.ordinaryObservation?)) ∧
@@ -311,7 +310,7 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   memoryOrder : ∀ k : MemoryOrder, CheckedLedger (base.interactionsWith k.channel) (MemoryOrder.sites ctx events mixed packets data hint)
   /-- All spatial CPU State edges pay the verifier's two public endpoints. -/
   cpuState : let ledger := (accountReads base).interactionsWith Channels.stateChannel.toRaw
-    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+    (Balance.logUp (F := SP1Field)).fits ledger.length ∧ LogUpBalanced ledger
   /-- The fixed interval table serves all padded guard rows on the final Byte-funded witness. -/
   permissionMembership : ∀ typed, CheckedLedger
     ((ByteFunding.replace ctx (accountReads base) typed).interactionsWith ctx.image.writePermissionTable.channel.toRaw)
@@ -320,7 +319,7 @@ structure CompiledRows (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1P
   bufferEffects : ∀ k : BufferEffect, CheckedLedger ((accountReads base).interactionsWith k.channel) (k.sites packets)
   /-- Each retained protocol keeps the complete balance and capacity of the original observer. -/
   retained : ∀ k : RetainedProtocol, let ledger := (accountReads base).interactionsWith k.channel
-    (Balance.logUp (F := F)).fits ledger.length ∧ LogUpBalanced ledger
+    (Balance.logUp (F := SP1Field)).fits ledger.length ∧ LogUpBalanced ledger
   /-- The dispatcher charges the execution's real read total. -/
   charges : ReadCharges ctx events base
   /-- Each observer role occupies its installed slot. -/
@@ -360,7 +359,7 @@ def countedWitness? : Option (EnsembleWitness (withEventCounter ctx)) :=
   let raw := SparseTape.observedRows execution preset
   let batch := WriteBuffer.packetRows (p := SP1Prime) events (SparseTape.observedPackets raw.retirements)
   countedBlock? ctx (SparseTape.orderedWitness execution preset) (raw.retirements.flatMap SparseTape.Retirement.memory)
-    (SparseTape.orderedInputs execution preset).ends batch (.empty F)
+    (SparseTape.orderedInputs execution preset).ends batch (.empty SP1Field)
 
 /-- The release execution constructs the event-counted witness and its fully constrained
 read-budget extension at the canonical header. The physical dispatcher charges the execution's
@@ -373,7 +372,7 @@ theorem compiled :
         let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
         let original := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
         ∃ (w : EnsembleWitness (withEventCounter ctx)) (b : Block),
-          (data = .empty F → hint = .empty F → countedWitness? (ctx := ctx) execution preset = some w) ∧
+          (data = .empty SP1Field → hint = .empty SP1Field → countedWitness? (ctx := ctx) execution preset = some w) ∧
           CompiledRows run mixed packets data hint original
           (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) w b := by
   intro run
@@ -432,7 +431,7 @@ theorem compiled :
   have declarations := (compiled_declarations (ctx := ctx) execution native route data hint packets prepared b cert).1
   have exitCode := (compiled_exit (ctx := ctx) execution preset route data hint packets prepared b.previous b.added
     cert.previous_roles cert.added_roles).1
-  have computed : data = .empty F → hint = .empty F → countedWitness? (ctx := ctx) execution preset = some full := by
+  have computed : data = .empty SP1Field → hint = .empty SP1Field → countedWitness? (ctx := ctx) execution preset = some full := by
     rintro rfl rfl
     have suffix := SparseTape.observedRows_suffix execution preset route collect madeFront emitted paid.toChecked.computed cap madePlan
     have prior := SparseTape.nativeWitness_eq_funded execution preset route collect emitted suffix prepared

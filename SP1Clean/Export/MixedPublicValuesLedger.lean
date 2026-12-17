@@ -9,13 +9,11 @@ namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Channels Semantics Machine TraceGen FormalModel.Shard Soundness WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- Every historical publication of a single bank in the physical order of its eight lanes. -/
 noncomputable def publicBankLedger (d : Bool) :=

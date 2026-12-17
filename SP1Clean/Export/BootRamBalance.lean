@@ -13,25 +13,24 @@ row weights every pull, including repeated requests for the same interval.
 
 namespace SP1Clean.Export.BootRamBalance
 open Circuit Semantics Air.Flat NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 private abbrev bank (memory : ByteMemory) (closing : Bool) :=
   InitialMemoryLookup.membership (p := SP1Prime) memory (2^48) (SnapshotReadDirections.name closing)
 private abbrev channel (m : ByteMemory) (closing : Bool) := (bank m closing).channel
 
-private def interval (offset : Nat) : Var (StaticTable.Entry MemoryIntervalRow) Fp :=
+private def interval (offset : Nat) : Var (StaticTable.Entry MemoryIntervalRow) SP1Field :=
   ⟨varFromOffset MemoryIntervalRow offset,1⟩
 
-private theorem lookup_raw (m : ByteMemory) (closing : Bool) (x : Var Word Fp) (n : Nat) :
+private theorem lookup_raw (m : ByteMemory) (closing : Bool) (x : Var Word SP1Field) (n : Nat) :
     ((InitialMemoryLookup.main m (2^48) x (SnapshotReadDirections.name closing)).operations n).interactionsWith (channel m closing).toRaw =
       [((channel m closing).pulled (interval n)).toRaw] := by
   let ch := (channel m closing).toRaw
-  have range (i : Var Word Fp) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
+  have range (i : Var Word SP1Field) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
     WordRangeCheck.circuit.base ch i k (by
       intro used
       have names := List.mem_map_of_mem (f := RawChannel.name) used
       change SnapshotReadDirections.name closing ∈ (WordRangeCheck.circuit (p := SP1Prime)).base.channels.map RawChannel.name at names
       cases closing <;> revert names <;> decide)
-  have cmp (i : Var LtOperationUnsigned.Inputs Fp) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
+  have cmp (i : Var LtOperationUnsigned.Inputs SP1Field) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
     LtOperationUnsigned.circuit.base ch i k (by
       intro used
       have names := List.mem_map_of_mem (f := RawChannel.name) used
@@ -44,13 +43,13 @@ private theorem lookup_raw (m : ByteMemory) (closing : Bool) (x : Var Word Fp) (
     List.filter_cons,range,cmp,List.append_nil,List.nil_append]
   simp only [ch,channel,bank,interval,circuit_norm,decide_true,↓reduceIte]
 
-private theorem word_raw (m : ByteMemory) (closing : Bool) (x : Var Word Fp) (n : Nat) :
+private theorem word_raw (m : ByteMemory) (closing : Bool) (x : Var Word SP1Field) (n : Nat) :
     let ch := channel m closing
     ((InitialMemoryRead.main m x (SnapshotReadDirections.name closing)).operations n).interactionsWith ch.toRaw =
       (ch.pulled (interval n)).toRaw :: List.ofFn (fun j : Fin 7 =>
         (ch.pulled (interval (n+89+j.val*93+4))).toRaw) := by
   intro ch
-  have add (i : Var AddOperation.Inputs Fp) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
+  have add (i : Var AddOperation.Inputs SP1Field) (k : Nat) := InteractionRecovery.interactionsWith_main_eq_nil
     AddOperation.circuit.base ch.toRaw i k (by
       intro used
       have names := List.mem_map_of_mem (f := RawChannel.name) used
@@ -66,10 +65,10 @@ private theorem word_raw (m : ByteMemory) (closing : Bool) (x : Var Word Fp) (n 
 /-- Offset of the interval lookup for a byte lane in a native word reader. -/
 def laneOffset (start : Nat) (lane : Fin 8) := start + lane.val * 93
 
-private def messages (n : Nat) : Vector (Var (StaticTable.Entry MemoryIntervalRow) Fp) 8 :=
+private def messages (n : Nat) : Vector (Var (StaticTable.Entry MemoryIntervalRow) SP1Field) 8 :=
   Vector.ofFn fun lane => interval (laneOffset n lane)
 
-private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg Fp) (n : Nat) :
+private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg SP1Field) (n : Nat) :
     let ch := channel target.memory true
     ((FinalRamValue.main target x).operations n).interactionsWith ch.toRaw =
       (messages n).toList.map (fun v => (ch.pulled v).toRaw) := by
@@ -78,7 +77,7 @@ private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg 
     apply ne_of_apply_ne RawChannel.name
     change (FinalMemoryValue.channel (p := SP1Prime) true).name ≠ "sp1.native.target_memory"
     decide
-  have equalEmpty (l r : Var Word Fp) (k : Nat) :=
+  have equalEmpty (l r : Var Word SP1Field) (k : Nat) :=
     InteractionRecovery.filter_interactions_formalAssertion_eq_nil (Gadgets.Equality.circuit Word)
       ch.toRaw (l,r) (by simp [circuit_norm]) (by simp [circuit_norm]) (n := k)
   have keep := word_raw target.memory true (MemoryBoundary.address x) n
@@ -91,8 +90,8 @@ private theorem value_raw (target : MemorySnapshot) (x : Var Channels.MemoryMsg 
   simp only [laneOffset,Function.comp_def,Fin.val_zero,Nat.zero_mul,Nat.add_zero,Fin.val_succ]
   congr 2
 
-private theorem guarded_values (target : MemorySnapshot) (x : Var FinalRamCheck.RowInput Fp)
-    (n : Nat) (env : Environment Fp) :
+private theorem guarded_values (target : MemorySnapshot) (x : Var FinalRamCheck.RowInput SP1Field)
+    (n : Nat) (env : Environment SP1Field) :
     let ch := channel target.memory true
     (((FinalRamCheck.circuit target).main x).operations n).interactionValuesWith ch.toRaw env =
       (messages n).toList.map (fun v => ch.pulledIfValue (env x.2) (eval env v)) := by
@@ -116,24 +115,24 @@ private theorem guarded_values (target : MemorySnapshot) (x : Var FinalRamCheck.
 
 /-- Eight interval pulls in byte order, decoded from the committed lookup cells and
 weighted by the activity of the physical RAM reader. -/
-def ports (cells : Array Fp) : Vector BootRamLedger.Port 8 :=
-  let env := Environment.fromArray cells (.empty Fp)
+def ports (cells : Array SP1Field) : Vector BootRamLedger.Port 8 :=
+  let env := Environment.fromArray cells (.empty SP1Field)
   let enabled := (valueFromOffset FinalRamCheck.RowInput 0 env).2
   Vector.ofFn fun lane =>
     (⟨valueFromOffset MemoryIntervalRow (laneOffset (size FinalRamCheck.RowInput) lane) env,1⟩,enabled)
 
 /-- The outgoing RAM reader emits exactly these eight membership pulls per physical
 row, with all original interval fields, including on disabled and repeated rows. -/
-theorem reader_ledger (target : MemorySnapshot) (physical : Table Fp)
+theorem reader_ledger (target : MemorySnapshot) (physical : Table SP1Field)
     (installed : physical.component = TraceGen.MixedTargetMemory.checkComponent target true) :
     let ch := (TraceGen.MixedTargetMemory.targetMembers target true).channel
     physical.interactionsWith ch.toRaw = physical.table.flatMap fun cells =>
       (ports cells).toList.map (fun e => ch.pulledIfValue e.2 e.1) := by
   intro ch
-  rw [physical.interactionsWith_at (.empty Fp),installed]
+  rw [physical.interactionsWith_at (.empty SP1Field),installed]
   apply List.flatMap_congr
   intro cells _
-  let env := Environment.fromArray cells (.empty Fp)
+  let env := Environment.fromArray cells (.empty SP1Field)
   simp only [Operations.interactionValuesWith,Component.interactionsWith_eq,Component.rowOperations]
   change (((FinalRamCheck.circuit target).main (varFromOffset FinalRamCheck.RowInput 0)).operations _).interactionValuesWith
     (channel target.memory true).toRaw env = _
@@ -143,36 +142,36 @@ theorem reader_ledger (target : MemorySnapshot) (physical : Table Fp)
   rfl
 
 /-- Pulls in native row order and byte order within each word. -/
-def reads (cells : List (Array Fp)) : List BootRamLedger.Port :=
+def reads (cells : List (Array SP1Field)) : List BootRamLedger.Port :=
   cells.flatMap fun row => (ports row).toList
 
 /-- Every physical RAM reader emits exactly eight occurrences, including disabled ones. -/
-theorem reads_length (cells : List (Array Fp)) : (reads cells).length = 8 * cells.length := by
+theorem reads_length (cells : List (Array SP1Field)) : (reads cells).length = 8 * cells.length := by
   simp [reads,List.length_flatMap,Nat.mul_comm]
 
 /-- Public arithmetic assertion for the sparse publications and eight pulls per reader row. -/
 abbrev circuit (publishers rows : Nat) :=
-  PortBalance.circuit (F := Fp) (StaticTable.Entry MemoryIntervalRow) publishers (8*rows)
+  PortBalance.circuit (F := SP1Field) (StaticTable.Entry MemoryIntervalRow) publishers (8*rows)
 
 instance {publishers rows : Nat}
-    (x : PortBalance.Input (StaticTable.Entry MemoryIntervalRow) publishers (8*rows) Fp) :
+    (x : PortBalance.Input (StaticTable.Entry MemoryIntervalRow) publishers (8*rows) SP1Field) :
     Decidable ((circuit publishers rows).Spec x) :=
   inferInstanceAs (Decidable (LogUpCircuit.Balanced (PortBalance.encode _ x)))
 
 /-- Pack the actual reader and publisher cells at public capacities, rejecting truncation. -/
-def pack? (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array Fp)) :
-    Option (PortBalance.Input (StaticTable.Entry MemoryIntervalRow) publishers (8*rows) Fp) :=
+def pack? (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array SP1Field)) :
+    Option (PortBalance.Input (StaticTable.Entry MemoryIntervalRow) publishers (8*rows) SP1Field) :=
   if ps.length ≤ publishers ∧ cells.length ≤ rows then
     some (BootRamLedger.pack publishers ps,BootRamLedger.pack (8*rows) (reads cells))
   else none
 
-theorem pack?_isSome (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array Fp)) :
+theorem pack?_isSome (publishers rows : Nat) (ps : List BootRamLedger.Port) (cells : List (Array SP1Field)) :
     (pack? publishers rows ps cells).isSome = true ↔ ps.length ≤ publishers ∧ cells.length ≤ rows := by
   by_cases fits : ps.length ≤ publishers ∧ cells.length ≤ rows <;> simp [pack?,fits]
 
-private theorem balance_pack (send : BootRamLedger.Port → Interaction Fp)
+private theorem balance_pack (send : BootRamLedger.Port → Interaction SP1Field)
     (inactive : (send (0,0)).signedMult = 0) {m : Nat} (ps : List BootRamLedger.Port)
-    (fits : ps.length ≤ m) (key : Array Fp) :
+    (fits : ps.length ≤ m) (key : Array SP1Field) :
     balanceOf ((BootRamLedger.pack m ps).toList.map send) key = balanceOf (ps.map send) key := by
   rw [BootRamLedger.pack_list ps fits,List.map_append,List.map_replicate,balanceOf_append]
   have zero (n : Nat) : balanceOf (List.replicate n (send (0,0))) key = 0 := by
@@ -191,7 +190,7 @@ theorem rows_of_publications_iff {ctx : InstalledAssembly.Context}
         balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key)
     (packed : pack? publishers rows ps ((BootExecution.targetCheckSlot ctx true).table w).table = some x) :
     (circuit publishers rows).Spec x ↔ LogUpBalanced (w.interactionsWith (SnapshotMembership.channel ctx true true)) := by
-  let t : StaticTable Fp MemoryIntervalRow := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
+  let t : StaticTable SP1Field MemoryIntervalRow := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot true
   let client := (BootExecution.targetCheckSlot ctx true).table w
   let bank := (BootExecution.targetMemorySlot ctx true).table w
   change ∀ key, balanceOf (bank.interactionsWith t.channel.toRaw) key =

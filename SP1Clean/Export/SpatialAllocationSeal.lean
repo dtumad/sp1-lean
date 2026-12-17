@@ -10,7 +10,6 @@ one row in the same spatial registry and preserves every earlier ordered channel
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics HostHintSnapshot
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- The public natural allowance translated to the historical frontier's absolute origin. -/
@@ -33,7 +32,7 @@ theorem seal_channels : (allocationSeal ctx).circuit.channels ⊆ (assembly ctx)
   (assembly ctx).tables_channels (Seal.component ctx.target.host.io.hints) (List.mem_of_getElem? (seal_registered ctx))
 
 /-- The same 123 physical roles and public channels, with the allocation comparison in slot 109. -/
-def withAllocationLimit : Ensemble F SP1PublicIO :=
+def withAllocationLimit : Ensemble SP1Field SP1PublicIO :=
   (assembly ctx).replaceComponent (sealSlot ctx) (allocationSeal ctx) rfl (seal_channels ctx)
 
 /-- Widening the queue seal leaves its key and the whole name registry unchanged. -/
@@ -68,7 +67,7 @@ def allocationObserver (w : EnsembleWitness (withAllocationLimit ctx)) : Ensembl
   (sealSlot ctx).eraseStrengthening (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx) (erasure ctx) w
 
 /-- Removing the allocation comparator preserves the complete signed ledger on every channel. -/
-theorem allocationObserver_ledger (w : EnsembleWitness (withAllocationLimit ctx)) (ch : RawChannel F) :
+theorem allocationObserver_ledger (w : EnsembleWitness (withAllocationLimit ctx)) (ch : RawChannel SP1Field) :
     (allocationObserver ctx w).interactionsWith ch = w.interactionsWith ch :=
   (sealSlot ctx).eraseStrengthening_ledger (after := allocationSeal ctx) rfl (seal_channels ctx)
     (host_lookupFree ctx) (erasure ctx) w ch

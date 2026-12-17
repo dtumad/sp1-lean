@@ -14,7 +14,7 @@ placement. The configured Rust layout fixes the serialized width and padding.
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Fp Context LocalStatement)
+open InstalledAssembly (SP1Field Context LocalStatement)
 
 /-- An authenticated declaration or HALT can publish the final banks on its executing shard. -/
 def publicationEvent : ExecutionEvent → Bool
@@ -25,11 +25,11 @@ def publicationEvent : ExecutionEvent → Bool
 /-- Choose a verifier-admissible publication schedule: publish both immutable banks on
 the first shard containing a declaration or HALT, then carry them through later records. -/
 private def coordinateRecords (banks : CommitmentStatement) (seen : Bool) :
-    List SubmittedShard → List (SP1PublicValues Fp)
+    List SubmittedShard → List (SP1PublicValues SP1Field)
   | [] => []
   | s :: rest =>
     let next := seen || s.tape.any publicationEvent
-    let blank := SP1PublicValues.decode .base (Vector.replicate 187 (0 : Fp))
+    let blank := SP1PublicValues.decode .base (Vector.replicate 187 (0 : SP1Field))
     let v := withExecutionBit (withCoordinates (fun _ => blank)) s.statement
     StockCommitmentChain.write (StockExecutionChain.finalizeTimestamps v) (StockCommitmentChain.state banks seen)
       (StockCommitmentChain.state banks next) :: coordinateRecords banks next rest
@@ -45,8 +45,8 @@ private theorem coordinateRecords_scan (banks : CommitmentStatement) (seen : Boo
 
 /-- Fill every public field, including the global digest, from the submitted native shards
 and their memory batches. A mismatched number of batches is rejected before pairing. -/
-def coreRecordFields? (image : ProgramImage) (banks : CommitmentStatement) (config : SP1UntrustedConfig Fp)
-    (nonce : Vector Fp 4) (ss : List SubmittedShard) (chunks : List Rows) : Option (List (SP1PublicValues Fp)) := do
+def coreRecordFields? (image : ProgramImage) (banks : CommitmentStatement) (config : SP1UntrustedConfig SP1Field)
+    (nonce : Vector SP1Field 4) (ss : List SubmittedShard) (chunks : List Rows) : Option (List (SP1PublicValues SP1Field)) := do
   guard (ss.length = chunks.length)
   let records := StockMemoryLedger.attach config nonce (fun _ => 0) (chunks.zip (coordinateRecords banks false ss))
   publishShardInteractions? image (ss.map fun s => (s.context,s.tape)) chunks records
@@ -60,12 +60,12 @@ structure ElfCoreWitness where
   /-- Physical memory streams in the same order. -/
   chunks : List Rows
   /-- Canonically padded public field arrays. -/
-  records : List (Array Fp)
+  records : List (Array SP1Field)
 
 /-- Run a supervisor ELF with the supplied private hints and construct the Core record arrays.
 The claim fixes its public observations. The nonce and sharding policy are prover inputs. -/
 def compileElfCore? (claim : ElfBootClaim) (layout : SP1PublicValuesLayout) (hints : List Bytes)
-    (cuts : List Nat) (placement : MemoryPlacement) (nonce : Vector Fp 4) : Option ElfCoreWitness :=
+    (cuts : List Nat) (placement : MemoryPlacement) (nonce : Vector SP1Field 4) : Option ElfCoreWitness :=
   claim.resolve?.bind fun boot =>
     (supervisorConfig? claim.file layout).bind fun config =>
       if !config.checkAir layout then none else
@@ -75,8 +75,8 @@ def compileElfCore? (claim : ElfBootClaim) (layout : SP1PublicValuesLayout) (hin
           (coreRecordFields? boot.image boot.commitments config nonce shards chunks).map fun fields =>
             ⟨target,shards,chunks,fields.map (·.encode.toArray)⟩
 
-private theorem attached_config (cfg : SP1UntrustedConfig Fp) (nonce : Vector Fp 4)
-    (start : Lane → Nat) (pairs : List (Rows × SP1PublicValues Fp)) :
+private theorem attached_config (cfg : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (start : Lane → Nat) (pairs : List (Rows × SP1PublicValues SP1Field)) :
     ∀ v ∈ StockMemoryLedger.attach cfg nonce start pairs, v.mprotect = cfg.mprotect ∧ v.proof_nonce = nonce := by
   induction pairs generalizing start with
   | nil => simp [StockMemoryLedger.attach]
@@ -85,8 +85,8 @@ private theorem attached_config (cfg : SP1UntrustedConfig Fp) (nonce : Vector Fp
     simp only [StockMemoryLedger.attach,List.forall_mem_cons]
     exact ⟨⟨rfl,rfl⟩,ih _⟩
 
-private theorem published_config {cfg : SP1UntrustedConfig Fp} {nonce : Vector Fp 4}
-    {ts rs : List (SP1PublicValues Fp)}
+private theorem published_config {cfg : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4}
+    {ts rs : List (SP1PublicValues SP1Field)}
     (update : List.Forall₂ (fun v w =>
       w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) ts rs)
     (templates : ∀ t ∈ ts, t.mprotect = cfg.mprotect ∧ t.proof_nonce = nonce) :
@@ -100,8 +100,8 @@ private theorem published_config {cfg : SP1UntrustedConfig Fp} {nonce : Vector F
 /-- The actual emitted records open the Global contributions of these exact native tapes.
 Every record carries the chosen proof nonce and the configuration's optional fields. -/
 theorem coreRecordFields?_sound {image : ProgramImage} {banks : CommitmentStatement}
-    {cfg : SP1UntrustedConfig Fp} {nonce : Vector Fp 4} {ss : List SubmittedShard} {chunks : List Rows}
-    {records : List (SP1PublicValues Fp)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records) :
+    {cfg : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4} {ss : List SubmittedShard} {chunks : List Rows}
+    {records : List (SP1PublicValues SP1Field)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records) :
     opensShardInteractions image (ss.map fun s => (s.context,s.tape)) chunks records = true ∧
     ∀ r ∈ records, r.mprotect = cfg.mprotect ∧ r.proof_nonce = nonce := by
   by_cases count : ss.length = chunks.length
@@ -110,15 +110,15 @@ theorem coreRecordFields?_sound {image : ProgramImage} {banks : CommitmentStatem
     exact ⟨opened,published_config updated (attached_config cfg nonce _ _)⟩
   · simp [coreRecordFields?,count] at built
 
-private theorem layout_of_config {layout : SP1PublicValuesLayout} {cfg : SP1UntrustedConfig Fp}
-    {v : SP1PublicValues Fp} (air : cfg.checkAir layout = true) (common : v.mprotect = cfg.mprotect) :
+private theorem layout_of_config {layout : SP1PublicValuesLayout} {cfg : SP1UntrustedConfig SP1Field}
+    {v : SP1PublicValues SP1Field} (air : cfg.checkAir layout = true) (common : v.mprotect = cfg.mprotect) :
     v.recordLayout = layout := by
   cases layout <;> cases h : cfg.mprotect <;> simp_all [SP1PublicValues.recordLayout,SP1UntrustedConfig.checkAir]
 
 /-- The verifier decodes the generated field arrays in its own layout and recovers the Global
 contributions, nonce and feature fields of the same ELF run that supplied the public observations. -/
 theorem compileElfCore?_openings {claim : ElfBootClaim} {layout : SP1PublicValuesLayout} {hints : List Bytes}
-    {cuts : List Nat} {placement : MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    {cuts : List Nat} {placement : MemoryPlacement} {nonce : Vector SP1Field 4} {w : ElfCoreWitness}
     (built : compileElfCore? claim layout hints cuts placement nonce = some w) :
     ∃ boot cfg events fields, claim.resolve? = some boot ∧ supervisorConfig? claim.file layout = some cfg ∧
       boot.run? hints = some (events,w.target) ∧ boot.observes w.target.host events = true ∧
@@ -179,10 +179,10 @@ theorem compileElfCore?_of_execution {claim : ElfBootClaim} {hints : List Bytes}
   | none => simp [compileElfCore?,resolved,cfg]
   | some config => cases air : config.checkAir layout <;> simp [compileElfCore?,resolved,cfg,air,ran,observed,allocated]
 
-private def banksOf (v : SP1PublicValues Fp) :=
+private def banksOf (v : SP1PublicValues SP1Field) :=
   (StockCommitmentChain.previous v, StockCommitmentChain.current v)
 
-private theorem scan_eq_of_banks {xs ys : List (SP1PublicValues Fp)}
+private theorem scan_eq_of_banks {xs ys : List (SP1PublicValues SP1Field)}
     (same : xs.map banksOf = ys.map banksOf) (start : StockCommitmentChain.State SP1Prime) :
     StockCommitmentChain.scan start xs = StockCommitmentChain.scan start ys := by
   induction xs generalizing ys start with
@@ -200,9 +200,9 @@ private theorem coordinateRecords_length (banks : CommitmentStatement) (seen : B
   | nil => rfl
   | cons s ss ih => simp [coordinateRecords,ih]
 
-private theorem map_attached {A : Type} (cfg : SP1UntrustedConfig Fp) (nonce : Vector Fp 4)
-    (f : SP1PublicValues Fp → A) (stable : ∀ start r v, f (StockMemoryLedger.write cfg nonce start r v) = f v)
-    (start : Lane → Nat) (pairs : List (Rows × SP1PublicValues Fp)) :
+private theorem map_attached {A : Type} (cfg : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
+    (f : SP1PublicValues SP1Field → A) (stable : ∀ start r v, f (StockMemoryLedger.write cfg nonce start r v) = f v)
+    (start : Lane → Nat) (pairs : List (Rows × SP1PublicValues SP1Field)) :
     (StockMemoryLedger.attach cfg nonce start pairs).map f = (pairs.map Prod.snd).map f := by
   induction pairs generalizing start with
   | nil => rfl
@@ -210,9 +210,9 @@ private theorem map_attached {A : Type} (cfg : SP1UntrustedConfig Fp) (nonce : V
     obtain ⟨r,v⟩ := head
     simp only [StockMemoryLedger.attach,List.map_cons,stable,ih]
 
-private theorem map_published {A : Type} (f : SP1PublicValues Fp → A)
-    (stable : ∀ v (w : SP1PublicValues Fp),
-      f { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum } = f v) {ts rs : List (SP1PublicValues Fp)}
+private theorem map_published {A : Type} (f : SP1PublicValues SP1Field → A)
+    (stable : ∀ v (w : SP1PublicValues SP1Field),
+      f { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum } = f v) {ts rs : List (SP1PublicValues SP1Field)}
     (update : List.Forall₂ (fun v w =>
       w = { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum }) ts rs) :
     rs.map f = ts.map f := by
@@ -223,10 +223,10 @@ private theorem map_published {A : Type} (f : SP1PublicValues Fp → A)
     exact ⟨(congrArg f head).trans (stable _ _),ih⟩
 
 private theorem coreRecordFields?_map {A : Type} {image : ProgramImage} {banks : CommitmentStatement}
-    {cfg : SP1UntrustedConfig Fp} {nonce : Vector Fp 4} {ss : List SubmittedShard} {chunks : List Rows}
-    {records : List (SP1PublicValues Fp)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records)
-    (f : SP1PublicValues Fp → A) (mem : ∀ start r v, f (StockMemoryLedger.write cfg nonce start r v) = f v)
-    (global : ∀ v (w : SP1PublicValues Fp),
+    {cfg : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4} {ss : List SubmittedShard} {chunks : List Rows}
+    {records : List (SP1PublicValues SP1Field)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records)
+    (f : SP1PublicValues SP1Field → A) (mem : ∀ start r v, f (StockMemoryLedger.write cfg nonce start r v) = f v)
+    (global : ∀ v (w : SP1PublicValues SP1Field),
       f { v with global_count := w.global_count, global_cumulative_sum := w.global_cumulative_sum } = f v) :
     records.map f = (coordinateRecords banks false ss).map f := by
   by_cases count : ss.length = chunks.length
@@ -238,8 +238,8 @@ private theorem coreRecordFields?_map {A : Type} {image : ProgramImage} {banks :
 /-- Scanning the emitted public records recovers both complete banks after the first
 declaration or HALT. Memory allocation and Global publication preserve all eight rolling fields. -/
 theorem coreRecordFields?_commitments {image : ProgramImage} {banks : CommitmentStatement}
-    {cfg : SP1UntrustedConfig Fp} {nonce : Vector Fp 4} {ss : List SubmittedShard} {chunks : List Rows}
-    {records : List (SP1PublicValues Fp)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records) :
+    {cfg : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4} {ss : List SubmittedShard} {chunks : List Rows}
+    {records : List (SP1PublicValues SP1Field)} (built : coreRecordFields? image banks cfg nonce ss chunks = some records) :
     StockCommitmentChain.scan StockCommitmentChain.initial records =
       some (StockCommitmentChain.state banks (ss.any fun s => s.tape.any publicationEvent)) := by
   have shared := coreRecordFields?_map built banksOf (fun _ _ _ => rfl) (fun _ _ => rfl)
@@ -261,8 +261,8 @@ private theorem coordinateRecords_timestamps {image : ProgramImage} {banks : Com
 /-- Every record constructed from an accepted native chain satisfies the released
 timestamp AIR, before and after writing the global memory rows and curve contribution. -/
 theorem coreRecordFields?_timestamps {image : ProgramImage} {banks : CommitmentStatement}
-    {cfg : SP1UntrustedConfig Fp} {nonce : Vector Fp 4} {ss : List SubmittedShard} {chunks : List Rows}
-    {source target : ExecutionSnapshot} {records : List (SP1PublicValues Fp)}
+    {cfg : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4} {ss : List SubmittedShard} {chunks : List Rows}
+    {source target : ExecutionSnapshot} {records : List (SP1PublicValues SP1Field)}
     (accepted : AcceptedChain image banks source (ss.map SubmittedShard.statement) target)
     (built : coreRecordFields? image banks cfg nonce ss chunks = some records) :
     records.all StockExecutionChain.timestampAir = true := by
@@ -277,7 +277,7 @@ and the individual Global contributions on that same chain. All global finalizer
 outgoing Sail state. -/
 theorem compileElfCore?_native {claim : ElfBootClaim} {hints : List Bytes} (run : claim.Executes hints)
     (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset) {layout : SP1PublicValuesLayout}
-    {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4} {w : ElfCoreWitness}
     (built : compileElfCore? claim layout hints cuts place nonce = some w) :
     ∃ boot events fields, claim.resolve? = some boot ∧ boot.run? hints = some (events,w.target) ∧
       w.shards.flatMap SubmittedShard.tape = events ∧
@@ -307,7 +307,7 @@ open StockGlobalInteraction in
 offset exactly when their lifted message totals balance and the released scan is defined
 within its record bound. The loaded image fixes the setup side of the equality. -/
 theorem compileElfCore?_global_sum {claim : ElfBootClaim} {layout : SP1PublicValuesLayout} {hints : List Bytes}
-    {cuts : List Nat} {placement : StockMemoryLedger.MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    {cuts : List Nat} {placement : StockMemoryLedger.MemoryPlacement} {nonce : Vector SP1Field 4} {w : ElfCoreWitness}
     (built : compileElfCore? claim layout hints cuts placement nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     ∃ image fields traffic, Elf.supervisor? claim.file = some image ∧ w.records.mapM (SP1PublicValues.decode? layout) = some fields ∧
@@ -332,7 +332,7 @@ when its shard-local endpoints balance with the changed address records. The wor
 retirements and the local endpoint pairs are both computed from the emitted native shards. -/
 theorem compileElfCore?_memory_balance {claim : ElfBootClaim} {hints : List Bytes} (run : claim.Executes hints)
     (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset) {layout : SP1PublicValuesLayout}
-    {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4} {w : ElfCoreWitness}
+    {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4} {w : ElfCoreWitness}
     (built : compileElfCore? claim layout hints cuts place nonce = some w) :
     let pieces := w.shards.map SubmittedShard.piece
     ∃ image batches locals traffic, Elf.supervisor? claim.file = some image ∧ stockBatches? image pieces = some batches ∧

@@ -6,7 +6,6 @@ import SP1Clean.Soundness.HostCommitDeclarations
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry HostBankCPUReplay
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -31,7 +30,7 @@ private theorem bank_paid (w : EnsembleWitness (native image source target)) (fi
 carrier. Folding those rows performs every physical bank transition. -/
 private theorem bank_history {c : GroundingCarrier (cpuBoundary w)} {store : Store} (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (stored : PersistentQueue w store) (deferred : Bool) :
-    ∃ calls : List (HostCallChip.Message F), calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
+    ∃ calls : List (HostCallChip.Message SP1Field), calls.Perm ((TransitionView.readIndexedActiveRows HostCommitBank.indices (HostCommitBank.view deferred)
       (HostHintReadBanks.bankTables deferred (cpuBoundary w))).filterMap HostCommitBank.call?) ∧
       c.ordered.filterMap (stampedCPU deferred (cpuBoundary w).data) = calls.map label ∧
       calls.foldlM (HostCommitBank.executeCall deferred (FormalModel.Shard.policy SP1Prime image) (HostReadContext.ofSail source.sail.realize)) source.host =
@@ -73,6 +72,5 @@ theorem native_commitment_reads {c : GroundingCarrier (cpuBoundary w)} {store : 
   have checkedRows := HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ inputs.checked)
   exact HostCommitDeclarations.call_declared d (cpuBoundary w) checkedRows (native_host_bytes w checked fit raw)
     allCalls projected call member code
-
 
 end SP1Clean.Export.WriteObservationAssembly

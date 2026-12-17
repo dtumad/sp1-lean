@@ -21,7 +21,7 @@ def image (verifyCalls : Nat) : ProgramImage :=
     (fun (word, index) => (BitVec.ofNat 64 (131072 + 4 * index), word)), 131072, []⟩
 
 /-- Actual host steps surround the production branch event compiler. -/
-def prepare (verifyCalls : Nat) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+def prepare (verifyCalls : Nat) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let some checked := (image verifyCalls).check | throw "invalid ENTER image"
   let image := checked.val
   let program := image.toGuestProgram checked.property

@@ -11,15 +11,13 @@ namespace SP1Clean.Export.CommitmentReaders
 
 open Circuit Air.Flat Machine Semantics TraceGen FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-
 variable {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
   {statement : CommitmentStatement}
   (run : AdmissibleExecution limits SP1Prime image source target events)
-  (agreement : statement.Matches events) (data : ProverData F)
+  (agreement : statement.Matches events) (data : ProverData SP1Field)
 
 /-- The reads of the eight original components of a physical bank, retaining padding. -/
-noncomputable def reads (d : Bool) : List (Interaction F) :=
+noncomputable def reads (d : Bool) : List (Interaction SP1Field) :=
   (List.finRange 8).flatMap fun slot =>
     (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
 
@@ -31,7 +29,7 @@ private theorem reads_length (d : Bool) :
     (reads run data d).length = CommitBanks.declarationSites (WriteMixedHostTables.bankRows run d) :=
   CommitBanks.declarationLedger_length d _ data (WriteMixedHostTables.bankLaneFits run d)
 
-private theorem reads_sum (d : Bool) (msg : Array F) :
+private theorem reads_sum (d : Bool) (msg : Array SP1Field) :
     balanceOf (reads run data d) msg =
       balanceOf ((CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)).map CommitmentDeclaration.channel.pulledValue) msg :=
   CommitBanks.declarationLedger_sum d _ data (WriteMixedHostTables.bankLaneFits run d) msg
@@ -68,7 +66,7 @@ theorem physical_checked (preset : limits.LE (.native SP1Prime)) :
     simp only [ledger, balanceOf_append, reads_sum]
     rw [add_comm]
     exact paid
-  have fit : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simp only [Balance.logUp, decide_eq_true_eq, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n, count]
     exact sites_bound run preset
   exact ⟨count, signed, fit, Balance.logUp.balancedInteractions_of_balanced _ fit signed⟩

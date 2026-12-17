@@ -12,7 +12,6 @@ declarations and WRITE versions.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteProbe WriteEffects WriteObservationAssembly
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- The same physical observer under the spatial read, event, and resource tables. -/
@@ -57,7 +56,7 @@ theorem observed_write_tape (w : EnsembleWitness (withCumulativeResources ctx)) 
 
 /-- An accepted public statement recovers the actual chronological host tape, persistent
 store and complete physical read coverage at the supplied header and table heights. -/
-theorem observed_write_tape_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem observed_write_tape_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧

@@ -15,10 +15,8 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Soundness Semantics Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory WriteSourceRegistry WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 /-- Original instruction fetchers in physical order, through the guarded ECALL component. -/
-def instructionFetchers (src : Source → Table F) : List (Table F) :=
+def instructionFetchers (src : Source → Table SP1Field) : List (Table SP1Field) :=
   InstructionChipId.all.map (fun id => src (.ordinary id)) ++ [src (.host .ecall)]
 
 private theorem partition_length (rows : List MixedCompiledRow) :
@@ -53,7 +51,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
 
 /-- The independently padded physical instruction tables together use at most twice the
 number of genuine events, even when a shard interleaves ordinary instructions and ECALLs. -/
@@ -80,14 +78,14 @@ theorem fetcher_heights :
   change (InstructionChipId.all.map (EventBuckets.paddedHeight ordinary)).sum + demandHeight syscalls.length ≤ _
   omega
 
-private theorem fetcher_sites (ch : RawChannel F) (limit : ℕ)
+private theorem fetcher_sites (ch : RawChannel SP1Field) (limit : ℕ)
     (ordinary : InstalledAssembly.ordinaryRowBound ch.name ≤ limit)
     (ecall : InstalledAssembly.rowOccurrences (original (.host .ecall)) ch.name ≤ limit) :
     ((instructionFetchers (sourcesForKeys run routed data hint keys)).flatMap (·.interactionsWith ch)).length ≤
       2 * events.length * limit := by
   let src := sourcesForKeys run routed data hint keys
   let ts := instructionFetchers src
-  have width (t : Table F) (used : t ∈ ts) : t.component.channelWidth ch ≤ limit := by
+  have width (t : Table SP1Field) (used : t ∈ ts) : t.component.channelWidth ch ≤ limit := by
     apply (InstalledAssembly.channelWidth_le_rowOccurrences _ _).trans
     rcases List.mem_append.mp used with member | member
     · obtain ⟨id,_,rfl⟩ := List.mem_map.mp member

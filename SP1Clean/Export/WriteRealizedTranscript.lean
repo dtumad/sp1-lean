@@ -5,7 +5,6 @@ import SP1Clean.Export.WriteOutputTranscript
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private def gather {R : Type} (selected : R → Bool) (read : R → Option Bytes) : List R → Option Bytes
@@ -18,7 +17,7 @@ private def gather {R : Type} (selected : R → Bool) (read : R → Option Bytes
 
 /-- Re-read each selected output call directly from guest memory and concatenate it
 in CPU order. Failure to read any selected guest interval propagates to the result. -/
-def MemoryPaths.output? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (route : WriteRoute) (rows : List (Dispatch F)) : Option Bytes :=
+def MemoryPaths.output? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (route : WriteRoute) (rows : List (Dispatch SP1Field)) : Option Bytes :=
   gather (fun d => decide (d.route = route)) (paths.writeBytes? image s) rows
 
 private theorem gather_eq {R : Type} (selected : R → Bool) (read : R → Option Bytes) (payload : R → Bytes) (rows : List R)
@@ -36,14 +35,14 @@ private theorem gather_eq {R : Type} (selected : R → Bool) (read : R → Optio
 /-- When every selected guest read succeeds, the interpreter result is exactly the ordered
 concatenation of those buffers. Failure cannot introduce a shorter output. -/
 theorem MemoryPaths.output_of_reads (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot)
-    (rows : List (Dispatch F)) (route : WriteRoute) (total : ∀ d ∈ rows, ∃ bytes, paths.writeBytes? image s d = some bytes) :
+    (rows : List (Dispatch SP1Field)) (route : WriteRoute) (total : ∀ d ∈ rows, ∃ bytes, paths.writeBytes? image s d = some bytes) :
     paths.output? image s route rows = some (rows.flatMap (fun d => if d.route = route then (paths.writeBytes? image s d).getD [] else [])) := by
   apply gather_eq
   intro d m
   obtain ⟨b, read⟩ := total d m
   exact ⟨fun no => by simp [of_decide_eq_false no],fun yes => by simp [of_decide_eq_true yes,read]⟩
 
-private theorem read_output {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {rows : List (Dispatch F)}
+private theorem read_output {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {rows : List (Dispatch SP1Field)}
     (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w)
     (all : rows.Perm (physicalDispatches (observed w))) {route : WriteRoute} {stream : Bytes} (emitted : OutputTranscript w rows route stream) :
     paths.output? image source route rows = some stream := by
@@ -58,7 +57,7 @@ private theorem read_output {w : EnsembleWitness (native image source target)} {
 /-- The literal interpreter reads at this WRITE fix the input; direct allocation and
 the external hook request both use that same value, including an empty buffer. -/
 def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source target : ExecutionSnapshot)
-    (store : Store) (d : Dispatch F) : Prop :=
+    (store : Store) (d : Dispatch SP1Field) : Prop :=
   (paths.context source (Address.toNat d.request.header.clock)).register 12 = some d.request.header.length.toBitVec64 ∧
   ∃ bytes, paths.writeBytes? image source d = some bytes ∧ bytes.length = d.request.header.length.toNat ∧
     (d.route = .hint → ∃ node, node? store (Address.toNat d.pointer) = some node ∧ node.bytes = bytes) ∧
@@ -67,8 +66,8 @@ def RealizedWriteInput (paths : MemoryPaths) (image : ProgramImage) (source targ
         reply.request = ⟨fd,bytes⟩)
 
 /-- On a fixed observed tape, the realized Memory path supplies the complete request and direct-node bytes. -/
-theorem ReceiptsAuthentic.read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch F)}
-    (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w) (tape : ObservedWriteTape w store rows) (d : Dispatch F) (mr : d ∈ rows) :
+theorem ReceiptsAuthentic.read_input {w : EnsembleWitness (native image source target)} {paths : MemoryPaths} {store : Store} {rows : List (Dispatch SP1Field)}
+    (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w) (tape : ObservedWriteTape w store rows) (d : Dispatch SP1Field) (mr : d ∈ rows) :
     RealizedWriteInput paths image source target store d := by
   have md := tape.exhaustive.mem_iff.mp mr
   obtain ⟨bytes,read,size,_⟩ := authentic.buffer_exists coverage md
@@ -85,7 +84,7 @@ theorem ReceiptsAuthentic.read_input {w : EnsembleWitness (native image source t
 /-- Authentic x12 and RAM receipts on a covered chronological tape determine every
 interpreter input, direct hint, hook request, and the three complete output streams. -/
 theorem ObservedWriteTape.realized {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    {store : Store} {rows : List (Dispatch F)} (tape : ObservedWriteTape w store rows)
+    {store : Store} {rows : List (Dispatch SP1Field)} (tape : ObservedWriteTape w store rows)
     (coverage : DispatchReadCoverage w) (authentic : ReceiptsAuthentic w paths) :
     (∀ d ∈ rows, RealizedWriteInput paths image source target store d) ∧
       let streams := WriteStreams.fromEndpoints source.host target.host
@@ -100,7 +99,7 @@ physical replay jointly determine the complete interpreter reads, output streams
 hook requests, direct hints and hook return batches of an accepted native witness. -/
 theorem native_realized_write_tape (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
-    ∃! store, PersistentQueue w store ∧ ∃ (rows : List (Dispatch F)) (paths : MemoryPaths),
+    ∃! store, PersistentQueue w store ∧ ∃ (rows : List (Dispatch SP1Field)) (paths : MemoryPaths),
       ObservedWriteTape w store rows ∧ RealizedMemoryReplay w paths ∧
       (∀ d ∈ rows, RealizedWriteInput paths image source target store d) ∧
       let streams := WriteStreams.fromEndpoints source.host target.host

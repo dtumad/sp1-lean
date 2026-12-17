@@ -15,7 +15,6 @@ including nodes that have since been consumed.
 namespace SP1Clean.Export.BootQueueSeal
 open Circuit Gadgets Semantics Semantics.HintQueue Machine FormalModel BootExecution
 open HostHintQueue HostHintSnapshot BootQueueCounts
-private abbrev Fp := ZMod SP1Prime
 
 /-- Three small counters and their potentially larger allocation ceiling. -/
 structure Counters (F : Type) where
@@ -30,25 +29,25 @@ structure Counters (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Counters
 
-variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
 
 /-- Lift the field counts into canonical three-limb addresses before adding the
 public allocation allowance. The resulting address can exceed the field modulus. -/
-def Checked (coordinate : fields 3 Fp → Prop) (add : AddressSum.Inputs Fp → Prop)
-    (z : Counters Fp) : Prop :=
+def Checked (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+    (z : Counters SP1Field) : Prop :=
   (coordinate z.incoming ∧ BootWordKey.scalar z.incoming =
-    (c.publicInputs.hints.length : Fp) + (counts x.source).2) ∧
+    (c.publicInputs.hints.length : SP1Field) + (counts x.source).2) ∧
   (coordinate z.outgoing ∧ BootWordKey.scalar z.outgoing = (counts x.target).2) ∧
   (coordinate z.words ∧ BootWordKey.scalar z.words = (counts x.target).1) ∧
   add ⟨z.incoming, Address.ofNat c.limits.allocatedHints, z.ceiling⟩
 
 /-- Values in the native installation at the two decoded queues. -/
-def encode (source target : List Bytes) : Counters Fp :=
+def encode (source target : List Bytes) : Counters SP1Field :=
   ⟨Address.ofNat source.length, Address.ofNat target.length,
     Address.ofNat (wordRows target), CumulativeBudget.ceiling (source.length + c.limits.allocatedHints)⟩
 
 private theorem ceiling_iff (k : Nat) (h : k < SP1Prime)
-    (bound : c.limits.allocatedHints < SP1Prime) (a : fields 3 Fp) :
+    (bound : c.limits.allocatedHints < SP1Prime) (a : fields 3 SP1Field) :
     AddressSum.Spec ⟨Address.ofNat k, Address.ofNat c.limits.allocatedHints, a⟩ ↔
       a = CumulativeBudget.ceiling (k + c.limits.allocatedHints) := by
   have limit : 2 * SP1Prime < 2^48 := by decide
@@ -59,7 +58,7 @@ private theorem ceiling_iff (k : Nat) (h : k < SP1Prime)
 /-- No honest-generation assumption is needed to recover all four counters. -/
 theorem checked_iff (valid : Advice.Valid x)
     (room : ByteChunks.cost c.publicInputs.hints + cap.queue < SP1Prime)
-    (bound : c.limits.allocatedHints < SP1Prime) (z : Counters Fp) :
+    (bound : c.limits.allocatedHints < SP1Prime) (z : Counters SP1Field) :
     Checked c x BootWordCheck.coordinate AddressSum.Spec z ↔
       z = encode c (c.publicInputs.hints ++ ByteChunks.opened x.source) (ByteChunks.opened x.target) := by
   obtain ⟨fit, eq⟩ := (Advice.valid_iff c x).mp valid
@@ -75,8 +74,8 @@ theorem checked_iff (valid : Advice.Valid x)
     omega
   have target : ts.length < SP1Prime := by unfold ByteChunks.cost at th; omega
   have words : wordRows ts < SP1Prime := (BootSnapshotOrder.wordRows_le_cost ts).trans_lt (by omega)
-  have len : (c.publicInputs.hints.length : Fp) + hs.length =
-      ((c.publicInputs.hints ++ hs).length : Fp) := by rw [List.length_append, Nat.cast_add]
+  have len : (c.publicInputs.hints.length : SP1Field) + hs.length =
+      ((c.publicInputs.hints ++ hs).length : SP1Field) := by rw [List.length_append, Nat.cast_add]
   conv => lhs; rw [Checked, s, t, counts_pack _ sh, counts_pack _ th]
   dsimp only
   rw [len, address_iff _ _ source, address_iff _ _ target, address_iff _ _ words]

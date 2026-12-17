@@ -12,11 +12,10 @@ the subsequent spatial replacements.
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 /-- Compute the public and deferred bank requests from the same finite call tape, then
 fund the sixteen-row declaration source at the verifier's authenticated values. -/
-def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (data : ProverData F) : Option (Table F) :=
+def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (data : ProverData SP1Field) : Option (Table SP1Field) :=
   let bank (d : Bool) := CommitBanks.rows? d 0 (ctx.source.host.bank d) (CommitBanks.calls d events)
   match bank false, bank true with
   | some publicBank, some deferredBank =>
@@ -28,7 +27,7 @@ def declarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEven
 /-- Assemble the emitted cells at their verifier-owned positions. -/
 def ObservedRows.withDeclarations? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (raw : ObservedRows) :
     Option (EnsembleWitness (NativeShard.assembly ctx)) := do
-  let decl ← declarations? ctx events (.empty F)
+  let decl ← declarations? ctx events (.empty SP1Field)
   WitnessGeneration.assembleCells? (NativeShard.assembly ctx) ctx.header
     (raw.original.tables.map Table.table ++ raw.suffix.map Table.table ++ [decl.table])
 
@@ -44,7 +43,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
-private theorem declarations?_of_statement (data : ProverData F) :
+private theorem declarations?_of_statement (data : ProverData SP1Field) :
     declarations? ctx events data = some (CommitmentReaders.provider execution.1.1 execution.2.2 data) := by
   simp only [declarations?,WriteMixedHostTables.bankRows_eq execution.1.1 false,WriteMixedHostTables.bankRows_eq execution.1.1 true]
   exact (CommitmentDeclaration.table ctx.commitments).countedPayload?_of_covered CommitmentDeclaration.channel _
@@ -59,9 +58,9 @@ theorem nativeWitness_cells :
     let actual := observedRows execution preset
     (nativeWitness execution preset).tables.map Table.table =
       actual.original.tables.map Table.table ++ actual.suffix.map Table.table ++
-        [(CommitmentReaders.provider execution.1.1 execution.2.2 (.empty F)).table] := by
+        [(CommitmentReaders.provider execution.1.1 execution.2.2 (.empty SP1Field)).table] := by
   intro actual
-  change ((NativeShard.withFundedDeclarations (ctx := ctx) execution (observedWitness execution preset) (.empty F)).tables.map Table.table) = _
+  change ((NativeShard.withFundedDeclarations (ctx := ctx) execution (observedWitness execution preset) (.empty SP1Field)).tables.map Table.table) = _
   unfold NativeShard.withFundedDeclarations NativeShard.appendDeclaration
   rw [Ensemble.AppendedTables.extend_arrays]
   apply congrArg₂ List.append _ rfl
@@ -77,7 +76,7 @@ execution within the fixed-provider preset. -/
 theorem compileObserved?_of_statement :
     compileObserved? ctx events = some (observedRows execution preset,nativeWitness execution preset) := by
   have generated : observed? ctx events = some (observedRows execution preset) := (Option.some_get _).symm
-  have decl := declarations?_of_statement execution (.empty F)
+  have decl := declarations?_of_statement execution (.empty SP1Field)
   let w := nativeWitness execution preset
   have header : w.publicInput = ctx.header := (nativeWitness_checked execution preset).1
   have assembled := WitnessGeneration.assembleCells?_of_witness w

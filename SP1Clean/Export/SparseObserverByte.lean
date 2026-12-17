@@ -11,18 +11,17 @@ the complete Byte ledger after the readback decorations and suffix installation.
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export WriteSourceRegistry
 open WriteGeneratedByteClients ByteProviderDemand
-private abbrev F := ZMod SP1Prime
 
 /-- Select all real and disabled Byte sites of the physical observer tables in order. -/
-def observerByteRows (suffix : List (Table F)) : List (Interaction F) :=
+def observerByteRows (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
   suffix.flatMap fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name)
 
 /-- Name selection coincides with typed channel selection for all nineteen registered tables. -/
-theorem observerByteRows_eq {source target : ExecutionSnapshot} (image : ProgramImage) (finish : HostHintQueue.State F)
-    {suffix : List (Table F)} (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) :
+theorem observerByteRows_eq {source target : ExecutionSnapshot} (image : ProgramImage) (finish : HostHintQueue.State SP1Field)
+    {suffix : List (Table SP1Field)} (registered : suffix.map Table.component = WriteObservationAssembly.tables source target) :
     observerByteRows suffix = suffix.flatMap (·.interactionsWith Channels.byteChannel.toRaw) := by
   let ens := WriteObservationAssembly.preprocessing image source target finish
-  have listed {c : Component F} (member : c ∈ WriteObservationAssembly.tables source target) : c ∈ ens.tables := by
+  have listed {c : Component SP1Field} (member : c ∈ WriteObservationAssembly.tables source target) : c ∈ ens.tables := by
     rw [show ens.tables = _ from (WriteObservationAssembly.appended image source target finish).tables]
     exact List.mem_append_right _ member
   have span : WriteBuffer.spanComponent ∈ WriteObservationAssembly.tables source target :=
@@ -40,8 +39,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {suffix : List (Table F)} (registered : suffix.map Table.component = WriteObservationAssembly.tables ctx.source ctx.target)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {suffix : List (Table SP1Field)} (registered : suffix.map Table.component = WriteObservationAssembly.tables ctx.source ctx.target)
     (bounded : ctx.header.LimbBounds)
     (observed : WriteByteConsumers.Reads (suffix.flatMap (·.interactionsWith Channels.byteChannel.toRaw)))
 

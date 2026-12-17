@@ -9,7 +9,6 @@ additional work a physical event-count protocol must authenticate.
 
 namespace SP1Clean.Export.NativeShard
 open Air.Flat Semantics Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 private theorem endpoint_events (s : ExecutionSnapshot) (limits : ResourceLimits) (events : ℕ) :
     s.resources.Fits {limits with events} ↔ s.resources.Fits limits := by
@@ -17,7 +16,7 @@ private theorem endpoint_events (s : ExecutionSnapshot) (limits : ResourceLimits
 
 /-- Altering just the public event ceiling leaves the endpoint-only 118-table raw statement
 unchanged at every physical height vector and header. -/
-theorem endpoint_statement_events (ctx : InstalledAssembly.Context) (n : ℕ) (header : SP1PublicIO F) (heights : List ℕ) :
+theorem endpoint_statement_events (ctx : InstalledAssembly.Context) (n : ℕ) (header : SP1PublicIO SP1Field) (heights : List ℕ) :
     (assembly {ctx with limits.events := n}).Statement .logUp header heights ↔
       (assembly ctx).Statement .logUp header heights := by
   rw [statement_iff,statement_iff]
@@ -28,7 +27,7 @@ theorem endpoint_statement_events (ctx : InstalledAssembly.Context) (n : ℕ) (h
 
 /-- For any accepted nonempty local segment, setting the event ceiling to zero preserves
 its very same raw statement while excluding every semantic execution between those clocks. -/
-theorem zero_event_obstruction (ctx : InstalledAssembly.Context) {header : SP1PublicIO F} {heights : List ℕ}
+theorem zero_event_obstruction (ctx : InstalledAssembly.Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (advances : ctx.source.clock < ctx.target.clock) (accepted : (assembly ctx).Statement .logUp header heights) :
     (assembly {ctx with limits.events := 0}).Statement .logUp header heights ∧
       ¬∃ events, ReleaseStatementExecution {ctx.limits with events := 0} SP1Prime ctx.commitments ctx.image ctx.source ctx.target events := by

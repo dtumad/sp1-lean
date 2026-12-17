@@ -10,12 +10,11 @@ execution's HINT_READ bytes and number of calls.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- Exact original HINT_READ row arrays at the three physical indices, including all padding. -/
-structure HintReadRows (cells : List (List (Array F)))
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData F) : Prop where
+structure HintReadRows (cells : List (List (Array SP1Field)))
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events) (data : ProverData SP1Field) : Prop where
   handler : cells[63]? = some (HintHandlers.readTable run data).table
   transfer : ∀ last, cells[(publisherIndex (.host (.word last))).val]? = some (HintHandlers.transferTable run last data).table
 
@@ -23,8 +22,8 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (bounds : ctx.limits.LE (.native SP1Prime))
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- Original generated control rows survive funding, source publication, public checks and declarations. -/
@@ -54,7 +53,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 
 /-- The same event-counted base used by the packet compiler contains the actual handler and
 the two original transfer arrays generated from its native execution. -/
-theorem compiled_hint_read_rows (block added : List (Table F)) (roles extra) :
+theorem compiled_hint_read_rows (block added : List (Table SP1Field)) (roles extra) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
@@ -83,14 +82,14 @@ theorem HintReadRows.cumulative {w : EnsembleWitness (withEventCounter ctx)} {ru
 
 /-- Physical HINT_READ heights are the three separately rounded semantic demands. This
 accessor applies before and after the cumulative installation. -/
-theorem HintReadRows.heights {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness ens} {run data}
+theorem HintReadRows.heights {ens : Ensemble SP1Field SP1PublicIO} {w : EnsembleWitness ens} {run data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data) :
     let lengths := events.filterMap HintReadDemand.length?
     w.heights[63]? = some (WitnessGeneration.demandHeight lengths.length) ∧ ∀ last,
       w.heights[(publisherIndex (.host (.word last))).val]? = some (WitnessGeneration.demandHeight
         (if last then lengths.length else HintReadDemand.continuing lengths)) := by
   intro lengths
-  have height {i : ℕ} {t : Table F} (found : (w.tables.map Table.table)[i]? = some t.table) :
+  have height {i : ℕ} {t : Table SP1Field} (found : (w.tables.map Table.table)[i]? = some t.table) :
       w.heights[i]? = some t.length := by
     have size := congrArg (Option.map List.length) found
     simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def,Table.length] using size
@@ -102,13 +101,13 @@ theorem HintReadRows.heights {ens : Ensemble F SP1PublicIO} {w : EnsembleWitness
     (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run last))))
 
 /-- The three genuine physical tables in call, continuing-transfer and final-transfer order. -/
-def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table F) :=
+def hintReadTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
   [originalTable ctx w 63,originalTable ctx w 84,originalTable ctx w 85]
 
 /-- Every retained channel has the literal ledger of the three generated HINT_READ tables. -/
 theorem HintReadRows.ledger {w : EnsembleWitness (withCumulativeResources ctx)} {run data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table) run data)
-    (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     ((hintReadTables w).flatMap (·.interactionsWith ch)) =
       ([HintHandlers.readTable run data,HintHandlers.transferTable run false data,HintHandlers.transferTable run true data].flatMap
         (·.interactionsWith ch)) := by

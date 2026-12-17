@@ -9,13 +9,12 @@ retains responsibility for all other tables and every channel ledger.
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics FormalModel Machine NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 
 /-- Delegate installed local predicates to one bounded Clean registry. Every other
 selected table and every original occurrence still goes through the same native checker. -/
 theorem checkRowsSelected_registry {α : Type} (c : BootClaim) (hs : List Bytes) (target : ExecutionSnapshot)
     (w : EnsembleWitness (Payload.assembly (context c hs target)))
-    (component : α → Component Fp) (ids : List α) (capacity : α → Nat)
+    (component : α → Component SP1Field) (ids : List α) (capacity : α → Nat)
     (slot : (i : α) → TableSlot (Payload.assembly (context c hs target)).tables (component i))
     (rows channels : String → Bool)
     (selected : ∀ i ∈ ids, rows ((slot i).table w).component.circuit.name = true)

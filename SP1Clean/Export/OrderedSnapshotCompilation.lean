@@ -13,13 +13,12 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (w : EnsembleWitness (NativeShard.assembly ctx))
 attribute [local irreducible] NativeShard.assembly assembly
 

@@ -14,16 +14,14 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
 private def readsProgram (n : ℕ) : Bool := (6 ≤ n && n < 32) || n == 57 || n == 58
 
-private def excludes (c : Component F) : Prop := programChannel.toRaw ∉ c.circuit.channels
+private def excludes (c : Component SP1Field) : Prop := programChannel.toRaw ∉ c.circuit.channels
 
-private theorem by_name {c : Component F} (excluded : (programChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
+private theorem by_name {c : Component SP1Field} (excluded : (programChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
 
-private theorem by_arity {c : Component F} (excluded : (programChannel (p := SP1Prime)).toRaw.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
+private theorem by_arity {c : Component SP1Field} (excluded : (programChannel (p := SP1Prime)).toRaw.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
 
 private theorem fixed_scope (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index)
@@ -56,12 +54,12 @@ private theorem bank_scope (id : ByteProviderDemand.Id) : excludes (ByteProvider
   · apply by_name; exact of_decide_eq_true rfl
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
-    (off : readsProgram n = false) {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) : excludes c := by
+    (off : readsProgram n = false) {c : Component SP1Field} (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) : excludes c := by
   exact supervisorCases inside atSlot (fun i c => readsProgram i = false → excludes c)
     source_scope (fun id _ => host_scope id) (fixed_scope ctx) control_scope (fun i _ => bank_scope _) off
 
 private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
-    (off : readsProgram n = false) {c : Component F} (located : (assembly ctx).tables[n]? = some c) : excludes c := by
+    (off : readsProgram n = false) {c : Component SP1Field} (located : (assembly ctx).tables[n]? = some c) : excludes c := by
   by_cases early : n < 6
   · rw [(appended ctx).tables,List.getElem?_append_left (by rw [OrderedGaps.table_count]; omega),
       OrderedGaps.boundary_layout] at located
@@ -123,7 +121,7 @@ theorem spatial_program_registered (ctx : InstalledAssembly.Context) : programCh
   rw [FixedProgramProvider.Preprocessed.circuit_channels]
   exact List.mem_cons_self
 
-private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Environment F) :
+private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Environment SP1Field) :
     (assembly ctx).verifierOperations.interactionValuesWith programChannel.toRaw env = [] := by
   let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
@@ -157,7 +155,7 @@ private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Env
   exact quiet
 
 /-- A physical position among the 120 spatial tables, before the two resource installations. -/
-def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table F :=
+def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt)
 
 private def ordinaryPosition (id : InstructionChipId) : Fin 120 :=

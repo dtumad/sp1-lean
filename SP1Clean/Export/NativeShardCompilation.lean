@@ -14,8 +14,6 @@ namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard Channels
 open WriteObservationAssembly WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
@@ -27,7 +25,7 @@ private theorem byte_registered : byteChannel.toRaw ∈ (preprocessing ctx.image
     (show byteChannel.toRaw ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self)
 
 private theorem statementWitness_byte (pre : EnsembleWitness (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
-    (data : ProverData F) :
+    (data : ProverData SP1Field) :
     (statementWitness (ctx := ctx) execution (withPublicChecks pre) data).interactionsWith byteChannel.toRaw = pre.interactionsWith byteChannel.toRaw := by
   have registered := byte_registered (ctx := ctx)
   have publicByte : byteChannel.toRaw ∈ (observer ctx).channels := List.mem_append_left _ registered
@@ -37,8 +35,8 @@ private theorem statementWitness_byte (pre : EnsembleWitness (preprocessing ctx.
 
 variable {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 include execution in
@@ -70,7 +68,7 @@ noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
 
 /-- The original observer uses precisely the funded bank returned by the byte compiler.
 Adding the statement verifier and commitment provider preserves each other registered ledger. -/
-theorem fundedWitness_observer_ledger (ch : RawChannel F) (member : ch ∈ (observer ctx).channels)
+theorem fundedWitness_observer_ledger (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels)
     (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
     let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
@@ -123,7 +121,7 @@ theorem fundedWitness_byte_overflow
 inventory alone exceeds the field. The claim is specific to this height vector. -/
 theorem no_statement_at_funded_heights
     (large : 2^24 < WriteSparseByteCapacity.ramCount ctx.source (MixedMemoryHistory.stream ctx.image ctx.source events rows)
-      (WriteBoundaryBuild.demandKeys events packets) data hint) (header : SP1PublicIO F) :
+      (WriteBoundaryBuild.demandKeys events packets) data hint) (header : SP1PublicIO SP1Field) :
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     ¬ (assembly ctx).Statement .logUp header w.heights := by
   intro w accepted
@@ -155,8 +153,8 @@ theorem compiled_rows
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (assembly ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
       LogUpBalanced (w.interactionsWith byteChannel.toRaw) ∧ CheckedLedger (w.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,
     prepared, _⟩ := native_observation_allocation (ctx := ctx) execution preset data hint
   have nativeBounds := InstalledAssembly.nativeBounds preset

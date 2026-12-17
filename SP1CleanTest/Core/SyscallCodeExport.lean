@@ -15,7 +15,7 @@ namespace SP1CleanTest.Core.SyscallCodeExport
 open Circuit Air.Flat SP1Clean ComponentExport
 
 /-- Wrap the production assertion without changing its implementation or semantic contract. -/
-def circuit : GeneralFormalCircuit Fp SyscallCodeGuard.Inputs unit where
+def circuit : GeneralFormalCircuit SP1Field SyscallCodeGuard.Inputs unit where
   name := "sp1.native.syscall_code.guard"
   main input := do assertion SyscallCodeGuard.circuit input
   Spec input _ _ := SyscallCodeGuard.Spec input
@@ -27,13 +27,13 @@ def circuit : GeneralFormalCircuit Fp SyscallCodeGuard.Inputs unit where
     circuit_proof_start [SyscallCodeGuard.circuit]
     exact h_assumptions
 
-def component : Component Fp := ComponentExport.component circuit
+def component : Component SP1Field := ComponentExport.component circuit
 
 def rustExports : List (String × Except String String) :=
   [("syscall_code_guard.rs", exportRust circuit)]
 
 /-- Cross-language row references include real calls, rejected values and unrestricted padding. -/
-def cases : List (String × SyscallCodeGuard.Inputs Fp × Bool) :=
+def cases : List (String × SyscallCodeGuard.Inputs SP1Field × Bool) :=
   (Semantics.SyscallKind.all.map fun kind =>
     (toString kind.code.toNat, ⟨kind.encode, 1⟩, true)) ++
   [("padding", ⟨#v[65536, 91, 123, 90000], 0⟩, true),
@@ -44,10 +44,10 @@ def cases : List (String × SyscallCodeGuard.Inputs Fp × Bool) :=
 /-- Reference rows use the production component and Clean's ordinary witness interpreter. -/
 def reference : Lean.Json :=
   Lean.toJson (cases.map fun (name, input, expected) =>
-    let row := component.buildRow input (.empty Fp) (ProverHint.empty Fp)
+    let row := component.buildRow input (.empty SP1Field) (ProverHint.empty SP1Field)
     Lean.Json.mkObj [("name", Lean.toJson name),
-      ("input", Lean.toJson ((toElements input).toArray.map (fun (value : Fp) => value.val))),
-      ("row", Lean.toJson (row.map (fun (value : Fp) => value.val))), ("accepted", Lean.toJson expected)])
+      ("input", Lean.toJson ((toElements input).toArray.map (fun (value : SP1Field) => value.val))),
+      ("row", Lean.toJson (row.map (fun (value : SP1Field) => value.val))), ("accepted", Lean.toJson expected)])
 
 /-- Both the arithmetic AIR and witness program lower through the pinned upstream exporter. -/
 theorem export_succeeds : (exportRust circuit).isOk = true := by native_decide

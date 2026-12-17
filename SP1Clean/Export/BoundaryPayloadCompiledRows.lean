@@ -11,7 +11,6 @@ gate. The same installed witness retains the original local constraints.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- Semantic conditions used to build the five checked native components, prior to channel funding. -/
@@ -49,7 +48,7 @@ def Inputs.encoded (input : Inputs) : SuffixRows :=
     padded input.parts BoundaryPayload.Part.padding,padded (compileRetirements 0 input.groups) Retirement.padding,
     (Address.ofNat (finalRank 0 input.groups),1)⟩
 
-private theorem ram_interactions (rows : List (Ram F)) (data : ProverData F) (fit)
+private theorem ram_interactions (rows : List (Ram SP1Field)) (data : ProverData SP1Field) (fit)
     (ok : ∀ r ∈ rows, IsBool r.active ∧ r.clock.Bounded ∧ r.prior.isU64 ∧ r.next.isU64) :
     (ramTable rows data fit).interactions = (padded rows Ram.padding).flatMap (fun r =>
       [ramChannel.pulledIfValue r.active r.transfer,contributionChannel.pushedIfValue r.active r.measured]) := by
@@ -59,7 +58,7 @@ private theorem ram_interactions (rows : List (Ram F)) (data : ProverData F) (fi
   simpa only [Ram.measured,out] using ram_values env
 
 /-- Each channel projection of the generated physical tables has exactly the emitted row order and occurrences. -/
-theorem added_ledger (data : ProverData F) (input : Inputs) (fit : input.Fits) (valid : input.Valid ctx) (ch : RawChannel F) :
+theorem added_ledger (data : ProverData SP1Field) (input : Inputs) (fit : input.Fits) (valid : input.Valid ctx) (ch : RawChannel SP1Field) :
     (addedTables ctx data input fit).flatMap (·.interactionsWith ch) =
     input.encoded.ledger (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes) ch := by
   classical
@@ -83,7 +82,7 @@ theorem added_ledger (data : ProverData F) (input : Inputs) (fit : input.Fits) (
   have e := Table.interactions_of_readback (endpointTable l i f rr data) (endpointsComponent l i f) rfl _
     (fun r => [cutChannel.pulledValue (r.1,Address.ofNat f),cutChannel.pushedIfValue r.2 (Address.ofNat 0,Address.ofNat i)])
     (endpointTable_inputs _ _ _ _ _ _) (endpointTable_checked _ _ _ _ _ valid.endpoints) (fun env _ => endpoints_values l i f env)
-  have flatten (ts : List (Table F)) : ts.flatMap (·.interactionsWith ch) = (ts.flatMap Table.interactions).filter (fun m => m.channel = ch) := by
+  have flatten (ts : List (Table SP1Field)) : ts.flatMap (·.interactionsWith ch) = (ts.flatMap Table.interactions).filter (fun m => m.channel = ch) := by
     rw [List.filter_flatMap]
     exact List.flatMap_congr fun t _ => t.interactionsWith_eq_filter
   rw [flatten]

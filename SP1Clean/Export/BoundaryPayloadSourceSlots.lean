@@ -10,7 +10,6 @@ in these ordered ledger equations.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 private theorem selected (f : Publisher) : atPosition (position f) = some f := by
@@ -34,7 +33,7 @@ attribute [local irreducible] marked
 def markedSource (f : Publisher) : TableSlot (marked ctx).tables (publisher ctx f) :=
   TableSlot.ofGetElem? (marked_at ctx f)
 
-private theorem slot_cells {a b : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop} {x y : Component F}
+private theorem slot_cells {a b : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop} {x y : Component SP1Field}
     (same : Ensemble.SameRows keep a b) (w : EnsembleWitness b) (left : TableSlot a.tables x) (right : TableSlot b.tables y)
     (indices : left.index.val = right.index.val) :
     (left.table (same.transport w)).table = (right.table w).table := by
@@ -54,7 +53,7 @@ private theorem preserved_data (w : EnsembleWitness (marked ctx)) (f : Publisher
   have b := w.same_data _ ((markedSource ctx f).table_mem _)
   exact a.trans (((preserved ctx).data w).trans b.symm)
 
-private theorem silent (f : Publisher) (ch : RawChannel F) (fresh : ch ∈ channels) : ch ∉ (original ctx f).circuit.channels := by
+private theorem silent (f : Publisher) (ch : RawChannel SP1Field) (fresh : ch ∈ channels) : ch ∉ (original ctx f).circuit.channels := by
   intro used
   exact old_separate ctx ch ((prior ctx).tables_channels _ (List.mem_of_getElem? (original_at ctx f)) used) fresh
 

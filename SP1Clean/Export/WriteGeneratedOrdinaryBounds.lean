@@ -11,9 +11,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
-private theorem small_cast {n : ℕ} (fits : n < 2 ^ 24) : (n : F).val < 2 ^ 24 := by
+private theorem small_cast {n : ℕ} (fits : n < 2 ^ 24) : (n : SP1Field).val < 2 ^ 24 := by
   have prime := Fact.out (p := 2 ^ 24 < SP1Prime)
   rwa [ZMod.val_natCast_of_lt (by omega)]
 
@@ -31,7 +29,7 @@ private theorem cpu_low (clock pc : ℕ) :
 
 private theorem register_low (value prev curr : ℕ) :
     (registerAccessCols (p := SP1Prime) value prev curr).access_timestamp.prev_low.val < 2 ^ 24 := by
-  change ((prevLowOf prev curr : ℕ) : F).val < _
+  change ((prevLowOf prev curr : ℕ) : SP1Field).val < _
   apply small_cast
   unfold prevLowOf
   split <;> omega
@@ -63,17 +61,17 @@ local macro "exposeClocks " chip:ident : tactic => do
   let decoded := Lean.mkIdent `decoded
   let native := Lean.mkIdent `native
   `(tactic| (
-    let sym := varFromOffset (F := F) $ty 0
+    let sym := varFromOffset (F := SP1Field) $ty 0
     let layout : AccessSupply.Layout SP1Prime $ty := ⟨$exposure, fun v => cpuStatePullMessage v.state⟩
     change ∀ pair ∈ (layout.pulls sym (size $ty)).map (fun i =>
       ($env i.mult, AccessSupply.readback (eval $env (cpuStatePullMessage sym.state)) (eval $env i.msg))), Counted.Bounded pair.2
     first
-    | change ∀ pair : F × Readback F, pair ∈ [_, _, _] → Counted.Bounded pair.2
-    | change ∀ pair : F × Readback F, pair ∈ [_, _] → Counted.Bounded pair.2
-    | change ∀ pair : F × Readback F, pair ∈ [_] → Counted.Bounded pair.2
+    | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_, _, _] → Counted.Bounded pair.2
+    | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_, _] → Counted.Bounded pair.2
+    | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_] → Counted.Bounded pair.2
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
     simp only [Counted.Bounded, AccessSupply.readback, AccessSupply.atClock, cpuStatePullMessage, Channel.pulledIf, circuit_norm]
-    have full : ProvableStruct.eval $env (varFromOffset (F := F) $ty 0) = $native :=
+    have full : ProvableStruct.eval $env (varFromOffset (F := SP1Field) $ty 0) = $native :=
       (ProvableStruct.eval_eq_eval ..).symm.trans ((eval_varFromOffset_valueFromOffset $ty 0 $env).trans $decoded)
     simp only [sym, full]
     ))
@@ -81,7 +79,7 @@ local macro "exposeClocks " chip:ident : tactic => do
 /-- The actual physically built input carries all source bounds, including disabled sites whose
 register-immediate slots are explicitly zeroed by the released compiler. -/
 private def InputBounded (id : InstructionChipId) : Prop :=
-  ∀ (env : Environment F) (native : (installedInstruction id).Input F),
+  ∀ (env : Environment SP1Field) (native : (installedInstruction id).Input SP1Field),
     (installedInstruction id).rowInput env = native →
     (native = InstalledInstructionTables.paddingInput id ∨ ∃ e : id.Event,
       id.Valid e ∧ (RoutedEvent.mk id e).clock < 2 ^ 48 ∧ native = InstalledInstructionTables.activeInput id e) →
@@ -170,8 +168,8 @@ private theorem input_bounded (id : InstructionChipId) : InputBounded id := by
 private theorem input_origin {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (id : InstructionChipId) (data evaluation : ProverData F) (hint : ProverHint F) (fit)
-    {cells : Array F} (position : cells ∈ (InstalledInstructionTables.table id
+    (id : InstructionChipId) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit)
+    {cells : Array SP1Field} (position : cells ∈ (InstalledInstructionTables.table id
       (EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id) data hint fit).table) :
     ∃ input, (installedInstruction id).rowInput (Environment.fromArray cells evaluation) = input ∧
       (input = InstalledInstructionTables.paddingInput id ∨ ∃ e : id.Event,
@@ -204,10 +202,10 @@ theorem generated_ordinary_bounded {image : ProgramImage} {source target : Execu
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target tape)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize tape = some rows)
-    (id : InstructionChipId) (data evaluation : ProverData F) (hint : ProverHint F) (fit) {cells : Array F}
+    (id : InstructionChipId) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) {cells : Array SP1Field}
     (position : cells ∈ (InstalledInstructionTables.table id
       (EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id) data hint fit).table)
-    {receipt : Readback F} (paid : (1, receipt) ∈ rowRecords (.ordinary id) (Environment.fromArray cells evaluation)) :
+    {receipt : Readback SP1Field} (paid : (1, receipt) ∈ rowRecords (.ordinary id) (Environment.fromArray cells evaluation)) :
     Counted.Bounded receipt := by
   obtain ⟨input, decoded, origin⟩ := input_origin run routed id data evaluation hint fit position
   exact input_bounded id _ input decoded origin (1, receipt) paid

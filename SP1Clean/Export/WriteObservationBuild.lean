@@ -15,20 +15,18 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteProbe AccessInventory Counted WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 attribute [local irreducible] base withSources preprocessing
 
 /-- Assemble the complete observer suffix against the actual original supervisor. All arrays
 are canonically rebound to the shared public header and full list of tables. -/
-def build (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+def build (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = tables source target) :
     EnsembleWitness (preprocessing image source target final) :=
   (appended image source target final).extend (installSources original) suffix registered
 
-theorem build_publicInput (w : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+theorem build_publicInput (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map Table.component = tables source target) :
     (build w suffix registered).publicInput = w.publicInput :=
   ((appended image source target final).extend_publicInput (installSources w) suffix registered).trans
@@ -36,29 +34,29 @@ theorem build_publicInput (w : EnsembleWitness (base image source target final))
 
 /-- Decorating the publishers and deriving the shared witness data preserve the original
 and appended row arrays in their physical order. -/
-theorem build_arrays (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+theorem build_arrays (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map Table.component = tables source target) :
     (build original suffix registered).tables.map Table.table =
       original.tables.map Table.table ++ suffix.map Table.table := by
   rw [build,Ensemble.AppendedTables.extend_arrays,installSources,Ensemble.SameRows.arrays]
 
 /-- Every slot of the original supervisor keeps its row array in the observer witness. -/
-theorem build_cells (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+theorem build_cells (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map Table.component = tables source target) (i : Fin (base image source target final).tables.length) :
     ((build original suffix registered).tables.map Table.table)[i.val]? = (original.tables.map Table.table)[i.val]? := by
   rw [build_arrays,List.getElem?_append_left]
   rw [List.length_map,← original.same_length]
   exact i.isLt
 
-theorem build_heights (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+theorem build_heights (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = tables source target) :
     (build original suffix registered).heights = original.heights ++ suffix.map (·.length) := by
   change ((appended image source target final).extend _ _ _).heights = _
   rw [Ensemble.AppendedTables.extend_heights]
   exact congrArg (fun hs => hs ++ suffix.map (·.length)) ((sameRows image source target final).symm.heights original)
 
-theorem build_ledger (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
-    (registered : suffix.map (·.component) = tables source target) (ch : RawChannel F) :
+theorem build_ledger (original : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
+    (registered : suffix.map (·.component) = tables source target) (ch : RawChannel SP1Field) :
     (build original suffix registered).interactionsWith ch =
       (installSources original).interactionsWith ch ++ suffix.flatMap (·.interactionsWith ch) :=
   (appended image source target final).extend_ledger _ suffix registered ch
@@ -82,7 +80,7 @@ theorem preprocessing_lookupFree : LookupFree (preprocessing image source target
   rw [(appended image source target final).tables]
   exact (supervisor_lookupFree image source target final).append (suffix_lookupFree source target)
 
-theorem build_constraints (w : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+theorem build_constraints (w : EnsembleWitness (base image source target final)) (suffix : List (Table SP1Field))
     (registered : suffix.map (·.component) = tables source target) (prior : w.Constraints)
     (added : ∀ t ∈ suffix, t.Constraints) : (build w suffix registered).Constraints := by
   let placement := appended image source target final
@@ -97,11 +95,11 @@ theorem installed_sources (w : EnsembleWitness (base image source target final))
   apply List.flatMap_congr
   intro id _
   have installed := (publish_project (installSources w) id).trans (installSources_publish w id)
-  exact congrArg (fun t : Table F => t.interactionsWith readbackChannel.toRaw) installed
+  exact congrArg (fun t : Table SP1Field => t.interactionsWith readbackChannel.toRaw) installed
 
 /-- The canonical read-back protocol, including the supplier row block, is the original
 source ledger up to permutation of the two groups. -/
-theorem installed_readback_perm (w : EnsembleWitness (base image source target final)) (supply : Table F) :
+theorem installed_readback_perm (w : EnsembleWitness (base image source target final)) (supply : Table SP1Field) :
     ((installSources w).interactionsWith readbackChannel.toRaw ++ supply.interactionsWith readbackChannel.toRaw).Perm
       (AccessInventory.ledger (raw w) (raw_registered w) supply) := by
   simpa only [AccessInventory.ledger, List.flatMap_cons, List.flatMap_map] using

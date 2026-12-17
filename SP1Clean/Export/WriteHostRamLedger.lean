@@ -12,10 +12,9 @@ count both occurrences, including on disabled rows.
 
 namespace SP1Clean.Export.WriteHostRamLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
-private theorem silent (ts : List (Table F)) (cs : List (Component F)) (same : ts.map Table.component = cs)
+private theorem silent (ts : List (Table SP1Field)) (cs : List (Component SP1Field)) (same : ts.map Table.component = cs)
     (off : cs.all (fun c => !(c.circuit.channels.map RawChannel.name).contains (HostRamAccessChip.channel (p := SP1Prime)).toRaw.name) = true) :
     ts.flatMap (·.interactionsWith HostRamAccessChip.channel.toRaw) = [] := by
   apply List.flatMap_eq_nil_iff.mpr
@@ -56,7 +55,7 @@ theorem supervisor_ledger (w : EnsembleWitness (base image source target finish)
   have aux : HostLocalHandoff.receiverTables host ++ HostLocalHandoff.resourceTables host =
       HostLocalCore.auxiliaryTables host := List.take_append_drop _ _
   have resources := List.take_append_drop 2 (HostLocalHandoff.resourceTables host)
-  change (HostHintReadLocal.wordTables host ++ _ : List (Table F)) = _ at resources
+  change (HostHintReadLocal.wordTables host ++ _ : List (Table SP1Field)) = _ at resources
   have words : HostHintReadLocal.wordTables host = [raw w (.host (.word false)),raw w (.host (.word true))] := word_tables w
   refine old.symm.trans ?_
   change host.interactionsWith HostRamAccessChip.channel.toRaw = _
@@ -84,7 +83,7 @@ variable {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (rest : WriteMixedControlTables.Remaining image source target finish)
 
 /-- The generated supervisor pays its whole host access ledger at the transfer heights
@@ -98,7 +97,7 @@ theorem compiled :
   have move (last : Bool) : (raw w (.host (.word last))).interactionsWith HostRamAccessChip.channel.toRaw =
       (HintHandlers.transferTable run.1 last data).interactionsWith HostRamAccessChip.channel.toRaw := by
     apply Table.interactionsWith_eq_of_rows _ _ _ (cells last)
-    apply congrArg (fun c : Component F => c.operations.interactionsWith HostRamAccessChip.channel.toRaw)
+    apply congrArg (fun c : Component SP1Field => c.operations.interactionsWith HostRamAccessChip.channel.toRaw)
     exact raw_registered w (.host (.word last))
   have height (last : Bool) := ((HintHandlers.tables_heights run.1 data).2.2.2 last).1.trans
     (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run.1 last))

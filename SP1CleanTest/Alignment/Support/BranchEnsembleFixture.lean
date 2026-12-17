@@ -18,8 +18,6 @@ open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Soundness SP1Clean.TraceGen
 
-/-- The native SP1 field. -/
-abbrev Fp := ZMod SP1Prime
 /-- The previously checked semantic branch/compiler fixture. -/
 abbrev image := BranchCompilerRoundTrip.image
 /-- Canonical finite source snapshot for the same official Sail state. -/
@@ -37,32 +35,32 @@ def context (target : ExecutionSnapshot) : Context where
   target := target
   commitments := default
 /-- Public ordinary-step endpoints, not a HALT endpoint claim. -/
-def header : SP1PublicIO Fp := (context target).header
+def header : SP1PublicIO SP1Field := (context target).header
 /-- Empty execution preserves the complete source clock and PC. -/
-def identityHeader : SP1PublicIO Fp := (context source).header
+def identityHeader : SP1PublicIO SP1Field := (context source).header
 /-- Empty generation input; semantic data is derived from the committed physical rows. -/
-def data : ProverData Fp := BranchCompilerRoundTrip.data
+def data : ProverData SP1Field := BranchCompilerRoundTrip.data
 /-- Evaluate a field word from a natural boundary key. -/
-def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 /-- The sole active instruction uses the actual compiler payload. -/
 def branchSeed : Seed :=
   ⟨18, (toElements (BranchCompilerRoundTrip.event.toBranchInputs (p := SP1Prime))).toList⟩
 /-- Concrete interaction messages, including zero multiplicities, named for the authenticated export inventory. -/
-abbrev Ledger := List (String × List Fp × Fp)
+abbrev Ledger := List (String × List SP1Field × SP1Field)
 /-- Extract actual row operations without replacing their expression evaluation. -/
-def rowLedger (component : Component Fp) (row : Array Fp) : Ledger :=
+def rowLedger (component : Component SP1Field) (row : Array SP1Field) : Ledger :=
   let env := Environment.fromArray row data
   component.rowOperations.interactions.map fun interaction =>
     (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult)
 /-- Actual compiler-built branch interactions; all providers are derived from this ledger. -/
 def branchLedger : Ledger := rowLedger BranchChip.component BranchCompilerRoundTrip.row
 /-- Decode Memory records of the requested polarity from the instruction's actual ledger. -/
-def memoryDemand (positive : Bool) : List (Channels.MemoryMsg Fp) :=
+def memoryDemand (positive : Bool) : List (Channels.MemoryMsg SP1Field) :=
   (branchLedger.filter fun entry => entry.1 == "SP1Memory" &&
     entry.2.2 == (if positive then 1 else -1)).map fun entry =>
       fromElements (Vector.ofFn fun index => entry.2.1[index.val]?.getD 0)
 /-- Canonical address order supplies ordered boundary links without duplicate authentication. -/
-def orderedMemory (positive : Bool) : List (Channels.MemoryMsg Fp) :=
+def orderedMemory (positive : Bool) : List (Channels.MemoryMsg SP1Field) :=
   (memoryDemand positive).mergeSort (fun a b => a.addr0.val ≤ b.addr0.val)
 /-- Source authentication records follow the actual initial register pulls. -/
 def sourceSeeds : List Seed :=
@@ -81,9 +79,9 @@ def finalSeeds : List Seed :=
 /-- Every published final receipt is checked against the fixed complete target snapshot. -/
 def validatorSeeds : List Seed :=
   (orderedMemory true).map fun record =>
-    Seed.ofCells 94 (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, 0⟩, 1) : FinalRegisterCheck.RowInput Fp)).toList
+    Seed.ofCells 94 (toElements (M := FinalRegisterCheck.RowInput) ((⟨record, 0⟩, 1) : FinalRegisterCheck.RowInput SP1Field)).toList
 /-- Terminate the actual finite ordered register inventory. -/
-def terminal (table : ℕ) (records : List (Channels.MemoryMsg Fp)) : Seed :=
+def terminal (table : ℕ) (records : List (Channels.MemoryMsg SP1Field)) : Seed :=
   let previous := records.foldl (fun _ record => record.addr0.val + 1) 0
   Seed.ofCells table (toElements (OrderedBoundaryEnd.populate (word previous)
     (OrderedMemoryEnsemble.endKey (p := SP1Prime)))).toList
@@ -103,7 +101,7 @@ def seedLedger? (target : ExecutionSnapshot) (seed : Seed) : Option Ledger :=
   | some component => if !SP1CleanTest.StaticMembership.acceptsSeed component || seed.cells.length != component.rowOffset then none else
       some (rowLedger component (seed.build component data))
 /-- Demand one actual Byte or Range provider row, rejecting unsupported message shapes. -/
-def byteSeed? (entry : String × List Fp × Fp) : Option (Option Seed) :=
+def byteSeed? (entry : String × List SP1Field × SP1Field) : Option (Option Seed) :=
   if entry.1 != "SP1Byte" || entry.2.2 == 0 then some none else
   match entry.2.1 with
   | [opcode, a, b, c] =>
@@ -114,7 +112,7 @@ def byteSeed? (entry : String × List Fp × Fp) : Option (Option Seed) :=
     else none
   | _ => none
 /-- Extend all physical consumer demand, including the public verifier, with real providers. -/
-def seeds? (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (consumers : List Seed) :
+def seeds? (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (consumers : List Seed) :
     Option (List Seed) := do
   let (consumers, _) ← (fixtureInputs (context target) consumers).toOption
   let ledgers ← consumers.mapM (seedLedger? target)
@@ -126,20 +124,20 @@ def seeds? (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (consumers : Li
   if generated.all (seedValid (assembly (context target)).tables) then some (consumers ++ generated) else none
 /-- The branch fixture does not access the hint queue. Its single fixed terminal transfers the
 unchanged cursor once, with both private timestamp limbs zero. -/
-private def hintTerminal (target : ExecutionSnapshot) : Table Fp :=
+private def hintTerminal (target : ExecutionSnapshot) : Table SP1Field :=
   HostHintQueueTerminal.tableFor (publicCursor (context target)) 0 data
 
 /-- Every table remains installed, including all fixed membership rows at their actual counts. -/
 def builtTables (target : ExecutionSnapshot) (seeds : List Seed)
-    (bounded : seeds.length ≤ UInt64.size) : List (Table Fp) :=
+    (bounded : seeds.length ≤ UInt64.size) : List (Table SP1Field) :=
   let components := (base (context target) 0).tables
   let inputs := fun index => (seeds.filter (fun seed => seed.table == index)).map (·.cells)
   let channels := [(source.sail.memorySnapshot.registerTable (p := SP1Prime)).channel.name,
     (FinalRegisterValue.membership (p := SP1Prime) target.sail.memorySnapshot).channel.name,
     "sp1.native.initial_memory", "sp1.native.target_memory", "SP1Program", "sp1.native.write_permission",
     "sp1.native.hint_node", "sp1.native.hint_word", "sp1.native.commitment_declaration"]
-  let ledger := SP1CleanTest.StaticMembership.demandLedger components inputs channels data (ProverHint.empty Fp)
-  SP1CleanTest.StaticMembership.buildTables components inputs ledger data (ProverHint.empty Fp)
+  let ledger := SP1CleanTest.StaticMembership.demandLedger components inputs channels data (ProverHint.empty SP1Field)
+  SP1CleanTest.StaticMembership.buildTables components inputs ledger data (ProverHint.empty SP1Field)
     (fun index => by
       dsimp only [inputs]
       rw [List.length_map]
@@ -160,7 +158,7 @@ theorem builtTables_length (target : ExecutionSnapshot) (seeds : List Seed)
   rw [← List.length_map (f := Table.component), builtTables_components]
   exact tables_length (context target)
 /-- The exact raw Clean witness on the original, unmodified host assembly. -/
-def witness (target : ExecutionSnapshot) (input : SP1PublicIO Fp) (seeds : List Seed)
+def witness (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (seeds : List Seed)
     (bounded : seeds.length ≤ UInt64.size) :
     EnsembleWitness (assembly (context target)) :=
   EnsembleWitness.ofTables _ (builtTables target seeds bounded) input (builtTables_components target seeds bounded)

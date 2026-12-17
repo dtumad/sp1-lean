@@ -17,13 +17,12 @@ open Air.Flat Circuit Gadgets Semantics Machine FormalModel Soundness BootExecut
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
-private abbrev F := ZMod SP1Prime
 
 /-- Physical position of the one-based node identities. -/
 def position := WriteMixedFixedResources.position (.hint false)
 
 /-- Both steps of a node use the complete arithmetic adder, including its carry bits. -/
-def add (x : AddressSum.Inputs F) : Prop := ∃ aux, Gates.Holds AddressSum.circuit x aux
+def add (x : AddressSum.Inputs SP1Field) : Prop := ∃ aux, Gates.Holds AddressSum.circuit x aux
 
 theorem add_eq : add = AddressSum.Spec := by
   have closed : Gates.Local (AddressSum.circuit (p := SP1Prime)) := by
@@ -36,18 +35,18 @@ theorem add_eq : add = AddressSum.Spec := by
 variable {n : Nat}
 
 /-- The marker vector includes the terminal boundary, even on a full tape. -/
-def markers (c : BootClaim) (source : ByteChunks.Input n F) :=
+def markers (c : BootClaim) (source : ByteChunks.Input n SP1Field) :=
   let pre := c.publicInputs.hints
   ByteChunks.weights (ByteChunks.append (ByteChunks.pack (ByteChunks.cost pre) pre) source)
 
 /-- No argument contains the source snapshot or the decoded hint suffix. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n F) (cells : Array F)
+def Installed (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field)
     (next : ∀ m, BootHintShape.Bank m → Prop) : Prop :=
   publicProvider c caps position cells
     (BootHintCells.Installed add (markers c source) next)
 
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (source : ByteChunks.Input n F) (cells : SlotInput ctx caps F)
+    (events : c.limits.events = ctx.limits.events) (source : ByteChunks.Input n SP1Field) (cells : SlotInput ctx caps SP1Field)
     (small : ByteChunks.cost c.publicInputs.hints + n < 2^48)
     (xs : List Bytes) (room : ByteChunks.cost xs ≤ n)
     (pack : source = ByteChunks.pack n xs)
@@ -71,14 +70,14 @@ def suffixPosition : Nat := 123
 
 /-- Compare the cumulative byte totals with the same authenticated lengths.
 The second provider can have a different capacity from the node table. -/
-def suffix (c : BootClaim) (caps : Vector Nat 130) (cells : Array F)
+def suffix (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field)
     (m : Nat) (bank : BootHintShape.Bank m) : Prop :=
   publicProvider c caps suffixPosition cells
     (BootHintSuffix.Installed add bank)
 
 theorem suffix_matches (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (cells : SlotInput ctx caps F)
-    {m : Nat} {flags : Vector F m} {bank : BootHintShape.Bank m}
+    (events : c.limits.events = ctx.limits.events) (cells : SlotInput ctx caps SP1Field)
+    {m : Nat} {flags : Vector SP1Field m} {bank : BootHintShape.Bank m}
     (fit : ByteChunks.cost ctx.source.host.io.hints < 2^48)
     (ok : BootHintShape.Canonical (ctx.source.host.io.hints.map List.length) flags bank) :
     Slots.MatchesFixed (assembly ctx) (capacities ctx caps) cells.toArray suffixPosition
@@ -94,7 +93,7 @@ theorem suffix_matches (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledA
   exact BootHintSuffix.installed_iff _ fit ok _ mask
 
 private theorem jointly (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (source : ByteChunks.Input n F) (cells : SlotInput ctx caps F)
+    (events : c.limits.events = ctx.limits.events) (source : ByteChunks.Input n SP1Field) (cells : SlotInput ctx caps SP1Field)
     (small : ByteChunks.cost c.publicInputs.hints + n < 2^48)
     (xs : List Bytes) (room : ByteChunks.cost xs ≤ n)
     (pack : source = ByteChunks.pack n xs)
@@ -126,7 +125,7 @@ private theorem jointly (c : BootClaim) (caps : Vector Nat 130) (ctx : Installed
 
 /-- Very large custom layouts keep their original provider when the combined
 tape would exceed the address domain. This branch is chosen from public data. -/
-def checks (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n F) (cells : Array F) :
+def checks (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n SP1Field) (cells : Array SP1Field) :
     List Slots.FixedCheck :=
   if ByteChunks.cost c.publicInputs.hints + n < 2^48 then
     [⟨[position, suffixPosition], Installed c caps source cells (suffix c caps cells)⟩]
@@ -135,7 +134,7 @@ def checks (c : BootClaim) (caps : Vector Nat 130) (source : ByteChunks.Input n 
 theorem covers {c : BootClaim} {l : Layout} (w : EditWitness c l) (good : w.Controls)
     (ctx : InstalledAssembly.Context) (events : c.limits.events = ctx.limits.events)
     (same : ctx.source.host.io.hints = c.publicInputs.hints ++ w.hints)
-    (cells : SlotInput ctx l.tables F) :
+    (cells : SlotInput ctx l.tables SP1Field) :
     ∀ check ∈ checks c l.tables w.advice.source cells.toArray,
       Slots.MatchesGroup (assembly ctx) (capacities ctx l.tables) cells.toArray check := by
   intro check member

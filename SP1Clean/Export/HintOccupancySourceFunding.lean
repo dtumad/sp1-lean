@@ -13,10 +13,9 @@ The counted provider keeps its one physical site per padded row regardless of de
 namespace SP1Clean.Export.HintOccupancy
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue TraceGen FormalModel.Shard
 open WriteEffects.Witness HintNodeOccupancy
-private abbrev F := ZMod SP1Prime
 
 /-- Incoming occupancies requested by the literal parent pointers of the collected node rows. -/
-def sourceReads (hints : List Bytes) (entries : List Entry) : List (Receipt F) :=
+def sourceReads (hints : List Bytes) (entries : List Entry) : List (Receipt SP1Field) :=
   incomingReads hints ((inputs entries).nodes.map fun r => Address.toNat r.node.node.tail)
 
 /-- The native resource limits imply that the complete incoming suffix inventory is encodable. -/
@@ -33,13 +32,13 @@ variable {image : ProgramImage} {src dst : ExecutionSnapshot} {events : List Exe
 
 /-- Allocate the request multiplicities on the fixed source rows from the same execution's
 native node inputs. Empty and repeated parent reads use the ordinary counted provider. -/
-def sourceTableFor (hints : List Bytes) (entries : List Entry) (data : ProverData F) (fits : SourceEncodable hints) : Table F :=
+def sourceTableFor (hints : List Bytes) (entries : List Entry) (data : ProverData SP1Field) (fits : SourceEncodable hints) : Table SP1Field :=
   (HintNodeOccupancy.sourceTable hints).countedPayload channel
     (fun r allowed _ => (source_sound _ r allowed).1) (source_height_bound _).2
     (sourceReads hints entries) (incomingReads_covered fits _) data
 
 /-- The physical source pays its complete share of the lookup on genuine node inputs. -/
-theorem sourceTableFor_checked (entries : List Entry) (data : ProverData F) :
+theorem sourceTableFor_checked (entries : List Entry) (data : ProverData SP1Field) :
     let t := sourceTableFor src.host.io.hints entries data (sourceEncodable_of_admissible run)
     t.component = HintNodeOccupancy.source src.host.io.hints ∧ t.Constraints ∧ t.Guarantees ∧
       (t.interactionsWith channel.toRaw).length = (HintNodeOccupancy.sourceTable (p := SP1Prime) src.host.io.hints).height ∧

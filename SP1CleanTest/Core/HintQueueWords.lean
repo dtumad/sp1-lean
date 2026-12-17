@@ -14,12 +14,10 @@ namespace SP1CleanTest.Core.HintQueueWords
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def sourceWord (hints : List Bytes) (row : WordRecord Fp) : Bool × Ledger :=
+private def sourceWord (hints : List Bytes) (row : WordRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.words hints) row
 
-private def sourceNode (hints : List Bytes) (row : NodeRecord Fp) : Bool × Ledger :=
+private def sourceNode (hints : List Bytes) (row : NodeRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.nodes hints) row
 
 private def demand (pointer : ℕ) (bytes : Bytes) : Bool × Ledger :=
@@ -32,7 +30,7 @@ private def balanced (ledger : Ledger) : Bool :=
   ledger.length < SP1Prime && ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def checkWords (actual claimed : Bytes) (rows : List (WordRecord Fp)) : Bool :=
+private def checkWords (actual claimed : Bytes) (rows : List (WordRecord SP1Field)) : Bool :=
   let header := sourceNode [actual] (NodeRecord.encode 1 ⟨actual, 0⟩)
   let words := rows.map (sourceWord [actual])
   let consumed := demand 1 claimed

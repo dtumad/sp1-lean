@@ -13,7 +13,7 @@ The fixed-provider preset reserves enough room for their total in the native sem
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics Machine FormalModel.Shard
 
-variable {context : Context} {header : SP1PublicIO Fp} {events : List ExecutionEvent}
+variable {context : Context} {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
 
 /-- At each cut of the accepted tape, the actual reached state and the peak of the whole prefix
 fit the incoming payload plus eight bytes per ordinary instruction in that prefix. -/

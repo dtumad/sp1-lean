@@ -13,7 +13,6 @@ cells. The final and continuing variants use SP1's original component operations
 
 namespace SP1Clean.Export.PrivateHintRead
 open Circuit Air.Flat HostHintQueue Soundness
-private abbrev Fp := ZMod SP1Prime
 private abbrev component := HintReadCoverage.component (p := SP1Prime)
 
 /-- First native row cell, after the public address and the whole private queue. -/
@@ -22,19 +21,19 @@ def rowOffset (nodes bytes : Nat) := 3 + size (PrivateSource.Input nodes bytes)
 /-- Number of input fields for one public layout. -/
 def width (nodes bytes : Nat) (last : Bool) := rowOffset nodes bytes + (component last).width
 
-private def nativeInput (nodes bytes : Nat) : Var HintReadWordChip.RowInput Fp :=
+private def nativeInput (nodes bytes : Nat) : Var HintReadWordChip.RowInput SP1Field :=
   varFromOffset HintReadWordChip.RowInput (rowOffset nodes bytes)
 
-private def query (nodes bytes : Nat) (last : Bool) : Var (PrivateSource.Query nodes bytes) Fp :=
+private def query (nodes bytes : Nat) (last : Bool) : Var (PrivateSource.Query nodes bytes) SP1Field :=
   (varFromOffset (PrivateSource.Input nodes bytes) 3, ((nativeInput nodes bytes).1.step last).word)
 
 /-- Activate the transfer and bind all three limbs of its address to the public input. -/
-private def atAddress (nodes bytes : Nat) : List (Expression Fp) :=
+private def atAddress (nodes bytes : Nat) : List (Expression SP1Field) :=
   let row := nativeInput nodes bytes
   let address := varFromOffset (fields 3) 0
   (row.2 - 1) :: (List.ofFn fun i : Fin 3 => row.1.address[i] - address[i])
 
-private def transfer (nodes bytes W : Nat) (last : Bool) : FormalAssertion Fp (fields W) :=
+private def transfer (nodes bytes W : Nat) (last : Bool) : FormalAssertion SP1Field (fields W) :=
   let c := component last
   let localRow := SlotEnsemble.onFields W (RowConstraints.assertions c.width c.operations.constraints)
     (varFromOffset (fields c.width) (rowOffset nodes bytes))
@@ -42,29 +41,29 @@ private def transfer (nodes bytes W : Nat) (last : Bool) : FormalAssertion Fp (f
     (SlotEnsemble.onFields W (PrivateSource.lookupCircuit nodes bytes) (query nodes bytes last))
 
 /-- Check the actual local row arithmetic and its complete source word. -/
-def circuit (nodes bytes : Nat) (last : Bool) : FormalAssertion Fp (fields (width nodes bytes last)) :=
+def circuit (nodes bytes : Nat) (last : Bool) : FormalAssertion SP1Field (fields (width nodes bytes last)) :=
   transfer nodes bytes (width nodes bytes last) last
 
 variable {nodes bytes : Nat} {last : Bool}
 
 /-- There are no caller-supplied assumptions on these fields. -/
-theorem assumptions (cells : fields (width nodes bytes last) Fp) : (circuit nodes bytes last).Assumptions cells :=
+theorem assumptions (cells : fields (width nodes bytes last) SP1Field) : (circuit nodes bytes last).Assumptions cells :=
   ⟨⟨trivial,trivial⟩,PrivateSource.lookupCircuit_assumptions _⟩
 
 /-- The exact acceptance predicate uses the full native constraint list and the
 original transfer's pointer, index, RAM value and final marker. -/
-theorem spec_iff (cells : fields (width nodes bytes last) Fp) :
-    let env := Environment.fromArray cells.toArray (.empty Fp)
+theorem spec_iff (cells : fields (width nodes bytes last) SP1Field) :
+    let env := Environment.fromArray cells.toArray (.empty SP1Field)
     let c := component last
-    let row : fields c.width Fp := eval env (varFromOffset (F := Fp) (fields c.width) (rowOffset nodes bytes))
-    let port : PrivateSource.Query nodes bytes Fp := eval env (query nodes bytes last)
+    let row : fields c.width SP1Field := eval env (varFromOffset (F := SP1Field) (fields c.width) (rowOffset nodes bytes))
+    let port : PrivateSource.Query nodes bytes SP1Field := eval env (query nodes bytes last)
     (circuit nodes bytes last).Spec cells ↔
       ((∀ e ∈ atAddress nodes bytes, e.eval env = 0) ∧
-        ∀ e ∈ c.operations.constraints, e.eval (.fromArray row.toArray (.empty Fp)) = 0) ∧
+        ∀ e ∈ c.operations.constraints, e.eval (.fromArray row.toArray (.empty SP1Field)) = 0) ∧
       PrivateSource.Valid port.1 ∧ PrivateSource.Contains port.1 port.2 :=
   and_congr_right fun _ => PrivateSource.lookupCircuit_spec _
 
-private theorem decoded_query (env : Environment Fp) (nodes bytes : Nat) (last : Bool) :
+private theorem decoded_query (env : Environment SP1Field) (nodes bytes : Nat) (last : Bool) :
     eval env (query nodes bytes last) =
       (valueFromOffset (PrivateSource.Input nodes bytes) 3 env,
         ((valueFromOffset HintReadWordChip.RowInput (rowOffset nodes bytes) env).1.step last).word) := by
@@ -82,9 +81,9 @@ private theorem decoded_query (env : Environment Fp) (nodes bytes : Nat) (last :
 
 /-- A passing active transfer's actual RAM word, pointer, index and final flag
 bind to its immutable source. The node bound here depends only on public setup. -/
-theorem binds (nodesFit : nodes < 2^48) (cells : fields (width nodes bytes last) Fp)
+theorem binds (nodesFit : nodes < 2^48) (cells : fields (width nodes bytes last) SP1Field)
     (ok : (circuit nodes bytes last).Spec cells) :
-    let env := Environment.fromArray cells.toArray (.empty Fp)
+    let env := Environment.fromArray cells.toArray (.empty SP1Field)
     let q := valueFromOffset (PrivateSource.Input nodes bytes) 3 env
     let row := (valueFromOffset HintReadWordChip.RowInput (rowOffset nodes bytes) env).1
     (row.step last).word.Binds (Semantics.HintQueue.ofList (PrivateSource.hints q)).1 := by
@@ -97,13 +96,13 @@ private abbrev headerChip := HostHintReadChip.component (p := SP1Prime)
 /-- Public address, shared private queue, final transfer and native syscall header. -/
 def finalWidth (nodes bytes : Nat) := width nodes bytes true + headerChip.width
 
-private def headerInput (nodes bytes : Nat) : Var HostHintReadChip.RowInput Fp :=
+private def headerInput (nodes bytes : Nat) : Var HostHintReadChip.RowInput SP1Field :=
   varFromOffset HostHintReadChip.RowInput (width nodes bytes true)
 
-private def headerQuery (nodes bytes : Nat) : Var (ProvablePair (PrivateSource.Input nodes bytes) Semantics.HintQueue.NodeRecord) Fp :=
+private def headerQuery (nodes bytes : Nat) : Var (ProvablePair (PrivateSource.Input nodes bytes) Semantics.HintQueue.NodeRecord) SP1Field :=
   (varFromOffset (PrivateSource.Input nodes bytes) 3,(headerInput nodes bytes).1.node)
 
-private theorem decoded_headerQuery (env : Environment Fp) :
+private theorem decoded_headerQuery (env : Environment SP1Field) :
     eval env (headerQuery nodes bytes) = (valueFromOffset (PrivateSource.Input nodes bytes) 3 env,
       (valueFromOffset HostHintReadChip.RowInput (width nodes bytes true) env).1.node) := by
   have decoded := eval_varFromOffset_valueFromOffset HostHintReadChip.RowInput (width nodes bytes true) env
@@ -117,7 +116,7 @@ private theorem decoded_headerQuery (env : Environment Fp) :
 /-- Authenticate a complete syscall header and its final RAM transfer. The native
 cursor binds the clock, pointer, final address and index. The two lookup ports
 use the same queue fields and both rows must be active. -/
-def finalCall (nodes bytes : Nat) : FormalAssertion Fp (fields (finalWidth nodes bytes)) :=
+def finalCall (nodes bytes : Nat) : FormalAssertion SP1Field (fields (finalWidth nodes bytes)) :=
   let W := finalWidth nodes bytes
   let h := headerInput nodes bytes
   let r := (nativeInput nodes bytes).1
@@ -131,10 +130,10 @@ def finalCall (nodes bytes : Nat) : FormalAssertion Fp (fields (finalWidth nodes
   (transfer nodes bytes W true).conjunction
     (header.conjunction (active.conjunction (cursor.conjunction (word.conjunction metadata))))
 
-theorem finalCall_assumptions (cells : fields (finalWidth nodes bytes) Fp) : (finalCall nodes bytes).Assumptions cells :=
+theorem finalCall_assumptions (cells : fields (finalWidth nodes bytes) SP1Field) : (finalCall nodes bytes).Assumptions cells :=
   ⟨⟨⟨trivial,trivial⟩,PrivateSource.lookupCircuit_assumptions _⟩,trivial,trivial,trivial,trivial,trivial⟩
 
-private theorem node_binds {q : PrivateSource.Input nodes bytes Fp} {r : Semantics.HintQueue.NodeRecord Fp}
+private theorem node_binds {q : PrivateSource.Input nodes bytes SP1Field} {r : Semantics.HintQueue.NodeRecord SP1Field}
     (valid : PrivateSource.Valid q) (small : (PrivateSource.hints q).length < 2^48)
     (lookup : (PrivateSource.nodeRows nodes bytes).lookup.Spec (q,r)) :
     r.Binds (Semantics.HintQueue.ofList (PrivateSource.hints q)).1 := by
@@ -144,9 +143,9 @@ private theorem node_binds {q : PrivateSource.Input nodes bytes Fp} {r : Semanti
 
 /-- An accepting header authenticates the original node's unpadded length.
 The paired transfer authenticates its padded RAM value in that same store. -/
-theorem finalCall_binds (short : nodes < 2^48) (cells : fields (finalWidth nodes bytes) Fp)
+theorem finalCall_binds (short : nodes < 2^48) (cells : fields (finalWidth nodes bytes) SP1Field)
     (ok : (finalCall nodes bytes).Spec cells) :
-    let env := Environment.fromArray cells.toArray (.empty Fp)
+    let env := Environment.fromArray cells.toArray (.empty SP1Field)
     let q := valueFromOffset (PrivateSource.Input nodes bytes) 3 env
     let store := (Semantics.HintQueue.ofList (PrivateSource.hints q)).1
     let header := (valueFromOffset HostHintReadChip.RowInput (width nodes bytes true) env).1

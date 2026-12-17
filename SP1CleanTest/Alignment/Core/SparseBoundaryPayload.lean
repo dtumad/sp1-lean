@@ -15,9 +15,8 @@ open Circuit Air.Flat SP1Clean SP1Clean.Machine SP1Clean.Semantics SP1Clean.Trac
 open SP1Clean.Export.NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
-private abbrev F := ZMod SP1Prime
 
-private def summaries (table : Table F) : List (Nat × Nat × Nat × Nat) :=
+private def summaries (table : Table SP1Field) : List (Nat × Nat × Nat × Nat) :=
   table.table.map fun cells =>
     let row := valueFromOffset Retirement 0 (table.environment cells)
     (Address.toNat row.clock, Address.toNat row.count, Address.toNat row.change.amounts.consumed,
@@ -71,6 +70,5 @@ def checkPartition (_ : Unit) : Bool := Id.run do
   return pieces.map (fun piece => piece.2.length) == [0,3,6,4,0,0] && shards.length == pieces.length &&
     pieces.flatMap Prod.snd == events && prior.equivalent target &&
     (Payload.compilePartition? ctx events.reverse [3]).isNone
-
 
 end SP1CleanTest.Alignment.Core.SparseBoundaryPayload

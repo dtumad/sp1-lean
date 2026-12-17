@@ -12,11 +12,11 @@ Each submitted final value also opens the outgoing Sail snapshot.
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
-open InstalledAssembly (Context LocalStatement Fp)
+open InstalledAssembly (Context LocalStatement SP1Field)
 
 /-- Read the stock global inputs from a native retirement. The final padded write of an
 empty or eight-byte-aligned hint changes RAM but contributes no occupied hint chunk. -/
-def stockActivity (instruction : MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput Fp)) : Activity :=
+def stockActivity (instruction : MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) : Activity :=
   let cpu := MixedMemoryHistory.cpu instruction
   let writes := words.map fun w => (Address.toNat w.2.1.address, (Word.toBitVec64 w.2.1.ram.new_value).toNat)
   let length := match instruction with
@@ -190,9 +190,9 @@ def shardedInventory? (image : ProgramImage) (shards : List LocalStatement)
   piecesInventory? image ((shards.zip tapes).map fun (s,tape) => (s.context,tape))
 
 /-- Open all physical rows and execution coordinates against the same decoded records. -/
-def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
-    (records : List (SP1PublicValues Fp)) : Bool :=
+    (records : List (SP1PublicValues SP1Field)) : Bool :=
   opensCoordinates shards records && FormalModel.StockExecutionChain.checkRecords (corePc ctx.image.entry) experimental records &&
     FormalModel.StockCommitmentChain.check ctx.commitments tapes records && FormalModel.StockMemoryLedger.check layout config chunks records &&
     (shardedInventory? ctx.image shards tapes).any fun entries => opensInventory ctx.target entries chunks
@@ -201,15 +201,15 @@ def opensGlobalRecords (layout : SP1PublicValuesLayout) (config : SP1UntrustedCo
 decoding of the released records. Use the native history of the entire tape even for a
 split with multiple non-execution records after HALT. Native witness acceptance is checked
 by the local assembly. -/
-def checkGlobalOpenings (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+def checkGlobalOpenings (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
-    (raw : List (Array Fp)) : Bool :=
+    (raw : List (Array SP1Field)) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any (opensGlobalRecords layout config experimental ctx shards tapes chunks)
 
 /-- A successful opening uses precisely the same records for all verifier loops. -/
-theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+theorem checkGlobalOpenings_iff (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (experimental : Bool)
     (ctx : Context) (shards : List LocalStatement) (tapes : List (List ExecutionEvent)) (chunks : List Rows)
-    (raw : List (Array Fp)) :
+    (raw : List (Array SP1Field)) :
     checkGlobalOpenings layout config experimental ctx shards tapes chunks raw = true ↔
       checkCoreOpenings layout (corePc ctx.image.entry) experimental ctx.commitments shards tapes raw = true ∧
       ∃ records entries, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
@@ -287,15 +287,15 @@ theorem Compiles.submitted {image : ProgramImage} {banks : CommitmentStatement} 
 
 /-- Joint verification of native arrays, ordered global events and the serialized Core
 records, for the submitted image, banks and complete execution endpoints. -/
-def checkSubmittedCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
-    (ctx : Context) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+def checkSubmittedCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (experimental : Bool)
+    (ctx : Context) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   checkSubmitted ctx.image ctx.commitments ctx.target ctx.source ss &&
     checkGlobalOpenings layout config experimental ctx (ss.map SubmittedShard.statement) (ss.map SubmittedShard.tape) chunks raw
 
 /-- Joint verification yields both the original PolyFun execution and the complete initial and final
 memory inventory opened by the submitted records. No compiler-origin premise on witnesses. -/
-theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig Fp} {experimental : Bool}
-    {ctx : Context} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {experimental : Bool}
+    {ctx : Context} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkSubmittedCore layout config experimental ctx ss chunks raw = true) :
     AcceptedChain ctx.image ctx.commitments ctx.source (ss.map SubmittedShard.statement) ctx.target ∧
       (sp1Machine SP1Prime ctx.image).Trace ctx.source.realize (ss.flatMap SubmittedShard.tape) ctx.target.realize ∧
@@ -334,16 +334,16 @@ private theorem valid_of_joined_execution {image : ProgramImage} {banks : Commit
     exact sameImage ▸ facts.executes.1.1.1
 
 /-- Open the source against the boot image and host inputs, and the target against the declared exit. -/
-def checkBootCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig Fp) (experimental : Bool)
+def checkBootCore (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (experimental : Bool)
     (ctx : Context) (input : HostInputs) (exit : BitVec 32) (ss : List SubmittedShard)
-    (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+    (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   ctx.source.equivalent (bootSource ctx.image input) && ctx.target.host.exitCode == some exit &&
     checkSubmittedCore layout config experimental ctx ss chunks raw
 
 /-- The submitted tapes run from this exact boot image and input to HALT with the requested
 exit operand. Their original Core records and physical memory openings pass the joint checker. -/
-theorem checkBootCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig Fp} {experimental : Bool}
-    {ctx : Context} {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+theorem checkBootCore_sound {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {experimental : Bool}
+    {ctx : Context} {input : HostInputs} {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkBootCore layout config experimental ctx input exit ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     (∃ valid : ctx.image.Valid, BootToHalt (policy SP1Prime ctx.image) ctx.image valid input events.length ctx.target.realize exit) ∧

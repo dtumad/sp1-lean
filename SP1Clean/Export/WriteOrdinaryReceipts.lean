@@ -10,21 +10,20 @@ the consumer. Repeated successors retain their multiplicity under that partition
 
 namespace SP1Clean.Export.WriteOrdinaryReceipts
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
-private abbrev F := ZMod SP1Prime
 private abbrev push (r : RoutedEvent) := InstructionReceipt.channel.pushedValue r.rawPushState.toMessage
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish)
 
 attribute [local irreducible] HostObserved.ensemble WriteMixedSourceTables.ofExecution originalSlot
 
 /-- Replacing the shared prover data preserves the ledger of each generated instruction
 bucket, in the original supervisor's physical order. -/
-theorem instruction_block (bus : RawChannel F) :
+theorem instruction_block (bus : RawChannel SP1Field) :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
     ((w.tables.drop 7).take 25).flatMap (·.interactionsWith bus) =
       InstructionChipId.all.flatMap (fun id => (compiledSource run routed data hint packets (.ordinary id)).interactionsWith bus) := by
@@ -33,7 +32,7 @@ theorem instruction_block (bus : RawChannel F) :
   have eqSource (id : InstructionChipId) : (raw w (.ordinary id)).interactionsWith bus = (src id).interactionsWith bus :=
     Table.interactionsWith_eq_of_rows _ _ _ (compiledSource_rows run routed data hint packets finish header (WriteMixedHostTables.install run.1 data (WriteMixedFixedResources.install run routed data hint packets
         (WriteMixedControlTables.install run routed data bank))) (.ordinary id))
-      (congrArg (fun c : Component F => c.operations.interactionsWith bus) ((raw_registered w _).trans
+      (congrArg (fun c : Component SP1Field => c.operations.interactionsWith bus) ((raw_registered w _).trans
         (compiledSource_registered run routed data hint packets _).symm))
   apply congrArg List.flatten
   apply List.ext_getElem
@@ -49,7 +48,7 @@ theorem instruction_block (bus : RawChannel F) :
       (originalSlot_index ..).trans (congrArg (7 + ·) idx)
     simp only [List.getElem_map,List.getElem_take,List.getElem_drop]
     apply Eq.trans _ (eqSource id)
-    apply congrArg (fun t : Table F => t.interactionsWith bus)
+    apply congrArg (fun t : Table SP1Field => t.interactionsWith bus)
     exact getElem_congr_idx located.symm
 
 /-- Cost of the independently rounded ordinary buckets and their chronological consumer. -/
@@ -85,7 +84,7 @@ theorem compiled :
     exact List.map_congr_left fun id _ => InstalledInstructionTables.table_receipt_count id _ data hint ((heights run routed).ordinary id)
   let consumer := SP1Clean.OrdinaryObservation.paddedTable source.sail es (WitnessGeneration.demandPadding es.length) data fit
   have observation := WriteMixedHostTables.observation_block_ledger run routed data hint header packets bank InstructionReceipt.channel.toRaw
-  have block := congrArg (List.flatMap (fun t : Table F => t.interactionsWith InstructionReceipt.channel.toRaw)) (WriteMixedHostTables.observation_tables run.1 data emitted fit)
+  have block := congrArg (List.flatMap (fun t : Table SP1Field => t.interactionsWith InstructionReceipt.channel.toRaw)) (WriteMixedHostTables.observation_tables run.1 data emitted fit)
   simp only [List.flatMap_map,List.flatMap_cons] at block
   replace observation := observation.trans block
   have terminals (selected : SP1Clean.OrdinaryObservation.Mode) (input) :

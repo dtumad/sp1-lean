@@ -18,23 +18,23 @@ open SP1Clean.Export.InstalledAssembly
 component's first supplied input for mutation tests; it is not the generation hint schema. -/
 structure Prepared where
   /-- Flattened private input passed to the native and exported witness schedulers. -/
-  data : Array Fp
+  data : Array SP1Field
   /-- Named table slices consumed by the production generation modes. -/
   hints : List HintTable
   /-- First supplied row per component, retained for targeted fixture mutations. -/
   samples : List HintTable
 
-private def word (message : Array Fp) (offset width : ℕ) : ℕ :=
+private def word (message : Array SP1Field) (offset width : ℕ) : ℕ :=
   (List.range width).foldl (fun acc digit =>
     acc + (message[offset + digit]?.getD 0).val * 65536 ^ digit) 0
 
-private def clock (message : Array Fp) : ℕ :=
+private def clock (message : Array SP1Field) : ℕ :=
   (message[0]?.getD 0).val * 16777216 + (message[1]?.getD 0).val
 
 /-- Read the actual circuit's response to its demand channel, using upstream row completion. -/
-private def response (component : Component Fp) (seed : Seed)
-    (channel : String) (trigger : Channel.Direction) : Except String (Array Fp) := do
-  let data := ProverData.empty Fp
+private def response (component : Component SP1Field) (seed : Seed)
+    (channel : String) (trigger : Channel.Direction) : Except String (Array SP1Field) := do
+  let data := ProverData.empty SP1Field
   let row := seed.build component data
   let some interaction := (component.operations.interactionValues (Environment.fromArray row data)).find?
       (fun interaction => interaction.channel.name == channel &&
@@ -47,10 +47,10 @@ fail before either Lean generation or Rust export. No mode is replaced or preall
 def prepare (context : Context) (consumers : List Seed) : Except String Prepared := do
   let tables := (assembly context).tables
   let (consumers, hintClock) ← fixtureInputs context consumers
-  let mut data : Array Fp := #[]
+  let mut data : Array SP1Field := #[]
   let mut hints : List HintTable := []
   let mut samples : List HintTable := []
-  let mut indices : List (String × Array (Array Fp)) := []
+  let mut indices : List (String × Array (Array SP1Field)) := []
   for (component, position) in tables.zipIdx do
     let seeds := consumers.filter (·.table == position)
     let inputs := seeds.map (fun seed => (seed.cells.toArray))
@@ -59,7 +59,7 @@ def prepare (context : Context) (consumers : List Seed) : Except String Prepared
       let descriptor : HintTable := { key := HostHintQueueTerminal.tableName, width := 2, offset := data.size, rows := 1 }
       hints := hints ++ [descriptor]
       samples := samples ++ [descriptor]
-      data := data ++ #[((hintClock / 2 ^ 24 : ℕ) : Fp), ((hintClock % 2 ^ 24 : ℕ) : Fp)]
+      data := data ++ #[((hintClock / 2 ^ 24 : ℕ) : SP1Field), ((hintClock % 2 ^ 24 : ℕ) : SP1Field)]
       continue
     let mut first := 0
     if !seeds.isEmpty then
@@ -110,19 +110,19 @@ def prepare (context : Context) (consumers : List Seed) : Except String Prepared
     hints := hints ++ [{ key := name, width := 1, offset := data.size, rows := rows.size }]
     data := data ++ rows.flatten
   hints := hints ++ [{ key := "sp1.state.origin", width := 2, offset := data.size, rows := 1 }]
-  data := data ++ #[((context.source.clock / 16777216 : ℕ) : Fp), ((context.source.clock % 16777216 : ℕ) : Fp)]
+  data := data ++ #[((context.source.clock / 16777216 : ℕ) : SP1Field), ((context.source.clock % 16777216 : ℕ) : SP1Field)]
   hints := hints ++ [{ key := SP1Clean.OrdinaryObservation.terminalModeHint, width := 1, offset := data.size, rows := 1 }]
   data := data.push (SP1Clean.OrdinaryObservation.Mode.of context.source.sail context.target.sail).sentinel
   pure ⟨data, hints, samples⟩
 
 /-- Native generation uses the same upstream scheduler and private-input schema as emitted Rust. -/
-def generate (context : Context) (prepared : Prepared) (publicInput : SP1PublicIO Fp)
-    (input : fields prepared.data.size Fp := ⟨prepared.data, rfl⟩) :=
+def generate (context : Context) (prepared : Prepared) (publicInput : SP1PublicIO SP1Field)
+    (input : fields prepared.data.size SP1Field := ⟨prepared.data, rfl⟩) :=
   WitnessGeneration.generate (proverAssembly context (fields prepared.data.size) prepared.hints) 4096 publicInput input
     |>.mapError toString
 
 /-- Built-in validated lowering, shared by inline and shared-module emission. -/
-def exportProgram (context : Context) (consumers : List Seed) : Except String (Backends.Program Fp) := do
+def exportProgram (context : Context) (consumers : List Seed) : Except String (Backends.Program SP1Field) := do
   let prepared ← prepare context consumers
   Backends.lower (proverAssembly context (fields prepared.data.size) prepared.hints) 4096 |>.mapError toString
 

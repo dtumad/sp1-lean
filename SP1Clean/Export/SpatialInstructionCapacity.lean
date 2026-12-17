@@ -11,13 +11,12 @@ reservation with RAM, aligned WRITE words and HINT_READ transfers.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- On every prior channel the 26 physical instruction tables have the literal mixed compiler ledger. -/
-theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter ctx)} {b : Block} {original : Source → Table F}
+theorem Block.Placed.instruction_ledger {w : EnsembleWitness (withEventCounter ctx)} {b : Block} {original : Source → Table SP1Field}
     (placed : b.Placed w original) (registered : ∀ id, (original id).component = AccessInventory.original id)
-    (ch : RawChannel F) (keep : ch ≠ readbackChannel.toRaw) :
+    (ch : RawChannel SP1Field) (keep : ch ≠ readbackChannel.toRaw) :
     ((instructionTables (accountReads w)).flatMap (·.interactionsWith ch)) =
       ((WriteMixedSourceTables.instructionFetchers original).flatMap (·.interactionsWith ch)) := by
   have same (id : Source) := publisher_ledger ctx (accountReads w) id (original id) (registered id)
@@ -32,7 +31,7 @@ theorem Block.Placed.byte_reservation
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
     {base : EnsembleWitness (withEventCounter ctx)} {b : Block} :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono (InstalledAssembly.nativeBounds preset)

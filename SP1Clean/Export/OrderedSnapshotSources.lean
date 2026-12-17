@@ -13,10 +13,9 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry
 open WriteObservationAssembly OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
 
 private theorem keep_after (ctx : InstalledAssembly.Context) (w : EnsembleWitness (NativeShard.assembly ctx))
-    (ts : List (Terminal F)) (data : ProverData F) (fits) (opens : List (QuietOpening.Inputs F))
+    (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (opens : List (QuietOpening.Inputs SP1Field))
     (i : ℕ) (after : 6 ≤ i) :
     ((install ctx w ts data fits opens).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   let head := gapTables ctx.source.sail.memorySnapshot ts data fits opens
@@ -35,7 +34,7 @@ theorem retained_arrays (ctx : InstalledAssembly.Context) {events : List Executi
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) (later : 6 ≤ i) (other : SnapshotClients.roleAt i = none) :
     ((withSnapshots ctx run routed data hint packets w).tables.map Table.table)[i]? = (w.tables.map Table.table)[i]? := by
   unfold withSnapshots
@@ -46,7 +45,7 @@ theorem snapshot_client_cells (ctx : InstalledAssembly.Context) {events : List E
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (w : EnsembleWitness (NativeShard.assembly ctx)) (role : SnapshotClients.Role) (ram : Bool) :
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
     ((withSnapshots ctx run routed data hint packets w).tables.map Table.table)[WriteMixedFixedResources.position (role.resource ram)]? =
@@ -62,8 +61,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (bounds : ctx.limits.LE (.native SP1Prime))
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- All 31 point-source tables agree with the physically installed arrays, including

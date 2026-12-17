@@ -13,8 +13,6 @@ namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Semantics Soundness FormalModel.Shard
 open WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 /-- Host protocol tables built from the semantic execution before deriving global data. -/
 inductive Index
   | bank (deferred : Bool) (lane : HostCommitBank.Index)
@@ -31,7 +29,7 @@ def position : Index → ℕ
   | .observation i => 90 + i.val
 
 /-- The original Clean component at a commitment or observation slot. -/
-def component : Index → Component F
+def component : Index → Component SP1Field
   | .bank d i => (HostCommitBank.view d i).component
   | .observation i => (Soundness.OrdinaryObservation.tables (p := SP1Prime))[i.val]'i.isLt
 
@@ -55,7 +53,7 @@ theorem outside_memory (id : Index) : sourceAt (position id) = none := by
     | none => cases d <;> decide
     | some i => cases d <;> fin_cases i <;> decide
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 attribute [local irreducible] HostObserved.observationSlot HostObserved.ensemble in
 /-- Typed component identity in the literal 98-table supervisor. -/

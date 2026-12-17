@@ -36,7 +36,7 @@ private theorem boundaryBytes_of_one {policy : HostPolicy} {program : Semantics.
 
 /-- A recovered one-event tape may carry any of the seven handlers. Its only observable
 boundary occupancies belong to the checked source and target. -/
-theorem ExecutionFacts.release_of_length_le_one {context : Context} {header : SP1PublicIO Fp}
+theorem ExecutionFacts.release_of_length_le_one {context : Context} {header : SP1PublicIO SP1Field}
     {events : List ExecutionEvent} (facts : ExecutionFacts context header events)
     (native : context.limits = ResourceLimits.native SP1Prime)
     (valid : ExecutionSourceValid context.image context.source)
@@ -55,7 +55,7 @@ theorem ExecutionFacts.release_of_length_le_one {context : Context} {header : SP
 
 /-- Raw acceptance on the native preset and a public clock interval shorter than two ordinary
 steps yield the entire release statement for the recovered tape. A syscall needs 264 ticks. -/
-theorem native_release_of_short_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem native_release_of_short_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (native : context.limits = ResourceLimits.native SP1Prime)
     (short : clkNat header.final_clk_high header.final_clk_low - clkNat header.init_clk_high header.init_clk_low < 16)
     (accepted : (assembly context).Statement .logUp header heights) :
@@ -83,7 +83,7 @@ theorem native_release_of_short_statement (context : Context) {header : SP1Publi
 /-- An accepted running-to-stopped interval shorter than HALT followed or preceded by any
 other event has exactly one HALT. Its checked argument is the public exit code, and its
 one-event execution satisfies the complete release statement. -/
-theorem native_release_of_short_halt (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem native_release_of_short_halt (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     {code : BitVec 32} (native : context.limits = ResourceLimits.native SP1Prime)
     (running : context.source.host.exitCode = none) (stopped : context.target.host.exitCode = some code)
     (short : clkNat header.final_clk_high header.final_clk_low - clkNat header.init_clk_high header.init_clk_low < 272)

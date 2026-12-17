@@ -11,7 +11,6 @@ bounds and both complete release endpoints.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly HostHintReadCPU
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly OrderedGaps.assembly NativeShard.assembly
@@ -66,7 +65,7 @@ attribute [local irreducible] withAllocationLimit allocationObserver readObserve
 
 /-- All established resource ceilings and the physical-store criterion for both live
 hint peaks pertain to the same recovered execution and physical witness. -/
-theorem allocation_witness {header : SP1PublicIO F} (w : EnsembleWitness (withAllocationLimit ctx))
+theorem allocation_witness {header : SP1PublicIO SP1Field} (w : EnsembleWitness (withAllocationLimit ctx))
     (input : w.publicInput = header) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
@@ -92,7 +91,7 @@ theorem allocation_witness {header : SP1PublicIO F} (w : EnsembleWitness (withAl
 
 /-- Raw acceptance bounds ticks, events, read bytes, padded guest writes and newly
 allocated hints on one complete release execution. All public ceilings are naturals. -/
-theorem allocation_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem allocation_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepts : (withAllocationLimit ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes ∧

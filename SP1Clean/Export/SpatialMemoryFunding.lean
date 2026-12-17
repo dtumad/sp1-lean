@@ -16,10 +16,9 @@ therefore checks the complete memory transfer history including all physical pad
 namespace SP1Clean.Export.NativeShard.SpatialReads.MemoryFunding
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory WriteSourceRegistry WriteObservationAssembly OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
 
 private theorem original_slot {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx))
-    (i : Fin 98) (later : 3 ≤ i.val) (generated : Table F)
+    (i : Fin 98) (later : 3 ≤ i.val) (generated : Table SP1Field)
     (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table) :
     (atIndex w ⟨i.val,i.isLt.trans (by decide)⟩).interactionsWith memoryChannel.toRaw = generated.interactionsWith memoryChannel.toRaw := by
@@ -34,8 +33,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 private theorem source_before (ram : Bool) :
@@ -66,7 +65,7 @@ private theorem source_before (ram : Bool) :
   have who : (atIndex w i).component = funded.component := by
     rw [← w.tables_map_component,List.getElem?_map,present,Option.map_some] at placed
     exact Option.some.inj placed
-  refine (Table.interactionsWith_eq_of_rows (atIndex w i) funded memoryChannel.toRaw (Option.some.inj cells) (congrArg (fun c : Component F => c.operations.interactionsWith memoryChannel.toRaw) who)).trans ?_
+  refine (Table.interactionsWith_eq_of_rows (atIndex w i) funded memoryChannel.toRaw (Option.some.inj cells) (congrArg (fun c : Component SP1Field => c.operations.interactionsWith memoryChannel.toRaw) who)).trans ?_
   cases ram
   · exact fundedTable_preserves s .registers original rfl (openingEdges opens) memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide))
   · exact fundedTable_preserves s .ram original rfl (openingEdges opens) memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide))
@@ -108,7 +107,7 @@ theorem evaluated :
   rfl
 
 /-- The actual event-counted mixed witness checks the complete Memory channel in the release prime field. -/
-theorem compiled (block added : List (Table F)) (roles : block.map Table.component = packetComponents)
+theorem compiled (block added : List (Table SP1Field)) (roles : block.map Table.component = packetComponents)
     (extraRows : added.map Table.component = extra ctx) :
     let r := execution.1.mono bounds
     let needed := !(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty
@@ -118,10 +117,10 @@ theorem compiled (block added : List (Table F)) (roles : block.map Table.compone
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     CheckedLedger (event.interactionsWith memoryChannel.toRaw) (MixedPhysicalMemory.ledger r routed (registerRequests needed) data hint).length := by
   intro r needed old w spatial event
-  have packet (c : Component F) (used : c ∈ packetComponents) : memoryChannel.toRaw ∉ c.circuit.channels := by
+  have packet (c : Component SP1Field) (used : c ∈ packetComponents) : memoryChannel.toRaw ∉ c.circuit.channels := by
     simp only [packetComponents,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl | rfl | rfl | rfl <;> intro mem <;> exact (of_decide_eq_true rfl : (memoryChannel (p := SP1Prime)).toRaw.name ∉ _) (List.mem_map_of_mem (f := RawChannel.name) mem)
-  have addedOff (c : Component F) (used : c ∈ extra ctx) : memoryChannel.toRaw ∉ c.circuit.channels := by
+  have addedOff (c : Component SP1Field) (used : c ∈ extra ctx) : memoryChannel.toRaw ∉ c.circuit.channels := by
     simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl <;> intro mem
     all_goals

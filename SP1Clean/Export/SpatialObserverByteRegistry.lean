@@ -13,8 +13,6 @@ tables have no Byte occurrences, and the verifier retains its original header re
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly
 
-private abbrev F := ZMod SP1Prime
-
 private theorem byte_pre (ctx : InstalledAssembly.Context) :
     Channels.byteChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
   let seen := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
@@ -29,7 +27,7 @@ theorem spatial_byte_registered (ctx : InstalledAssembly.Context) : Channels.byt
   exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old)
 
 /-- Both resource installations and all endpoint checkers preserve the original verifier's Byte ledger. -/
-theorem spatial_verifier_byte_values (ctx : InstalledAssembly.Context) (env : Environment F) :
+theorem spatial_verifier_byte_values (ctx : InstalledAssembly.Context) (env : Environment SP1Field) :
     (withCumulativeResources ctx).verifierOperations.interactionValuesWith Channels.byteChannel.toRaw env =
       (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith Channels.byteChannel.toRaw env :=
   public_verifier_values ctx Channels.byteChannel.toRaw env (byte_pre ctx) (ne_of_apply_ne RawChannel.name (by decide))
@@ -75,7 +73,7 @@ theorem resource_byte_tail (ctx : InstalledAssembly.Context) (w : EnsembleWitnes
     · change (WeightedCounter.table _ _ _ _).interactionsWith Channels.byteChannel.toRaw ++ [] = []
       rw [List.append_nil]
       apply Table.interactionsWith_nil_of_channel_not_mem
-      change Channels.byteChannel.toRaw ∉ [WeightedCounter.channel F (ProgramCounterInstallation.name (assembly ctx))]
+      change Channels.byteChannel.toRaw ∉ [WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx))]
       intro used
       have eq := List.mem_singleton.mp used
       have already : ProgramCounterInstallation.name (assembly ctx) ∈ (assembly ctx).channels.map (·.name) :=

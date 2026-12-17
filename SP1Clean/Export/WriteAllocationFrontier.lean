@@ -8,13 +8,12 @@ HINT_LEN preserve the permanent frontier; every allocated node advances it by ex
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation HostHintQueue
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
-private def pointer (row : Step F) : Nat := Address.toNat row.node.node.pointer
+private def pointer (row : Step SP1Field) : Nat := Address.toNat row.node.node.pointer
 
-private theorem batch_frontier {batch : List (Step F)} {a b : Cursor F}
-    (walk : Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) a b batch) (valid : ∀ r ∈ batch, r.Valid) :
+private theorem batch_frontier {batch : List (Step SP1Field)} {a b : Cursor SP1Field}
+    (walk : Multiset.Walk.IsWalk (fun r : Step SP1Field => (r.before,r.after)) a b batch) (valid : ∀ r ∈ batch, r.Valid) :
     batch.map pointer = List.range' (Address.toNat a.state.allocated + 1) batch.length ∧
       Address.toNat b.state.allocated = Address.toNat a.state.allocated + batch.length := by
   induction batch generalizing a with
@@ -32,12 +31,12 @@ private theorem batch_frontier {batch : List (Step F)} {a b : Cursor F}
     simp only [List.length_cons,List.map_cons,List.range'_succ,order,step]
     exact ⟨trivial,by omega⟩
 
-private def Follows (op : QueueOperation) (batch : List (Step F)) : Prop :=
+private def Follows (op : QueueOperation) (batch : List (Step SP1Field)) : Prop :=
   batch.map pointer = List.range' (Address.toNat (queueEdge op).1.allocated + 1) batch.length ∧
   Address.toNat (queueEdge op).2.allocated = Address.toNat (queueEdge op).1.allocated + batch.length
 
-private theorem flatten_frontier {ops : List QueueOperation} {batches : List (List (Step F))}
-    (follows : List.Forall₂ Follows ops batches) {a b : State F} (walk : Multiset.Walk.IsWalk queueEdge a b ops) :
+private theorem flatten_frontier {ops : List QueueOperation} {batches : List (List (Step SP1Field))}
+    (follows : List.Forall₂ Follows ops batches) {a b : State SP1Field} (walk : Multiset.Walk.IsWalk queueEdge a b ops) :
     batches.flatten.map pointer = List.range' (Address.toNat a.allocated + 1) batches.flatten.length ∧
     Address.toNat b.allocated = Address.toNat a.allocated + batches.flatten.length := by
   induction follows generalizing a with
@@ -55,7 +54,7 @@ private theorem flatten_frontier {ops : List QueueOperation} {batches : List (Li
       Address.toNat (queueEdge op).1.allocated + 1 + batch.length by omega,List.range'_append_1]
 
 private theorem no_nodes (a b : ℕ) (same : b = a) :
-    ([] : List (Step F)).map pointer = List.range' (a + 1) 0 ∧ b = a + 0 := by simp [same]
+    ([] : List (Step SP1Field)).map pointer = List.range' (a + 1) 0 ∧ b = a + 0 := by simp [same]
 
 private theorem empty_handler (r : HostQueueOrder.Row (p := SP1Prime))
     (frontier : (HostQueueOrder.edge r).2.allocated = (HostQueueOrder.edge r).1.allocated) :
@@ -71,9 +70,9 @@ private theorem handler_ranges (hs : List (HostQueueOrder.Row (p := SP1Prime)))
     intro r mem
     exact empty_handler r (oldFrontiers r mem)
 
-private theorem node_ranges (calls : List (Open F)) (nodes : List (Step F)) (batches : List (List (Step F)))
-    (paired : List.Forall₂ (fun (call : Open F) batch =>
-      Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+private theorem node_ranges (calls : List (Open SP1Field)) (nodes : List (Step SP1Field)) (batches : List (List (Step SP1Field)))
+    (paired : List.Forall₂ (fun (call : Open SP1Field) batch =>
+      Multiset.Walk.IsWalk (fun r : Step SP1Field => (r.before,r.after)) call.first call.last batch ∧
       batch.length = Address.toNat call.count) calls batches)
     (used : batches.flatten.Perm nodes) (valid : ∀ r ∈ nodes, r.Valid) :
     List.Forall₂ Follows (calls.map Sum.inr) batches := by
@@ -87,23 +86,23 @@ private theorem node_ranges (calls : List (Open F)) (nodes : List (Step F)) (bat
       (List.mem_flatten.mpr ⟨batch,(List.of_mem_zip m).2,live⟩))
 
 private theorem chronological_frontier (hs : List (HostQueueOrder.Row (p := SP1Prime)))
-    (calls : List (Open F)) (nodes : List (Step F)) (batches : List (List (Step F)))
-    (path : List QueueOperation) (start finish : State F)
+    (calls : List (Open SP1Field)) (nodes : List (Step SP1Field)) (batches : List (List (Step SP1Field)))
+    (path : List QueueOperation) (start finish : State SP1Field)
     (allOps : path.Perm (hs.map Sum.inl ++ calls.map Sum.inr))
     (walk : Multiset.Walk.IsWalk queueEdge start finish path)
-    (paired : List.Forall₂ (fun (call : Open F) batch =>
-      Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+    (paired : List.Forall₂ (fun (call : Open SP1Field) batch =>
+      Multiset.Walk.IsWalk (fun r : Step SP1Field => (r.before,r.after)) call.first call.last batch ∧
       batch.length = Address.toNat call.count) calls batches)
     (used : batches.flatten.Perm nodes) (valid : ∀ r ∈ nodes, r.Valid)
     (oldFrontiers : ∀ r ∈ hs, (HostQueueOrder.edge r).2.allocated = (HostQueueOrder.edge r).1.allocated) :
-    ∃ rows : List (Step F), rows.Perm nodes ∧
+    ∃ rows : List (Step SP1Field), rows.Perm nodes ∧
       rows.map (fun r => Address.toNat r.node.node.pointer) = List.range' (Address.toNat start.allocated + 1) rows.length ∧
       Address.toNat finish.allocated = Address.toNat start.allocated + rows.length := by
   have old := handler_ranges hs oldFrontiers
   have fresh := node_ranges calls nodes batches paired used valid
   obtain ⟨chronological,ordered,allBatches⟩ := List.perm_comp_forall₂ allOps (List.rel_append old fresh)
   have nodes := allBatches.flatten
-  have empty : (hs.map (fun _ => ([] : List (Step F)))).flatten = [] := by simp
+  have empty : (hs.map (fun _ => ([] : List (Step SP1Field)))).flatten = [] := by simp
   rw [List.flatten_append,empty,List.nil_append] at nodes
   exact ⟨chronological.flatten,nodes.trans used,flatten_frontier ordered walk⟩
 
@@ -113,7 +112,7 @@ theorem native_allocation_frontier (w : EnsembleWitness (native image source tar
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
     let start := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) source.host.io.hints
-    ∃ rows : List (Step F), rows.Perm (allocationInputs seen).2 ∧
+    ∃ rows : List (Step SP1Field), rows.Perm (allocationInputs seen).2 ∧
       rows.map (fun r => Address.toNat r.node.node.pointer) = List.range' (Address.toNat start.allocated + 1) rows.length ∧
       Address.toNat (finalQueue seen).allocated = Address.toNat start.allocated + rows.length := by
   let seen := observed w

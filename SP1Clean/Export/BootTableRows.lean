@@ -10,7 +10,6 @@ each arithmetic block. Its slots refer to the same tables used by the native led
 
 namespace SP1Clean.Export.BootTableRows
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 
 /-- A registered instruction, Byte/Range provider or refresh and host control table. -/
 inductive Family where
@@ -26,7 +25,7 @@ theorem mem_families (f : Family) : f ∈ families := by
   cases f <;> simp [families,InstructionChipId.mem_all]
 
 /-- The original installed component, including any additional publications. -/
-def component : Family → Component Fp
+def component : Family → Component SP1Field
   | .instruction id => BootInstructionRows.component id
   | .byteProvider j => BootByteRows.component j
   | .control id => BootControlRows.component id

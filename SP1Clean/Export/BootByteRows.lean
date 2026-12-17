@@ -9,10 +9,9 @@ verifier. Its private block opens the physical table, including zero-count paddi
 namespace SP1Clean.Export.BootByteRows
 open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
-private abbrev Fp := ZMod SP1Prime
 
 /-- The original paid provider in physical order, starting at position 32. -/
-def component (j : Fin 23) : Component Fp :=
+def component (j : Fin 23) : Component SP1Field :=
   ByteProviderDemand.component (WriteByteProviderInstallation.provider j)
 
 private theorem untouched : ∀ j : Fin 23, (Payload.atPosition (32 + j.val)).isNone = true := by decide
@@ -53,7 +52,7 @@ theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload
   rw [(slot ctx j).table_component w]
   let name := (component j).circuit.name
   change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
-    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table Fp)).any
+    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table SP1Field)).any
       (fun t => t.component.circuit.name == name)) = true
   simp only [List.any_cons,List.any_nil]
   rw [(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,(hintSuffixSlot ctx).table_component w,

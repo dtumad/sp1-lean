@@ -10,10 +10,9 @@ exactly one row, whose own constraints force a unit publication of that same cur
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 private theorem observer_ticket {image : ProgramImage} {source target : ExecutionSnapshot}
-    {final : HostHintQueue.State F} (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final))
+    {final : HostHintQueue.State SP1Field} (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final))
     (checked : w.Constraints) : CheckedLedger (w.interactionsWith closeChannel.toRaw) 2 := by
   let stop := finalCursor (p := SP1Prime) target.clock (.fromEndpoints source.host target.host)
   let seen := observed w

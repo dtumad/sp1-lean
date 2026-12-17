@@ -5,10 +5,9 @@ import SP1Clean.Export.WriteSourceGrounding
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness NativeCore HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
-private theorem decode_list (ids : List InstructionChipId) (ts : List (Table F)) :
+private theorem decode_list (ids : List InstructionChipId) (ts : List (Table SP1Field)) :
     decodeInstructionTables (ids.map supportedChipFor) ts =
       (ids.zip (ts.map Table.table)).flatMap (fun (id,cells) => cells.map fun row => ⟨supportedChipFor id,row⟩) := by
   induction ids generalizing ts with

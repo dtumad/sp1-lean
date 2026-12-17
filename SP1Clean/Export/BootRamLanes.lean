@@ -12,22 +12,20 @@ including when the shared source interval has a nonzero byte.
 namespace SP1Clean.Export.BootRamLanes
 open Circuit
 
-private abbrev Fp := ZMod SP1Prime
-
 /-- One RAM tag, a byte and its claimed contribution. -/
 abbrev Lane := ProvablePair field (ProvablePair field field)
 
 /-- A nonzero byte contributes the RAM tag of its slot. -/
-def weight (ram byte : Fp) : Fp := if byte = 0 then 0 else ram
+def weight (ram byte : SP1Field) : SP1Field := if byte = 0 then 0 else ram
 
-theorem weight_off (byte : Fp) : weight 0 byte = 0 := by simp [weight]
+theorem weight_off (byte : SP1Field) : weight 0 byte = 0 := by simp [weight]
 
-private theorem gated (ram byte zero : Fp) (test : zero = if byte = 0 then 1 else 0) :
+private theorem gated (ram byte zero : SP1Field) (test : zero = if byte = 0 then 1 else 0) :
     ram * (1 - zero) = weight ram byte := by
   by_cases h : byte = 0 <;> simp [weight, test, h]
 
 /-- The same arithmetic applies to the old and new byte in every physical position. -/
-def lane : FormalAssertion Fp Lane where
+def lane : FormalAssertion SP1Field Lane where
   main x := do
     let zero ← Gadgets.IsZeroField.circuit x.2.1
     assertZero (x.2.2 - x.1 * (1 - zero))
@@ -44,13 +42,13 @@ def lane : FormalAssertion Fp Lane where
     rw [sub_eq_zero, gated _ _ _ h_env]
     exact h_spec
 
-theorem assumptions (x : Lane Fp) : lane.Assumptions x := trivial
+theorem assumptions (x : Lane SP1Field) : lane.Assumptions x := trivial
 
-theorem lookups (x : Var Lane Fp) (offset : Nat) :
+theorem lookups (x : Var Lane SP1Field) (offset : Nat) :
     ((lane.main x).operations offset).lookups = [] := by
   simp [lane, Gadgets.IsZeroField.circuit, Gadgets.Equality.circuit, Gadgets.Equality.main, circuit_norm, Operations.lookups]
 
-theorem interactions (x : Var Lane Fp) (offset : Nat) :
+theorem interactions (x : Var Lane SP1Field) (offset : Nat) :
     ((lane.main x).operations offset).interactions = [] := by
   exact lane.base.interactions_eq_nil_of_channels_eq_nil rfl x offset
 
@@ -68,12 +66,12 @@ def after (a : BootRamBytes.Input n R) (z : Flags n R) (i : Fin n) (j : Fin 8) :
   (a.1.1[i.val].1.2.ram, a.2[i.val].after[j.val], z[i.val].2[j.val])
 
 /-- Apply a local lane test to both existing byte columns, even on inactive slots. -/
-def Valid (test : Lane Fp → Prop) (a : BootRamBytes.Input n Fp) (z : Flags n Fp) : Prop :=
+def Valid (test : Lane SP1Field → Prop) (a : BootRamBytes.Input n SP1Field) (z : Flags n SP1Field) : Prop :=
   ∀ (i : Fin n) (j : Fin 8), test (before a z i j) ∧ test (after a z i j)
 
 /-- No additional validity condition is needed to supply the indicators. -/
-theorem supply (a : BootRamBytes.Input n Fp) : ∃ z, Valid lane.Spec a z := by
-  let z : Flags n Fp := Vector.ofFn fun i =>
+theorem supply (a : BootRamBytes.Input n SP1Field) : ∃ z, Valid lane.Spec a z := by
+  let z : Flags n SP1Field := Vector.ofFn fun i =>
     let ram := a.1.1[i.val].1.2.ram
     (a.2[i.val].before.map (weight ram), a.2[i.val].after.map (weight ram))
   refine ⟨z, fun i j => ?_⟩

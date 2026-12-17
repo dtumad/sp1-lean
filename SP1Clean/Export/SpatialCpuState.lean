@@ -13,9 +13,8 @@ and ECALL tables supply its interior. Every disabled row keeps its two physical 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
-private theorem outside (c : Component F) (quiet : "SP1State" ∉ c.circuit.channels.map RawChannel.name) :
+private theorem outside (c : Component SP1Field) (quiet : "SP1State" ∉ c.circuit.channels.map RawChannel.name) :
     Channels.stateChannel.toRaw ∉ c.circuit.channels := fun member => quiet (List.mem_map_of_mem member)
 
 /-- Each replaced or added spatial component is silent on CPU State. -/
@@ -83,14 +82,14 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
 
-private theorem pair_count {α : Type*} (rows : List α) (gate : α → F) (edge : α → StateMsg F × StateMsg F) :
+private theorem pair_count {α : Type*} (rows : List α) (gate : α → SP1Field) (edge : α → StateMsg SP1Field × StateMsg SP1Field) :
     (rows.flatMap (fun r => statePairInteractions (gate r) (edge r))).length = 2 * rows.length := by
   induction rows with
   | nil => rfl
@@ -112,7 +111,7 @@ theorem cpuStateRows_count {image : ProgramImage} {s : ExecutionSnapshot}
 
 /-- The actual verifier and 123 physical tables retain the projected generated CPU edges
 in order, including their gate values, message fields, and all padding. -/
-theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraRows) :
+theorem compiled_cpu_state_geometry (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
@@ -145,7 +144,7 @@ theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraR
 /-- The preset funds every original CPU State occurrence, including separate power-of-two
 instruction and normalization buckets and the optional physical checkpoint row. -/
 theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial

@@ -10,18 +10,17 @@ ledgers. Both balances refer to the same generated supervisor and event tape.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
 private abbrev receipt := (InstructionReceipt.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- Both complete ordinary observation protocols on the mixed execution's physical witness. -/
-theorem compiled_ordinaryObservation (block added : List (Table F)) (roles extraRows) :
+theorem compiled_ordinaryObservation (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
@@ -33,7 +32,7 @@ theorem compiled_ordinaryObservation (block added : List (Table F)) (roles extra
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-  have kept (ch : RawChannel F) (seen : ch ∈ (observer ctx).channels) (retained : RetainedLedger ctx ch)
+  have kept (ch : RawChannel SP1Field) (seen : ch ∈ (observer ctx).channels) (retained : RetainedLedger ctx ch)
       (external : ch ∈ HostFinalMemory.externalChannels (p := SP1Prime))
       (declaration : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
       (byte : ch ≠ (Channels.byteChannel (p := SP1Prime)).toRaw)

@@ -31,21 +31,21 @@ structure Seed where
   /-- Position in the complete installed physical inventory. -/
   table : ℕ
   /-- Exact input cells for the selected component. -/
-  cells : List Fp
+  cells : List SP1Field
 
 /-- Construct a consumer seed from its physical position and input cells. -/
-def Seed.ofCells (table : ℕ) (cells : List Fp) : Seed := ⟨table, cells⟩
+def Seed.ofCells (table : ℕ) (cells : List SP1Field) : Seed := ⟨table, cells⟩
 
 /-- Decode only after validating the seed's exact input width. -/
-def Seed.input (seed : Seed) (component : Component Fp) : component.Input Fp :=
+def Seed.input (seed : Seed) (component : Component SP1Field) : component.Input SP1Field :=
   fromElements (Vector.ofFn fun index => seed.cells[index.val]?.getD 0)
 
 /-- Finite fixture construction uses the same component interface as native witnesses. -/
-def Seed.build (seed : Seed) (component : Component Fp) (data : ProverData Fp) : Array Fp :=
-  component.buildRow (seed.input component) data (ProverHint.empty Fp)
+def Seed.build (seed : Seed) (component : Component SP1Field) (data : ProverData SP1Field) : Array SP1Field :=
+  component.buildRow (seed.input component) data (ProverHint.empty SP1Field)
 
 /-- No seed may name an absent/fixed table or silently truncate an input row. -/
-def seedValid (tables : List (Component Fp)) (seed : Seed) : Bool :=
+def seedValid (tables : List (Component SP1Field)) (seed : Seed) : Bool :=
   match tables[seed.table]? with
   | none => false
   | some component => StaticMembership.acceptsSeed component && seed.cells.length == component.rowOffset
@@ -57,8 +57,8 @@ def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List 
   let tables := (assembly context).tables
   let observationNames := (Soundness.OrdinaryObservation.tables (p := SP1Prime)).map (·.circuit.name)
   let receiptName := (InstructionReceipt.channel (p := SP1Prime)).name
-  let data := ProverData.empty Fp
-  let mut receipts : List (Channels.StateMsg Fp) := []
+  let data := ProverData.empty SP1Field
+  let mut receipts : List (Channels.StateMsg SP1Field) := []
   let queueName := (HostHintQueue.stateChannel (p := SP1Prime)).name
   let mut hintClock := 0
   for seed in seeds do
@@ -90,7 +90,7 @@ def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List 
   return (seeds ++ active ++ [⟨terminal, (toElements (SP1Clean.OrdinaryObservation.terminalInput previous)).toList⟩], hintClock)
 
 /-- One complete register/RAM message, with canonical address and value limbs. -/
-def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg Fp :=
+def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg SP1Field :=
   let key := Address.ofNat (p := SP1Prime) address
   ⟨0, clock, key[0], key[1], key[2], Semantics.bitVecToWord value⟩
 
@@ -102,10 +102,10 @@ def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List See
     let initial := OrderedSnapshotProvider.populate
       (SnapshotRegisterProvider.populate context.source.sail.memorySnapshot index) acc.1 address
     let final := OrderedMemoryProvider.populate record acc.1 address
-    let selected : Fp := if Semantics.MemLoc.reg index ∈ context.source.sail.memorySnapshot.changes context.target.sail.memorySnapshot then 1 else 0
+    let selected : SP1Field := if Semantics.MemLoc.reg index ∈ context.source.sail.memorySnapshot.changes context.target.sail.memorySnapshot then 1 else 0
     (address + 1, acc.2 ++ [⟨0, (toElements initial).toList⟩, ⟨3, (toElements final).toList⟩,
       ⟨94, (toElements (M := FinalRegisterCheck.RowInput)
-        ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput Fp)).toList⟩])) (0, [])).2
+        ((⟨record, selected⟩, 1) : FinalRegisterCheck.RowInput SP1Field)).toList⟩])) (0, [])).2
 
 /-- An empty segment still closes both ordered inventories, both banks and public Exit.
 Positions are resolved from actual component names and validated before generation. -/

@@ -14,7 +14,6 @@ and release-specific encoding. The dispatcher measures read bytes on exactly tha
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard HostHintReadCPU WriteObservationAssembly WriteProbe
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 private theorem declaration_paid (w : EnsembleWitness (withCumulativeResources ctx))
@@ -79,7 +78,7 @@ theorem execution_facts (w : EnsembleWitness (withCumulativeResources ctx)) (che
 
 /-- An accepted spatial shard binds its canonical header and complete endpoints to a
 single event tape satisfying the public event and cumulative read-byte ceilings. -/
-theorem soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by

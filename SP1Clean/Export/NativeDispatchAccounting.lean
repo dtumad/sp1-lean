@@ -12,18 +12,17 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
 /-- Sum the work at every physical WRITE exactly once along the same realized execution. -/
 theorem NativeRealizedExecution.dispatch_sum {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    {ds : List (Dispatch SP1Field)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
     {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution w valid c paths last)
     (writes : SailWrites w valid c ds paths position) (tape : ObservedWriteTape w store ds)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (kind : ResourceKind) (additive : kind.cumulative = true) (charge : Dispatch F → ℕ)
+    (kind : ResourceKind) (additive : kind.cumulative = true) (charge : Dispatch SP1Field → ℕ)
     (atWrite : ∀ (k : Fin ds.length) {current next : ExecutionState}, c.pairedTrajectory valid (position k).val = some current →
       ExecutionStep (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) current c.ordered[(position k).val].event next →
       current.eventResources (FormalModel.Shard.policy SP1Prime image) c.ordered[(position k).val].event kind = charge ds[k.val])
@@ -33,7 +32,7 @@ theorem NativeRealizedExecution.dispatch_sum {valid : image.Valid} {c : Groundin
       current.eventResources (FormalModel.Shard.policy SP1Prime image) event kind = 0) :
     executionResources (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) source.realize c.events kind =
       ((physicalDispatches (observed w)).map charge).sum := by
-  let stamp (d : Dispatch F) := c.timeline.stepOf (Address.toNat d.request.header.clock)
+  let stamp (d : Dispatch SP1Field) := c.timeline.stepOf (Address.toNat d.request.header.clock)
   let meter (n : ℕ) := executionResources (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid)
     source.realize (c.events.take n) kind
   have ranked (k : Fin ds.length) : stamp ds[k.val] = (position k).val := by

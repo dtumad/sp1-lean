@@ -38,7 +38,6 @@ end SP1Clean.Export.NativeShard.SpatialReads.HostResources
 namespace SP1Clean.Export.BootByteRows
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution Soundness
 open NativeShard NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Each provider can store every possible operand in its own byte or range domain. -/
@@ -53,7 +52,7 @@ theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List Execu
   let i := 32 + j.val
   have bounds : 32 ≤ i ∧ i < 55 := by dsimp [i]; omega
   obtain ⟨prior,made,finalCells⟩ := compiled_prior_cells built
-  obtain ⟨_,_,_,_,base,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
+  obtain ⟨_,_,_,_,base,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty SP1Field) (.empty SP1Field)
   obtain ⟨typed,kept⟩ := Payload.compiled_funded_cells execution preset (computed rfl rfl) made
   have equal := (finalCells i (by rw [← prior.same_length,HintPeaks.table_count]; omega)).trans (kept i (by omega))
   have right : i < (HostResources.fundedBase ctx base typed).tables.length := by

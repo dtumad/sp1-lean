@@ -11,7 +11,6 @@ words. Their independently padded heights include all inactive placement sites.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness
 open WriteObservationAssembly WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- Two physical positions on every padded dispatcher and every padded grouped guest word. -/
 def writePositionSites (events : List ExecutionEvent) (packets : List WriteObservations.Packet) :=
@@ -23,8 +22,8 @@ private theorem observer_positions {image : ProgramImage} {source target : Execu
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {readers : WriteAllocation.Readers} {entries : List Entry} (collected : native? image source events readers = some entries)
     {packets : List WriteObservations.Packet} (observed : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (dh gh) {final : HostHintQueue.State F}
-    (w : EnsembleWitness (base image source target final)) {suffix : List (Table F)} (registry : suffix.map Table.component = tables source target)
+    (data : ProverData SP1Field) (dh gh) {final : HostHintQueue.State SP1Field}
+    (w : EnsembleWitness (base image source target final)) {suffix : List (Table SP1Field)} (registry : suffix.map Table.component = tables source target)
     (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data dh))
     (group : suffix[9]? = some (groupTable (entries.flatMap (Entry.placementGroups (.fromEndpoints source.host target.host))) data gh)) :
     CheckedLedger ((withPublicChecks (build w suffix registry)).interactionsWith WriteEffects.positionChannel.toRaw) (writePositionSites events packets) := by
@@ -44,8 +43,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- Each group pays exactly the dispatch interval of its own WRITE, on the witness held
 by the final verifier with its public counters and complete spatial memory. -/
@@ -53,7 +52,7 @@ theorem compiled_writePositions {readers : WriteAllocation.Readers} (collected :
     (seen : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     (dh gh) (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data dh))
     (group : suffix[9]? = some (groupTable (entries.flatMap (Entry.placementGroups (.fromEndpoints ctx.source.host ctx.target.host))) data gh))
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial

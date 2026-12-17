@@ -11,14 +11,13 @@ than the field modulus.
 
 namespace SP1Clean.Export.BootRamCharge
 open Circuit Semantics BootRamLanes BootRamSupport
-private abbrev Fp := ZMod SP1Prime
 
 variable {n : Nat}
 
 /-- Use the public image's support and the checked byte decompositions. -/
-def Checked (test : Lane Fp → Prop) (coordinate : fields 3 Fp → Prop)
-    (add : AddressSum.Inputs Fp → Prop) (s : MemorySnapshot) (limit : Nat)
-    (a : BootRamBytes.Input n Fp) (out : fields 3 Fp) : Prop :=
+def Checked (test : Lane SP1Field → Prop) (coordinate : fields 3 SP1Field → Prop)
+    (add : AddressSum.Inputs SP1Field → Prop) (s : MemorySnapshot) (limit : Nat)
+    (a : BootRamBytes.Input n SP1Field) (out : fields 3 SP1Field) : Prop :=
   ∃ z, Valid test a z ∧ BootTotals.Delta coordinate add limit (support s)
     (List.ofFn (debit z)) (List.ofFn (credit z)) out
 
@@ -36,12 +35,12 @@ private theorem bounds {limit : Nat} (small : limit ≤ 2^29 + 124) (fit : n < S
     obtain ⟨i, rfl⟩ := List.mem_ofFn.mp mem
     exact (bounded i).trans_lt fit
 
-variable {limit : Nat} {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-    {counts : BootChangeCheck.Counts s Fp} {w : ProvableVector BootRamBytes.Witness n Fp}
+variable {limit : Nat} {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+    {counts : BootChangeCheck.Counts s SP1Field} {w : ProvableVector BootRamBytes.Witness n SP1Field}
 
 private theorem delta_iff (small : limit ≤ 2^29 + 124)
     (ok : BootChangeCheck.Valid s x counts) (bytes : (BootRamBytes.circuit n).Spec (x.1, w))
-    {z : Flags n Fp} (checked : Valid lane.Spec (x.1, w) z) (out : fields 3 Fp) :
+    {z : Flags n SP1Field} (checked : Valid lane.Spec (x.1, w) z) (out : fields 3 SP1Field) :
     let t := s.applyPatch (BootChangeCheck.entries x.1.1)
     BootTotals.Delta BootWordCheck.coordinate AddressSum.Spec limit (support s)
       (List.ofFn (debit z)) (List.ofFn (credit z)) out ↔
@@ -53,8 +52,8 @@ private theorem delta_iff (small : limit ≤ 2^29 + 124)
   have same : support t + (List.ofFn ds).sum = support s + (List.ofFn cs).sum := by
     rw [List.sum_ofFn, List.sum_ofFn]
     exact balance
-  have left : debit z = fun i => (ds i : Fp) := funext fun i => (values i).1
-  have right : credit z = fun i => (cs i : Fp) := funext fun i => (values i).2
+  have left : debit z = fun i => (ds i : SP1Field) := funext fun i => (values i).1
+  have right : credit z = fun i => (cs i : SP1Field) := funext fun i => (values i).2
   rw [left, right]
   simpa only [List.map_ofFn, Function.comp_def] using BootTotals.delta_iff fd fc sd sc same out
 
@@ -62,7 +61,7 @@ private theorem delta_iff (small : limit ≤ 2^29 + 124)
 every in-budget patch has indicators and additions at the original capacity. -/
 theorem checked_iff (small : limit ≤ 2^29 + 124)
     (ok : BootChangeCheck.Valid s x counts) (bytes : (BootRamBytes.circuit n).Spec (x.1, w))
-    (out : fields 3 Fp) :
+    (out : fields 3 SP1Field) :
     let t := s.applyPatch (BootChangeCheck.entries x.1.1)
     Checked lane.Spec BootWordCheck.coordinate AddressSum.Spec s limit (x.1, w) out ↔
       support s ≤ limit ∧ support t ≤ limit ∧ out = Address.ofNat (support t) := by

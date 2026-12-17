@@ -12,13 +12,13 @@ physical rows and the separate public verifier; generation is not a completeness
 namespace SP1CleanTest.Core.EnsembleExport
 
 open Air.Flat Circuit
-open EnsembleCheck (Fp values verifier)
+open EnsembleCheck (SP1Clean.SP1Field values verifier)
 
 /-- A fixed allowed value, its request count and a constrained generated square. -/
-def provider : GeneralFormalCircuit Fp fieldPair field where
+def provider : GeneralFormalCircuit SP1Clean.SP1Field fieldPair field where
   name := "allowed"
   main input := do
-    let square ← witness (.expr (input.1 * input.1) : Witgen.FExpr Fp)
+    let square ← witness (.expr (input.1 * input.1) : Witgen.FExpr SP1Clean.SP1Field)
     assertZero (square - input.1 * input.1)
     values.emit input.2 input.1
     return square
@@ -33,7 +33,7 @@ def provider : GeneralFormalCircuit Fp fieldPair field where
     simp_all
 
 /-- The value is verifier-fixed and the count belongs to upstream preallocation. -/
-def component : Component Fp where
+def component : Component SP1Clean.SP1Field where
   circuit := provider
   generation := .preallocated {
     channel := values
@@ -44,7 +44,7 @@ def component : Component Fp where
   }
 
 /-- One physical provider with the original separate public pull. -/
-def ensemble : Ensemble Fp field where
+def ensemble : Ensemble SP1Clean.SP1Field field where
   tables := [component]
   unique_names := by simp
   channels := [values.toRaw]
@@ -68,7 +68,7 @@ def description : Air.Flat.EnsembleCheck ensemble where
   lookups_complete := by
     simp [ensemble, component, Component.lookups_eq, Component.rowOperations, provider, circuit_norm]
 /-- Use Clean's scheduler with no external prover input or custom witness evaluator. -/
-def generate (value : Fp) : Except String (EnsembleWitness ensemble) :=
+def generate (value : SP1Clean.SP1Field) : Except String (EnsembleWitness ensemble) :=
   WitnessGeneration.generate ensemble 8 value () |>.mapError toString
 
 /-- The entire output is rendered by Clean's built-in exporter. -/
@@ -76,7 +76,7 @@ def rust : Except String String :=
   Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture ensemble) 8
 
 /-- Check generation against raw constraints and the full ledger. -/
-def accepts (value : Fp) : Bool :=
+def accepts (value : SP1Clean.SP1Field) : Bool :=
   match generate value with
   | .ok witness => description.checkWitness witness
   | .error _ => false

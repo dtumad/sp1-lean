@@ -12,12 +12,11 @@ spatial clients this computation returns the canonical funded witness.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 open Circuit Air.Flat Semantics Soundness ByteProviderDemand
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 /-- All real and disabled Byte interactions of the public verifier and its spatial clients. -/
-def physicalReaders : List (Interaction F) :=
+def physicalReaders : List (Interaction SP1Field) :=
   let ens := withCumulativeResources ctx
   (ens.verifierOperations.interactionValues w.data.publicEnvironment).filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name) ++
     (w.tables.take 32 ++ w.tables.drop 55).flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name))

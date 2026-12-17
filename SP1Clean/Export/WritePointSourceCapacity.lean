@@ -13,8 +13,6 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 /-- Per-family physical occurrence ceilings after padding each original publisher. -/
 private def sourceSites : Source → ℕ
   | .ordinary _ | .host .ecall => 3 * 2^21
@@ -28,7 +26,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F)
+    (needed : Bool) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 private theorem pointSites_le (id : Source) :
     (sourcesForKeys run routed data hint (registerRequests needed) id).length * perRow (p := SP1Prime) id ≤ sourceSites id := by
@@ -94,7 +92,7 @@ theorem point_source_capacity :
     exact (List.sum_le_sum (fun id _ => pointSites_le run routed needed data hint id)).trans
       (by decide : (sources.map sourceSites).sum ≤ 979_370_016)
   have live : (Counted.live sites).length ≤ sites.length := by
-    simpa only [Counted.live,List.length_map] using (List.length_filter_le (fun r : F × Readback F => r.1 = 1) sites)
+    simpa only [Counted.live,List.length_map] using (List.length_filter_le (fun r : SP1Field × Readback SP1Field => r.1 = 1) sites)
   have hs : supplier ≤ 2^30 := demandHeight_le_pow (live.trans (size.trans (by decide)))
   have budget : 2^30 + 979_370_016 < SP1Prime := by decide
   exact ⟨size,hs,(Nat.add_le_add hs size).trans_lt budget⟩

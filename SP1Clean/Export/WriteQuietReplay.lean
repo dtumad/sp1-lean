@@ -11,13 +11,12 @@ the original frontier and therefore its complete history at each such key are em
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
 
 /-- Original point versions serve the same read interpretation as spatial versions. -/
-theorem RealizedMemoryReplay.point_version (replay : RealizedMemoryReplay w paths) {v : Version F}
+theorem RealizedMemoryReplay.point_version (replay : RealizedMemoryReplay w paths) {v : Version SP1Field}
     (origin : AccessInventory.Meaning (rawSource ((appended image source target final).project (observed w))) v) :
     v.Serves (paths.Reads source) := fun input checked same => replay.read (origin.serves input checked same)
 
@@ -35,7 +34,7 @@ theorem RealizedMemoryReplay.word_of_no_frontier (replay : RealizedMemoryReplay 
 and the open gap in the original source records. These are the rank inequalities
 certified by a live ordered-gap publication, including at the terminal sentinel. -/
 theorem RealizedMemoryReplay.quiet_version (replay : RealizedMemoryReplay w paths)
-    {r : QuietRange.Inputs F} (clipped : QuietRange.Spec r) (name : String)
+    {r : QuietRange.Inputs SP1Field} (clipped : QuietRange.Spec r) (name : String)
     (fixed : (source.sail.memory.wordTable (2^45) name).Spec r.source)
     (gap : ∀ record ∈ (SnapshotMemoryEnsemble.inventory source.sail.memorySnapshot).records (LocalCore.sourceWitness (cpuCore w)),
       (MemoryMsg.locOf record).busAddress + 1 ≤ r.previous.toNat ∨ r.current.toNat ≤ (MemoryMsg.locOf record).busAddress + 1) :

@@ -14,7 +14,7 @@ namespace SP1CleanTest.Core.SyscallExport
 open Air.Flat SP1Clean ComponentExport
 
 private def exportCircuit {Input : TypeMap} [ProvableType Input]
-    (circuit : GeneralFormalCircuit Fp Input unit) : Except String String :=
+    (circuit : GeneralFormalCircuit SP1Field Input unit) : Except String String :=
   exportRust circuit
 
 /-- The original instruction, its full-code profile, and the installed instruction-to-host row. -/

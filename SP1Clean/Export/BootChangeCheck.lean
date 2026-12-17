@@ -10,7 +10,6 @@ capacity. Neither the endpoint nor a separate list of changed keys is an input.
 
 namespace SP1Clean.Export.BootChangeCheck
 open Air.Flat Circuit Semantics FormalModel FinalMemoryChange
-private abbrev Fp := ZMod SP1Prime
 
 /-- Original slots with borrowed intervals, followed by an authenticated sorted copy. -/
 abbrev Input (n : Nat) := ProvablePair (BootChangeRows.Input n) (Opening n)
@@ -21,23 +20,23 @@ abbrev Counts (s : MemorySnapshot) := fields (BootChangeSource.bank s).length
 variable {n : Nat}
 
 /-- Every comparison is local to one edit or two neighboring sorted entries. -/
-def circuit (n : Nat) : FormalAssertion Fp (Input n) :=
+def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   ((BootChangeRows.circuit n).contramap (J := Input n) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     ((BootChangeOrder.circuit n).contramap Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
-theorem assumptions (x : Input n Fp) : (circuit n).Assumptions x :=
+theorem assumptions (x : Input n SP1Field) : (circuit n).Assumptions x :=
   ⟨BootChangeRows.assumptions x.1, BootChangeOrder.assumptions x.2⟩
 
 /-- The public guard is per direction. Exact balance is checked separately for
 the weighted source bank and the unit-weight copy of the private slots. -/
-def Valid (s : MemorySnapshot) (x : Input n Fp) (counts : Counts s Fp) : Prop :=
+def Valid (s : MemorySnapshot) (x : Input n SP1Field) (counts : Counts s SP1Field) : Prop :=
   n < SP1Prime ∧ (circuit n).Spec x ∧
     LogUpBalanced (BootChangeSource.ledger s counts (BootChangeRows.queries x.1)) ∧
     LogUpBalanced (BootChangeOrder.ledger x.1.1 x.2)
 
 /-- Both ledgers read the very cells checked by the local assertion. -/
-theorem valid_iff_evaluated (s : MemorySnapshot) (x : Var (Input n) Fp)
-    (counts : Var (Counts s) Fp) (env : Environment Fp) :
+theorem valid_iff_evaluated (s : MemorySnapshot) (x : Var (Input n) SP1Field)
+    (counts : Var (Counts s) SP1Field) (env : Environment SP1Field) :
     Valid s (eval env x) (eval env counts) ↔
       n < SP1Prime ∧ (circuit n).Spec (eval env x) ∧
       LogUpBalanced ((BootChangeSource.ports s counts (BootChangeRows.queries x.1)).map (AbstractInteraction.eval env)) ∧
@@ -46,7 +45,7 @@ theorem valid_iff_evaluated (s : MemorySnapshot) (x : Var (Input n) Fp)
   simp only [Valid, circuit_norm]
 
 /-- Decode arbitrary checked cells into a minimal native patch. -/
-theorem extract {s : MemorySnapshot} {x : Input n Fp} {counts : Counts s Fp} (ok : Valid s x counts) :
+theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {counts : Counts s SP1Field} (ok : Valid s x counts) :
     ∃ slots : Vector (Option (MemLoc × BitVec 64)) n,
       x.1.1 = slots.map encodeSlot ∧ s.minimalPatch (slots.toList.filterMap id) = true := by
   obtain ⟨fits, ⟨rows, ordered⟩, paid, copied⟩ := ok
@@ -60,11 +59,11 @@ theorem extract {s : MemorySnapshot} {x : Input n Fp} {counts : Counts s Fp} (ok
 
 /-- Quantify only auxiliary advice. The original opening remains the one used by
 both providers, in its original order. -/
-def Accepts (s : MemorySnapshot) (words : Opening n Fp) : Prop :=
+def Accepts (s : MemorySnapshot) (words : Opening n SP1Field) : Prop :=
   ∃ intervals sorted counts, Valid s ((words, intervals), sorted) counts
 
 /-- Every minimal patch supplies the local witnesses and balances, and conversely. -/
-theorem accepts_iff (s : MemorySnapshot) (words : Opening n Fp) :
+theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
     Accepts s words ↔ n < SP1Prime ∧
       ∃ slots : Vector (Option (MemLoc × BitVec 64)) n,
         words = slots.map encodeSlot ∧ s.minimalPatch (slots.toList.filterMap id) = true := by
@@ -79,7 +78,7 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n Fp) :
     exact ⟨intervals, sorted, counts, fits, ⟨rows, ordered⟩, paid, copied⟩
 
 /-- Read every occupied slot, preserving its position relative to other edits. -/
-def entries (words : Opening n Fp) : List (MemLoc × BitVec 64) :=
+def entries (words : Opening n SP1Field) : List (MemLoc × BitVec 64) :=
   words.toList.filterMap decodeSlot
 
 private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
@@ -92,13 +91,13 @@ theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
   exact congrArg (fun f => slots.toList.filterMap f) (funext roundTrip)
 
 /-- Re-encoding detects malformed keys, nonbinary flags and hidden vacancy data. -/
-def check (s : MemorySnapshot) (words : Opening n Fp) : Bool :=
+def check (s : MemorySnapshot) (words : Opening n SP1Field) : Bool :=
   let slots := words.map decodeSlot
   decide (n < SP1Prime) &&
     decide (toElements (M := Opening n) words = toElements (M := Opening n) (slots.map encodeSlot)) &&
     s.minimalPatch (entries words)
 
-theorem check_iff (s : MemorySnapshot) (words : Opening n Fp) :
+theorem check_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
     check s words = true ↔ Accepts s words := by
   rw [accepts_iff]
   simp only [check, Bool.and_eq_true, decide_eq_true_eq, ProvableType.toElements_inj_iff]
@@ -113,7 +112,7 @@ theorem check_iff (s : MemorySnapshot) (words : Opening n Fp) :
 
 /-- The demand ledger of an arbitrary checked opening has exactly the native real
 occurrence count and message totals of its reconstructed endpoint. -/
-theorem matches_of_accepts {s : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
+theorem matches_of_accepts {s : MemorySnapshot} {words : Var (Opening n) SP1Field} {env : Environment SP1Field}
     (ok : Accepts s (eval env words)) :
     BootChangePorts.Matches s (s.applyPatch ((eval env words).toList.filterMap decodeSlot)) words env := by
   obtain ⟨_, slots, eq, minimal⟩ := (accepts_iff ..).mp ok

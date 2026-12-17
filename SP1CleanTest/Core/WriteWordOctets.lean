@@ -11,8 +11,6 @@ a limb just outside the admissible range. Check the generated local assertions d
 namespace SP1CleanTest.Core.WriteWordOctets
 open Circuit SP1Clean
 
-private abbrev Fp := ZMod SP1Prime
-
 /-- info: exportable ✓ (64 witness cells) -/
 #guard_msgs in
 #assert_exportable (WriteEffects.WordOctets.circuit (p := SP1Prime))
@@ -26,7 +24,7 @@ theorem lowersToRust : (ComponentExport.exportRust (WriteEffects.WordOctets.circ
     (ComponentExport.exportRust (WriteEffects.wordComponent (p := SP1Prime)).circuit).isOk = true := by
   native_decide
 
-private def evaluate (input : Word Fp) : Bool × Vector Fp 8 :=
+private def evaluate (input : Word SP1Field) : Bool × Vector SP1Field 8 :=
   let program := WriteEffects.WordOctets.main (varFromOffset Word 0)
   let env := (program.proverEnvironment (.empty _) (.empty _) input.toList).toEnvironment
   let ops := (program.operations 4).toFlat

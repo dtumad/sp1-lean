@@ -16,8 +16,7 @@ even on rejected endpoints. In particular the four guards are retained.
 namespace SP1Clean.Export.BootVerifier
 open Air.Flat Circuit Semantics FormalModel Soundness NativeShard.SpatialReads
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev header : Var SP1PublicIO Fp := varFromOffset SP1PublicIO 0
+private abbrev header : Var SP1PublicIO SP1Field := varFromOffset SP1PublicIO 0
 private abbrev finish (t : ExecutionSnapshot) :=
   SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) t.host.io.hints
 
@@ -41,7 +40,7 @@ private def names (ctx : InstalledAssembly.Context) : Names where
 
 private theorem names_eq (x y : InstalledAssembly.Context) (image : x.image = y.image) :
     names x = names y := by
-  have atSlot (i : Nat) {a b : RawChannel Fp}
+  have atSlot (i : Nat) {a b : RawChannel SP1Field}
       (ha : (NativeShard.assembly x).channels[i]? = some a)
       (hb : (NativeShard.assembly y).channels[i]? = some b) : a.name = b.name := by
     have same := congrArg (fun ns : List String => ns[i]?)
@@ -68,33 +67,33 @@ private theorem names_eq (x y : InstalledAssembly.Context) (image : x.image = y.
 clock halves are reused by both the Sail and resource checks. -/
 structure Terms where
   /-- Queue counters shared by the host boundary and the terminal seal. -/
-  queue : Var BootQueueSeal.Counters Fp
+  queue : Var BootQueueSeal.Counters SP1Field
   /-- Nonzero when the initial hint count exceeds the 48-bit queue limit. -/
-  queueError : Expression Fp
+  queueError : Expression SP1Field
   /-- Final digest words, selecting the deferred bank when the argument is true. -/
-  bank : Bool → Var (ProvableVector Word 8) Fp
+  bank : Bool → Var (ProvableVector Word 8) SP1Field
   /-- Enables the exit channel pull when the host recorded an exit. -/
-  exited : Expression Fp
+  exited : Expression SP1Field
   /-- Host exit code, defaulting to zero when the pull is disabled. -/
-  exitCode : Var Word Fp
+  exitCode : Var Word SP1Field
   /-- Nonzero when the endpoint fails the static Sail boundary check. -/
-  sailError : Expression Fp
+  sailError : Expression SP1Field
   /-- Final clock divided by 2^24. -/
-  clockHigh : Expression Fp
+  clockHigh : Expression SP1Field
   /-- Low 24 bits of the final clock. -/
-  clockLow : Expression Fp
+  clockLow : Expression SP1Field
   /-- The three limbs of the final PC compared with the public header. -/
-  pc : fields 3 (Expression Fp)
+  pc : fields 3 (Expression SP1Field)
   /-- Expected execution-shard flag in the public header. -/
-  execution : Expression Fp
+  execution : Expression SP1Field
   /-- Final state pulled from the ordinary instruction observation channel. -/
-  retirement : Var OrdinaryObservation.State Fp
+  retirement : Var OrdinaryObservation.State SP1Field
   /-- Final cursor of the host write streams at the closing clock. -/
-  cursor : Var WriteEffects.StreamCursor Fp
+  cursor : Var WriteEffects.StreamCursor SP1Field
   /-- Nonzero when the host write streams fail their endpoint check. -/
-  streamError : Expression Fp
+  streamError : Expression SP1Field
   /-- Nonzero when execution exceeds the declared resource bounds. -/
-  resourceError : Expression Fp
+  resourceError : Expression SP1Field
 
 /-- The exact literals of the native installation, before using any acceptance facts. -/
 def literals (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot) : Terms where
@@ -114,28 +113,28 @@ def literals (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot) : Terms w
   resourceError := .const (if ResourceBoundary.checkBounds c.limits (c.boot hs) t then 0 else 1)
 
 /-- The only variable-length segment. Each changed location consumes one native key. -/
-def changes (c : BootClaim) (t : ExecutionSnapshot) : List (AbstractInteraction Fp) :=
+def changes (c : BootClaim) (t : ExecutionSnapshot) : List (AbstractInteraction SP1Field) :=
   (((c.boot []).sail.memorySnapshot.changes t.sail.memorySnapshot).map
     (FinalMemoryChange.encode (p := SP1Prime))).map fun k =>
       (FinalMemoryChange.channel.pulled (const k)).toRaw
 
-private def zeros (name : String) (xs : List (Expression Fp)) :=
+private def zeros (name : String) (xs : List (Expression SP1Field)) :=
   (Verifier.checkZeros name xs).circuitOperations.interactions
 
-private def bank (c : BootClaim) (z : Terms) (d : Bool) : List (AbstractInteraction Fp) :=
+private def bank (c : BootClaim) (z : Terms) (d : Bool) : List (AbstractInteraction SP1Field) :=
   [((HostCommitChip.stateChannel d).pushed
       (const (HostCommitBoundary.start (HostCommitEnsemble.sourceValues d (c.boot []).host)))).toRaw,
    ((HostCommitChip.stateChannel d).pulled (HostCommitBoundary.final (z.bank d))).toRaw]
 
-private def host (c : BootClaim) (z : Terms) : List (AbstractInteraction Fp) :=
+private def host (c : BootClaim) (z : Terms) : List (AbstractInteraction SP1Field) :=
   BootQueueSeal.boundary z.queue ++ bank c z false ++ bank c z true ++
     [(HostExitBoundary.channel.pulledIf z.exited z.exitCode).toRaw]
 
-private def clockChecks (z : Terms) : List (Expression Fp) :=
+private def clockChecks (z : Terms) : List (Expression SP1Field) :=
   [header.final_clk_high - z.clockHigh, header.final_clk_low - z.clockLow]
 
 private def prefixPorts (ns : Names) (c : BootClaim) (z : Terms)
-    (memory : List (AbstractInteraction Fp)) : List (AbstractInteraction Fp) :=
+    (memory : List (AbstractInteraction SP1Field)) : List (AbstractInteraction SP1Field) :=
   LocalCore.boundaryVerifier.circuitOperations.interactions ++
   zeros ns.source ((LocalSourceBoundary.checker c.image (c.boot [])).assertions header) ++
   (host c z ++ zeros ns.host [z.queueError, .const 0]) ++ memory ++
@@ -147,7 +146,7 @@ private def prefixPorts (ns : Names) (c : BootClaim) (z : Terms)
    (OrdinaryObservation.stateChannel.pulled z.retirement).toRaw]
 
 private def ports (ns : Names) (c : BootClaim) (z : Terms)
-    (memory : List (AbstractInteraction Fp)) : List (AbstractInteraction Fp) :=
+    (memory : List (AbstractInteraction SP1Field)) : List (AbstractInteraction SP1Field) :=
   prefixPorts ns c z memory ++ BootWriteTerminal.verifier (WriteEffects.initialCursor 1) z.cursor ++
   zeros ns.streams [z.streamError] ++
   zeros ns.declarations ((CommitmentBoundary.checker c.commitments).assertions header) ++
@@ -155,7 +154,7 @@ private def ports (ns : Names) (c : BootClaim) (z : Terms)
 
 /-- Allocate the verifier at the public boot image. The caller can splice the padded
 changed-key ports at the same location as the literal native pulls. -/
-def interactions (c : BootClaim) (z : Terms) (memory : List (AbstractInteraction Fp)) :=
+def interactions (c : BootClaim) (z : Terms) (memory : List (AbstractInteraction SP1Field)) :=
   ports (names (BootExecution.context c [] (c.boot []))) c z memory
 
 /-- The variable-length segment is invisible to every other channel.
@@ -173,18 +172,18 @@ theorem filter_changes (c : BootClaim) (z : Terms) (t : ExecutionSnapshot) (name
 
 /-! ## Projection of the original verifier -/
 
-private theorem raw_bind (a b : Verifier.Program Fp SP1PublicIO) :
+private theorem raw_bind (a b : Verifier.Program SP1Field SP1PublicIO) :
     (a.andThen b).circuitOperations.interactions =
       a.circuitOperations.interactions ++ b.circuitOperations.interactions := by
   simp only [Verifier.Program.andThen, Verifier.Program.circuitOperations,
     Verifier.Program.operations, Verifier.operations_bind, Verifier.Operations.circuitOperations,
     Verifier.Operations.interactions, List.map_append, Operations.interactions_append]
 
-private theorem raw_public (check : PublicVerifier Fp SP1PublicIO) (ens : Ensemble Fp SP1PublicIO) :
+private theorem raw_public (check : PublicVerifier SP1Field SP1PublicIO) (ens : Ensemble SP1Field SP1PublicIO) :
     (check.program ens).circuitOperations.interactions =
       zeros (check.channelName ens) (check.assertions header) := rfl
 
-private theorem raw_closed (check : ClosedVerifier Fp) (ens : Ensemble Fp SP1PublicIO) :
+private theorem raw_closed (check : ClosedVerifier SP1Field) (ens : Ensemble SP1Field SP1PublicIO) :
     (check.program ens).circuitOperations.interactions =
       check.operations.interactions ++ zeros (check.channelName ens) check.operations.constraints := by
   simp only [ClosedVerifier.program, Verifier.Program.circuitOperations,
@@ -192,7 +191,7 @@ private theorem raw_closed (check : ClosedVerifier Fp) (ens : Ensemble Fp SP1Pub
     Verifier.Operations.interactions, List.map_append, Operations.interactions_append]
   exact congrArg (· ++ zeros (check.channelName ens) check.operations.constraints) check.emit_interactions
 
-private theorem raw_emit (check : ClosedVerifier Fp) :
+private theorem raw_emit (check : ClosedVerifier SP1Field) :
     (check.interactionProgram (PublicIO := SP1PublicIO)).circuitOperations.interactions =
       check.operations.interactions := check.emit_interactions
 
@@ -259,7 +258,7 @@ private theorem preprocessing_ports :
 /-- The verifier has no direct constraints. The checks survive as pairs of interactions. -/
 theorem constraints_eq :
     (Payload.assembly (BootExecution.context c hs t)).verifierOperations.constraints = [] := by
-  have empty (xs : List (AbstractInteraction Fp)) :
+  have empty (xs : List (AbstractInteraction SP1Field)) :
       Operations.constraints (xs.map Operation.interact) = [] := by
     induction xs with
     | nil => rfl

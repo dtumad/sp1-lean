@@ -10,7 +10,6 @@ source positions; their original order is fixed independently of all table conte
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 private theorem marked_length : (marked ctx).tables.length = 125 :=
@@ -19,7 +18,7 @@ private theorem marked_length : (marked ctx).tables.length = 125 :=
 attribute [local irreducible] HintPeaks.assembly publisher
 
 private theorem untouched (w : EnsembleWitness (marked ctx)) (i : Fin 125)
-    (absent : atPosition i.val = none) (ch : RawChannel F) (fresh : ch ∈ channels) :
+    (absent : atPosition i.val = none) (ch : RawChannel SP1Field) (fresh : ch ∈ channels) :
     let t := w.tables[i.val]'(by rw [← w.same_length,marked_length]; exact i.isLt)
     ch ∉ t.component.circuit.channels := by
   intro t used
@@ -40,7 +39,7 @@ def physicalPublishers : List Publisher := (List.finRange 125).filterMap (fun i 
 attribute [local irreducible] marked
 
 /-- No table from the old verifier or its public interface can add another original receipt. -/
-theorem published_ledger (w : EnsembleWitness (marked ctx)) (ch : RawChannel F) (fresh : ch ∈ channels) :
+theorem published_ledger (w : EnsembleWitness (marked ctx)) (ch : RawChannel SP1Field) (fresh : ch ∈ channels) :
     w.interactionsWith ch = physicalPublishers.flatMap (fun f => ((markedSource ctx f).table w).interactionsWith ch) := by
   let old := (preserved ctx).transport w
   have absent : ch ∉ (prior ctx).channels := fun m => old_separate ctx ch m fresh

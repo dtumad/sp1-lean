@@ -17,10 +17,8 @@ namespace SP1CleanTest.Core.HintReadFixtures
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue HostChecks
 
-/-- Field used by the native SP1 circuits. -/
-abbrev Fp := ZMod SP1Prime
 /-- Final-word selector paired with the word-transfer constructor input. -/
-abbrev Row := Bool × HintReadWordChip.RowInput Fp
+abbrev Row := Bool × HintReadWordChip.RowInput SP1Field
 
 /-- Single-ECALL program image used to authenticate the fixture's write permissions. -/
 def image : ProgramImage := ⟨[(131072, 0x00000073)], 131072, []⟩
@@ -29,7 +27,7 @@ def image : ProgramImage := ⟨[(131072, 0x00000073)], 131072, []⟩
 def bytes (length : ℕ) : Bytes := (List.range length).map fun i => BitVec.ofNat 8 (19 * i + 3)
 
 /-- Initial RAM contents, chosen to expose missing writes and incorrect zero padding. -/
-def oldWord : Word Fp := Semantics.bitVecToWord (BitVec.allOnes 64)
+def oldWord : Word SP1Field := Semantics.bitVecToWord (BitVec.allOnes 64)
 
 /-- Construct the indexed hint word and its actual RAM update at the destination address. -/
 def row (address : ℕ) (actual : Bytes) (index : ℕ) : Row :=
@@ -49,7 +47,7 @@ def checked (row : Row) (corrupt : Option ℕ := none) : Bool × Ledger :=
     (toElements row.2).toList corrupt
 
 /-- Observe the requested word against the verifier-fixed payload inventory. -/
-def source (actual : Bytes) (record : WordRecord Fp) : Bool × Ledger :=
+def source (actual : Bytes) (record : WordRecord SP1Field) : Bool × Ledger :=
   HintSourceExport.observe (HintSourceExport.words [actual]) record
 
 /-- Check a writable byte address and include its physical fixed-membership provider ledger. -/
@@ -76,9 +74,9 @@ def boundaries (address : ℕ) (actual : Bytes) : Ledger :=
   let memory := (ByteMemory.mk []).writeBytes address (List.replicate (8 * count) 255)
   let after := memory.writeBytes address (hintWriteBytes actual)
   (evaluateProgram (do
-    HintReadWordChip.stateChannel.push (const (⟨0, 1, Address.ofNat 1, 0, Address.ofNat address⟩ : HintReadWordChip.State Fp))
+    HintReadWordChip.stateChannel.push (const (⟨0, 1, Address.ofNat 1, 0, Address.ofNat address⟩ : HintReadWordChip.State SP1Field))
     HintReadWordChip.stateChannel.pull (const (⟨0, 1, Address.ofNat 1, Address.ofNat count,
-      Address.ofNat (address + 8 * (count - 1))⟩ : HintReadWordChip.State Fp))
+      Address.ofNat (address + 8 * (count - 1))⟩ : HintReadWordChip.State SP1Field))
     Circuit.forEach (Vector.ofFn fun index : Fin count => index.val) fun index => do
       let key := Address.ofNat (p := SP1Prime) (address + 8 * index)
       Channels.memoryChannel.push (const ⟨0, 0, key[0], key[1], key[2], oldWord⟩)

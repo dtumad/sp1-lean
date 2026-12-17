@@ -14,8 +14,7 @@ namespace SP1Clean.Export.WriteSourceRegistry
 open Circuit Air.Flat Semantics Soundness Channels WriteProbe WriteProbe.AccessInventory
 open HostHintReadCPU NativeCore
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The host execution decoder underneath final Memory and ordinary receipts. -/
 abbrev hostWitness (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :=
@@ -37,12 +36,12 @@ theorem ecall_rows (witness : EnsembleWitness (HostObserved.ensemble image sourc
   exact same
 
 /-- The actual ECALL source cells publish one timestamped readback per original register pull. -/
-theorem ecall_records (env : Environment Fp) :
+theorem ecall_records (env : Environment SP1Field) :
     let r := HostCallLedger.input env
     let state := SyscallInstrsChip.statePulledMessage r
     rowRecords (.host .ecall) env = (syscallRowFacts r).memPulls.map (fun x =>
       (r.is_real, AccessSupply.atClock (state.clk_high, state.clk_low) x.1)) := by
-  let input := varFromOffset (F := Fp) SyscallInstrsChip.Inputs 0
+  let input := varFromOffset (F := SP1Field) SyscallInstrsChip.Inputs 0
   let receipt := fun block register => (env input.is_real,
     eval env (AccessSupply.atClock ((HostCallChip.message input).clk_high, (HostCallChip.message input).clk_low)
       (SyscallInstrsChip.memPullMsg input block register)))
@@ -53,8 +52,8 @@ theorem ecall_records (env : Environment Fp) :
   simp only [HostCallChip.message, syscallRowFacts, List.map_cons,
     List.map_nil, SyscallInstrsChip.memPulledMessage, SyscallInstrsChip.statePulledMessage, circuit_norm]
 
-private theorem ecall_record_of_pull (cells : Array Fp) (data data' : ProverData Fp)
-    {prior : MemoryMsg Fp} {time : ℕ} (enabled : (HostCallLedger.input (Environment.fromArray cells data)).is_real = 1)
+private theorem ecall_record_of_pull (cells : Array SP1Field) (data data' : ProverData SP1Field)
+    {prior : MemoryMsg SP1Field} {time : ℕ} (enabled : (HostCallLedger.input (Environment.fromArray cells data)).is_real = 1)
     (pulled : (prior, time) ∈ (syscallRowFacts (HostCallLedger.input (Environment.fromArray cells data))).memPulls) :
     let state := SyscallInstrsChip.statePulledMessage (HostCallLedger.input (Environment.fromArray cells data))
     (1, AccessSupply.atClock (state.clk_high, state.clk_low) prior) ∈ rowRecords (.host .ecall) (Environment.fromArray cells data') := by
@@ -66,9 +65,9 @@ private theorem ecall_record_of_pull (cells : Array Fp) (data data' : ProverData
 /-- The released ECALL contributes its three actual predecessor records at the incoming
 clock, including the x10/x11 reads whose individual access slots are later in the step. -/
 theorem syscall_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    {row : SyscallInstrsChip.Inputs Fp}
+    {row : SyscallInstrsChip.Inputs SP1Field}
     (member : ExecutionRow.syscall row ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
-    {prior : MemoryMsg Fp} {time : ℕ} (pulled : (prior, time) ∈ (syscallRowFacts row).memPulls) :
+    {prior : MemoryMsg SP1Field} {time : ℕ} (pulled : (prior, time) ∈ (syscallRowFacts row).memPulls) :
     let state := SyscallInstrsChip.statePulledMessage row
     (1, AccessSupply.atClock (state.clk_high, state.clk_low) prior) ∈ records (raw witness) := by
   let host := hostWitness witness
@@ -87,7 +86,7 @@ theorem syscall_predecessor (witness : EnsembleWitness (HostObserved.ensemble im
   refine ⟨.host .ecall, sources_complete _, List.mem_flatMap.mpr ⟨cells, physical, ?_⟩⟩
   exact ecall_record_of_pull cells host.data table.data enabled pulled
 
-private theorem suffix_array_at {left right : List (Table Fp)} (i : ℕ) (after : 58 ≤ i)
+private theorem suffix_array_at {left right : List (Table SP1Field)} (i : ℕ) (after : 58 ≤ i)
     (inside : i < left.length) (outside : i < right.length)
     (rows : (left.drop 58).map (·.table) = (right.drop 58).map (·.table)) :
     (left[i]'inside).table = (right[i]'outside).table := by
@@ -95,7 +94,7 @@ private theorem suffix_array_at {left right : List (Table Fp)} (i : ℕ) (after 
   simpa only [List.getElem_map, List.getElem_drop, Nat.add_sub_of_le after] using same
 
 private theorem word_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    {last : Bool} {table : Table Fp}
+    {last : Bool} {table : Table SP1Field}
     (paired : (last, table) ∈ HintReadCoverage.variants.zip (HostHintReadLocal.wordTables (hostWitness witness))) :
     table.table = (raw witness (.host (.word last))).table := by
   obtain ⟨i, hi, same⟩ := List.mem_iff_getElem.mp paired
@@ -115,11 +114,11 @@ private theorem word_origin (witness : EnsembleWitness (HostObserved.ensemble im
   · exact suffix_array_at 85 (by decide) bounds (by omega) (host_arrays witness)
 
 /-- Each physical word cell publishes the actual RAM predecessor at its original instruction clock. -/
-theorem word_records (last : Bool) (env : Environment Fp) :
+theorem word_records (last : Bool) (env : Environment SP1Field) :
     let ram := (HintReadCoverage.rowInput (last, env)).ram
     rowRecords (.host (.word last)) env =
       [(HintReadCoverage.rowActivity (last, env), AccessSupply.atClock (ram.clk_high, ram.clockLow) ram.prior)] := by
-  let input := varFromOffset (F := Fp) HintReadWordChip.RowInput 0
+  let input := varFromOffset (F := SP1Field) HintReadWordChip.RowInput 0
   change [(env input.2, eval env (AccessSupply.atClock (input.1.ram.clk_high, input.1.ram.clockLow) input.1.ram.prior))] = _
   rw [← HintReadCoverage.eval_rowInput]
   simp only [AccessSupply.eval_atClock]
@@ -145,7 +144,7 @@ theorem word_predecessor (witness : EnsembleWitness (HostObserved.ensemble image
   exact List.mem_singleton.mpr (Prod.ext on.symm rfl)
 
 private theorem host_record_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (family : HostSources.Family) {record : Readback Fp}
+    (checked : witness.Constraints) (family : HostSources.Family) {record : Readback SP1Field}
     (origin : Origin (raw witness) (.host family) record) :
     ∃ cells ∈ (raw witness (.host family)).table, (1, record) ∈ rowRecords (.host family)
       ((raw witness (.host family)).environment cells) := by
@@ -159,7 +158,7 @@ private theorem host_record_of_origin (witness : EnsembleWitness (HostObserved.e
 /-- Each authenticated ECALL receipt is one of the three actual predecessor reads in a
 real decoded syscall row, stamped with that row's incoming State. -/
 theorem syscall_event_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) {record : Readback Fp} (origin : Origin (raw witness) (.host .ecall) record) :
+    (checked : witness.Constraints) {record : Readback SP1Field} (origin : Origin (raw witness) (.host .ecall) record) :
     ∃ row, ExecutionRow.syscall row ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)) ∧
       ∃ prior time, (prior, time) ∈ (syscallRowFacts row).memPulls ∧
         let state := SyscallInstrsChip.statePulledMessage row
@@ -185,7 +184,7 @@ theorem syscall_event_of_origin (witness : EnsembleWitness (HostObserved.ensembl
 /-- Each authenticated HINT_READ receipt originates at the exact word and clock of one
 of the two active word tables. -/
 theorem word_of_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (last : Bool) {record : Readback Fp}
+    (checked : witness.Constraints) (last : Bool) {record : Readback SP1Field}
     (origin : Origin (raw witness) (.host (.word last)) record) :
     ∃ row ∈ TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness)), record = AccessSupply.atClock (wordClock row) (touch row).1.1 := by
@@ -216,7 +215,7 @@ clock. The constrained legacy HALT table has no real rows. -/
 theorem event_predecessor (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     (checked : witness.Constraints) {event : ExecutionRow SP1Prime}
     (present : event ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
-    (data : ProverData Fp) {prior : MemoryMsg Fp} {time : ℕ} :
+    (data : ProverData SP1Field) {prior : MemoryMsg SP1Field} {time : ℕ} :
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
     (prior, time) ∈ (eventFacts data words event).memPulls →
@@ -256,7 +255,7 @@ theorem ordered_predecessors (witness : EnsembleWitness (HostObserved.ensemble i
     ∃ ordered : List (ExecutionRow SP1Prime), ordered.Perm (LocalCore.executionRows core) ∧
       Multiset.Walk.IsWalk (ExecutionRow.canonEdge core.data) (initialBoundaryStateMessage core.publicInput)
         (finalBoundaryStateMessage core.publicInput) ordered ∧
-      ∀ (index : Fin ordered.length) (prior : MemoryMsg Fp) (time : ℕ),
+      ∀ (index : Fin ordered.length) (prior : MemoryMsg SP1Field) (time : ℕ),
         (prior, time) ∈ (eventFacts core.data words ordered[index]).memPulls →
           (1, AccessSupply.atClock (cpuClock core.data ordered[index]) prior) ∈ records (raw witness) := by
   intro core words
@@ -267,16 +266,15 @@ theorem ordered_predecessors (witness : EnsembleWitness (HostObserved.ensemble i
   refine ⟨ordered, perm, walk, fun index _ _ pulled => ?_⟩
   exact event_predecessor witness checked (perm.mem_iff.mp (List.getElem_mem index.isLt)) core.data pulled
 
-
 /-- Every original core channel has exactly its original signed host ledger through the
 three supervisor wrappers. Byte closure of a larger verifier can still add physical rows. -/
 theorem host_core_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (channel : RawChannel Fp) (original : channel ∈ (LocalCore.baseEnsemble image source).channels) :
+    (channel : RawChannel SP1Field) (original : channel ∈ (LocalCore.baseEnsemble image source).channels) :
     (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   let memory := HostObserved.baseWitness witness
   let boundary := HostFinalMemory.baseWitness memory
   have fresh := HostHintQueueBoundary.core_visible channel original
-  have different (other : RawChannel Fp) (added : other ∈ HostHintQueueBoundary.hiddenChannels (p := SP1Prime)) : channel ≠ other :=
+  have different (other : RawChannel SP1Field) (added : other ∈ HostHintQueueBoundary.hiddenChannels (p := SP1Prime)) : channel ≠ other :=
     fun same => fresh (same ▸ added)
   have reg : channel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) :=
@@ -293,20 +291,20 @@ theorem host_core_ledger (witness : EnsembleWitness (HostObserved.ensemble image
 
 /-- The queue endpoint, final-memory consumers and ordinary observation wrappers change
 these physical ledgers when projecting the supervisor onto its host tables. -/
-def projectionChannels : List (RawChannel Fp) :=
+def projectionChannels : List (RawChannel SP1Field) :=
   HostHintQueueBoundary.boundaryChannels ++ HostFinalMemory.receiptChannels ++
     [InstructionReceipt.channel.toRaw, OrdinaryObservation.stateChannel.toRaw]
 
 /-- Registered host channels whose names occur in none of the three outer boundary
 registries preserve their entire raw ledgers under the original supervisor projections. -/
-theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel Fp)
+theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel SP1Field)
     (reg : channel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
     (apart : channel.name ∉ projectionChannels.map RawChannel.name) :
     (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   let memory := HostObserved.baseWitness witness
   let boundary := HostFinalMemory.baseWitness memory
-  have different (other : RawChannel Fp) (member : other ∈ projectionChannels) : channel ≠ other :=
+  have different (other : RawChannel SP1Field) (member : other ∈ projectionChannels) : channel ≠ other :=
     fun eq => apart (eq ▸ List.mem_map_of_mem (f := RawChannel.name) member)
   refine (HostHintQueueBoundary.projected_silent_interactions boundary channel (List.mem_append_left _ reg)
     (HostHintQueueBoundary.boundary_silent _ (different _ ?_) (different _ ?_) (different _ ?_) (different _ ?_))).trans
@@ -318,7 +316,7 @@ theorem host_channel_ledger (witness : EnsembleWitness (HostObserved.ensemble im
 
 /-- The signed host protocols and original Memory ledger retain
 all physical occurrences when removing the observation, final-memory and queue endpoints. -/
-theorem host_protocol_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel Fp)
+theorem host_protocol_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (channel : RawChannel SP1Field)
     (protocol : channel ∈ [HostCallChip.channel.toRaw, HintReadWordChip.stateChannel.toRaw, HostHintQueue.wordChannel.toRaw, memoryChannel.toRaw, HostHintQueue.nodeChannel.toRaw, CommitmentDeclaration.channel.toRaw]) :
     (hostWitness witness).interactionsWith channel = witness.interactionsWith channel := by
   apply host_channel_ledger
@@ -333,7 +331,7 @@ private theorem hostWitness_data (witness : EnsembleWitness (HostObserved.ensemb
   rw [hostWitness, HostHintQueueBoundary.projected_data, HostFinalMemory.baseWitness_data, HostObserved.baseWitness_data witness]
 
 private theorem word_table_pair (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    {last : Bool} {table : Table Fp}
+    {last : Bool} {table : Table SP1Field}
     (paired : (last, table) ∈ HintReadCoverage.variants.zip (HostHintReadLocal.wordTables (hostWitness witness))) :
     table = raw witness (.host (.word last)) := by
   let host := hostWitness witness
@@ -354,21 +352,21 @@ theorem word_tables (witness : EnsembleWitness (HostObserved.ensemble image sour
   have length : 2 = words.length := (HostHintReadLocal.wordTables_aligned (hostWitness witness)).length_eq
   match eq : words with
   | [a,b] =>
-    have paired (last : Bool) (t : Table Fp) (mem : (last,t) ∈ HintReadCoverage.variants.zip [a,b]) :
+    have paired (last : Bool) (t : Table SP1Field) (mem : (last,t) ∈ HintReadCoverage.variants.zip [a,b]) :
         t = raw witness (.host (.word last)) := word_table_pair witness (by change (last,t) ∈ HintReadCoverage.variants.zip words; rw [eq]; exact mem)
     exact eq.trans (congrArg₂ List.cons (paired false a (List.mem_cons_self ..))
       (congrArg List.singleton (paired true b (List.mem_cons_of_mem _ (List.mem_cons_self ..)))))
   | [] | [_] | _ :: _ :: _ :: _ => simp at length
 
-private theorem paired_of_mem {left : List Bool} {right : List (Table Fp)}
-    (lengths : left.length = right.length) {t : Table Fp} (member : t ∈ right) : ∃ tag, (tag, t) ∈ left.zip right := by
+private theorem paired_of_mem {left : List Bool} {right : List (Table SP1Field)}
+    (lengths : left.length = right.length) {t : Table SP1Field} (member : t ∈ right) : ∃ tag, (tag, t) ∈ left.zip right := by
   obtain ⟨i, h, rfl⟩ := List.mem_iff_getElem.mp member
   have inside : i < (left.zip right).length := by rw [List.length_zip, lengths]; exact lt_min h h
   exact ⟨_, List.getElem_zip .. ▸ (List.getElem_mem (l := left.zip right) inside)⟩
 
 /-- Word tables in the inner history decoder are the exact original physical tables in the
 supervisor, including the component, row order, multiplicities and verifier-derived data. -/
-theorem word_table_eq (witness : EnsembleWitness (HostObserved.ensemble image source target final)) {table : Table Fp}
+theorem word_table_eq (witness : EnsembleWitness (HostObserved.ensemble image source target final)) {table : Table SP1Field}
     (member : table ∈ HostHintReadLocal.wordTables (hostWitness witness)) :
     ∃ last, table = raw witness (.host (.word last)) := by
   obtain ⟨tag, pair⟩ := paired_of_mem (HostHintReadLocal.wordTables_aligned (hostWitness witness)).length_eq member

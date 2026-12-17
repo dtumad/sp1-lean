@@ -11,21 +11,20 @@ their registered positions. The appended immutable declaration uses its own chan
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] OrderedGaps.assembly NativeShard.assembly SpatialReads.assembly
   OrderedGaps.withSnapshots fundedWitness WriteSourceRegistry.base WriteObservationAssembly.preprocessing
 
 /-- Every suffix of the nineteen observation tables retains its original occurrences
 through snapshot reconstruction. The appended declaration serves its own channel. -/
-theorem ordered_observer_slice (skip : ℕ) (ch : RawChannel F) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
+theorem ordered_observer_slice (skip : ℕ) (ch : RawChannel SP1Field) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
     (ordered.tables.drop ((packetWindow ctx).start + skip)).flatMap (·.interactionsWith ch) =
@@ -61,7 +60,7 @@ theorem ordered_observer_slice (skip : ℕ) (ch : RawChannel F) (outside : ch �
   exact Table.interactionsWith_eq_of_rows observers[i] suffix[i] ch (Option.some.inj cells) (by rw [role])
 
 /-- The fourteen observer roles after the replaced spatial block retain their exact ledger. -/
-theorem retained_observer_ledger (ch : RawChannel F) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
+theorem retained_observer_ledger (ch : RawChannel SP1Field) (outside : ch ≠ CommitmentDeclaration.channel.toRaw) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
     (ordered.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap (·.interactionsWith ch) =

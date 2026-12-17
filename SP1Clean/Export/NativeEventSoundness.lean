@@ -12,16 +12,15 @@ registered fetch ledger then bounds the length of the recovered semantic tape in
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine FormalModel.Shard Soundness HostHintReadCPU NativeCore WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable {ctx : InstalledAssembly.Context}
 
-private theorem registered_observer {ch : RawChannel F}
+private theorem registered_observer {ch : RawChannel SP1Field}
     (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels) :
     ch ∈ (observer ctx).channels := List.mem_append_left _ used
 
 private theorem registered_preprocessing {image : ProgramImage} {source target : ExecutionSnapshot}
-    {final : HostHintQueue.State F} {ch : RawChannel F}
+    {final : HostHintQueue.State SP1Field} {ch : RawChannel SP1Field}
     (used : ch ∈ (WriteSourceRegistry.base image source target final).channels) :
     ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ (List.mem_cons_of_mem _ used)
 
@@ -120,7 +119,7 @@ theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (che
 
 /-- Raw acceptance supplies the counted execution independently of the physical heights
 and the size of the advertised event ceiling. -/
-theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem withEventCounter_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withEventCounter ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events := by
   obtain ⟨size,w,rfl,rfl,ok,raw⟩ := accepted
@@ -128,7 +127,7 @@ theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
   exact ⟨events,facts,count⟩
 
 /-- Output and hook-request occupancy at every CPU cut respects its public ceiling. -/
-theorem ExecutionFacts.stream_peaks {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.stream_peaks {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (kind : ResourceKind) (stream : kind = .requests ∨ kind = .outputBytes) :
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events kind ≤ ctx.limits.ceiling kind := by
   have cap := WriteEffects.execution_stream_peaks facts.executes.2 kind stream
@@ -137,7 +136,7 @@ theorem ExecutionFacts.stream_peaks {header : SP1PublicIO F} {events : List Exec
 
 /-- On this exact counted execution, the remaining release obligations are cumulative
 host work and peak live occupancy. Event count and elapsed time have already been measured. -/
-theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events) :
     ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
       ∀ k : ResourceKind, k ≠ .events → k ≠ .ticks → k ≠ .requests → k ≠ .outputBytes →

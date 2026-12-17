@@ -11,7 +11,6 @@ fetch total occupies the additional row in slot 118.
 
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness FixedProgramProvider WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)
@@ -41,7 +40,7 @@ def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.im
 
 /-- The public installation that checks the actual field-encoded event count against the
 independently chosen natural ceiling in the shard context. -/
-def withEventCounter : Ensemble F SP1PublicIO :=
+def withEventCounter : Ensemble SP1Field SP1PublicIO :=
   ProgramCounterInstallation.assembly (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
 
 /-- The accounting uses one physical counter table regardless of the ROM size or event limit. -/
@@ -59,7 +58,7 @@ theorem endpoint_lookup_free : LookupFree (assembly ctx).tables := by
 
 /-- The new public verifier retains every execution, header and declaration fact proved
 by the original verifier. The projection preserves the exact original table occurrences. -/
-theorem endpoint_of_event_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem endpoint_of_event_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withEventCounter ctx).Statement .logUp header heights) :
     ∃ originalHeights, (assembly ctx).Statement .logUp header originalHeights :=
   ProgramCounterInstallation.project_statement _ _ _ (endpoint_lookup_free ctx) accepted

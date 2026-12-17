@@ -6,13 +6,12 @@ import SP1Clean.Export.NativeExecutionEndpoint
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU NativeCore
   FormalModel.Shard WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context}
 
 /-- Each actual closed public statement determines a normally retiring trace between both
 complete supplied endpoints, on the authentic chronological physical CPU carrier. The same
 witness satisfies the public resource and immutable commitment boundary checks. -/
-theorem execution_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem execution_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly ctx).Statement .logUp header heights) :
     ∃ (w : EnsembleWitness (withDeclarations ctx)) (valid : ctx.image.Valid)
       (c : GroundingCarrier (cpuBoundary (projectObserver w))) (paths : MemoryPaths),

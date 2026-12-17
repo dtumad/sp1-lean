@@ -10,13 +10,12 @@ The corresponding cells are independent of the as-yet unallocated Byte window.
 namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {initial final : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image initial final events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial initial.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
     (packets : List WriteObservations.Packet)
 
 private abbrev Rest := WriteMixedControlTables.Remaining
@@ -30,7 +29,7 @@ noncomputable def supervisor (rest : Rest image initial final finish) : Ensemble
 /-- A physical slot's generated cells, with its component and row conditions, prior to funding the Byte window. -/
 structure Client (index : ℕ) where
   /-- The generated client rows before the Byte providers receive their multiplicities. -/
-  table : Table F
+  table : Table SP1Field
   component : (base image initial final finish).tables[index]? = some table.component
   checked : table.Constraints ∧ table.Guarantees
   cells : ∀ rest, ((supervisor run routed finish data hint header packets rest).tables.map Table.table)[index]? = some table.table
@@ -55,7 +54,7 @@ private noncomputable def boundary (i : Fin 6) : grid run routed finish data hin
   let canon := MixedMemoryHistory.canonical run.1 routed
   let head := WriteBoundaryBuild.boundaryTables initial.sail.memorySnapshot stream keys canon data hint
   have shape := WriteBoundaryBuild.boundaryTables_registered image initial final finish stream keys canon data hint
-  have found := congrArg (fun xs : List (Component F) => xs[i.val]?) shape
+  have found := congrArg (fun xs : List (Component SP1Field) => xs[i.val]?) shape
   rw [List.getElem?_map,List.getElem?_eq_getElem (show i.val < head.length from i.isLt),
     Option.map_some,List.getElem?_take_of_lt i.isLt] at found
   exact ⟨head[i.val]'i.isLt,found.symm,WriteBoundaryBuild.boundaryTables_valid _ stream keys
@@ -111,7 +110,7 @@ def Origin.index : Origin → Nat
   | .control id => WriteMixedControlTables.position id
 
 /-- Select the registered constructor once for both executable and semantic assembly. -/
-def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State F)
+def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
     (k : Fin 98) (outside : k.val < 32 ∨ 55 ≤ k.val) : { o : Origin // o.index = k.val } := by
   by_cases head : k.val < 6
   · exact ⟨.boundary ⟨k.val,head⟩,rfl⟩
@@ -142,9 +141,9 @@ def origin (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : 
           omega
 
 /-- Collect a single original slot from the five generating families. -/
-def fromFamilies (head : Fin 6 → Table F) (memory : Source → Table F)
-    (host : WriteMixedHostTables.Index → Table F) (fixed : WriteMixedFixedResources.Index → Table F)
-    (control : WriteMixedControlTables.Index → Table F) : Origin → Table F
+def fromFamilies (head : Fin 6 → Table SP1Field) (memory : Source → Table SP1Field)
+    (host : WriteMixedHostTables.Index → Table SP1Field) (fixed : WriteMixedFixedResources.Index → Table SP1Field)
+    (control : WriteMixedControlTables.Index → Table SP1Field) : Origin → Table SP1Field
   | .boundary i => head i
   | .memory id => memory id
   | .host id => host id
@@ -152,7 +151,7 @@ def fromFamilies (head : Fin 6 → Table F) (memory : Source → Table F)
   | .control id => control id
 
 /-- Reference tables including the original ordered register and RAM boundary rows. -/
-noncomputable def reference : Origin → Table F :=
+noncomputable def reference : Origin → Table SP1Field :=
   fromFamilies (fun i => (WriteBoundaryBuild.boundaryTables initial.sail.memorySnapshot
     (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets)
     (MixedMemoryHistory.canonical run.1 routed) data hint)[i.val]'i.isLt)
@@ -196,12 +195,12 @@ theorem outside (i : Fin 75) : (position i).val < 32 ∨ 55 ≤ (position i).val
   split <;> omega
 
 /-- All 75 generated nonprovider tables, in their true original order. -/
-noncomputable def tables : List (Table F) :=
+noncomputable def tables : List (Table SP1Field) :=
   List.ofFn fun i : Fin 75 => (atIndex run routed finish data hint header packets (position i) (outside i)).table
 
 /-- Order the 75 generated tables as the original verifier reads them. -/
-def ordered (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State F)
-    (family : Origin → Table F) : List (Table F) :=
+def ordered (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+    (family : Origin → Table SP1Field) : List (Table SP1Field) :=
   List.ofFn fun i : Fin 75 => family (origin image initial final finish (position i) (outside i)).val
 
 /-- Ordering the five original generators recovers every registered nonprovider table. -/
@@ -263,7 +262,7 @@ private theorem same_ledger (rest : Rest image initial final finish) :
   have inside : k < w.tables.length := by rw [size]; exact (position i).isLt
   let actual := w.tables[k]'inside
   have placed : w.tables[k]? = some actual := List.getElem?_eq_getElem inside
-  have comp := congrArg (fun xs : List (Component F) => xs[k]?) w.tables_map_component
+  have comp := congrArg (fun xs : List (Component SP1Field) => xs[k]?) w.tables_map_component
   simp only [List.getElem?_map,placed,Option.map_some] at comp
   have cells := generated.cells rest
   change (w.tables.map Table.table)[k]? = some generated.table.table at cells
@@ -278,17 +277,17 @@ private theorem same_ledger (rest : Rest image initial final finish) :
   rw [Option.some.inj (comp.trans generated.component)]
 
 /-- The native verifier environment of an explicitly supplied public header. -/
-def headerData (data : ProverData F) (header : SP1PublicIO F) : ProverData F :=
+def headerData (data : ProverData SP1Field) (header : SP1PublicIO SP1Field) : ProverData SP1Field :=
   { data with publicInput := (toElements header).toArray }
 
 /-- The native tally's full input, obtained before constructing any Byte provider.
 The supplied suffix consists of the genuine observer rows from the same execution. -/
-noncomputable def demand (suffix : List (Table F)) : List (Interaction F) :=
+noncomputable def demand (suffix : List (Table SP1Field)) : List (Interaction SP1Field) :=
   (base image initial final finish).verifierOperations.interactionValuesWith byteChannel.toRaw (headerData data header).publicEnvironment ++
     (tables run routed finish data hint header packets ++ suffix).flatMap (·.interactionsWith byteChannel.toRaw)
 
 /-- Replacing the provider window preserves every collected reader occurrence literally. -/
-theorem demand_eq (rest : Rest image initial final finish) (suffix : List (Table F)) :
+theorem demand_eq (rest : Rest image initial final finish) (suffix : List (Table SP1Field)) :
     WriteByteLedger.demand (supervisor run routed finish data hint header packets rest) suffix =
       demand run routed finish data hint header packets suffix := by
   simp only [WriteByteLedger.demand,demand,List.flatMap_append,same_ledger]
@@ -300,7 +299,7 @@ theorem demand_eq (rest : Rest image initial final finish) (suffix : List (Table
 
 /-- A canonical public header and the generated table proofs discharge all original Byte
 reader contracts. The only additional reads here belong to the supplied observer suffix. -/
-theorem reads (limbs : header.LimbBounds) (suffix : List (Table F))
+theorem reads (limbs : header.LimbBounds) (suffix : List (Table SP1Field))
     (observer : WriteByteConsumers.Reads (suffix.flatMap (·.interactionsWith byteChannel.toRaw))) :
     WriteByteConsumers.Reads (demand run routed finish data hint header packets suffix) := by
   intro i member

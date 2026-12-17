@@ -8,7 +8,6 @@ a HINT_READ or WRITE header. Both inventories include arbitrary disabled rows.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
@@ -45,7 +44,7 @@ private theorem quiet_verifier (w : EnsembleWitness (sources ctx)) :
   simp only [EnsembleWitness.verifierInteractionsWith,Ensemble.verifierOperations,(retained ctx).data,
     (retained ctx).verifier,old]
 
-private theorem freshSource {c : Component F} (slot : TableSlot (base ctx).tables c) :
+private theorem freshSource {c : Component SP1Field} (slot : TableSlot (base ctx).tables c) :
     (charge ctx).toRaw âˆ‰ c.circuit.channels := by
   intro m
   have reg := (base ctx).tables_channels _ (List.getElem_mem slot.index.isLt)
@@ -114,7 +113,7 @@ theorem hint_bits (w : EnsembleWitness (base ctx)) (checked : w.Constraints) : â
   let slot := hintSlot ctx
   let t := slot.table w
   let env := t.environment row
-  let r := varFromOffset HintSource.Input (F := F) 0
+  let r := varFromOffset HintSource.Input (F := SP1Field) 0
   have valid := slot.table_constraints w checked row member
   rw [slot.table_component] at valid
   have bit := Guarded.activity_of_constraints HostHintReadChip.circuit HostHintReadChip.guardSupported r (size HintSource.Input) env

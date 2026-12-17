@@ -11,9 +11,8 @@ schedule locates the current record on each port, including repeated references 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory WriteProbe.OrdinarySources
-private abbrev F := ZMod SP1Prime
 
-private theorem current_header (v : Trace.RowView F) (base pc : ℕ) (phase : activeClockPhase base)
+private theorem current_header (v : Trace.RowView SP1Field) (base pc : ℕ) (phase : activeClockPhase base)
     (state : v.state = cpuStateCols base pc) (t : StampedTouch) :
     newHeader v t.touch.slot.recordOffset (operandPredecessor t).toMemoryMsg =
       header (MemoryHistoryAccess.ofStamped base t).pushedEntry.toMemoryMsg := by
@@ -33,7 +32,7 @@ theorem post_clocks {program : GuestProgram} {located : LocatedTransition} {view
     (projected : projectSP1Transition? program located = some view)
     (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress) (valid : result.routed.id.Valid result.routed.event)
-    (data evaluation : ProverData F) (hint : ProverHint F) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩

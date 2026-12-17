@@ -13,7 +13,6 @@ optional checkpoint HALT row are included in the physical occurrence bound.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- The event tape funds the whole Program ledger at its genuine ROM and instruction heights. -/
@@ -21,10 +20,10 @@ theorem compiled_program
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (block added : List (Table F)) (roles extra) :
+    (block added : List (Table SP1Field)) (roles extra) :
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds

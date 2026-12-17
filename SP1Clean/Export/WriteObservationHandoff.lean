@@ -7,9 +7,7 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The eighth handler receives WRITE calls at this physical packet slot. -/
 def packetSlot : TableSlot (preprocessing image source target final).tables WritePacket.component :=
@@ -19,7 +17,7 @@ variable {image source target final}
 
 /-- Original host channels outside the three outgoing Memory protocols and the two
 ordinary observation protocols retain their complete ledger, including the public endpoints. -/
-theorem host_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (ch : RawChannel F)
+theorem host_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image source target final)) (ch : RawChannel SP1Field)
     (reg : ch ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot))
     (apart : ch.name ∉ [(FinalMemoryValue.channel (p := SP1Prime) false).name,(FinalMemoryValue.channel (p := SP1Prime) true).name,
@@ -46,7 +44,7 @@ theorem bank_boundary_ledger (w : EnsembleWitness (HostObserved.ensemble image s
 attribute [local irreducible] base withSources preprocessing
 
 /-- A channel unused by the observer suffix retains its exact original signed ledger. -/
-theorem unchanged_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem unchanged_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (original : ch ≠ readbackChannel.toRaw)
     (unused : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     w.interactionsWith ch = (supervisor w).interactionsWith ch := by
@@ -61,19 +59,19 @@ theorem hintCursor_ledger (w : EnsembleWitness (preprocessing image source targe
   unchanged_ledger w _ (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
     (of_decide_eq_true rfl)
 
-private theorem silent {cs : List (Component F)} {ch : RawChannel F}
+private theorem silent {cs : List (Component SP1Field)} {ch : RawChannel SP1Field}
     (absent : ch.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
     ∀ c ∈ cs, ch ∉ c.circuit.channels :=
   fun c member used => absent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem used⟩)
 
 /-- Physical suffix slots declaring a channel, in installation order. -/
-def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel F) : List (Fin 19) :=
+def selectedSlots (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 19) :=
   (List.finRange 19).filter fun i => ((tables source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
 
 /-- Evaluate a generated observer suffix at every declaring slot in registry order.
 The selection preserves repeated and zero-weight row occurrences. -/
-theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (Table F))
-    (registry : xs.map Table.component = tables source target) (ch : RawChannel F) :
+theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (Table SP1Field))
+    (registry : xs.map Table.component = tables source target) (ch : RawChannel SP1Field) :
     xs.flatMap (·.interactionsWith ch) = (selectedSlots source target ch).flatMap
       (fun i => (xs[i.val]?.toList).flatMap (·.interactionsWith ch)) := by
   have size : xs.length = 19 := (List.length_map ..).symm.trans (congrArg List.length registry)
@@ -83,7 +81,7 @@ theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (T
     exact List.ofFn_getElem (xs := xs)
   have slots (i : Fin 19) : xs[i.val]? = some (row i) := List.getElem?_eq_getElem (size.symm ▸ i.isLt)
   have component (i : Fin 19) : (row i).component = (tables source target)[i.val] := by
-    have eq := congrArg (fun cs : List (Component F) => cs[i.val]?) registry
+    have eq := congrArg (fun cs : List (Component SP1Field) => cs[i.val]?) registry
     simpa only [List.getElem?_map,slots,Option.map_some,List.getElem?_eq_getElem (show i.val < (tables source target).length from i.isLt),Option.some.injEq] using eq
   calc
     _ = (List.finRange 19).flatMap (fun i => (row i).interactionsWith ch) := by
@@ -100,7 +98,7 @@ theorem selected_suffix_ledger {source target : ExecutionSnapshot} (xs : List (T
     _ = _ := by simp only [slots,Option.toList_some,List.flatMap_singleton]
 
 /-- The complete original supervisor ledger followed by all participating physical suffix tables. -/
-theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem selected_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (distinct : ch ≠ readbackChannel.toRaw) :
     w.interactionsWith ch = (supervisor w).interactionsWith ch ++
       (selectedSlots source target ch).flatMap (fun i => ((slot image source target final i).table w).interactionsWith ch) := by
@@ -115,7 +113,7 @@ theorem selected_ledger (w : EnsembleWitness (preprocessing image source target 
 
 /-- A fresh protocol is funded entirely inside its own declared physical suffix slots.
 The equality includes disabled interactions, repeated messages and both directions. -/
-theorem fresh_slots_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+theorem fresh_slots_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (registered : ch ∈ channels) (distinct : ch ≠ readbackChannel.toRaw) :
     w.interactionsWith ch = (selectedSlots source target ch).flatMap
       (fun i => ((slot image source target final i).table w).interactionsWith ch) := by

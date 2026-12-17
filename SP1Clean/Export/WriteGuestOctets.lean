@@ -8,9 +8,8 @@ import SP1Clean.Soundness.WriteBufferCoverage
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- Each enabled placement word has the exact key, clock and little-endian byte extraction
@@ -18,8 +17,8 @@ of the aligned RAM word pulled by the active buffer row. -/
 theorem guest_octet_receipt (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (wordPaid : (observed w).BalancedChannel WriteBuffer.wordChannel.toRaw)
     (octetsPaid : (observed w).BalancedChannel octetsChannel.toRaw)
-    (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w)) :
-    ∃ s : WriteBuffer.Step F, s.Valid ∧
+    (g : WriteEffects.Group SP1Field) (mem : g ∈ allocationGroups (observed w)) :
+    ∃ s : WriteBuffer.Step SP1Field, s.Valid ∧
       ReadReceipt w s.read ∧
       s.read.key = g.octets.key ∧ s.read.clock = g.octets.clock ∧
       ∀ i : Fin 8, g.octets.bytes[i].val < 256 ∧
@@ -88,8 +87,8 @@ theorem guest_octet_receipt (w : EnsembleWitness (assembly image source target f
 of the issued word read, with both handoffs funded by the native verifier. -/
 theorem native_guest_octets (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (g : WriteEffects.Group F) (mem : g ∈ allocationGroups (observed w)) :
-    ∃ s : WriteBuffer.Step F, s.Valid ∧
+    (g : WriteEffects.Group SP1Field) (mem : g ∈ allocationGroups (observed w)) :
+    ∃ s : WriteBuffer.Step SP1Field, s.Valid ∧
       ReadReceipt w s.read ∧
       s.read.key = g.octets.key ∧ s.read.clock = g.octets.clock ∧
       ∀ i : Fin 8, g.octets.bytes[i].val < 256 ∧

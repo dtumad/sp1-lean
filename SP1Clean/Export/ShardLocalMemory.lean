@@ -9,7 +9,7 @@ address. HINT_READ writes update the carried RAM clock without adding local rows
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 /-- Latest timestamp posted at each register or aligned RAM address. A missing
 entry has initial timestamp zero when the tracer first reads it. -/
@@ -108,7 +108,7 @@ private theorem LocalMemory.retire_clock (m : LocalMemory) (g : SparseTape.Retir
   let after := cpu.foldl step m
   have current := fold_updates_clock step LocalMemory.clocks (fun (h : MemoryHistoryAccess) => (h.loc.busAddress,h.current))
     (fun _ _ => rfl) cpu m k
-  have hints := fold_updates_clock (fun (cs : MemoryClocks) (w : Bool × HintReadWordChip.RowInput Fp) =>
+  have hints := fold_updates_clock (fun (cs : MemoryClocks) (w : Bool × HintReadWordChip.RowInput SP1Field) =>
     cs.insert (Address.toNat w.2.1.address) 0) id (fun w => (Address.toNat w.2.1.address,0))
     (fun _ _ => rfl) g.words after.clocks k
   rw [show (m.retire g).clocks[k]? = _ from hints]
@@ -309,7 +309,7 @@ private def LocalMemory.step (m : LocalMemory) (op : MemoryTouch) : LocalMemory 
 
 private theorem LocalMemory.retire_eq (m : LocalMemory) (g : SparseTape.Retirement) :
     m.retire g = (retirementTouches g).foldl LocalMemory.step m := by
-  have words (xs : List (Bool × HintReadWordChip.RowInput Fp)) (m : LocalMemory) :
+  have words (xs : List (Bool × HintReadWordChip.RowInput SP1Field)) (m : LocalMemory) :
       { m with clocks := xs.foldl (fun cs w => cs.insert (Address.toNat w.2.1.address) 0) m.clocks } =
         xs.foldl (fun mem w => mem.step ⟨⟨Address.toNat w.2.1.address,
           (Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩) m := by

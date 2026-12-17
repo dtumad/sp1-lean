@@ -11,7 +11,7 @@ guest RAM and Sail output as well as the host payload.
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics
 
-variable {context : Context} {header : SP1PublicIO Fp} {events : List Machine.ExecutionEvent}
+variable {context : Context} {header : SP1PublicIO SP1Field} {events : List Machine.ExecutionEvent}
 
 /-- Exact prefix charges and the four checked host occupancies on the tape recovered by
 `execution_of_statement`. For arbitrary limits, `HostReceiptProfile.ResourceFacts.fits_iff`
@@ -50,7 +50,7 @@ theorem ExecutionFacts.native_prefix_resources (facts : ExecutionFacts context h
 
 /-- Raw acceptance at the native preset supplies one complete seven-handler tape satisfying
 the nine usage bounds at every cut, including the entire segment and the empty prefix. -/
-theorem native_resources_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem native_resources_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (native : context.limits = ResourceLimits.native SP1Prime)
     (accepted : (assembly context).Statement .logUp header heights) :
     ∃ events, ExecutionFacts context header events ∧ ∀ cut kind, kind ≠ .boundaryBytes →
@@ -81,7 +81,7 @@ theorem ExecutionFacts.release_iff_fits (facts : ExecutionFacts context header e
 
 /-- At independently chosen public ceilings, the accepted tape meets the complete release
 statement exactly when its event count, padded writes and peak boundary payload fit. -/
-theorem release_statement_iff_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem release_statement_iff_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     ∃ events, ExecutionFacts context header events ∧
       (ReleaseStatementExecution context.limits SP1Prime context.commitments context.image
@@ -105,7 +105,7 @@ theorem release_statement_iff_of_statement (context : Context) {header : SP1Publ
 
 /-- Raw native acceptance recovers a complete seven-handler execution. All clauses of the release
 statement on that tape reduce to one comparison with its measured peak boundary payload. -/
-theorem native_release_statement_iff_peak (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem native_release_statement_iff_peak (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (native : context.limits = ResourceLimits.native SP1Prime)
     (accepted : (assembly context).Statement .logUp header heights) :
     ∃ events, ExecutionFacts context header events ∧

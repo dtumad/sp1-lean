@@ -12,7 +12,6 @@ the actual Memory location identifies their sum with the reached Sail state's su
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
 open TraceGen.MemoryHistoryAccess
-private abbrev F := ZMod SP1Prime
 variable {p : ℕ} [NeZero p]
 private abbrev Pair (p : ℕ) := MemoryRecordChain.Pair p
 
@@ -54,7 +53,7 @@ private theorem walk_sum {A : Type} (time : A → ℕ) (value : A → BitVec 64)
 
 /-- All physical pairs selected for one location account for its live-byte change,
 including a location absent from both frontiers and any value-preserving refreshes. -/
-theorem FrontierPath.word_change {path : List (Pair SP1Prime)} {first last : Option (MemoryMsg F)}
+theorem FrontierPath.word_change {path : List (Pair SP1Prime)} {first last : Option (MemoryMsg SP1Field)}
     {seed : Option (BitVec 64)} (history : FrontierPath path first last seed) (cut : ℕ) :
     (path.map (wordChangeAt cut)).sum =
       (liveOctets ((seed.map fun word => heldAt word cut (path.map ofRecords)).getD 0) : ℤ) -

@@ -13,49 +13,48 @@ empty padding and tables whose last real row exactly fills the capacity.
 
 namespace SP1Clean.Export.BootRamShape
 open Circuit Semantics PrivateRamByte
-private abbrev Fp := ZMod SP1Prime
 
 /-- One eligibility bit and the full interval payload. -/
 abbrev Mark := ProvablePair field MemoryIntervalRow
 
 /-- The eligible row of a native interval. -/
-def active (r : MemoryInterval) : Mark Fp := (1, r.encode)
+def active (r : MemoryInterval) : Mark SP1Field := (1, r.encode)
 
 /-- All padding and unoccupied positions use the zero encoding. -/
-def blank : Mark Fp := (0, ⟨pointWord 0, pointWord 0, 0⟩)
+def blank : Mark SP1Field := (0, ⟨pointWord 0, pointWord 0, 0⟩)
 
 /-- A virtual predecessor at zero whose value is distinct from all bytes. -/
-def first : Mark Fp := (1, ⟨pointWord 0, pointWord 0, 256⟩)
+def first : Mark SP1Field := (1, ⟨pointWord 0, pointWord 0, 256⟩)
 
 /-- Physical row constraints. Eligibility itself is checked by a shared prefix mask. -/
-def Proper (e : Mark Fp) : Prop :=
+def Proper (e : Mark SP1Field) : Prop :=
   Word.isU64 e.2.lower ∧ Word.isU64 e.2.upper ∧
   Word.toNat e.2.lower ≤ Word.toNat e.2.upper ∧ e.2.value.val < 256 ∧
   (e.1 ≠ 0 → e.2.lower ≠ e.2.upper) ∧ (e.1 ≠ 1 → e.2 = blank.2)
 
-private theorem require (tag : Fp) (P : Prop) [Decidable P] :
+private theorem require (tag : SP1Field) (P : Prop) [Decidable P] :
     tag * (1 - if P then 1 else 0) = 0 ↔ (tag ≠ 0 → P) := by
   by_cases h : P <;> simp [h]
 
-private theorem forbid (tag : Fp) (P : Prop) [Decidable P] :
+private theorem forbid (tag : SP1Field) (P : Prop) [Decidable P] :
     tag * (if P then 1 else 0) = 0 ↔ (tag ≠ 0 → ¬P) := by
   by_cases h : P <;> simp [h]
 
-private theorem off (tag : Fp) : 1 - tag ≠ 0 ↔ tag ≠ 1 := sub_ne_zero.trans ne_comm
+private theorem off (tag : SP1Field) : 1 - tag ≠ 0 ↔ tag ≠ 1 := sub_ne_zero.trans ne_comm
 
-private theorem gates (e : Mark Fp) (same zero : Fp)
+private theorem gates (e : Mark SP1Field) (same zero : SP1Field)
     (eq : same = if e.2.lower = e.2.upper then 1 else 0)
     (empty : zero = if e.2 = blank.2 then 1 else 0) :
     e.1 * same = 0 ∧ (1 - e.1) * (1 - zero) = 0 ↔
     (e.1 ≠ 0 → e.2.lower ≠ e.2.upper) ∧ (e.1 ≠ 1 → e.2 = blank.2) := by
   rw [eq, empty, forbid, require, off]
 
-private theorem eval_blank (env : Environment Fp) :
+private theorem eval_blank (env : Environment SP1Field) :
     ProvableStruct.eval env (const (M := MemoryIntervalRow) blank.2) = blank.2 := by
   rw [← ProvableStruct.eval_eq_eval, ProvableType.eval_const]
 
 /-- A strict interval on real rows and a fixed payload on all other rows. -/
-def row : FormalAssertion Fp Mark where
+def row : FormalAssertion SP1Field Mark where
   main e := do
     assertion WordRangeCheck.circuit e.2.lower
     assertion WordRangeCheck.circuit e.2.upper
@@ -83,11 +82,11 @@ def row : FormalAssertion Fp Mark where
     exact ⟨l, u, ⟨⟨l, u⟩, le⟩, b, (gates _ _ _ h_env.1 h_env.2).mpr ok⟩
 
 /-- Adjacent real rows abut and disagree. The last real row ends at the RAM bound. -/
-def Link (a b : Mark Fp) : Prop :=
+def Link (a b : Mark SP1Field) : Prop :=
   (b.1 ≠ 0 → a.2.upper = b.2.lower) ∧ (b.1 ≠ 0 → a.2.value ≠ b.2.value) ∧
   (a.1 ≠ 0 → b.1 ≠ 1 → a.2.upper = pointWord (2^48))
 
-private theorem links (a b : Mark Fp) (touch same stop : Fp)
+private theorem links (a b : Mark SP1Field) (touch same stop : SP1Field)
     (adj : touch = if a.2.upper = b.2.lower then 1 else 0)
     (eq : same = if a.2.value - b.2.value = 0 then 1 else 0)
     (last : stop = if a.2.upper = pointWord (2^48) then 1 else 0) :
@@ -97,7 +96,7 @@ private theorem links (a b : Mark Fp) (touch same stop : Fp)
   rw [adj, different, last, Link, require, forbid, require, mul_ne_zero_iff, off, and_imp]
 
 /-- This assertion also applies at the two virtual boundaries. -/
-def link : FormalAssertion Fp (ProvablePair Mark Mark) where
+def link : FormalAssertion SP1Field (ProvablePair Mark Mark) where
   main x := do
     let a := x.1
     let b := x.2

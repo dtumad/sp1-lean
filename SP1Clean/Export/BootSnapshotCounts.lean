@@ -9,7 +9,6 @@ The other channels can count the same signed ledger used for their native balanc
 
 namespace SP1Clean.Export.BootSnapshotRelease
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
 /-- One membership publication per native bank row and one or eight requests per reader row. -/
@@ -54,14 +53,14 @@ def snapshotCount (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payloa
 /-- A packed release register reader fits the field at its public allocation of 32 rows. -/
 theorem register_count_fits (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
     (room : ((targetCheckSlot ctx false).table w).length ≤ 32) :
-    (Balance.logUp (F := Fp)).fits (snapshotCount ctx w (SnapshotMembership.name true false)) = true := by
+    (Balance.logUp (F := SP1Field)).fits (snapshotCount ctx w (SnapshotMembership.name true false)) = true := by
   change decide (((targetCheckSlot ctx false).table w).length + 32 < SP1Prime) = true
   exact decide_eq_true (lt_of_le_of_lt (Nat.add_le_add_right room 32) (by decide))
 
 /-- On arbitrary physical witnesses the specialized counts equal the sizes of the complete
 ledgers, before checking any local constraints or balances. -/
 theorem snapshotCount_exact (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
-    (ch : RawChannel Fp) (member : ch ∈ (Payload.assembly ctx).channels) (delegated : remaining ch.name = false) :
+    (ch : RawChannel SP1Field) (member : ch ∈ (Payload.assembly ctx).channels) (delegated : remaining ch.name = false) :
     snapshotCount ctx w ch.name = (w.interactionsWith ch).length := by
   have identify (r : Bool) (same : ch.name = SnapshotMembership.name true r) :
       ch = SnapshotMembership.channel ctx true r :=

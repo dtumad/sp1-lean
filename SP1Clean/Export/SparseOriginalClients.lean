@@ -11,11 +11,10 @@ remaining tables are selected by the original verifier's typed position inventor
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteProbe.SparseBoundary WriteProbe.AccessInventory WriteSourceRegistry WriteGeneratedByteClients
-private abbrev F := ZMod SP1Prime
 
 /-- Build the original six slots from their ordered terminals, sharing both generated finalizers. -/
-def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal F)) (data : ProverData F)
-    (memory : Source → Table F) : Option (Fin 6 → Table F) :=
+def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field)
+    (memory : Source → Table SP1Field) : Option (Fin 6 → Table SP1Field) :=
   if fits : ∀ ram : Bool, WitnessGeneration.demandHeight (ends.filter (fun r => r.ram == ram)).length ≤ UInt64.size then
     let initial := fun ram => initialTable snapshot ram ends data (fits ram)
     let six := [initial false,initial true,terminalTable SnapshotMemoryEnsemble.channelName (by decide) ends data,
@@ -25,8 +24,8 @@ def boundaryTables? (snapshot : MemorySnapshot) (ends : List (Terminal F)) (data
 
 /-- Compile every nonprovider before any of the original 23 Byte and Range providers is filled. -/
 def clientFamily? (image : ProgramImage) (source target : ExecutionSnapshot) (events : List ExecutionEvent)
-    (groups : List Retirement) (out : SparseQueue.Cursor) (data : ProverData F) (hint : ProverHint F) :
-    Option (Origin → Table F) := do
+    (groups : List Retirement) (out : SparseQueue.Cursor) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    Option (Origin → Table SP1Field) := do
   let keys := WriteBoundaryBuild.demandKeys events (observedPackets groups)
   let memory ← memorySources? source groups keys data hint
   let host ← hostTables? source target events groups data
@@ -39,7 +38,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 private theorem boundaryTables?_of_execution (keys : List Nat) :
     let stream := MixedMemoryHistory.stream image source events rows

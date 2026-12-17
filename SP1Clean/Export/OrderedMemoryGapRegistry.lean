@@ -11,7 +11,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Air.Flat Circuit Semantics Soundness
 open SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
 /-- The three original slots in source Memory order. -/
 abbrev sourceIds : List TableId := [.registers,.ram,.terminal]
@@ -21,7 +20,7 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- The three final Memory components close the two published finalizers and their
 fixed upper sentinel. Their component identities include the readback decorations. -/
-def finalComponents : List (Component F) :=
+def finalComponents : List (Component SP1Field) :=
   [WriteSourceRegistry.publisher (.finalizer false),WriteSourceRegistry.publisher (.finalizer true),
     (OrderedMemoryEnsemble.terminalView OrderedFinalProvider.channelName (by decide)).component]
 
@@ -60,7 +59,7 @@ theorem original_prefix :
   rw [List.take_take] at first
   exact first
 
-private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
+private theorem verifier_name (stem : String) (ens : Ensemble SP1Field SP1PublicIO) :
     (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ≠ (VerifierChannel.channel stem ens).name := by
   intro equal
   have ending := congrArg (fun n : String => n.toList.getLast?) equal

@@ -15,12 +15,10 @@ open Circuit Air.Flat Semantics Soundness TraceGen FormalModel.Shard Machine Wri
 open WriteProbe.AccessInventory WriteSourceRegistry
 open WriteMixedSourceTables
 
-private abbrev F := ZMod SP1Prime
-
 /-- The four original registry positions that request a byte permission during an ordinary step. -/
 def stores : List InstructionChipId := [.storeByte,.storeHalf,.storeWord,.storeDouble]
 
-private theorem balance_collect {α : Type} (xs : List α) (lhs rhs : α → List (Interaction F)) (msg : Array F)
+private theorem balance_collect {α : Type} (xs : List α) (lhs rhs : α → List (Interaction SP1Field)) (msg : Array SP1Field)
     (same : ∀ x ∈ xs, balanceOf (lhs x) msg = balanceOf (rhs x) msg) :
     balanceOf (xs.flatMap lhs) msg = balanceOf (xs.flatMap rhs) msg := by
   induction xs with
@@ -32,7 +30,7 @@ private theorem balance_collect {α : Type} (xs : List α) (lhs rhs : α → Lis
 private theorem only_stores (b : EventBuckets) :
     InstructionChipId.all.flatMap (fun id => (b id).flatMap (fun e => StorePermissionRows.requests ⟨id,e⟩)) =
       stores.flatMap (fun id => (b id).flatMap (fun e => StorePermissionRows.requests ⟨id,e⟩)) := by
-  have quiet {α : Type} (xs : List α) : xs.flatMap (fun _ => ([] : List (Interaction F))) = [] :=
+  have quiet {α : Type} (xs : List α) : xs.flatMap (fun _ => ([] : List (Interaction SP1Field))) = [] :=
     List.flatMap_eq_nil_iff.mpr (fun _ _ => rfl)
   simp [InstructionChipId.all,stores,StorePermissionRows.requests,RoutedEvent.storeBytes,RoutedEvent.storeSpan?,quiet]
 
@@ -49,9 +47,9 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
-private theorem ordinary_sum (msg : Array F) :
+private theorem ordinary_sum (msg : Array SP1Field) :
     balanceOf (stores.flatMap (fun id => (compiledSource run routed data hint packets (.ordinary id)).interactionsWith channel.toRaw)) msg =
       balanceOf (((rows.flatMap MixedPermissionDemand.store).map (Address.ofNat (p := SP1Prime))).map channel.pulledValue) msg := by
   obtain ⟨ordinary, seen, _, ready⟩ := releaseAdmissibleExecution_instructionBuckets run

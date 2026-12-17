@@ -23,7 +23,7 @@ theorem value_eq (ptr : Nat) (bs : Bytes) (j : Nat) :
     Word.ofBytes (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
       bitVecToWord (wordValue bs j) := by
   have bytes : (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
-      (wordBytes bs j).map (fun b => (b.toNat : Fp)) := by
+      (wordBytes bs j).map (fun b => (b.toNat : SP1Field)) := by
     apply Vector.ext
     intro i hi
     simp only [ChunkRows.word, wordBytes, Vector.getElem_map, Vector.getElem_ofFn]
@@ -48,7 +48,7 @@ def candidates {R : Type} [Zero R] [One R] [OfNat R 8] [OfNat R 256] [Mul R] [Su
     (ts : List (Slot R)) : List (R × fields 7 R) :=
   ChunkRows.candidates message ts
 
-theorem candidates_length (ts : List (Slot Fp)) : (candidates ts).length = ts.length :=
+theorem candidates_length (ts : List (Slot SP1Field)) : (candidates ts).length = ts.length :=
   ChunkRows.candidates_length _ _
 
 private theorem sequence_perm (xs : List Bytes) (fit : cost xs < 2^48) :

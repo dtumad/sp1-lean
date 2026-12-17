@@ -9,13 +9,12 @@ the real eight-byte transfers, including the final word of every empty or aligne
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget Semantics Soundness Machine FormalModel.Shard HostHintReadCPU WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
-private theorem span_total (prior : EnsembleWitness (base ctx)) (t : Table F)
+private theorem span_total (prior : EnsembleWitness (base ctx)) (t : Table SP1Field)
     (cells : ((hintSlot ctx).table prior).table = t.table) :
     activeReads (hintWork ctx prior) = ((HostHintReadCoverage.activeEnvs t t.data).map
       fun env => Address.toNat (HostHintReadCoverage.input env).span.count).sum := by
@@ -50,7 +49,7 @@ theorem execution_write_words (w : EnsembleWitness (assembly ctx)) (checked : w.
 
 /-- Public acceptance recovers one complete execution with both endpoints, its retired-event
 limit, and its exact semantic read and padded-write resource ceilings. -/
-theorem soundness {header : SP1PublicIO F} {heights : List ℕ} (accepts : (assembly ctx).Statement .logUp header heights) :
+theorem soundness {header : SP1PublicIO SP1Field} {heights : List ℕ} (accepts : (assembly ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .writeBytes ≤ ctx.limits.writeBytes := by
@@ -68,7 +67,7 @@ theorem soundness {header : SP1PublicIO F} {heights : List ℕ} (accepts : (asse
 
 /-- On the complete execution recovered from acceptance, four semantic resource
 ceilings remain to establish the full release statement. -/
-theorem remaining_resources {header : SP1PublicIO F} {heights : List ℕ}
+theorem remaining_resources {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepts : (assembly ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧
       (ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔

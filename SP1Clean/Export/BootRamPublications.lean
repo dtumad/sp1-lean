@@ -11,7 +11,6 @@ and gate the weight by the same physical occupancy flag used by the ensemble.
 
 namespace SP1Clean.Export.BootRamPublications
 open Circuit Air.Flat Semantics PrivateRamPublications
-private abbrev Fp := ZMod SP1Prime
 
 /-- The native slot encoding reserves all flags first and then each complete provider row. -/
 abbrev Block (m : Nat) := ProvablePair (fields m) (ProvableVector PrivateRamPort.Port m)
@@ -23,7 +22,7 @@ abbrev Input (s : MemorySnapshot) (n k m : Nat) := ProvablePair (PrivateRamBatch
 def ports {R : Type} [Mul R] {m : Nat} (b : Block m R) : ProvableVector PrivateRamPort.Port m R :=
   Vector.ofFn fun i => (b.2[i.val].1,b.1[i.val]*b.2[i.val].2)
 
-private theorem eval_ports {m : Nat} (env : Environment Fp) (b : Var (Block m) Fp) :
+private theorem eval_ports {m : Nat} (env : Environment SP1Field) (b : Var (Block m) SP1Field) :
     eval env (ports b) = ports (eval env b) := by
   apply Vector.ext
   intro i hi
@@ -33,21 +32,21 @@ private theorem eval_ports {m : Nat} (env : Environment Fp) (b : Var (Block m) F
   simp only [circuit_norm]
 
 /-- The prefix mask and all funded rows are checked on the same fixed-capacity physical block. -/
-def circuit (s : MemorySnapshot) (n k m : Nat) : FormalAssertion Fp (Input s n k m) :=
+def circuit (s : MemorySnapshot) (n k m : Nat) : FormalAssertion SP1Field (Input s n k m) :=
   ((Gadgets.PrefixMask.circuit m).contramap (J := Input s n k m) (fun x => x.2.1) (fun x => x.2.1)
     (fun _ _ => by simp only [circuit_norm])).conjunction
     ((PrivateRamPublications.circuit s n k m).contramap (J := Input s n k m)
       (fun x => (x.1,ports x.2)) (fun x => (x.1,ports x.2))
       (fun env x => by simpa only [circuit_norm] using congrArg (fun r => (eval env x.1,r)) (eval_ports env x.2)))
 
-theorem assumptions (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m Fp) : (circuit s n k m).Assumptions x :=
+theorem assumptions (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m SP1Field) : (circuit s n k m).Assumptions x :=
   ⟨trivial,PrivateRamPublications.assumptions s _⟩
 
 /-- Prefix validity, the exact dictionary bound and native membership fully characterize
 the block at a canonical memory opening. -/
 theorem language_iff (s t : MemorySnapshot) {n k m : Nat} {slots} (opened : s.openPatch? t n = some slots)
-    (b : Block m Fp) :
-    (∃ bank : PrivateRamBatch.Input s n k Fp, bank.1.1 = slots.map FinalMemoryChange.encodeSlot ∧
+    (b : Block m SP1Field) :
+    (∃ bank : PrivateRamBatch.Input s n k SP1Field, bank.1.1 = slots.map FinalMemoryChange.encodeSlot ∧
       (circuit s n k m).Spec (bank,b)) ↔ (Gadgets.PrefixMask.circuit m).Spec b.1 ∧
       (requests (ports b)).length ≤ k ∧ Funded t (ports b) := by
   rw [← PrivateRamPublications.language_iff s t opened]
@@ -62,7 +61,7 @@ def table {c : FormalModel.BootClaim} (w : BootExecution.Witness c) :=
   (BootExecution.targetMemorySlot (BootExecution.context c w.hints w.target) true).table w.rows
 
 /-- Extract native flags and all eleven cells per row, with public-capacity padding. -/
-def block {c : FormalModel.BootClaim} (w : BootExecution.Witness c) (m : Nat) : Block m Fp :=
+def block {c : FormalModel.BootClaim} (w : BootExecution.Witness c) (m : Nat) : Block m SP1Field :=
   let physical := table w
   (Vector.ofFn (fun i => if i.val < physical.length then 1 else 0),StaticTable.packMembershipPorts MemoryIntervalRow m physical)
 
@@ -87,14 +86,14 @@ theorem block_cells {c : FormalModel.BootClaim} (w : BootExecution.Witness c) (m
   change (b.1.append (b.2.map (toElements (M := PrivateRamPort.Port))).flatten).toList =
     (raw.1.append (raw.2.map (toElements (M := fields (table w).component.width))).flatten).toList
   simp only [Vector.append_eq_hAppend,Vector.toList_append,flags]
-  exact congrArg (raw.1.toList ++ ·) (congrArg (fun a : Array (Array Fp) => a.flatten.toList) grouped)
+  exact congrArg (raw.1.toList ++ ·) (congrArg (fun a : Array (Array SP1Field) => a.flatten.toList) grouped)
 
 /-- Apply the verifier to the original physical cells inside a larger field assignment.
 The offset and both capacities are fixed in setup. Reject truncated assignments at setup. -/
 def onAssignment? (s : MemorySnapshot) (n k m off width : Nat) :
-    Option (FormalAssertion Fp (ProvablePair (PrivateRamBatch.Input s n k) (fields width))) :=
+    Option (FormalAssertion SP1Field (ProvablePair (PrivateRamBatch.Input s n k) (fields width))) :=
   if off + size (Block m) ≤ width then
-    let wires := varFromOffset (F := Fp) (Block m) off
+    let wires := varFromOffset (F := SP1Field) (Block m) off
     some ((circuit s n k m).contramap
       (fun x => (x.1,SlotEnsemble.rebind (I := Block m) wires x.2))
       (fun x => (x.1,eval (Environment.fromArray x.2.toArray (.empty _)) wires))
@@ -103,7 +102,7 @@ def onAssignment? (s : MemorySnapshot) (n k m off width : Nat) :
   else none
 
 theorem onAssignment_spec (s : MemorySnapshot) {n k m off width : Nat} {a}
-    (built : onAssignment? s n k m off width = some a) (x : ProvablePair (PrivateRamBatch.Input s n k) (fields width) Fp) :
+    (built : onAssignment? s n k m off width = some a) (x : ProvablePair (PrivateRamBatch.Input s n k) (fields width) SP1Field) :
     a.Spec x ↔ (circuit s n k m).Spec (x.1,valueFromOffset (Block m) off (Environment.fromArray x.2.toArray (.empty _))) := by
   unfold onAssignment? at built
   split at built
@@ -115,11 +114,11 @@ theorem onAssignment_spec (s : MemorySnapshot) {n k m off width : Nat} {a}
 /-- Reading slot 97 from the full 130-table witness, at its installed offset, yields
 exactly the same physical flags, tagged rows and signed counts as native extraction. -/
 theorem read_assignment {c : FormalModel.BootClaim} (w : BootExecution.Witness c) (caps : Vector Nat 130)
-    {b : SlotEnsemble.Block Fp}
+    {b : SlotEnsemble.Block SP1Field}
     (atBlock : (SlotEnsemble.blocks (NativeShard.SpatialReads.Payload.assembly (BootExecution.context c w.hints w.target))
       (BootExecution.capacities _ caps))[97]? = some b) :
     valueFromOffset (Block caps[97]) b.offset (Environment.fromArray
-      (SlotEnsemble.assignment w.rows (BootExecution.capacities _ caps)) (.empty Fp)) = block w caps[97] := by
+      (SlotEnsemble.assignment w.rows (BootExecution.capacities _ caps)) (.empty SP1Field)) = block w caps[97] := by
   let ctx := BootExecution.context c w.hints w.target
   let slot := BootExecution.targetMemorySlot ctx true
   let hs := BootExecution.capacities ctx caps
@@ -165,7 +164,7 @@ theorem block_checked {c : FormalModel.BootClaim} (w : BootExecution.Witness c) 
 
 /-- Build the arithmetic certificate directly from the installed boot witness and its physical rows. -/
 def populate {c : FormalModel.BootClaim} (w : BootExecution.Witness c) {n : Nat}
-    (slots : Vector (Option (MemLoc × BitVec 64)) n) (k m : Nat) : Input c.image.memorySnapshot n k m Fp :=
+    (slots : Vector (Option (MemLoc × BitVec 64)) n) (k m : Nat) : Input c.image.memorySnapshot n k m SP1Field :=
   let b := block w m
   ((PrivateRamPublications.populate c.image.memorySnapshot w.target.sail.memorySnapshot slots (ports b) k).1,b)
 
@@ -184,7 +183,7 @@ theorem onAssignment_complete {c : FormalModel.BootClaim} (w : BootExecution.Wit
     (caps : Vector Nat 130) {n k : Nat} {slots}
     (opened : c.image.memorySnapshot.openPatch? w.target.sail.memorySnapshot n = some slots)
     (fit : (table w).length ≤ caps[97]) (room : (requests (ports (block w caps[97]))).length ≤ k)
-    {b : SlotEnsemble.Block Fp}
+    {b : SlotEnsemble.Block SP1Field}
     (atBlock : (SlotEnsemble.blocks (NativeShard.SpatialReads.Payload.assembly (BootExecution.context c w.hints w.target))
       (BootExecution.capacities _ caps))[97]? = some b) {a}
     (built : onAssignment? c.image.memorySnapshot n k caps[97] b.offset
@@ -198,8 +197,8 @@ theorem onAssignment_complete {c : FormalModel.BootClaim} (w : BootExecution.Wit
 
 /-- Realize the original native bank for the RAM snapshot actually decoded from these raw
 word slots. Eligibility and membership for every deposit follow from the arithmetic checker. -/
-def realize (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m Fp) (ok : (circuit s n k m).Spec x)
-    (data : ProverData Fp) : Table Fp :=
+def realize (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m SP1Field) (ok : (circuit s n k m).Spec x)
+    (data : ProverData SP1Field) : Table SP1Field :=
   let target := s.applyPatch (x.1.1.1.toList.filterMap FinalMemoryChange.decodeSlot)
   let t := TraceGen.MixedTargetMemory.targetMembers target true
   let es := (ports x.2).toList
@@ -210,8 +209,8 @@ def realize (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m Fp) (ok : (cir
 
 /-- Every accepted block reconstructs a checked native table with the exact installed component,
 original padded height, and the same signed balance at every complete tagged message. -/
-theorem realize_checked (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m Fp) (ok : (circuit s n k m).Spec x)
-    (data : ProverData Fp) :
+theorem realize_checked (s : MemorySnapshot) {n k m : Nat} (x : Input s n k m SP1Field) (ok : (circuit s n k m).Spec x)
+    (data : ProverData SP1Field) :
     let target := s.applyPatch (x.1.1.1.toList.filterMap FinalMemoryChange.decodeSlot)
     let t := TraceGen.MixedTargetMemory.targetMembers target true
     let physical := realize s x ok data

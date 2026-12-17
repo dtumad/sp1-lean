@@ -14,7 +14,6 @@ register provider carries its 32 counts. The other 125 tables retain their regis
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue FormalModel HostHintQueue PrivateSource
 open NativeShard.SpatialReads.Payload
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] assembly
 
 /-- All original node and suffix occurrences fit at their rounded public table heights. -/
@@ -64,7 +63,7 @@ private def Part.choose {A : Type*} (node word regs ram suffix : A) (other : Fin
 private theorem tableCount {c : BootClaim} (w : Witness c) : w.rows.tables.length = 130 :=
   w.rows.same_length.symm.trans (table_count _)
 
-private def Witness.tableAt {c : BootClaim} (w : Witness c) (i : Fin 130) : Table Fp :=
+private def Witness.tableAt {c : BootClaim} (w : Witness c) (i : Fin 130) : Table SP1Field :=
   w.rows.tables[i.val]'(by rw [tableCount w]; exact i.isLt)
 
 /-- The full physical tables at positions 86, 87 and 123 in the native registry. -/
@@ -93,15 +92,15 @@ private theorem tableFits {c : BootClaim} (w : Witness c) {n b k : Nat}
 /-- Private source fields and all remaining native arrays for a bounded boot claim. -/
 structure HintOpening (nodes bytes count : Nat) where
   /-- The shared FIFO and all three fixed-capacity publication batches. -/
-  source : Providers.Opening (hintCapacity nodes bytes count) Fp
+  source : Providers.Opening (hintCapacity nodes bytes count) SP1Field
   /-- Outgoing private fields and changed RAM words over the public image. -/
   endpoint : BootClaim.TargetOpening
   /-- Multiplicity column of the 32 outgoing register membership rows. -/
-  registerCounts : Vector Fp 32
+  registerCounts : Vector SP1Field 32
   /-- Signed interval publications on the outgoing RAM membership channel. -/
   ramPorts : List BootRamLedger.Port
   /-- Physical arrays other than the five reconstructed providers, in registry order. -/
-  remaining : Vector (List (Array Fp)) 125
+  remaining : Vector (List (Array SP1Field)) 125
 
 namespace HintOpening
 variable {n b k : Nat}
@@ -111,40 +110,40 @@ def suffix (h : HintOpening n b k) (c : BootClaim) :=
   (PrivateSource.hints h.source.fifo.1).drop c.publicInputs.hints.length
 
 /-- Complete native cells of the outgoing register reader at registry position 94. -/
-def registerReaderCells (h : HintOpening n b k) : List (Array Fp) := h.remaining[92]
+def registerReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[92]
 
 /-- Physical lookup and guard cells of the outgoing RAM reader at registry position 95. -/
-def ramReaderCells (h : HintOpening n b k) : List (Array Fp) := h.remaining[93]
+def ramReaderCells (h : HintOpening n b k) : List (Array SP1Field) := h.remaining[93]
 
 /-- All register words at the opened endpoint with their original signed multiplicities. -/
-def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows Fp :=
+def registerRows (h : HintOpening n b k) (c : BootClaim) : PrivateRegisterProvider.Rows SP1Field :=
   PrivateRegisterProvider.rows (h.endpoint.snapshot c).sail.memorySnapshot h.registerCounts
 
-private def arrays (h : HintOpening n b k) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
-    (ram : Table Fp) : List (List (Array Fp)) :=
+private def arrays (h : HintOpening n b k) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
+    (ram : Table SP1Field) : List (List (Array SP1Field)) :=
   let regs := PrivateRegisterProvider.cells rs
   List.ofFn fun i : Fin 130 => (part i).choose t.nodes.table t.words.table regs ram.table t.suffixes.table (fun j => h.remaining[j.val])
 
 /-- Assemble the submitted residual cells with their five restored providers. -/
 def restoredRows? (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) :=
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) :=
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
   WitnessGeneration.assembleCells? (assembly ctx) ctx.header (h.arrays t rs ram)
 
 private theorem cellsAt (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w} (built : h.restoredRows? c t rs ram = some w)
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w} (built : h.restoredRows? c t rs ram = some w)
     (i : Fin 130) (inside : i.val < w.tables.length) :
       w.tables[i.val].table = (part i).choose t.nodes.table t.words.table (PrivateRegisterProvider.cells rs) ram.table
         t.suffixes.table (fun j => h.remaining[j.val]) := by
   have cells := ((WitnessGeneration.assembleCells?_eq_some_iff ..).mp built).2
-  have same := congrArg (fun ts : List (List (Array Fp)) => ts[i.val]?) cells
+  have same := congrArg (fun ts : List (List (Array SP1Field)) => ts[i.val]?) cells
   simpa only [arrays,List.getElem?_map,List.getElem?_eq_getElem inside,Option.map_some,List.getElem?_ofFn,
     dite_eq_left i.isLt,Option.some.injEq] using same
 
 /-- Before the first reconstructed provider, positions in the submission and the
 physical ensemble coincide. Restoration preserves all cells, including padding. -/
 theorem restored_prefix_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w} (built : h.restoredRows? c t rs ram = some w)
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w} (built : h.restoredRows? c t rs ram = some w)
     (i : Fin 86) :
     (w.tables[i.val]'(by rw [← w.same_length,table_count]; omega)).table = h.remaining[i.val]'(by omega) := by
   simpa only [part,dite_eq_left i.isLt,Part.choose] using
@@ -153,7 +152,7 @@ theorem restored_prefix_cells (h : HintOpening n b k) (c : BootClaim) (t : Provi
 /-- The structural assembler installs the three authenticated hint-provider cell arrays
 at the native node, word and suffix slots. -/
 theorem restored_hint_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w}
     (built : h.restoredRows? c t rs ram = some w) :
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
     ((hintNodeSlot ctx).table w).table = t.nodes.table ∧
@@ -165,7 +164,7 @@ theorem restored_hint_cells (h : HintOpening n b k) (c : BootClaim) (t : Provide
 
 /-- The restored register publisher and reader are precisely the two submitted arrays. -/
 theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w}
     (built : h.restoredRows? c t rs ram = some w) :
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
     ((targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells rs ∧
@@ -176,7 +175,7 @@ theorem restored_register_cells (h : HintOpening n b k) (c : BootClaim) (t : Pro
 
 /-- The RAM bank and reader are precisely the cells submitted through the opening. -/
 theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables)
-    (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) {w}
+    (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) {w}
     (built : h.restoredRows? c t rs ram = some w) :
     let ctx := context c (h.suffix c) (h.endpoint.snapshot c)
     ((targetMemorySlot ctx true).table w).table = ram.table ∧
@@ -186,24 +185,24 @@ theorem restored_ram_cells (h : HintOpening n b k) (c : BootClaim) (t : Provider
     cellsAt h c t rs ram built 95 (by rw [← w.same_length,table_count]; decide)⟩
 
 /-- Check the sparse endpoint and run a verifier on the structurally assembled physical rows. -/
-def checkRestoredWith (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
-    (ram : Table Fp) (verify : EnsembleWitness (assembly (context c (h.suffix c) (h.endpoint.snapshot c))) → Bool) : Bool :=
+def checkRestoredWith (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
+    (ram : Table SP1Field) (verify : EnsembleWitness (assembly (context c (h.suffix c) (h.endpoint.snapshot c))) → Bool) : Bool :=
   c.image.memorySnapshot.minimalPatch h.endpoint.entries && (h.restoredRows? c t rs ram).any verify
 
 /-- Check the minimal endpoint, all rows and the native balances selected by name. -/
-def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp)
-    (ram : Table Fp) (selected : String → Bool) : Bool :=
+def checkRestoredOn (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field)
+    (ram : Table SP1Field) (selected : String → Bool) : Bool :=
   h.checkRestoredWith c t rs ram (fun w => checkRowsOn c (h.suffix c) (h.endpoint.snapshot c) w selected)
 
 /-- Check the residual boot rows with the authenticated providers installed at their original positions. -/
-def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows Fp) (ram : Table Fp) : Bool :=
+def checkRestored (h : HintOpening n b k) (c : BootClaim) (t : Providers.Tables) (rs : PrivateRegisterProvider.Rows SP1Field) (ram : Table SP1Field) : Bool :=
   h.checkRestoredOn c t rs ram (fun _ => true)
 
 /-- Materialize the three shared hint providers after their boot assertion passes. -/
 def hintTables (h : HintOpening n b k) (c : BootClaim)
     (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) : Providers.Tables :=
   let range := ((Providers.bootCircuit_spec h.source _).mp ok).2.2
-  h.source.realize ok.1 range (.empty Fp)
+  h.source.realize ok.1 range (.empty SP1Field)
 
 /-- A successful hint assertion constructs the constrained providers for the exact
 public prefix and opened suffix installed by the verifier. -/
@@ -211,7 +210,7 @@ theorem hintTables_checked (h : HintOpening n b k) (c : BootClaim)
     (ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source) :
     (h.hintTables c ok).Installed (c.publicInputs.hints ++ h.suffix c) ∧ (h.hintTables c ok).Checked := by
   have spec := (Providers.bootCircuit_spec h.source _).mp ok
-  have checked := h.source.realize_checked ok.1 spec.2.2 (.empty Fp)
+  have checked := h.source.realize_checked ok.1 spec.2.2 (.empty SP1Field)
   obtain ⟨tail,allHints⟩ := spec.2.1
   have full : c.publicInputs.hints ++ h.suffix c = PrivateSource.hints h.source.fifo.1 := by
     simp [suffix, ← allHints]
@@ -221,7 +220,7 @@ theorem hintTables_checked (h : HintOpening n b k) (c : BootClaim)
 /-- Check the opened providers, minimal endpoint and complete native physical rows. -/
 def check (h : HintOpening n b k) (c : BootClaim) : Bool :=
   if ok : (Providers.bootCircuit (hintCapacity n b k) c.publicInputs.hints).Spec h.source then
-    (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp)).any (h.checkRestored c (h.hintTables c ok) (h.registerRows c))
+    (BootRamLedger.restore? c h.endpoint h.ramPorts (.empty SP1Field)).any (h.checkRestored c (h.hintTables c ok) (h.registerRows c))
   else false
 
 /-- Acceptance implies a boot execution with exactly the private suffix from these provider fields. -/
@@ -239,7 +238,7 @@ theorem sound (h : HintOpening n b k) (c : BootClaim) (ok : h.check c = true) : 
 
 end HintOpening
 
-private def Witness.registerCounts {c : BootClaim} (w : Witness c) : Vector Fp 32 := by
+private def Witness.registerCounts {c : BootClaim} (w : Witness c) : Vector SP1Field 32 := by
   let t := w.tableAt 96
   let member := TraceGen.MixedTargetMemory.targetMembers w.target.sail.memorySnapshot false
   have installed : t.component = member.component (TraceGen.MixedTargetMemory.targetMembers_fit _ false) :=
@@ -293,9 +292,9 @@ theorem OpenedWitness.registerRows_table {c : BootClaim} (opened : OpenedWitness
   simp only [Witness.registerCounts,Vector.toList_mk]
   exact StaticTable.membershipCells_counts _ _ (slot.table w.rows) (slot.table_component w.rows)
 
-private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider Fp R)
-    {a b : Table Fp} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
-    {cap : Nat} (ports : StaticTable.Ports R cap Fp)
+private theorem replaceProvider {R : TypeMap} [ProvableType R] (p : StaticTable.PayloadProvider SP1Field R)
+    {a b : Table SP1Field} (old : a.component = p.component) (new : b.component = p.component) (ok : b.Constraints)
+    {cap : Nat} (ports : StaticTable.Ports R cap SP1Field)
     (prior : StaticTable.Funds p.channel ports a) (next : StaticTable.Funds p.channel ports b) : a.Replacement b := by
   refine ⟨new.trans old.symm,(p.height new).trans (p.height old).symm,ok,?_⟩
   intro ch key
@@ -315,8 +314,8 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   let xs := c.publicInputs.hints ++ w.hints
   let ctx := context c w.hints w.target
   let h := opened.toHintOpening n b k
-  obtain ⟨ram,decodedRam,replacesRam⟩ := BootRamLedger.ofWitness_checked opened checked (.empty Fp)
-  change BootRamLedger.restore? c h.endpoint h.ramPorts (.empty Fp) = some ram at decodedRam
+  obtain ⟨ram,decodedRam,replacesRam⟩ := BootRamLedger.ofWitness_checked opened checked (.empty SP1Field)
+  change BootRamLedger.restore? c h.endpoint h.ramPorts (.empty SP1Field) = some ram at decodedRam
   simp only [Witness.check,Bool.and_eq_true,decide_eq_true_eq,ProvableType.toElements_inj_iff] at checked
   obtain ⟨⟨observed,header⟩,execution⟩ := checked
   obtain ⟨heights,valid,balanced,path⟩ := (checkExecution_iff ctx w.rows w.events).mp execution
@@ -327,8 +326,8 @@ theorem OpenedWitness.toHintOpening_checked {c : BootClaim} (opened : OpenedWitn
   change (Providers.circuit (hintCapacity n b k)).Spec h.source at ok
   change h.source.Funds w.hintTables at prior
   have inside : InRange (PrivateSource.hints h.source.fifo.1) := decoded ▸ range
-  let ts := h.source.realize ok inside (.empty Fp)
-  obtain ⟨ids,checks,funds⟩ := h.source.realize_checked ok inside (.empty Fp)
+  let ts := h.source.realize ok inside (.empty SP1Field)
+  obtain ⟨ids,checks,funds⟩ := h.source.realize_checked ok inside (.empty SP1Field)
   change ts.Installed _ at ids
   change ts.Checked at checks
   change h.source.Funds ts at funds

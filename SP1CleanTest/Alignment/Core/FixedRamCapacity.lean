@@ -26,7 +26,7 @@ theorem empty_release_without_raw_statement :
     ∃ context : Context, context.source = context.target ∧ context.limits = ResourceLimits.native SP1Prime ∧
       ReleaseStatementExecution context.limits SP1Prime context.commitments context.image
         context.source context.target [] ∧
-      (∀ (header : SP1PublicIO Fp) heights, ¬ (assembly context).Statement .logUp header heights) ∧
+      (∀ (header : SP1PublicIO SP1Field) heights, ¬ (assembly context).Statement .logUp header heights) ∧
         ¬ Nonempty (Soundness.Shard.CompilerTarget (assembly context) context.limits context.commitments
           context.image context.source context.target) := by
   obtain ⟨image, source, commitments, execution, changes⟩ := empty_alternating_ram

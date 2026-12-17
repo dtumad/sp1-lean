@@ -12,23 +12,22 @@ from its unique preallocated row.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 /-- All private physical rows after the original signed publishers, prior to gate filtering. -/
 structure SuffixRows where
   /-- Physical RAM receiver inputs paired with the contribution output of each row. -/
-  ram : List (Ram F × Contribution F)
+  ram : List (Ram SP1Field × Contribution SP1Field)
   /-- Physical HINT_READ and WRITE receiver rows, including disabled padding. -/
-  host : List (Host F)
+  host : List (Host SP1Field)
   /-- Per-receipt rows that accumulate the consumed and produced bytes of each retirement. -/
-  parts : List (BoundaryPayload.Part F)
+  parts : List (BoundaryPayload.Part SP1Field)
   /-- Rows applying each retirement's accumulated change to the live byte count. -/
-  retirements : List (Retirement F)
+  retirements : List (Retirement SP1Field)
   /-- Final retirement rank and gate read from the single endpoint row. -/
-  endpoint : Endpoints F
+  endpoint : Endpoints SP1Field
 
 /-- Actual interactions in the order in which the appended tables issue them. -/
-def SuffixRows.interactions (rs : SuffixRows) (initial final : ℕ) : List (Interaction F) :=
+def SuffixRows.interactions (rs : SuffixRows) (initial final : ℕ) : List (Interaction SP1Field) :=
   rs.ram.flatMap (fun r => [ramChannel.pulledIfValue r.1.active r.1.transfer,contributionChannel.pushedIfValue r.1.active r.2]) ++
   rs.host.flatMap (fun r => [headerChannel.pulledIfValue r.active r.header,contributionChannel.pushedIfValue r.active r.receipt]) ++
   rs.parts.flatMap (fun r => [contributionChannel.pulledIfValue r.active r.receipt,prefixChannel.pulledIfValue r.active r.before,
@@ -46,25 +45,25 @@ structure SuffixRows.Checked (rs : SuffixRows) (limit initial final : ℕ) : Pro
   retirements : ∀ r ∈ rs.retirements, r.Valid limit
   endpoints : EndpointsFit limit initial final ∧ rs.endpoint.2 = 1 ∧ Address.Bounded rs.endpoint.1
 
-private def decoded {R : Type} (t : Table F) (read : Environment F → R) : List R :=
+private def decoded {R : Type} (t : Table SP1Field) (read : Environment SP1Field → R) : List R :=
   t.table.map fun row => read (t.environment row)
 
-private theorem decoded_checked {R : Type} {c : Component F} (t : Table F) (same : t.component = c)
-    (checked : t.Constraints) (read : Environment F → R) (P : R → Prop)
+private theorem decoded_checked {R : Type} {c : Component SP1Field} (t : Table SP1Field) (same : t.component = c)
+    (checked : t.Constraints) (read : Environment SP1Field → R) (P : R → Prop)
     (sound : ∀ env, c.operations.ConstraintsHold env → P (read env)) : ∀ r ∈ decoded t read, P r := by
   intro r mem
   obtain ⟨row,member,rfl⟩ := List.mem_map.mp mem
   exact sound _ (same ▸ checked row member)
 
-private theorem decoded_ledger {R : Type} {c : Component F} (t : Table F) (same : t.component = c)
-    (read : Environment F → R) (values : R → List (Interaction F))
+private theorem decoded_ledger {R : Type} {c : Component SP1Field} (t : Table SP1Field) (same : t.component = c)
+    (read : Environment SP1Field → R) (values : R → List (Interaction SP1Field))
     (evals : ∀ env, c.operations.interactionValues env = values (read env)) :
     t.interactions = (decoded t read).flatMap values := by
   simp only [Table.interactions,decoded,List.flatMap_map,same]
   exact List.flatMap_congr fun row _ => evals (t.environment row)
 
 open Classical in
-private theorem flatten (ts : List (Table F)) (ch : RawChannel F) :
+private theorem flatten (ts : List (Table SP1Field)) (ch : RawChannel SP1Field) :
     ts.flatMap (·.interactionsWith ch) = (ts.flatMap Table.interactions).filter (fun m => m.channel = ch) := by
   classical
   rw [List.filter_flatMap]
@@ -76,7 +75,7 @@ attribute [local irreducible] HintPeaks.assembly marked assembly
 /-- Decode the same physical payload tables once for all six ledger projections. -/
 theorem suffix_rows (w : EnsembleWitness (assembly ctx)) (valid : w.Constraints) :
     ∃ rs : SuffixRows, rs.Checked ctx.limits.boundaryBytes (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes) ∧
-      ∀ ch, letI := Classical.decEq (RawChannel F)
+      ∀ ch, letI := Classical.decEq (RawChannel SP1Field)
         (w.tables.drop (marked ctx).tables.length).flatMap (·.interactionsWith ch) =
         (rs.interactions (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes)).filter (fun m => m.channel = ch) := by
   classical
@@ -85,12 +84,12 @@ theorem suffix_rows (w : EnsembleWitness (assembly ctx)) (valid : w.Constraints)
   let limit := ctx.limits.boundaryBytes
   let initial := ctx.source.resources .boundaryBytes
   let final := ctx.target.resources .boundaryBytes
-  let ram (env : Environment F) := (ramComponent.rowInput env,ramComponent.rowOutput env)
+  let ram (env : Environment SP1Field) := (ramComponent.rowInput env,ramComponent.rowOutput env)
   let step := retirementComponent limit (p := SP1Prime)
   let fixed := endpointsComponent limit initial final (p := SP1Prime)
   let rs : SuffixRows := ⟨decoded r ram,decoded h hostComponent.rowInput,decoded p partComponent.rowInput,
     decoded s step.rowInput,fixed.rowInput (e.environment last)⟩
-  have each {t : Table F} (mem : t ∈ [r,h,p,s,e]) : t.Constraints := by
+  have each {t : Table SP1Field} (mem : t ∈ [r,h,p,s,e]) : t.Constraints := by
     rw [← tail] at mem
     exact valid t (List.mem_of_mem_drop mem)
   refine ⟨rs,⟨?_,?_,?_,?_,?_⟩,?_⟩

@@ -9,8 +9,7 @@ ones recovered by the memory and host resource proofs.
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
   {w : EnsembleWitness (assembly image source target final)}
 
 /-- The physical CPU tape is unique even if two grounding constructions chose different internal Memory alignments. -/

@@ -12,15 +12,14 @@ row enumerate all physical SP1Memory sites.
 namespace SP1Clean.Export.NativeShard.SpatialReads.MemoryFunding
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
 /-- The complete set of positions on the original spatial memory channel. -/
 def reads (n : ℕ) : Bool := n == 0 || n == 1 || n == 57 || (sourceAt n).isSome
 
-private def excludes (c : Component F) : Prop := memoryChannel.toRaw ∉ c.circuit.channels
-private theorem byName {c : Component F} (excluded : (memoryChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
+private def excludes (c : Component SP1Field) : Prop := memoryChannel.toRaw ∉ c.circuit.channels
+private theorem byName {c : Component SP1Field} (excluded : (memoryChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
-private theorem byArity {c : Component F} (excluded : (memoryChannel (p := SP1Prime)).toRaw.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
+private theorem byArity {c : Component SP1Field} (excluded : (memoryChannel (p := SP1Prime)).toRaw.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
 
 private theorem fixed (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index) :
@@ -55,7 +54,7 @@ private theorem controls (id : WriteMixedControlTables.Index) (off : reads (Writ
 private theorem sources_off (id : Source) (off : reads (position id) = false) : excludes (original id) := by
   simp [reads,sourceAt_position] at off
 
-private theorem early_slot (ctx : InstalledAssembly.Context) (i : Fin 6) (off : reads i.val = false) {c : Component F}
+private theorem early_slot (ctx : InstalledAssembly.Context) (i : Fin 6) (off : reads i.val = false) {c : Component SP1Field}
     (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) : excludes c := by
   let s := ctx.source.sail.memorySnapshot
   have head : ((OrderedGaps.assembly ctx).tables.take 6)[i.val]? = some c := by rw [List.getElem?_take_of_lt i.isLt,located]
@@ -74,7 +73,7 @@ section
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources
 
 /-- All positions outside the enumerated Memory families exclude the channel syntactically. -/
-theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (off : reads n = false) {c : Component F}
+theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (off : reads n = false) {c : Component SP1Field}
     (located : (OrderedGaps.assembly ctx).tables[n]? = some c) : excludes c := by
   by_cases early : n < 6
   · exact early_slot ctx ⟨n,early⟩ off located
@@ -105,7 +104,7 @@ theorem registered (ctx : InstalledAssembly.Context) : memoryChannel.toRaw ∈ (
   unfold NativeShard.assembly
   exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (in_pre ctx)))
 
-theorem verifier (ctx : InstalledAssembly.Context) (env : Environment F) :
+theorem verifier (ctx : InstalledAssembly.Context) (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith memoryChannel.toRaw env = [] := by
   let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
@@ -133,7 +132,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (env : Environment F) :
 def index (id : Source) : Fin 118 := ⟨position id,(publisherIndex id).isLt.trans (by decide)⟩
 
 /-- The physical table at an ordered-shard position. -/
-def atIndex {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (i : Fin 118) : Table F :=
+def atIndex {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (i : Fin 118) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length, OrderedGaps.table_count]; exact i.isLt)
 
 /-- Reordering the literal non-silent slots into the two boundary pairs, checkpoint,

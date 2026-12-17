@@ -11,24 +11,22 @@ namespace SP1CleanTest.Core.WriteCounted
 
 open Circuit Air.Flat Air.Flat.WitnessGeneration SP1Clean SP1Clean.WriteProbe
 
-private abbrev F := ZMod SP1Prime
+private def record (key lo hi value : ℕ) : Readback SP1Field :=
+  ⟨Address.ofNat key, 0, lo, 0, hi, #v[(value : SP1Field), 0, 0, 0]⟩
 
-private def record (key lo hi value : ℕ) : Readback F :=
-  ⟨Address.ofNat key, 0, lo, 0, hi, #v[(value : F), 0, 0, 0]⟩
+private def read (key clock value : ℕ) : Read SP1Field :=
+  ⟨Address.ofNat key, Address.ofNat clock, #v[(value : SP1Field), 0, 0, 0]⟩
 
-private def read (key clock value : ℕ) : Read F :=
-  ⟨Address.ofNat key, Address.ofNat clock, #v[(value : F), 0, 0, 0]⟩
+private def records : List (Readback SP1Field) := [record 12 0 20 7, record 12 21 40 9, record 65536 1 50 3]
 
-private def records : List (Readback F) := [record 12 0 20 7, record 12 21 40 9, record 65536 1 50 3]
+private def reads : List (Read SP1Field) := [read 12 1 7, read 12 21 9, read 12 1 7, read 65536 40 3, read 12 18 7]
 
-private def reads : List (Read F) := [read 12 1 7, read 12 21 9, read 12 1 7, read 65536 40 3, read 12 18 7]
-
-private def generates {Input : TypeMap} [ProvableType Input] (generation : Generation F Input) (demand : Demand F)
-    (hint : ProverHint F) (expected : Input F) : Bool :=
+private def generates {Input : TypeMap} [ProvableType Input] (generation : Generation SP1Field Input) (demand : Demand SP1Field)
+    (hint : ProverHint SP1Field) (expected : Input SP1Field) : Bool :=
   match generation with
   | .demand mode =>
-    let env := ProverEnvironment.fromArray demand.message (.empty F) hint
-    mode.accepts demand (.empty F) hint &&
+    let env := ProverEnvironment.fromArray demand.message (.empty SP1Field) hint
+    mode.accepts demand (.empty SP1Field) hint &&
       evalInput (mode.input (varFromOffset mode.Message 0)) env 0 demand.count == (toElements expected).toArray
   | .preallocated _ => false
 

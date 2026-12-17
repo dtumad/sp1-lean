@@ -12,7 +12,6 @@ the columns do we add the eight counts and apply the sparse patch identity.
 namespace SP1Clean.Export.BootRamTotals
 open Semantics FinalMemoryChange TraceGen.MemoryHistoryAccess BootRamLanes BootRamSupport
 
-private abbrev Fp := ZMod SP1Prime
 private abbrev Edit := MemLoc × BitVec 64
 
 private def charge (j : Fin 8) : MemLoc → BitVec 64 → Nat
@@ -35,16 +34,16 @@ private theorem sum_charge (loc : MemLoc) (v : BitVec 64) (inside : loc.busAddre
     exact Finset.sum_boole (R := Nat) (fun j : Fin 8 => v.extractLsb' (8 * j.val) 8 ≠ 0) Finset.univ
 
 private theorem weight_eq (loc : MemLoc) (v : BitVec 64) (j : Fin 8) :
-    weight (encode (p := SP1Prime) loc).ram ((v.extractLsb' (8 * j.val) 8).toNat : Fp) =
-      (charge j loc v : Fp) := by
+    weight (encode (p := SP1Prime) loc).ram ((v.extractLsb' (8 * j.val) 8).toNat : SP1Field) =
+      (charge j loc v : SP1Field) := by
   cases loc with
   | reg _ => simp [encode, weight_off, charge]
   | ram _ =>
     let b := v.extractLsb' (8 * j.val) 8
-    change weight 1 (b.toNat : Fp) = ((if b ≠ 0 then 1 else 0 : Nat) : Fp)
+    change weight 1 (b.toNat : SP1Field) = ((if b ≠ 0 then 1 else 0 : Nat) : SP1Field)
     by_cases zero : b = 0
     · simp [weight, zero]
-    · have nz : (b.toNat : Fp) ≠ 0 := by
+    · have nz : (b.toNat : SP1Field) ≠ 0 := by
         intro eq
         have val := congrArg ZMod.val eq
         rw [ZMod.val_natCast_of_lt (b.isLt.trans (by decide : 2^8 < SP1Prime)), ZMod.val_zero] at val
@@ -75,11 +74,11 @@ private theorem sum_column (es : List Edit) (read : Edit → BitVec 64)
     simp only [List.map_cons, List.sum_cons]
     rw [Finset.sum_add_distrib, sum_charge _ _ here, ih rest]
 
-private def expected (e : Option Edit) (read : Edit → BitVec 64) (j : Fin 8) : Fp :=
-  (e.map fun p => (charge j p.1 (read p) : Fp)).getD 0
+private def expected (e : Option Edit) (read : Edit → BitVec 64) (j : Fin 8) : SP1Field :=
+  (e.map fun p => (charge j p.1 (read p) : SP1Field)).getD 0
 
 private theorem expected_sum (es : List (Option Edit)) (read : Edit → BitVec 64) (j : Fin 8) :
-    (es.map fun e => expected e read j).sum = (column (es.filterMap id) read j : Fp) := by
+    (es.map fun e => expected e read j).sum = (column (es.filterMap id) read j : SP1Field) := by
   induction es with
   | nil => simp [column]
   | cons e es ih =>
@@ -89,8 +88,8 @@ private theorem expected_sum (es : List (Option Edit)) (read : Edit → BitVec 6
 variable {n : Nat}
 
 private theorem assemble (slots : Vector (Option Edit) n) (read : Edit → BitVec 64) (j : Fin 8)
-    (values : Fin n → Fp) (atSlot : ∀ i : Fin n, values i = expected slots[i.val] read j) :
-    (List.ofFn values).sum = (column (slots.toList.filterMap id) read j : Fp) := by
+    (values : Fin n → SP1Field) (atSlot : ∀ i : Fin n, values i = expected slots[i.val] read j) :
+    (List.ofFn values).sum = (column (slots.toList.filterMap id) read j : SP1Field) := by
   rw [← expected_sum]
   apply congrArg List.sum
   apply List.ext_getElem
@@ -100,9 +99,9 @@ private theorem assemble (slots : Vector (Option Edit) n) (read : Edit → BitVe
     simp only [List.getElem_ofFn, List.getElem_map, Vector.getElem_toList]
     exact atSlot ⟨i, bound⟩
 
-variable {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-variable {counts : BootChangeCheck.Counts s Fp} {w : ProvableVector BootRamBytes.Witness n Fp}
-variable {z : Flags n Fp}
+variable {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+variable {counts : BootChangeCheck.Counts s SP1Field} {w : ProvableVector BootRamBytes.Witness n SP1Field}
+variable {z : Flags n SP1Field}
 
 private theorem slot_weights (ok : BootChangeCheck.Valid s x counts)
     (bytes : (BootRamBytes.circuit n).Spec (x.1, w)) (checked : Valid lane.Spec (x.1, w) z)
@@ -127,7 +126,7 @@ Their natural sums are the exact debits and credits of the decoded patch. -/
 theorem exact_counts (ok : BootChangeCheck.Valid s x counts)
     (bytes : (BootRamBytes.circuit n).Spec (x.1, w)) (checked : Valid lane.Spec (x.1, w) z) :
     ∃ d c : Fin 8 → Nat, (∀ j, d j ≤ n ∧ c j ≤ n) ∧
-      (∀ j, debit z j = (d j : Fp) ∧ credit z j = (c j : Fp)) ∧
+      (∀ j, debit z j = (d j : SP1Field) ∧ credit z j = (c j : SP1Field)) ∧
       (∑ j, d j) = ((BootChangeCheck.entries x.1.1).map fun e => payloadCost e.1 (s.read e.1)).sum ∧
       (∑ j, c j) = ((BootChangeCheck.entries x.1.1).map fun e => payloadCost e.1 e.2).sum := by
   obtain ⟨slots, eq, minimal⟩ := BootChangeCheck.extract ok
@@ -153,7 +152,7 @@ wrap in the field. The occupancy equation holds over the naturals. -/
 theorem balance (ok : BootChangeCheck.Valid s x counts)
     (bytes : (BootRamBytes.circuit n).Spec (x.1, w)) (checked : Valid lane.Spec (x.1, w) z) :
     ∃ d c : Fin 8 → Nat, (∀ j, d j ≤ n ∧ c j ≤ n) ∧
-      (∀ j, debit z j = (d j : Fp) ∧ credit z j = (c j : Fp)) ∧
+      (∀ j, debit z j = (d j : SP1Field) ∧ credit z j = (c j : SP1Field)) ∧
       support (s.applyPatch (BootChangeCheck.entries x.1.1)) + (∑ j, d j) = support s + (∑ j, c j) := by
   obtain ⟨d, c, bounded, values, old, new⟩ := exact_counts ok bytes checked
   refine ⟨d, c, bounded, values, ?_⟩

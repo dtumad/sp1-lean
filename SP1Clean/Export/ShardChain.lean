@@ -16,7 +16,7 @@ structure LocalStatement where
   /-- Assembly for this shard's image, limits and complete boundary states. -/
   context : Context
   /-- Public input checked by this shard's verifier. -/
-  header : SP1PublicIO Fp
+  header : SP1PublicIO SP1Field
   /-- Physical height in the installed order for each table. -/
   heights : List ℕ
 

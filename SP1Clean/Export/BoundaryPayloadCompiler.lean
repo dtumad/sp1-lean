@@ -13,15 +13,14 @@ and installs a single prover-data image over the resulting registry.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- All signed source and receipt rows extracted from the original physical trace. -/
 structure Inputs where
   /-- One receiver input per active RAM publisher, in source enumeration order. -/
-  ram : List (Ram F)
+  ram : List (Ram SP1Field)
   /-- One receiver input per active HINT_READ or WRITE header. -/
-  host : List (Host F)
+  host : List (Host SP1Field)
   /-- Receipts grouped by retirement clock for the prefix and cut tables. -/
   groups : List RetirementGroup
 
@@ -38,13 +37,13 @@ def Inputs.Fits (input : Inputs) := demandHeight input.ram.length ≤ UInt64.siz
 instance (input : Inputs) : Decidable input.Fits := inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _))
 
 /-- Construct all five original native components from the payload rows and the public endpoint sizes. -/
-def addedTables (data : ProverData F) (input : Inputs) (fit : input.Fits) : List (Table F) :=
+def addedTables (data : ProverData SP1Field) (input : Inputs) (fit : input.Fits) : List (Table SP1Field) :=
   [ramTable input.ram data fit.1,hostTable input.host data fit.2.1,partTable input.parts data fit.2.2.1,
    retirementTable ctx.limits.boundaryBytes (compileRetirements 0 input.groups) data fit.2.2.2,
    endpointTable ctx.limits.boundaryBytes (ctx.source.resources .boundaryBytes) (ctx.target.resources .boundaryBytes)
      (finalRank 0 input.groups) data]
 
-theorem added_components (data : ProverData F) (input : Inputs) (fit : input.Fits) :
+theorem added_components (data : ProverData SP1Field) (input : Inputs) (fit : input.Fits) :
     (addedTables ctx data input fit).map Table.component = extra ctx := rfl
 
 attribute [local irreducible] HintPeaks.assembly marked assembly

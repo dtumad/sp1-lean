@@ -19,22 +19,20 @@ positions even when the number of slots exceeds the field characteristic.
 namespace SP1Clean.Export.BootHintBalance
 open Circuit
 
-local notation "Fp" => ZMod SP1Prime
-
 /-- A comparison channel keyed by the complete 48-bit slot index. -/
-def channel : Channel Fp (fields 3) where
+def channel : Channel SP1Field (fields 3) where
   name := "sp1.boot.hint_positions"
   Guarantees _ _ := True
 
 /-- One signed contribution to the position ledger. -/
-def point (weight : Fp) (j : Nat) : Interaction Fp :=
+def point (weight : SP1Field) (j : Nat) : Interaction SP1Field :=
   channel.emittedValue weight (Address.ofNat j)
 
 /-- Every physical slot supplies a negative marker, including inactive slots. -/
-def marked {n : Nat} (w : Vector Fp n) : List (Interaction Fp) :=
+def marked {n : Nat} (w : Vector SP1Field n) : List (Interaction SP1Field) :=
   List.ofFn fun i : Fin n => point (-w[i.val]) i.val
 
-private def key (i : Nat) : Array Fp := (point 1 i).msg
+private def key (i : Nat) : Array SP1Field := (point 1 i).msg
 
 private theorem key_iff (q : Nat) (hq : q < 2^48) (i : Nat) (hi : i < 2^48) :
     key i = key q ↔ i = q := by
@@ -47,14 +45,14 @@ private theorem key_iff (q : Nat) (hq : q < 2^48) (i : Nat) (hi : i < 2^48) :
   · exact congrArg key
 
 -- A message outside the image selects the sentinel just past the largest position.
-private theorem query (msg : Array Fp) : ∃ q, ∀ i < 2^48, key i = msg ↔ i = q := by
+private theorem query (msg : Array SP1Field) : ∃ q, ∀ i < 2^48, key i = msg ↔ i = q := by
   by_cases hit : ∃ q < 2^48, key q = msg
   · obtain ⟨q, hq, rfl⟩ := hit
     exact ⟨q, key_iff q hq⟩
   · exact ⟨2^48, fun i hi => iff_of_false (fun eq => hit ⟨i, hi, eq⟩) hi.ne⟩
 
 private theorem balance_at (xs : List Nat) (unique : xs.Nodup) (small : ∀ i ∈ xs, i < 2^48)
-    (w : Nat → Fp) (msg : Array Fp) (q : Nat) (selects : ∀ i < 2^48, key i = msg ↔ i = q) :
+    (w : Nat → SP1Field) (msg : Array SP1Field) (q : Nat) (selects : ∀ i < 2^48, key i = msg ↔ i = q) :
     balanceOf (xs.map fun i => point (w i) i) msg = if q ∈ xs then w q else 0 := by
   induction xs with
   | nil => simp [balanceOf]
@@ -87,7 +85,7 @@ theorem marked_iff {n : Nat} (xs ys : List Nat) (left : xs.Pairwise (· < ·))
     LogUpBalanced (xs.map (point 1) ++
       marked (Vector.ofFn fun i : Fin n => if i.val ∈ ys then 1 else 0)) ↔ xs = ys := by
   have slots : ∀ i ∈ List.range n, i < 2^48 := fun _ h => (List.mem_range.mp h).trans_le bound
-  have test (msg : Array Fp) (q : Nat) (selects : ∀ i < 2^48, key i = msg ↔ i = q) :
+  have test (msg : Array SP1Field) (q : Nat) (selects : ∀ i < 2^48, key i = msg ↔ i = q) :
       balanceOf (xs.map (point 1) ++
         marked (Vector.ofFn fun i : Fin n => if i.val ∈ ys then 1 else 0)) msg = 0 ↔
         (q ∈ xs ↔ q ∈ ys) := by

@@ -54,19 +54,19 @@ def rustExports : List (String × Except String String) :=
    ("host_hint_length.rs", exportRust (HostHintLengthChip.guardedCircuit false)),
    ("host_hint_read.rs", exportRust HostHintReadChip.guardedCircuit)]
 
-private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def call (code arg1 arg2 result : ℕ) : HostCallChip.Message Fp :=
+private def call (code arg1 arg2 result : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, 265, word code, word arg1, word arg2, word result⟩
 
-private def previous : HostCommitChip.State Fp :=
+private def previous : HostCommitChip.State SP1Field :=
   ⟨0, 1, Vector.ofFn fun i : Fin 8 => word (100 + i.val)⟩
 
 private def rowReference {Input : TypeMap} [ProvableType Input]
-    (name : String) (circuit : GeneralFormalCircuit Fp Input unit) (input : Input Fp) : Lean.Json :=
+    (name : String) (circuit : GeneralFormalCircuit SP1Field Input unit) (input : Input SP1Field) : Lean.Json :=
   let component := ComponentExport.component circuit
-  let data : ProverData Fp := .empty Fp
-  let row := component.buildRow input data (ProverHint.empty Fp)
+  let data : ProverData SP1Field := .empty SP1Field
+  let row := component.buildRow input data (ProverHint.empty SP1Field)
   let interactions := component.rowOperations.interactionValues (Environment.fromArray row data)
   Lean.Json.mkObj [("name", Lean.toJson name),
     ("input", Lean.toJson ((toElements input).toArray.map (·.val))),

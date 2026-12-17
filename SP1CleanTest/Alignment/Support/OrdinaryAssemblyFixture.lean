@@ -80,10 +80,10 @@ private def observed (snapshot : SailSnapshot) : SailState :=
 /-- Convert one routed payload using its production input constructor. -/
 def instructionSeed (routed : RoutedEvent) : Except String Seed := do
   let cells ← match routed with
-    | ⟨.addi, event⟩ => pure (toElements (F := Fp) event.toAddiInputs).toList
-    | ⟨.branch, event⟩ => pure (toElements (F := Fp) event.toBranchInputs).toList
-    | ⟨.loadDouble, event⟩ => pure (toElements (F := Fp) event.toLoadDoubleInputs).toList
-    | ⟨.storeDouble, event⟩ => pure (toElements (F := Fp) event.toStoreDoubleInputs).toList
+    | ⟨.addi, event⟩ => pure (toElements (F := SP1Field) event.toAddiInputs).toList
+    | ⟨.branch, event⟩ => pure (toElements (F := SP1Field) event.toBranchInputs).toList
+    | ⟨.loadDouble, event⟩ => pure (toElements (F := SP1Field) event.toLoadDoubleInputs).toList
+    | ⟨.storeDouble, event⟩ => pure (toElements (F := SP1Field) event.toStoreDoubleInputs).toList
     | _ => throw "ordinary fixture routed outside its four families"
   return ⟨7 + InstructionChipId.all.idxOf routed.id, cells⟩
 
@@ -100,7 +100,7 @@ def compile (step : Step) (frontier : AccessFrontier) : Except String CompiledIn
   return compiled
 
 /-- Any contiguous local cut uses the same image and complete finite endpoints. -/
-def prepare (start : ℕ := 0) (count : ℕ := 9) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+def prepare (start : ℕ := 0) (count : ℕ := 9) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let selected := (steps.drop start).take count
   let incoming := (steps[start]?).map Step.source |>.getD ((steps.getLast?).map Step.target |>.getD source)
   let outgoing := (selected.getLast?).map Step.target |>.getD incoming

@@ -13,13 +13,12 @@ because the registered circuit has zero Byte width at every height.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteSourceRegistry WriteProbe.AccessInventory
 open OriginalResidualByteWidths (sites)
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 private abbrev height (i : Fin 98) := (originalTable ctx w i).length
 private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length
 
-private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
+private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component SP1Field)
     (found : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c) :
     cost ctx w i = height ctx w i * sites c := by
   rw [cost,Table.interactionsWith_length]

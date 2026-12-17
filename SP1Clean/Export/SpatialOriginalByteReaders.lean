@@ -13,8 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry WriteObservationAssembly
 
-private abbrev F := ZMod SP1Prime
-
 /-- The marked program ROM emits only fetches and its scalar event count. -/
 theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
     (originalTable ctx w 6).interactionsWith Channels.byteChannel.toRaw = [] := by
@@ -32,8 +30,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (bounds : ctx.limits.LE (.native SP1Prime))
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 private theorem funded_client_cells (i : Fin 98) (outside : i.val < 32 ∨ 55 ≤ i.val) :
@@ -50,7 +48,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 
 /-- The two regenerated finalizers and every original nonprovider after the six boundary
 rows issue only typed Byte pulls, counted on their actual cumulative witness tables. -/
-theorem compiled_original_byte_readers (block added : List (Table F)) (roles extra) :
+theorem compiled_original_byte_readers (block added : List (Table SP1Field)) (roles extra) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
@@ -67,7 +65,7 @@ theorem compiled_original_byte_readers (block added : List (Table F)) (roles ext
   · obtain rfl : i = 6 := Fin.ext rom
     rw [rom_silent]
     exact fun _ h => False.elim (List.not_mem_nil h)
-  have certified (t : Table F)
+  have certified (t : Table SP1Field)
       (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some t.component)
       (valid : t.Constraints ∧ t.Guarantees) (cells : (ordered.tables.map Table.table)[i.val]? = some t.table) :
       WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith Channels.byteChannel.toRaw) := by

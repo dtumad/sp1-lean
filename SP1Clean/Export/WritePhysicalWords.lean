@@ -13,12 +13,11 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem aligned_pushes (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
     (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (program : core.BalancedChannel programChannel.toRaw)
-    (data : ProverData Fp) (aligned : List (RowFacts SP1Prime))
+    (data : ProverData SP1Field) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows core).map (ExecutionRow.facts data)))
     (clocks : ∀ event ∈ LocalCore.executionRows core, ∀ mp ∈ (event.facts data).memPulls, MemoryMsg.ClkBound mp.1) :
     ∀ row ∈ aligned, (∀ t ∈ rowTouches row, MemoryMsg.isU64 t.1.1) → ∀ t ∈ rowTouches row, MemoryMsg.isU64 t.2 := by
@@ -40,7 +39,7 @@ private theorem aligned_pushes (valid : image.Valid) (core : EnsembleWitness (Lo
   rw [event.facts_setData data core.data] at push
   exact outputs _ push
 
-private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (data : ProverData Fp)
+private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (data : ProverData SP1Field)
     (words : List (HintReadCoverage.Row (p := SP1Prime))) :
     let cpu := LocalCore.executionRows core
     let rows := cpu.map (eventFacts data words)
@@ -55,7 +54,7 @@ private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1
 /-- Every live original readback has four genuine 16-bit value limbs, derived from
 the realized source, the signed Memory history and the actual checked component providers. -/
 theorem live_words_canonical (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)

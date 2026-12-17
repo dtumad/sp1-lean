@@ -15,15 +15,13 @@ namespace SP1Clean.Export.WriteBoundaryBuild
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness WriteProbe WriteBuffer WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 /-- Every repeated x12 and word request is passed to the sparse compiler in tape order.
 The boundary's existing ordered key inventory performs the physical deduplication. -/
 def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
   (readDemand (packetRows (p := SP1Prime) events packets)).map fun entry => Address.toNat entry.2.key
 
 theorem mem_demandKeys {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     Address.toNat read.key ∈ demandKeys events packets :=
   List.mem_map.mpr ⟨(cut, read), member, rfl⟩
 
@@ -45,7 +43,7 @@ theorem readDemand_heldAt {image : ProgramImage} {source target : ExecutionSnaps
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     ∃ call loc, events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧ ValidKey loc.busAddress ∧
       read = ⟨Address.ofNat loc.busAddress, Address.ofNat call.clock, Semantics.bitVecToWord
         (MemoryHistoryAccess.heldAt (source.sail.memorySnapshot.read loc) call.clock
@@ -66,10 +64,10 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     {limits : ResourceLimits} (run : AdmissibleExecution limits SP1Prime image source target events)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (stream : List MemoryHistoryAccess) (canonical : MemoryAddressesCanonical stream)
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries stream).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
     (installed : FinalRows raw source.sail.memorySnapshot stream requested canonical data hint) :
     ∃ current frontier loc, mixedAccessPrefix (policy SP1Prime image) image.program source.realize events cut = some (current, frontier) ∧
@@ -112,9 +110,9 @@ private theorem sparse_read_of_rows {image : ProgramImage} {source target : Exec
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
     (installed : FinalRows raw source.sail.memorySnapshot _ requested (MixedMemoryHistory.canonical run routed) data hint) :
     ∃ record ∈ Counted.live (AccessInventory.records raw), Counted.Covers record read := by
@@ -135,10 +133,10 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (endQueue : HostHintQueue.State F)
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (endQueue : HostHintQueue.State SP1Field)
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered) :
     let w := build image source target endQueue (MixedMemoryHistory.stream image source events rows) (demandKeys events packets) (MixedMemoryHistory.canonical run routed)
       data hint header suffix registered
     ∃ record ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)), Counted.Covers record read :=
@@ -148,7 +146,7 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
 /-- The original mixed table occurrence which will supply a packet read before its event
 replaces that word. The bounds use the displaced record time and its true incoming CPU clock. -/
 def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (rows : List MixedCompiledRow) (cut : ℕ) (read : Read F) : Prop :=
+    (rows : List MixedCompiledRow) (cut : ℕ) (read : Read SP1Field) : Prop :=
   ∃ (i : Fin rows.length) (before : ExecutionState) (a : MemoryHistoryAccess) (call : CoreSyscallEvent),
       events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧
       executionTrajectory (policy SP1Prime image) image.program source.realize events i.val = some before ∧
@@ -165,8 +163,8 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ}
     (present : Address.toNat read.key ∈ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr ∨
       Address.toNat read.key ∈ requested)
@@ -214,9 +212,9 @@ theorem compiled_read_source {image : ProgramImage} {source target : ExecutionSn
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (endQueue : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
-    (suffix : List (Table F)) (registered) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (endQueue : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
+    (suffix : List (Table SP1Field)) (registered) :
     let stream := MixedMemoryHistory.stream image source events rows
     let w := build image source target endQueue stream (demandKeys events packets) (MixedMemoryHistory.canonical run routed)
       data hint header suffix registered

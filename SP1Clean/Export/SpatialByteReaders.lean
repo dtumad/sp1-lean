@@ -11,7 +11,6 @@ reader to its actual generator. The verifier's public requests are part of that 
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen Machine FormalModel.Shard WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 /-- The 23 suppliers are the only excluded rows. Every other physical slot and the
 public verifier contribute their complete evaluated Byte requests to the funding tally. -/
@@ -45,10 +44,10 @@ theorem compiled_byte_readers {ctx : InstalledAssembly.Context} {events : List E
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (b : Block) {original : Source → Table F} {reg} (cert : b.Certified ctx original reg) :
+    (b : Block) {original : Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles

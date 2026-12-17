@@ -15,20 +15,19 @@ open Circuit Air.Flat Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload
 open CleanArkLib CleanArkLib.TableSystem.Slots
 
-private abbrev F := ZMod SP1Prime
 attribute [local irreducible] assembly
 
 variable (layout : Packed.Policy) (c : BootClaim) (w : EditWitness c (layout c))
-  (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F)
+  (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field)
 
 /-- All replacements are mandatory. The RAM opening also supplies the bytes
 that contribute to both payload terminals. -/
-def checks (cells : Array F) : List FixedCheck :=
+def checks (cells : Array SP1Field) : List FixedCheck :=
   ⟨[Registers.position], Registers.Installed c (layout c).tables w.edits cells⟩ ::
   ⟨[Ram.position], Terminals.Charged c (layout c) w cells z⟩ ::
     Packed.sharedProviders layout c w cells
 
-private theorem covers (cells : Array F) :
+private theorem covers (cells : Array SP1Field) :
     ∀ i ∈ RowInstallation.replaced, ∃ check ∈ checks layout c w z cells, i ∈ check.positions := by
   intro i member
   have order : (checks layout c w z cells).flatMap FixedCheck.positions = [96, 97, 86, 123, 87, 108, 105, 110] := rfl
@@ -58,8 +57,8 @@ private theorem charged (ok : Tables layout c w q z) :
   ok.1.1 ⟨[Ram.position], Terminals.Charged c (layout c) w w.cells.toArray z⟩
     (List.mem_cons_of_mem _ List.mem_cons_self)
 
-private theorem transport {m n : Nat} (test : {k : Nat} → Vector F k → Prop)
-    (x : Vector F m) (y : Vector F n) (same : x.toArray = y.toArray) : test x ↔ test y := by
+private theorem transport {m n : Nat} (test : {k : Nat} → Vector SP1Field k → Prop)
+    (x : Vector SP1Field m) (y : Vector SP1Field n) (same : x.toArray = y.toArray) : test x ↔ test y := by
   have len : m = n := by simpa using congrArg Array.size same
   subst n
   obtain rfl : x = y := Vector.toArray_inj.mp same
@@ -88,11 +87,11 @@ private theorem tables_iff (safe : (layout c).Safe c)
     (const (M := fields 3) z.1, const (M := fields 3) z.2)
   let opened := w.packed.installed
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
-  let ports := BootChangePorts.ports (varFromOffset (F := F) (FinalMemoryChange.Opening (layout c).words) 0)
+  let ports := BootChangePorts.ports (varFromOffset (F := SP1Field) (FinalMemoryChange.Opening (layout c).words) 0)
   let x := toElements (M := FinalMemoryChange.Opening (layout c).words) w.edits
   have same : opened.toArray = w.cells.toArray := fields_eq w.packed
   have frame : BootGuards.header w = SlotEnsemble.header SP1PublicIO
-      (Environment.fromArray opened.toArray (.empty F)) := by rw [same]
+      (Environment.fromArray opened.toArray (.empty SP1Field)) := by rw [same]
   have alignment := RowInstallation.aligned c (layout c).tables w.hints w.packed.target small pre
     _ (covers layout c w z opened.toArray) measured
   dsimp only [Tables]

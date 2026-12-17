@@ -10,9 +10,8 @@ opening. The bounded Clean assertion recognizes the same ledgers at its public c
 
 namespace SP1Clean.Export.BootRamLedger
 open Circuit Air.Flat Semantics FormalModel
-private abbrev Fp := ZMod SP1Prime
 /-- Tagged interval and signed field multiplicity as stored in the boot opening. -/
-abbrev Port := PrivateRamPort.Port Fp
+abbrev Port := PrivateRamPort.Port SP1Field
 
 attribute [local irreducible] MemorySnapshot.applyPatch NativeShard.SpatialReads.Payload.assembly
 
@@ -42,14 +41,14 @@ private theorem endpoint_check (c : BootClaim) (o : BootClaim.TargetOpening) (ps
 
 /-- Materialize the native provider when its sparse RAM publications have already been authenticated. -/
 def restore (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
-    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData Fp) : Table Fp :=
+    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData SP1Field) : Table SP1Field :=
   let target := (o.snapshot c).sail.memorySnapshot
   (TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
     (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data
 
 /-- The authenticated ports construct a constrained native provider at the target component. -/
 theorem restore_checked (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
-    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData Fp) :
+    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData SP1Field) :
     let t := TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true
     let physical := restore c o ps ok data
     physical.component = t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ true) ∧ physical.Constraints :=
@@ -59,7 +58,7 @@ theorem restore_checked (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List
 /-- Restoring a sparse bank preserves the signed total of each complete tagged interval,
 including when the submitted ports split or cancel a multiplicity. -/
 theorem restore_balance (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
-    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData Fp) (key : Array Fp) :
+    (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData SP1Field) (key : Array SP1Field) :
     let ch := (TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).channel
     balanceOf ((restore c o ps ok data).interactionsWith ch.toRaw) key =
       balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key := by
@@ -68,10 +67,10 @@ theorem restore_balance (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List
     ps ((endpoint_check c o ps).mp ok) data).2.2.2 key
 
 /-- Check a raw ledger and restore the provider at its installed height and in its fixed row order. -/
-def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) : Option (Table Fp) :=
+def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData SP1Field) : Option (Table SP1Field) :=
   if ok : check c.image.memorySnapshot o.entries ps = true then some (restore c o ps ok data) else none
 
-theorem restore?_isSome (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData Fp) :
+theorem restore?_isSome (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData SP1Field) :
     (restore? c o ps data).isSome = check c.image.memorySnapshot o.entries ps := by
   unfold restore?
   split <;> simp_all
@@ -83,7 +82,7 @@ def ofWitness {c : BootClaim} (w : BootExecution.OpenedWitness c) : List Port :=
 /-- On every accepted native witness the sparse decoder replaces the actual slot-97 table,
 including all physical height and all-channel balance obligations for the enclosing ensemble. -/
 theorem ofWitness_checked {c : BootClaim} (w : BootExecution.OpenedWitness c) (checked : w.native.check = true)
-    (data : ProverData Fp) : ∃ t, restore? c w.endpoint (ofWitness w) data = some t ∧
+    (data : ProverData SP1Field) : ∃ t, restore? c w.endpoint (ofWitness w) data = some t ∧
       (BootRamPublications.table w.native).Replacement t := by
   let ctx := BootExecution.context c w.hints w.native.target
   let slot := BootExecution.targetMemorySlot ctx true
@@ -108,8 +107,8 @@ theorem ofWitness_checked {c : BootClaim} (w : BootExecution.OpenedWitness c) (c
 that restore the native RAM provider and fit the distinct-interval allocation. -/
 theorem circuit_iff (c : BootClaim) (o : BootClaim.TargetOpening) {n k m : Nat} {slots}
     (opened : c.image.memorySnapshot.openPatch? (o.snapshot c).sail.memorySnapshot n = some slots)
-    (ps : ProvableVector PrivateRamPort.Port m Fp) (data : ProverData Fp) :
-    (∃ bank : PrivateRamBatch.Input c.image.memorySnapshot n k Fp,
+    (ps : ProvableVector PrivateRamPort.Port m SP1Field) (data : ProverData SP1Field) :
+    (∃ bank : PrivateRamBatch.Input c.image.memorySnapshot n k SP1Field,
       bank.1.1 = slots.map FinalMemoryChange.encodeSlot ∧
       (PrivateRamPublications.circuit c.image.memorySnapshot n k m).Spec (bank,ps)) ↔
       (PrivateRamPublications.requests ps).length ≤ k ∧ (restore? c o ps.toList data).isSome = true := by
@@ -119,7 +118,7 @@ theorem circuit_iff (c : BootClaim) (o : BootClaim.TargetOpening) {n k m : Nat} 
   rfl
 
 /-- Open a sparse ledger at a fixed port capacity. The caller's capacity check rules out truncation. -/
-def pack (m : Nat) (ps : List Port) : ProvableVector PrivateRamPort.Port m Fp :=
+def pack (m : Nat) (ps : List Port) : ProvableVector PrivateRamPort.Port m SP1Field :=
   Vector.ofFn fun i => ps[i.val]?.getD (0,0)
 
 theorem pack_list {m : Nat} (ps : List Port) (fits : ps.length ≤ m) :

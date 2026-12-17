@@ -13,8 +13,6 @@ Each replacement preserves the same physical data and the entire old ledger.
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Soundness Semantics BoundaryPayload
 
-private abbrev F := ZMod SP1Prime
-
 /-- The native verifier already authenticating both live queue peaks. -/
 abbrev prior := HintPeaks.assembly
 
@@ -41,12 +39,12 @@ theorem distinct_positions : (publishers.map position).Nodup := by decide
 variable (ctx : InstalledAssembly.Context)
 
 /-- The read-back or cumulative component whose original physical arrays are retained. -/
-def original : Publisher → Component F
+def original : Publisher → Component SP1Field
   | .inl f => RamSources.original f
   | .inr f => HostSources.original (HostResources.names ctx) f
 
 /-- The original component with its one additional mandatory publication. -/
-def publisher : Publisher → Component F
+def publisher : Publisher → Component SP1Field
   | .inl f => RamSources.component f
   | .inr f => HostSources.component (HostResources.names ctx) f
 

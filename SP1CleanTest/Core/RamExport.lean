@@ -15,7 +15,6 @@ namespace SP1CleanTest.Core.RamExport
 
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics
 
-abbrev Fp := ZMod SP1Prime
 abbrev Requests := ProvableVector MemoryIntervalRow 2
 
 /-- The sparse input includes shadowing, four adjacent equal bytes and the final native byte. -/
@@ -25,17 +24,17 @@ def memory : ByteMemory :=
 
 def snapshot : MemorySnapshot := ⟨Vector.replicate 32 0, memory⟩
 
-def table (name : String) : StaticTable Fp MemoryIntervalRow :=
+def table (name : String) : StaticTable SP1Field MemoryIntervalRow :=
   InitialMemoryLookup.membership memory (2 ^ 48) name
 
-def verifier (name : String) : Verifier.Program Fp Requests where
+def verifier (name : String) : Verifier.Program SP1Field Requests where
   Spec _ _ := True
   soundness := by intros; trivial
   main requests := do
     Verifier.pull (table name).channel ⟨requests[0], 1⟩
     Verifier.pull (table name).channel ⟨requests[1], 1⟩
 
-def ensemble (name : String) : Ensemble Fp Requests where
+def ensemble (name : String) : Ensemble SP1Field Requests where
   tables := [(table name).component (InitialMemoryLookup.membership_height_lt_uint64 memory name)]
   unique_names := by simp
   channels := [(table name).channel.toRaw]
@@ -60,14 +59,14 @@ def description (name : String) : Air.Flat.EnsembleCheck (ensemble name) where
     simp [ensemble, Component.lookups_eq, Component.rowOperations,
       StaticTable.component, StaticTable.provider, circuit_norm]
 
-def generate (name : String) (requests : Requests Fp) :
+def generate (name : String) (requests : Requests SP1Field) :
     Except String (EnsembleWitness (ensemble name)) :=
   WitnessGeneration.generate (ensemble name) 8 requests () |>.mapError toString
 
 /-- The complete normalized interval inventory, then a repeated request and independent forgeries. -/
-def cases : List (String × Requests Fp × Bool) :=
+def cases : List (String × Requests SP1Field × Bool) :=
   let rows := (memory.intervals (2 ^ 48)).map (MemoryInterval.encode (p := SP1Prime))
-  let first : MemoryIntervalRow Fp := (⟨65536, 65537, 17⟩ : MemoryInterval).encode
+  let first : MemoryIntervalRow SP1Field := (⟨65536, 65537, 17⟩ : MemoryInterval).encode
   rows.zipIdx |>.map (fun (row, index) => (s!"interval-{index}", #v[row, first], true)) |>.append
     [("repeated", #v[first, first], true),
      ("forged-byte", #v[(⟨65536, 65537, 99⟩ : MemoryInterval).encode, first], false),
@@ -75,7 +74,7 @@ def cases : List (String × Requests Fp × Bool) :=
      ("forged-upper", #v[(⟨65536, 65538, 17⟩ : MemoryInterval).encode, first], false)]
 
 def exportRow {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit Fp Input Output) : Except String String :=
+    (circuit : GeneralFormalCircuit SP1Field Input Output) : Except String String :=
   ComponentExport.exportRust circuit
 
 def rustExports : List (String × Except String String) :=
@@ -89,7 +88,7 @@ def rustExports : List (String × Except String String) :=
      (ComponentExport.fixture (ensemble "sp1.native.target_memory")) 8)]
 
 /-- Public test inputs cover carries, sparse gaps, native bounds and malformed field limbs. -/
-def rowCases : List (String × Component Fp × List (List Fp)) :=
+def rowCases : List (String × Component SP1Field × List (List SP1Field)) :=
   let addresses := [0, 31, 32, 65529, 65536, 65537, 65543, 131064, 131065, 131072,
     2 ^ 48 - 8, 2 ^ 48 - 7, 2 ^ 48 - 1, 2 ^ 48]
   let words := addresses.map fun address =>
@@ -98,7 +97,7 @@ def rowCases : List (String × Component Fp × List (List Fp)) :=
   let records := addresses.map fun address =>
     let addr := Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
     let value := Semantics.bitVecToWord (p := SP1Prime) (memory.readWord address)
-    [(3 : Fp), 17, addr[0], addr[1], addr[2]] ++ value.toList
+    [(3 : SP1Field), 17, addr[0], addr[1], addr[2]] ++ value.toList
   [("byte", ComponentExport.component (InitialMemoryLookup.circuit memory (2 ^ 48) (by norm_num)), inputs),
    ("word", ComponentExport.component (InitialMemoryRead.circuit memory), inputs),
    ("source", ComponentExport.component (SnapshotRamProvider.circuit snapshot), inputs),

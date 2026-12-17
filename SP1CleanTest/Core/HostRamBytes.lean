@@ -14,24 +14,22 @@ namespace SP1CleanTest.Core.HostRamBytes
 
 open Circuit SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
+private def expected : Vector SP1Field 8 := #v[0, 255, 1, 128, 255, 0, 254, 127]
 
-private def expected : Vector Fp 8 := #v[0, 255, 1, 128, 255, 0, 254, 127]
-
-private def prior : Channels.MemoryMsg Fp :=
+private def prior : Channels.MemoryMsg SP1Field :=
   ⟨0, 16777215, 0, 1, 0, #v[65280, 32769, 255, 32766]⟩
 
-private def provider : HostRamReadChip.Inputs Fp :=
+private def provider : HostRamReadChip.Inputs SP1Field :=
   HostRamReadChip.populate prior 1 1 0
 
-private def evaluate (input : SP1Clean.HostRamBytes.Inputs Fp)
-    (output : Vector Fp 8 := expected) : Bool × Ledger :=
+private def evaluate (input : SP1Clean.HostRamBytes.Inputs SP1Field)
+    (output : Vector SP1Field 8 := expected) : Bool × Ledger :=
   evaluateProgram (do
     let actual ← SP1Clean.HostRamBytes.circuit (varFromOffset SP1Clean.HostRamBytes.Inputs 0)
     assertion (Gadgets.Equality.circuit (fields 8)) ⟨actual, const output⟩)
     (toElements input).toList
 
-private def consumer : SP1Clean.HostRamBytes.Inputs Fp :=
+private def consumer : SP1Clean.HostRamBytes.Inputs SP1Field :=
   SP1Clean.HostRamBytes.populate provider.message
 
 private def produced : Bool × Ledger :=
@@ -73,7 +71,7 @@ theorem rejectsWrongReadKey :
       { consumer.read with addr0 := 8 }, { consumer.read with value := #v[0, 0, 0, 0] }].all
       (fun read =>
         let changed := SP1Clean.HostRamBytes.populate read
-        let output := SP1Clean.HostRamBytes.bytes (256 : Fp)⁻¹ changed
+        let output := SP1Clean.HostRamBytes.bytes (256 : SP1Field)⁻¹ changed
         let checked := evaluate changed output
         checked.1 && !readBalanced (produced.2 ++ checked.2)) = true := by
   native_decide

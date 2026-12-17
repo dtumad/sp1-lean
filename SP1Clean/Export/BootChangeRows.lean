@@ -10,37 +10,36 @@ bound and the change in value are checked locally. This does not order edits.
 
 namespace SP1Clean.Export.BootChangeRows
 open Air.Flat Circuit Semantics FinalMemoryChange BootChangeSource
-private abbrev Fp := ZMod SP1Prime
 
-private theorem aligned_iff (a : Word Fp) (addr : Word.isU64 a) (tag : Fp) (binary : IsBool tag) :
-    (tag * a[0] * (8 : Fp)⁻¹).val < 2^13 ↔ (tag = 1 → Word.toNat a % 8 = 0) := by
+private theorem aligned_iff (a : Word SP1Field) (addr : Word.isU64 a) (tag : SP1Field) (binary : IsBool tag) :
+    (tag * a[0] * (8 : SP1Field)⁻¹).val < 2^13 ↔ (tag = 1 → Word.toNat a % 8 = 0) := by
   rcases binary with rfl | rfl
   · simp
   simp only [one_mul, forall_const, Word.toNat_def]
-  have nonzero : (8 : Fp) ≠ 0 := by decide
+  have nonzero : (8 : SP1Field) ≠ 0 := by decide
   have prime : 2^16 < SP1Prime := by decide
   have small : a[0].val < 2^16 := addr 0
   constructor
   · intro bound
-    have eq : a[0].val = (a[0] * (8 : Fp)⁻¹).val * 8 := by
-      conv_lhs => rw [show a[0] = (a[0] * (8 : Fp)⁻¹) * 8 by
+    have eq : a[0].val = (a[0] * (8 : SP1Field)⁻¹).val * 8 := by
+      conv_lhs => rw [show a[0] = (a[0] * (8 : SP1Field)⁻¹) * 8 by
         rw [mul_assoc, inv_mul_cancel₀ nonzero, mul_one]]
-      rw [ZMod.val_mul, show (8 : Fp).val = 8 by decide, Nat.mod_eq_of_lt (by omega)]
+      rw [ZMod.val_mul, show (8 : SP1Field).val = 8 by decide, Nat.mod_eq_of_lt (by omega)]
     omega
   · intro aligned
-    have eq : ((a[0].val / 8 : Nat) : Fp) * (8 : Fp) = a[0] := by
-      rw [← Nat.cast_ofNat (R := Fp) (n := 8), ← Nat.cast_mul,
+    have eq : ((a[0].val / 8 : Nat) : SP1Field) * (8 : SP1Field) = a[0] := by
+      rw [← Nat.cast_ofNat (R := SP1Field) (n := 8), ← Nat.cast_mul,
         show a[0].val / 8 * 8 = a[0].val by omega, ZMod.natCast_zmod_val]
-    have scale : a[0] * (8 : Fp)⁻¹ = ((a[0].val / 8 : Nat) : Fp) := by
+    have scale : a[0] * (8 : SP1Field)⁻¹ = ((a[0].val / 8 : Nat) : SP1Field) := by
       conv_lhs => rw [← eq]
       rw [mul_assoc, mul_inv_cancel₀ nonzero, mul_one]
     rw [scale, ZMod.val_natCast_of_lt (by omega)]
     omega
 
-private def Changed (e : Entry Fp) (r : WordIntervalRow Fp) : Prop :=
+private def Changed (e : Entry SP1Field) (r : WordIntervalRow SP1Field) : Prop :=
   e = encodeSlot none ∨ e.1.1 = 1 ∧ e.2 ≠ r.value
 
-private theorem change_iff (e : Entry Fp) (r : WordIntervalRow Fp) (vacant same : Fp)
+private theorem change_iff (e : Entry SP1Field) (r : WordIntervalRow SP1Field) (vacant same : SP1Field)
     (off : vacant = if e = encodeSlot none then 1 else 0)
     (eq : same = if e.2 = r.value then 1 else 0) :
     (1 - e.1.1) * (1 - vacant) = 0 ∧ e.1.1 * same = 0 ↔ Changed e r := by
@@ -51,13 +50,13 @@ private theorem change_iff (e : Entry Fp) (r : WordIntervalRow Fp) (vacant same 
   exact and_congr_right fun on => by simp [on, eq]
 
 /-- Slot-local unsigned checks, interval membership and canonical occupancy. -/
-def Spec (e : Entry Fp) (r : WordIntervalRow Fp) : Prop :=
+def Spec (e : Entry SP1Field) (r : WordIntervalRow SP1Field) : Prop :=
   Word.isU64 e.1.2.address ∧ Word.isU64 e.2 ∧ Word.isU64 r.lower ∧ Word.isU64 r.upper ∧
     Inside e.1.2.address r ∧ IsBool e.1.2.ram ∧ (e.1.2.ram = 1 → Word.toNat e.1.2.address % 8 = 0) ∧ Changed e r
 
 /-- Occupancy is forced by exact equality to the vacancy or by a changed word.
 The source tag may not be changed independently of the slot key. -/
-def row : FormalAssertion Fp (ProvablePair Entry WordIntervalRow) where
+def row : FormalAssertion SP1Field (ProvablePair Entry WordIntervalRow) where
   main x := do
     let e := x.1
     let r := x.2
@@ -69,7 +68,7 @@ def row : FormalAssertion Fp (ProvablePair Entry WordIntervalRow) where
     assertion (WordOrder.circuit false) (r.lower, k.address)
     assertion (WordOrder.circuit true) (k.address, r.upper)
     assertBool k.ram
-    assertion (Gadgets.ToBits.rangeCheck 13 (by decide)) (k.ram * k.address[0] * .const ((8 : Fp)⁻¹))
+    assertion (Gadgets.ToBits.rangeCheck 13 (by decide)) (k.ram * k.address[0] * .const ((8 : SP1Field)⁻¹))
     let vacant ← Gadgets.IsEqual.circuit (α := Entry) (e, const (M := Entry) (encodeSlot none))
     let same ← Gadgets.IsEqual.circuit (α := Word) (e.2, r.value)
     assertZero ((1 - e.1.1) * (1 - vacant))
@@ -98,7 +97,7 @@ private abbrev Edit := MemLoc × BitVec 64
 private def Valid (s : MemorySnapshot) (x : Option Edit) : Prop :=
   ∀ e, x = some e → e.1.busAddress < 2^48 ∧ s.read e.1 ≠ e.2
 
-private theorem sound {s : MemorySnapshot} {e : Entry Fp} {r : WordIntervalRow Fp}
+private theorem sound {s : MemorySnapshot} {e : Entry SP1Field} {r : WordIntervalRow SP1Field}
     (member : (e.1.2.ram, r) ∈ bank s) (ok : Spec e r) :
     ∃ x, e = encodeSlot x ∧ Valid s x := by
   obtain ⟨addr, value, _, _, inside, _, align, empty | ⟨on, diff⟩⟩ := ok
@@ -157,7 +156,7 @@ variable {n : Nat}
 def queries {F : Type} (x : Input n F) : ProvableVector Origin n F :=
   Vector.ofFn fun i => (x.1[i.val].1.2.ram, x.2[i.val])
 
-theorem eval_queries (env : Environment Fp) (x : Var (Input n) Fp) :
+theorem eval_queries (env : Environment SP1Field) (x : Var (Input n) SP1Field) :
     eval env (queries x) = queries (eval env x) := by
   apply Vector.ext
   intro i hi
@@ -167,23 +166,23 @@ theorem eval_queries (env : Environment Fp) (x : Var (Input n) Fp) :
   simp only [circuit_norm]
 
 /-- Assert the same change predicate on each of the original slots. -/
-def circuit (n : Nat) : FormalAssertion Fp (Input n) :=
+def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
     row.contramap (fun x => (x.1[i.val], x.2[i.val])) (fun x => (x.1[i.val], x.2[i.val]))
       (fun _ _ => by simp only [circuit_norm, getElem_eval_vector (α := Entry)]))
 
-theorem assumptions (x : Input n Fp) : (circuit n).Assumptions x := by
+theorem assumptions (x : Input n SP1Field) : (circuit n).Assumptions x := by
   simp only [circuit, FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
   exact fun _ => trivial
 
-theorem circuit_spec (x : Input n Fp) :
+theorem circuit_spec (x : Input n SP1Field) :
     (circuit n).Spec x ↔ ∀ i : Fin n, Spec x.1[i.val] x.2[i.val] := by
   simp only [circuit, FormalAssertion.all_spec, List.forall_mem_ofFn_iff]
   rfl
 
 /-- An exact source ledger supplies old values. The local checks turn them into
 canonical vacancies or genuine changed words throughout the 48-bit window. -/
-theorem extract {s : MemorySnapshot} {x : Input n Fp} {weights : fields (bank s).length Fp}
+theorem extract {s : MemorySnapshot} {x : Input n SP1Field} {weights : fields (bank s).length SP1Field}
     (fits : n < SP1Prime) (balanced : LogUpBalanced (ledger s weights (queries x)))
     (ok : (circuit n).Spec x) :
     ∃ slots : Vector (Option (MemLoc × BitVec 64)) n, x.1 = slots.map encodeSlot ∧
@@ -209,14 +208,14 @@ theorem extract {s : MemorySnapshot} {x : Input n Fp} {weights : fields (bank s)
 This direction does not need any no-wrap bound. -/
 theorem supply {s : MemorySnapshot} {slots : Vector (Option (MemLoc × BitVec 64)) n}
     (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48 ∧ s.read e.1 ≠ e.2) :
-    ∃ (advice : Advice n Fp) (weights : fields (bank s).length Fp),
+    ∃ (advice : Advice n SP1Field) (weights : fields (bank s).length SP1Field),
       LogUpBalanced (ledger s weights (queries (slots.map encodeSlot, advice))) ∧
         (circuit n).Spec (slots.map encodeSlot, advice) := by
   have each (i : Fin n) : Valid s slots[i.val] := by
     intro e h
     exact valid _ (List.mem_filterMap.mpr ⟨_, Vector.mem_toList_iff.mpr (Vector.getElem_mem i.isLt), h⟩)
   choose interval mem ok using fun i : Fin n => complete s _ (each i)
-  let advice : Advice n Fp := Vector.ofFn interval
+  let advice : Advice n SP1Field := Vector.ofFn interval
   have paid : (queries (slots.map encodeSlot, advice)).toList ⊆ bank s := by
     intro q h
     rw [queries, Vector.toList_ofFn] at h

@@ -13,12 +13,10 @@ namespace SP1CleanTest.Alignment.Examples.LoadByteStatic
 open Circuit Air.Flat SP1Clean SP1Clean.TraceGen
 open SP1Clean.Soundness.LoadByteStatic
 
-/-- Shared native field. -/
-abbrev F := ZMod SP1Prime
 /-- The row generators need no external data; checks derive data from physical tables. -/
-def data : ProverData F := .empty F
+def data : ProverData SP1Field := .empty SP1Field
 /-- LoadByte's witness builder needs no external hint. -/
-def hint : ProverHint F := ProverHint.empty F
+def hint : ProverHint SP1Field := ProverHint.empty SP1Field
 
 /-- A genuine event-builder input for one byte position and signedness. -/
 def event (signed : Bool) (offset value : ℕ) : MemoryEvent where
@@ -36,11 +34,11 @@ def event (signed : Bool) (offset value : ℕ) : MemoryEvent where
   prevTsMem := 0
 
 /-- Inputs come from the existing memory-event compiler, not hand-written positive rows. -/
-def input (signed : Bool) (offset value : ℕ) : LoadByteChip.Inputs F :=
+def input (signed : Bool) (offset value : ℕ) : LoadByteChip.Inputs SP1Field :=
   (event signed offset value).toLoadByteInputs
 
 /-- Inactive selected-byte witnesses can exceed 255 while the original arithmetic still holds. -/
-def inactive : LoadByteChip.Inputs F :=
+def inactive : LoadByteChip.Inputs SP1Field :=
   { input true 0 0 with
     is_lb := 0
     is_lbu := 0
@@ -48,7 +46,7 @@ def inactive : LoadByteChip.Inputs F :=
     selected_byte := 300 }
 
 /-- Actual table assertions and authenticated upstream byte lookup enumeration. -/
-def tableCheck (evaluationData : ProverData F) (table : Table F) : Bool :=
+def tableCheck (evaluationData : ProverData SP1Field) (table : Table SP1Field) : Bool :=
   table.table.all fun row =>
     let env := Environment.fromArray row evaluationData
     table.component.operations.constraints.all (fun expression => env expression == 0) &&
@@ -58,28 +56,28 @@ def tableCheck (evaluationData : ProverData F) (table : Table F) : Bool :=
           fixed.toArray == (lookup.entry.map env).toArray))
 
 /-- Check each physical row at the data derived from the entire assembly. -/
-def tablesCheck (tables : List (Table F)) : Bool :=
+def tablesCheck (tables : List (Table SP1Field)) : Bool :=
   tables.all (tableCheck (deriveProverData tables #[]))
 
 /-- Read all physical Byte interactions, including disabled occurrences. -/
-def byteLedger (tables : List (Table F)) : List (Interaction F) :=
+def byteLedger (tables : List (Table SP1Field)) : List (Interaction SP1Field) :=
   (tables.flatMap (fun table => table.interactions)).filter
     (fun interaction => interaction.channel.name == "SP1Byte")
 
 /-- Finite support check with the exact raw occurrence count, including zeros. -/
-def byteBalanced (tables : List (Table F)) : Bool :=
+def byteBalanced (tables : List (Table SP1Field)) : Bool :=
   let ledger := byteLedger tables
   decide (ledger.length < SP1Prime) &&
     ledger.all (fun interaction => balanceOf ledger interaction.msg == 0)
 
 /-- Build a fixture row with the production component and consistent committed inputs. -/
-private def buildProvider (component : Component F) (input : component.Input F)
-    (fixed : component.FixedRowsMatch [component.buildRow input data hint]) : Table F :=
+private def buildProvider (component : Component SP1Field) (input : component.Input SP1Field)
+    (fixed : component.FixedRowsMatch [component.buildRow input data hint]) : Table SP1Field :=
   Table.buildAt component [input] data (component.inputData [input] data) hint
     (by exact (show 1 ≤ UInt64.size from by decide)) fixed (Component.inputData_consistent ..)
 
 /-- A residual provider is generated from the actual replacement consumer's request. -/
-def providerFor (interaction : Interaction F) : Option (Option (Table F)) :=
+def providerFor (interaction : Interaction SP1Field) : Option (Option (Table SP1Field)) :=
   if interaction.mult == 0 then some none else
   match interaction.msg.toList with
   | [opcode, a, b, c] =>
@@ -98,12 +96,12 @@ def providerFor (interaction : Interaction F) : Option (Option (Table F)) :=
   | _ => none
 
 /-- Shared residual providers preserve reader demands even when their keys equal selectedRange. -/
-def residual? (inputs : List (LoadByteChip.Inputs F)) (bounded : inputs.length ≤ UInt64.size) : Option (List (Table F)) := do
+def residual? (inputs : List (LoadByteChip.Inputs SP1Field)) (bounded : inputs.length ≤ UInt64.size) : Option (List (Table SP1Field)) := do
   let rows ← (byteLedger [replacementTable inputs bounded data hint]).mapM providerFor
   pure (rows.filterMap id)
 
 /-- Both actual assemblies satisfy local constraints and Byte balance, with identical consumer cells. -/
-def caseCheck (rowInput : LoadByteChip.Inputs F) : Bool :=
+def caseCheck (rowInput : LoadByteChip.Inputs SP1Field) : Bool :=
   match residual? [rowInput] (by exact (show 1 ≤ UInt64.size from by decide)) with
   | none => false
   | some residual =>
@@ -154,7 +152,7 @@ def repeatedKeyRetained : Bool :=
 theorem repeated_key_retained : repeatedKeyRetained = true := by native_decide
 
 /-- Workload for the cost report: the same 64 active events and one inactive row on each side. -/
-def workload : List (LoadByteChip.Inputs F) :=
+def workload : List (LoadByteChip.Inputs SP1Field) :=
   matrix.map (fun sample => input sample.1 sample.2.1 sample.2.2) ++ [inactive]
 
 end SP1CleanTest.Alignment.Examples.LoadByteStatic

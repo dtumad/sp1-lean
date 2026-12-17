@@ -8,16 +8,15 @@ import SP1Clean.Proofs.Chips.WritePacket.Physical
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 private abbrev original (w : EnsembleWitness (preprocessing image source target final)) :
     EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
 
 attribute [local irreducible] withSources preprocessing
 
 /-- All active physical WRITE packet instructions, including zero-length writes. -/
-def physicalPackets (w : EnsembleWitness (preprocessing image source target final)) : List (WritePacket.Inputs F) :=
+def physicalPackets (w : EnsembleWitness (preprocessing image source target final)) : List (WritePacket.Inputs SP1Field) :=
   enabledInputs (guardedInputs WritePacket.Inputs ((packetSlot image source target final).table w))
 
 /-- Genuine packet headers and actual dispatcher headers match as lists up to permutation.
@@ -30,7 +29,7 @@ theorem dispatch_headers_of_ledgers (w : EnsembleWitness (assembly image source 
     (requestPaid : (observed w).BalancedChannel requestChannel.toRaw) :
     ((physicalPackets (observed w)).map WritePacket.Inputs.header).Perm
       ((physicalDispatches (observed w)).map fun d => d.request.header) ∧
-    ∀ d ∈ physicalDispatches (observed w), d.request.Valid ∧ ∃ span : WriteBuffer.Span F, span.Valid ∧ span.header = d.request.header := by
+    ∀ d ∈ physicalDispatches (observed w), d.request.Valid ∧ ∃ span : WriteBuffer.Span SP1Field, span.Valid ∧ span.header = d.request.header := by
   let seen := observed w
   let p := packetSlot image source target final
   let s := slot image source target final 3
@@ -68,7 +67,7 @@ theorem dispatch_headers_of_ledgers (w : EnsembleWitness (assembly image source 
     rfl id Dispatch.request request_output_at dispatch_request_at cv.1 (fun r m => (dispatch_input_facts_of_byte w ok byte r m).1)
     requestPaid
   rw [List.map_id_fun] at requests
-  have eq := requests.map (fun r : Request F => r.header)
+  have eq := requests.map (fun r : Request SP1Field => r.header)
   rw [List.map_map] at eq
   have all := headers.trans eq
   refine ⟨packets.trans all,?_⟩
@@ -81,7 +80,7 @@ theorem native_dispatch_headers (w : EnsembleWitness (assembly image source targ
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((physicalPackets (observed w)).map WritePacket.Inputs.header).Perm
       ((physicalDispatches (observed w)).map fun d => d.request.header) ∧
-    ∀ d ∈ physicalDispatches (observed w), d.request.Valid ∧ ∃ span : WriteBuffer.Span F, span.Valid ∧ span.header = d.request.header := by
+    ∀ d ∈ physicalDispatches (observed w), d.request.Valid ∧ ∃ span : WriteBuffer.Span SP1Field, span.Valid ∧ span.header = d.request.header := by
   apply dispatch_headers_of_ledgers w ok (observed_byte_balance w fit raw)
   · exact observed_effect_balance w fit raw _ (protocol_installed image source target final _ (List.mem_of_getElem? (i := 2) rfl)) (of_decide_eq_true rfl)
   · exact observed_effect_balance w fit raw _ (protocol_installed image source target final _ (List.mem_of_getElem? (i := 4) rfl)) (of_decide_eq_true rfl)
@@ -91,7 +90,7 @@ theorem native_dispatch_headers (w : EnsembleWitness (assembly image source targ
 theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (calls : BalancedInteractions ((supervisor (observed w)).interactionsWith HostCallChip.channel.toRaw ++
       ((packetSlot image source target final).table (observed w)).interactionsWith HostCallChip.channel.toRaw))
-    (p : WritePacket.Inputs F) (mp : p ∈ physicalPackets (observed w)) :
+    (p : WritePacket.Inputs SP1Field) (mp : p ∈ physicalPackets (observed w)) :
     let seen := observed w
     let host := WriteSourceRegistry.hostWitness (original seen)
     WritePacket.Spec p ∧ ReadReceipt w p.read ∧
@@ -127,13 +126,13 @@ theorem packet_origin_of_calls (w : EnsembleWitness (assembly image source targe
       · change env (varFromOffset WritePacket.Row 0).2 = 1
         simpa only [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] using act
       · change eval env (varFromOffset WritePacket.Row 0).1.call = input.1.call
-        have projection (v : Var WritePacket.Row F) : eval env v.1.call = (eval env v).1.call := by
+        have projection (v : Var WritePacket.Row SP1Field) : eval env v.1.call = (eval env v).1.call := by
           simp only [WritePacket.Inputs.call,ClockParts.high24,ClockParts.low24,circuit_norm]
         rw [projection,eval_varFromOffset_valueFromOffset]
     exact List.mem_map.mp (all.mem_iff.mpr (List.mem_append_right _ received))
 
 /-- CPU, x12, and full-descriptor origins of a single physical chronological dispatcher. -/
-def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d : Dispatch F) : Prop :=
+def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d : Dispatch SP1Field) : Prop :=
     let seen := observed w
     let host := WriteSourceRegistry.hostWitness (original seen)
     d.request.Valid ∧ ∃ p ∈ physicalPackets seen, p.header = d.request.header ∧ WritePacket.Spec p ∧
@@ -143,7 +142,7 @@ def DispatchOrigin (w : EnsembleWitness (assembly image source target final)) (d
 /-- The dispatcher has an actual active original CPU WRITE call, the original x12
 read at its incoming clock, and a route classified from its actual guest descriptor. -/
 theorem native_dispatch_origin (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w)) :
     DispatchOrigin w d := by
   obtain ⟨headers,checked⟩ := native_dispatch_headers w ok fit raw
   obtain ⟨p,mem,header⟩ := List.mem_map.mp (headers.mem_iff.mpr (List.mem_map_of_mem md))

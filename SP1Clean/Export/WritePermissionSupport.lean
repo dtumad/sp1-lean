@@ -4,7 +4,6 @@ import SP1Clean.Export.WritePermissionInstallation
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 private abbrev permBus := (channel (p := SP1Prime)).toRaw
 
 private theorem outsideCore (image : ProgramImage) (source : ExecutionSnapshot) :
@@ -12,7 +11,7 @@ private theorem outsideCore (image : ProgramImage) (source : ExecutionSnapshot) 
   simp [LocalCore.baseEnsemble,sp1Ensemble_channels,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
     OrderedFinalProvider.channelName,channel,circuit_norm]
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 /-- The public State, Sail, Memory and host endpoint checks all leave the original permission
 ledger on its physical tables. -/
@@ -30,9 +29,9 @@ theorem verifier_silent (w : EnsembleWitness (base image source target finish)) 
   apply HostHintQueueBoundary.boundary_silent
   all_goals apply ne_of_apply_ne RawChannel.name; decide
 
-private def quiet (c : Component F) := !(c.circuit.channels.map RawChannel.name).contains permBus.name
+private def quiet (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains permBus.name
 
-private theorem quiet_sound {c : Component F} (checked : quiet c = true) : permBus ∉ c.circuit.channels := by
+private theorem quiet_sound {c : Component SP1Field} (checked : quiet c = true) : permBus ∉ c.circuit.channels := by
   intro member
   change (!(c.circuit.channels.map RawChannel.name).contains permBus.name) = true at checked
   rw [List.contains_iff_mem.mpr (List.mem_map_of_mem member)] at checked
@@ -55,7 +54,7 @@ def permissionPositions : List Nat := [25,26,27,28,61,84,85]
 attribute [local irreducible] base HostLocalCore.tables LocalCore.tables
 
 /-- Every other physical component of the original verifier is silent on byte permissions. -/
-theorem table_silent {c : Component F} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
+theorem table_silent {c : Component SP1Field} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
     (absent : i ∉ permissionPositions) : permBus ∉ c.circuit.channels := by
   have max := (List.getElem?_eq_some_iff.mp location).1
   rw [base_length] at max

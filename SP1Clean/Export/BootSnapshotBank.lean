@@ -15,7 +15,7 @@ open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootSnapshotOrder Bo
 variable {m n : Nat}
 
 /-- Rank plus the two flags, the word index, the byte length and four value limbs. -/
-def channel : Channel Fp (ProvablePair field (fields 8)) where
+def channel : Channel SP1Field (ProvablePair field (fields 8)) where
   name := "sp1.boot.target_queue"
   Guarantees _ _ := True
 
@@ -45,7 +45,7 @@ theorem sequence_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
     rfl
 
 /-- An ordinal from the prefix sum and one candidate per byte slot. -/
-def source (x : ByteChunks.Input n Fp) :=
+def source (x : ByteChunks.Input n SP1Field) :=
   ChunkRows.candidates message (ByteChunks.slots x)
 
 theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n < SP1Prime) :
@@ -56,11 +56,11 @@ theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small :
   exact ChunkRows.candidates_spec _ _ _
 
 /-- Inactive rows do not constrain the unused payloads. -/
-def keys (coord : fields 3 Fp → Prop) (bit : Fp) (r : Payload Fp) : Prop :=
+def keys (coord : fields 3 SP1Field → Prop) (bit : SP1Field) (r : Payload SP1Field) : Prop :=
   coord (r.index.map (bit * ·)) ∧ coord ((threeLow r.length).map (bit * ·)) ∧ bit * r.length[3] = 0
 
-private theorem keys_off (r : Payload Fp) : keys BootWordCheck.coordinate 0 r := by
-  have off (a : fields 3 Fp) : a.map ((0 : Fp) * ·) = Address.ofNat 0 := by
+private theorem keys_off (r : Payload SP1Field) : keys BootWordCheck.coordinate 0 r := by
+  have off (a : fields 3 SP1Field) : a.map ((0 : SP1Field) * ·) = Address.ofNat 0 := by
     rw [Address.ofNat_zero]
     ext i hi
     simp
@@ -70,14 +70,14 @@ private theorem keys_off (r : Payload Fp) : keys BootWordCheck.coordinate 0 r :=
   rw [keys, off, off]
   exact ⟨zero, zero, zero_mul _⟩
 
-private theorem bounds_iff (b : PackedRows.Bank Payload m Fp) {k : Nat} (fit : k ≤ m)
+private theorem bounds_iff (b : PackedRows.Bank Payload m SP1Field) {k : Nat} (fit : k ≤ m)
     (tags : ∀ i : Fin m, b.1[i.val] = if i.val < k then 1 else 0) :
     (∀ i : Fin m, keys BootWordCheck.coordinate b.1[i.val] b.2[i.val]) ↔
       ∀ r ∈ PackedRows.selected (b.1.toList.zip b.2.toList), BootSnapshotOrder.Small r := by
   rw [TablePadding.prefix_eq _ fit tags, PackedRows.selected_prefix, List.forall_mem_iff_getElem]
   simp only [List.length_take, Vector.length_toList, Nat.min_eq_left fit, List.getElem_take,
     Vector.getElem_toList]
-  have on (r : Payload Fp) : keys BootWordCheck.coordinate 1 r ↔ BootSnapshotOrder.Small r := by
+  have on (r : Payload SP1Field) : keys BootWordCheck.coordinate 1 r ↔ BootSnapshotOrder.Small r := by
     simp only [keys, one_mul, Vector.map_id', BootSnapshotKey.small_iff]
   constructor
   · intro ok i hi
@@ -90,7 +90,7 @@ private theorem bounds_iff (b : PackedRows.Bank Payload m Fp) {k : Nat} (fit : k
     · exact (on _).mpr (ok _ ‹_›)
     · exact keys_off _
 
-private theorem full_keys (xs ys : List (Payload Fp)) (left : ∀ x ∈ xs, BootSnapshotOrder.Small x)
+private theorem full_keys (xs ys : List (Payload SP1Field)) (left : ∀ x ∈ xs, BootSnapshotOrder.Small x)
     (right : ∀ y ∈ ys, BootSnapshotOrder.Small y) (eq : xs.map compact = ys.map compact) : xs = ys := by
   apply List.ext_getElem
   · simpa using congrArg List.length eq
@@ -99,20 +99,20 @@ private theorem full_keys (xs ys : List (Payload Fp)) (left : ∀ x ∈ xs, Boot
     simpa [hi, hj] using congrArg (fun l => l[i]?) eq
 
 /-- Padding, bounded coordinates and a fixed-length channel. -/
-def Valid (coord : fields 3 Fp → Prop) (x : ByteChunks.Input n Fp)
-    (flags : Vector Fp m) (b : PackedRows.Bank Payload m Fp) : Prop :=
+def Valid (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
+    (flags : Vector SP1Field m) (b : PackedRows.Bank Payload m SP1Field) : Prop :=
   TablePadding.Equations (flags, b.1) ∧
     (∀ i : Fin m, keys coord b.1[i.val] b.2[i.val]) ∧
     LogUpBalanced (PackedRows.ledger channel (source x) (PackedRows.project compact b))
 
-theorem ledger_fits (x : ByteChunks.Input n Fp) (b : PackedRows.Bank Payload m Fp)
+theorem ledger_fits (x : ByteChunks.Input n SP1Field) (b : PackedRows.Bank Payload m SP1Field)
     (small : n + m < SP1Prime) :
-    (source x).length + (PackedRows.project compact b).length < ringChar Fp := by
+    (source x).length + (PackedRows.project compact b).length < ringChar SP1Field := by
   rw [ZMod.ringChar_zmod_n, source, ChunkRows.candidates_length]
   simpa [ByteChunks.slots, PackedRows.project] using small
 
 theorem valid_iff (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n + m < SP1Prime)
-    (flags : Vector Fp m) (b : PackedRows.Bank Payload m Fp) :
+    (flags : Vector SP1Field m) (b : PackedRows.Bank Payload m SP1Field) :
     Valid BootWordCheck.coordinate (ByteChunks.pack n xs) flags b ↔
       PackedRows.Canonical (rows xs) flags b := by
   have nfit : n < SP1Prime := (Nat.le_add_right _ _).trans_lt small

@@ -41,7 +41,7 @@ theorem project_constraints (witness : EnsembleWitness (assembly context)) (cloc
   exact fun table member => checked table (List.mem_of_mem_take member)
 
 /-- All retained physical ledger entries are evaluated at their original row values. -/
-theorem project_tables_ledger (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) (channel : RawChannel Fp) :
+theorem project_tables_ledger (witness : EnsembleWitness (assembly context)) (clock : BitVec 48) (channel : RawChannel SP1Field) :
     (project witness clock).tables.flatMap (·.interactionsWith channel) ++
       ((terminalSlot context).table witness).interactionsWith channel =
         witness.tables.flatMap (·.interactionsWith channel) := by
@@ -56,7 +56,7 @@ theorem private_clock (witness : EnsembleWitness (assembly context)) (checked : 
   HostHintQueueTerminal.physical_projection 0 _ _ _ ((terminalSlot context).table_component witness)
     ((terminalSlot context).table_constraints witness checked)
 
-theorem terminal_silent (witness : EnsembleWitness (assembly context)) {channel : RawChannel Fp}
+theorem terminal_silent (witness : EnsembleWitness (assembly context)) {channel : RawChannel SP1Field}
     (other : channel ≠ HostHintQueue.stateChannel.toRaw) :
     ((terminalSlot context).table witness).interactionsWith channel = [] := by
   apply Table.interactionsWith_nil_of_channel_not_mem

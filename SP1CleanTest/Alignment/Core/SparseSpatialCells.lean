@@ -13,7 +13,6 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Exp
 open NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
-private abbrev F := ZMod SP1Prime
 
 private def physical? : Option (Nat × Nat × Nat × Bool × Bool) := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events

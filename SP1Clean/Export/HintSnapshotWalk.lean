@@ -13,8 +13,7 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness HostHintSnapshot WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 attribute [local irreducible] base withSources preprocessing
 
@@ -33,7 +32,7 @@ theorem hint_walk_ledger (w : EnsembleWitness (preprocessing image source target
   let suffix := w.tables.drop prior.tables.length
   let reader := slot image source target final 10
   let terminal := slot image source target final 11
-  have silent {cs : List (Component F)} (names : ch.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+  have silent {cs : List (Component SP1Field)} (names : ch.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
       ∀ c ∈ cs, ch ∉ c.circuit.channels :=
     fun c member used => names (List.mem_flatMap.mpr ⟨c,member,List.mem_map_of_mem used⟩)
   have eq := install.ledger_window w ch 10 2 (silent (of_decide_eq_true rfl)) (silent (of_decide_eq_true rfl))
@@ -104,7 +103,7 @@ theorem outgoing_queue_of_immutable_reads (store : HintQueue.Store)
   let reader := slot image source target endQueue 10
   let table := reader.table seen
   let installed : TableSlot (native image source target).tables (HostHintSnapshot.component (p := SP1Prime) hints) := reader
-  have carries (ch : RawChannel F) : table.interactionsWith ch ⊆ w.interactionsWith ch :=
+  have carries (ch : RawChannel SP1Field) : table.interactionsWith ch ⊆ w.interactionsWith ch :=
     installed.table_interactions_subset w ch
   have visible (i : Fin table.table.length) (_ : i.val < wordRows hints) : BoundReads store (physicalInput table i) := by
     have requirements := physical_lookups hints table (reader.table_component seen) i

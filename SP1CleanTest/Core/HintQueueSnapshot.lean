@@ -9,40 +9,39 @@ import ToClean.Air.TableBuild
 namespace SP1CleanTest.Core.HintQueueSnapshot
 open SP1Clean Semantics Semantics.HintQueue Circuit Air.Flat HostHintSnapshot
 
-private abbrev F := ZMod SP1Prime
 private def source : List Bytes := [[99], [], [202]]
 private def added : Bytes := [8,7,6,5,4,3,2,1]
 private def target : List Bytes := [added, [], [202]]
 
 -- Source node 3 is popped. Fresh node 4 points at node 2, and the live queue has length 3.
 private def store := (prepend (ofList source).1 2 [added]).1
-private def actual : HostHintQueue.State F := HostHintQueue.State.encode 512 4 4
+private def actual : HostHintQueue.State SP1Field := HostHintQueue.State.encode 512 4 4
 
 example : decode? store 4 = some target ∧ store.size = 4 ∧ target.length = 3 := by native_decide
 
-private def evaluated (c : Component F) (input : c.Input F) : Bool × List (Interaction F) :=
-  let data := ProverData.empty F
-  let row := c.buildRow input data (.empty F)
+private def evaluated (c : Component SP1Field) (input : c.Input SP1Field) : Bool × List (Interaction SP1Field) :=
+  let data := ProverData.empty SP1Field
+  let row := c.buildRow input data (.empty SP1Field)
   let env := Environment.fromArray row data
   let ops := c.operations
   ((ops.constraints.all fun constraint => env constraint == 0) && ops.lookups.isEmpty,
     ops.interactions.map (·.eval env))
 
-private def link (head tail : ℕ) : Links F := ⟨Address.ofNat head, Address.ofNat tail⟩
+private def link (head tail : ℕ) : Links SP1Field := ⟨Address.ofNat head, Address.ofNat tail⟩
 
-private def inputs : List (Inputs F) :=
+private def inputs : List (Inputs SP1Field) :=
   (schedule target).zipWith (fun s ptr => (s, ptr, 1)) [link 4 2, link 4 2, link 2 1, link 1 0]
 
 /-- Follow node 4 in the actual store and reproduce the independent four-row fixture. -/
 example : (inputsFor (p := SP1Prime) store 4 target).map (toElements (M := Inputs)) =
     inputs.map (toElements (M := Inputs)) := by native_decide
 
-private def check (rows : List (Inputs F)) (terminal : HostHintQueue.State F) : Bool := Id.run do
+private def check (rows : List (Inputs SP1Field)) (terminal : HostHintQueue.State SP1Field) : Bool := Id.run do
   let reader := component (p := SP1Prime) target
-  let fixed := reader.FixedRowsMatch (rows.map fun r => reader.buildRow r (.empty F) (.empty F))
+  let fixed := reader.FixedRowsMatch (rows.map fun r => reader.buildRow r (.empty SP1Field) (.empty SP1Field))
   let all := rows.map (evaluated reader) ++ [evaluated (Seal.component target) (1, terminal, 1)]
   let ledger := all.flatMap Prod.snd
-  let balanced (name : String) (external : List (Interaction F)) :=
+  let balanced (name : String) (external : List (Interaction SP1Field)) :=
     checkInteractionBalance SP1Prime (external ++ ledger.filter (fun i => i.channel.name == name))
   let nodes := [4, 2, 1].filterMap fun head =>
     (node? store head).map fun node => HostHintQueue.nodeChannel.pushedValue (NodeRecord.encode head node)

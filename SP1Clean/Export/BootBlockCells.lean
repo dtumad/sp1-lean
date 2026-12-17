@@ -13,31 +13,30 @@ namespace SP1Clean.Export.BootBlockCells
 
 open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution WriteEffects BootStreamRows
 
-private abbrev Fp := ZMod SP1Prime
 variable {cap : AdviceCapacity} {width m : Nat}
 
 /-- The ordinal separates identical bytes at different physical positions. -/
-def channel : Channel Fp (ProvablePair field StreamBlock) where
+def channel : Channel SP1Field (ProvablePair field StreamBlock) where
   name := "sp1.boot.stream_blocks"
   Guarantees _ _ := True
 
-theorem ledger_fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
-    (limit : m ≤ 2^27) : (BootBlockRows.rows c x m).length + m < ringChar Fp := by
+theorem ledger_fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+    (limit : m ≤ 2^27) : (BootBlockRows.rows c x m).length + m < ringChar SP1Field := by
   rw [ZMod.ringChar_zmod_n]
   have small : 4 * 2^27 < SP1Prime := by decide
   have len := BootBlockRows.length_le c x m
   omega
 
 /-- Omitted-tag tests and all fixed fields of the dense destination array. -/
-def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
-    (m : Nat) (flags : List Fp) (rows : List (Array Fp)) : Prop :=
+def Installed (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+    (m : Nat) (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
   BootBlockRows.Fits c x m ∧
   PackedRows.Installed channel (BootBlockRows.rows c x m) m flags rows
 
 /-- Saturating a single segment is allowed. The first omitted candidate
 of each segment suffices to detect overflow before concatenation. -/
-theorem installed_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
-    (input : TableSlots.Input width m Fp) (mask : (PrefixMask.circuit m).Spec input.1)
+theorem installed_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
+    (input : TableSlots.Input width m SP1Field) (mask : (PrefixMask.circuit m).Spec input.1)
     (valid : Advice.Valid x) (small : publicCost c cap < 2^48) (limit : m ≤ 2^27)
     (source target : HostState)
     (same : WriteStreams.fromEndpoints source target = streams c (Advice.endpoint c x)) :

@@ -11,12 +11,11 @@ through the wrapper projections. ECALL alone drops its appended host columns.
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteSourceRegistry WriteProbe.AccessInventory WriteMixedSourceTables
-private abbrev F := ZMod SP1Prime
 
-private abbrev core {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+private abbrev core {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (base image source target finish)) := HostLocalCore.localWitness (hostWitness w)
 
-private theorem unchanged {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+private theorem unchanged {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (base image source target finish)) (i : Fin 58)
     (h : i.val < (core w).tables.length) (g : i.val < w.tables.length) :
     ((core w).tables[i.val]'h).table = (w.tables[i.val]'g).table := by
@@ -32,8 +31,8 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish)
 
 private noncomputable abbrev mixed := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
@@ -87,7 +86,7 @@ theorem system_cells :
   apply congrArg
   exact compiledSource_rows run routed data hint packets finish header _ (.host .ecall)
 
-private theorem decode_length {chips : List (SupportedChip SP1Prime)} {tables : List (Table F)}
+private theorem decode_length {chips : List (SupportedChip SP1Prime)} {tables : List (Table SP1Field)}
     (aligned : InstructionTablesAligned chips tables) :
     (decodeInstructionTables chips tables).length = (tables.map Table.length).sum := by
   induction aligned with

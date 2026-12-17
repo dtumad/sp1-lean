@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteProbe WriteObservationAssembly WriteEffects
 
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 private theorem version_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
@@ -31,7 +30,7 @@ private theorem version_ledger (w : EnsembleWitness (withCumulativeResources ctx
 the shared memory history, whether the matched occurrence is temporal or spatial. -/
 theorem version_serves_replay (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) {paths : MemoryPaths}
-    (replay : RealizedMemoryReplay (hostObserver ctx w) paths) (v : Version F)
+    (replay : RealizedMemoryReplay (hostObserver ctx w) paths) (v : Version SP1Field)
     (pulled : versionChannel.pulledValue v ∈ (observed (hostObserver ctx w)).interactionsWith versionChannel.toRaw) :
     v.Serves (paths.Reads ctx.source) := by
   have reg := endpoint_version_registered ctx
@@ -71,7 +70,7 @@ theorem authentic_receipts (w : EnsembleWitness (withCumulativeResources ctx)) (
 
 /-- Raw spatial acceptance yields a single CPU memory history for every WRITE input
 and the stdout, stderr and public-values bytes of the complete chronological tape. -/
-theorem realized_write_tape_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem realized_write_tape_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ (w : EnsembleWitness (withCumulativeResources ctx)) (paths : MemoryPaths),
       w.publicInput = header ∧ w.heights = heights ∧ w.Constraints ∧ w.InteractionsFit .logUp ∧

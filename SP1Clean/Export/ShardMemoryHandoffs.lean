@@ -10,7 +10,7 @@ next active shard. Empty records insert no events on either side.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 private abbrev Piece := Context × List ExecutionEvent
 
@@ -326,7 +326,7 @@ the signed message equality. The record bound and definedness of the ordered
 curve scan remain separate obligations. -/
 theorem compileElfCore?_global_sum_of_retirements {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     let pieces := w.shards.map SubmittedShard.piece

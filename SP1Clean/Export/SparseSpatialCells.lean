@@ -10,7 +10,6 @@ The spatial, event, resource and seal installations then consume that same input
 
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export NativeShard SpatialReads
-private abbrev F := ZMod SP1Prime
 
 /-- Construct the ordered spatial prefix from just the context and the event tape. The returned
 observation trace and ordered terminals supply the next read block without replay. -/
@@ -21,7 +20,7 @@ def compileOrdered? (ctx : InstalledAssembly.Context) (events : List ExecutionEv
   | none => none
   | some input =>
     let layout := orderedInputs?_registered ctx events (actual.retirements.flatMap Retirement.memory)
-      (observedPackets actual.retirements) (.empty F) (.empty F) built
+      (observedPackets actual.retirements) (.empty SP1Field) (.empty SP1Field) built
     some (actual,input,input.install ctx layout base)
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -50,7 +49,7 @@ def OrderedInputs.allocation? (input : OrderedInputs) (ctx : InstalledAssembly.C
     (actual : ObservedRows) (ordered : EnsembleWitness (OrderedGaps.assembly ctx)) :
     Option (EnsembleWitness (HostResources.withAllocationLimit ctx)) :=
   let counted := countedBlock? ctx ordered (actual.retirements.flatMap Retirement.memory) input.ends
-    (WriteBuffer.packetRows events (observedPackets actual.retirements)) (.empty F)
+    (WriteBuffer.packetRows events (observedPackets actual.retirements)) (.empty SP1Field)
   (counted.bind (HostResources.fundHost? ctx)).map fun paid =>
     HostResources.sealWitness ctx paid (endQueue actual.outgoing.1)
 
@@ -67,7 +66,7 @@ physical funding. The allocator cells are the ones emitted from genuine queue hi
 theorem compileAllocation?_of_statement :
     let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ w, compileAllocation? ctx events = some w ∧ CompilerFunding ctx w ∧
-      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
+      AllocatorOrigin run (.empty SP1Field) ((w.tables.map Table.table)[114]?) := by
   intro run
   obtain ⟨w,funded,made,origin⟩ := HostResources.allocation_compiled_witness ctx execution preset
   refine ⟨w,?_,funded,origin⟩

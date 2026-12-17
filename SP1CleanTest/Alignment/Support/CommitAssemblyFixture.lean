@@ -31,7 +31,7 @@ def statement (allSlots deferred : Bool) (slot : Fin 8) (value : BitVec 32) : Co
 
 /-- The shared semantic dispatcher and access compiler produce all consumer inputs. -/
 def prepare (allSlots deferred : Bool) (slot : Fin 8 := 0) (value : BitVec 32 := 131075) (stop : Bool := false) :
-    Except String (Context × List Seed × SP1PublicIO Fp) := do
+    Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let actions := if allSlots then complete else repeated ++
     if stop then [.addi 5 0 0, .addi 10 0 0, .ecall] else []
   let incoming : ExecutionSnapshot := {

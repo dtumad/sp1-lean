@@ -9,7 +9,7 @@ refresh. This leaves just the first-use convention for RAM initializers.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context SP1Field)
 
 /-- At the first access, check the credited origin against either the boot word or
 the initializer. Later CPU values and clocks are derived from native execution. -/
@@ -391,7 +391,7 @@ open FormalModel in
 Every subsequent initialization test runs on these native shards. -/
 theorem compileElfCore?_memory_run {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w) :
     ∃ (ctx : Context), ∃ events host, Elf.supervisor? claim.file = some ctx.image ∧
       ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ∧
@@ -423,7 +423,7 @@ on a boot tape respecting the first-use initialization convention. The only
 remaining Global check conditions are the record count and a defined curve scan. -/
 theorem compileElfCore?_global_sum_of_initializers {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     let pieces := w.shards.map SubmittedShard.piece

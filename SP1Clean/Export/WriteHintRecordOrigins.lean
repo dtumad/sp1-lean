@@ -14,8 +14,7 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics HintQueue Soundness WriteSourceRegistry HostHintQueue WriteAllocation HintRecordPublications
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private abbrev original (w : EnsembleWitness (preprocessing image source target final)) :
     EnsembleWitness (HostObserved.ensemble image source target final) := supervisor w
@@ -23,7 +22,7 @@ private abbrev original (w : EnsembleWitness (preprocessing image source target 
 attribute [local irreducible] withSources preprocessing
 
 /-- Components of the original host receiver and resource block in registration order. -/
-def hintHostComponents (source target : ExecutionSnapshot) : List (Component F) :=
+def hintHostComponents (source target : ExecutionSnapshot) : List (Component SP1Field) :=
   ((HostHintReadHandoff.receiver :: HostCallReceivers.available).map (·.component)) ++
      (HostHintReadHandoff.wordResources ++ (HostHintReadLocal.sourceResources source.host.io.hints ++ FinalMemoryChecks.checkTables target.sail.memorySnapshot))
 
@@ -40,7 +39,7 @@ private theorem host_size (w : EnsembleWitness (preprocessing image source targe
 
 /-- An original auxiliary table of the host supervisor. Its physical position in the full
 assembly is 63 plus the given index. -/
-def hintHostTable (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) : Table F :=
+def hintHostTable (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) : Table SP1Field :=
   (hostRows w)[i.val]'((host_size w).symm ▸ i.isLt)
 
 /-- Original component at the projected physical host slot. -/
@@ -52,7 +51,7 @@ theorem hintHostTable_component (w : EnsembleWitness (preprocessing image source
 /-- The projected host circuit reads the very same physical array at its supervisor offset. -/
 theorem hintHostTable_cells (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) :
     ((supervisor w).tables.map Table.table)[(63 : Nat) + i.val]? = some (hintHostTable w i).table := by
-  have eqn := congrArg (fun xs : List (List (Array F)) => xs[(5 : Nat) + i.val]?) (WriteSourceRegistry.host_arrays (supervisor w))
+  have eqn := congrArg (fun xs : List (List (Array SP1Field)) => xs[(5 : Nat) + i.val]?) (WriteSourceRegistry.host_arrays (supervisor w))
   simp only [List.map_drop,List.getElem?_drop] at eqn
   rw [← Nat.add_assoc] at eqn
   change ((hostWitness (original w)).tables.map Table.table)[(63 : Nat) + i.val]? = _ at eqn
@@ -70,13 +69,13 @@ private theorem host_constraints (w : EnsembleWitness (preprocessing image sourc
     (HostObserved.baseWitness_constraints (original w) valid))
   exact inner _ (List.mem_of_mem_drop (List.getElem_mem (l := hostRows w) _))
 
-private def hostUsed (source target : ExecutionSnapshot) (ch : RawChannel F) (i : Fin 35) : Bool :=
+private def hostUsed (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) (i : Fin 35) : Bool :=
   ((hintHostComponents source target)[i.val].circuit.channels.map RawChannel.name).contains ch.name
 
-private def hostSupport (source target : ExecutionSnapshot) (ch : RawChannel F) : List (Fin 35) :=
+private def hostSupport (source target : ExecutionSnapshot) (ch : RawChannel SP1Field) : List (Fin 35) :=
   (List.finRange 35).filter (hostUsed source target ch)
 
-private theorem auxiliary_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F) :
+private theorem auxiliary_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field) :
     (hostRows w).flatMap (·.interactionsWith ch) =
       (hostSupport source target ch).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
   have rows : (List.finRange 35).map (hintHostTable w) = hostRows w := by
@@ -102,7 +101,7 @@ theorem halt_auxiliary (w : EnsembleWitness (preprocessing image source target f
   have mask : hostSupport source target ch = [1] := rfl
   simpa only [mask, List.flatMap_cons, List.flatMap_nil, List.append_nil] using auxiliary_ledger w ch
 
-private theorem host_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel F)
+private theorem host_ledger (w : EnsembleWitness (preprocessing image source target final)) (ch : RawChannel SP1Field)
     (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw ∨ ch = HintReadWordChip.stateChannel.toRaw ∨ ch = CommitmentDeclaration.channel.toRaw) :
     (supervisor w).interactionsWith ch =
       (hostSupport source target ch).flatMap (fun i => (hintHostTable w i).interactionsWith ch) := by
@@ -172,18 +171,18 @@ theorem original_hint_cursors (w : EnsembleWitness (preprocessing image source t
 
 private theorem empty_node (pointer : Nat) : node? #[] pointer = none := by cases pointer <;> rfl
 
-private theorem node_consumer {t : Table F} (checked : t.Constraints)
+private theorem node_consumer {t : Table SP1Field} (checked : t.Constraints)
     (auth : HostHintRecordSources.Authenticates #[] t.component)
-    {i : Interaction F} (mem : i ∈ t.interactionsWith nodeChannel.toRaw) : ¬i.Push := by
+    {i : Interaction SP1Field} (mem : i ∈ t.interactionsWith nodeChannel.toRaw) : ¬i.Push := by
   intro push
   obtain ⟨row,live,atRow⟩ := List.mem_flatMap.mp mem
   obtain ⟨_,_,_,node,found,_⟩ := auth.node _ (checked row live) _ atRow push
   rw [empty_node] at found
   contradiction
 
-private theorem word_consumer {t : Table F} (checked : t.Constraints)
+private theorem word_consumer {t : Table SP1Field} (checked : t.Constraints)
     (auth : HostHintRecordSources.Authenticates #[] t.component)
-    {i : Interaction F} (mem : i ∈ t.interactionsWith wordChannel.toRaw) : ¬i.Push := by
+    {i : Interaction SP1Field} (mem : i ∈ t.interactionsWith wordChannel.toRaw) : ¬i.Push := by
   intro push
   obtain ⟨row,live,atRow⟩ := List.mem_flatMap.mp mem
   obtain ⟨_,_,_,node,found,_⟩ := auth.word _ (checked row live) _ atRow push
@@ -191,7 +190,7 @@ private theorem word_consumer {t : Table F} (checked : t.Constraints)
   contradiction
 
 private theorem positive_node_source (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    {i : Interaction F} (original : i ∈ (supervisor w).interactionsWith nodeChannel.toRaw) (push : i.Push) :
+    {i : Interaction SP1Field} (original : i ∈ (supervisor w).interactionsWith nodeChannel.toRaw) (push : i.Push) :
     i ∈ (hintHostTable w 23).interactionsWith nodeChannel.toRaw := by
   rw [original_hint_nodes w] at original
   rcases List.mem_append.mp original with receive | others
@@ -203,7 +202,7 @@ private theorem positive_node_source (w : EnsembleWitness (preprocessing image s
   exact fixed
 
 private theorem positive_word_source (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    {i : Interaction F} (original : i ∈ (supervisor w).interactionsWith wordChannel.toRaw) (push : i.Push) :
+    {i : Interaction SP1Field} (original : i ∈ (supervisor w).interactionsWith wordChannel.toRaw) (push : i.Push) :
     i ∈ (hintHostTable w 24).interactionsWith wordChannel.toRaw := by
   rw [original_hint_words w] at original
   rcases List.mem_append.mp original with receive | others
@@ -217,8 +216,8 @@ private theorem positive_word_source (w : EnsembleWitness (preprocessing image s
       (by rw [hintHostTable_component]; exact HostHintRecordSources.word_consumer_authenticates #[] true) last push)
   exact fixed
 
-private theorem authenticated_message {Record : TypeMap} [ProvableType Record] (ch : Channel F Record)
-    {t : Table F} {P : Record F → Prop} (auth : t.Authenticates ch P) {i : Interaction F} (record : Record F)
+private theorem authenticated_message {Record : TypeMap} [ProvableType Record] (ch : Channel SP1Field Record)
+    {t : Table SP1Field} {P : Record SP1Field → Prop} (auth : t.Authenticates ch P) {i : Interaction SP1Field} (record : Record SP1Field)
     (mem : i ∈ t.interactionsWith ch.toRaw) (push : i.Push) (same : i.msg = (toElements record).toArray) : P record := by
   obtain ⟨row,live,atRow⟩ := List.mem_flatMap.mp mem
   obtain ⟨r,encoded,valid⟩ := auth row live i atRow push
@@ -229,16 +228,16 @@ private theorem authenticated_message {Record : TypeMap} [ProvableType Record] (
 /-- An immutable record is published at positive multiplicity by an actual active dynamic
 allocation row. Its pointer, data and reader count are the values in that physical row. -/
 def PublishedBy {Input : TypeMap} [ProvableType Input] {Record : Type}
-    (table : Table F) (count : Input F → F) (payload : Input F → Record) (record : Record) : Prop :=
+    (table : Table SP1Field) (count : Input SP1Field → SP1Field) (payload : Input SP1Field → Record) (record : Record) : Prop :=
   ∃ row ∈ table.table, let r := valueFromOffset (ProvablePair Input field) 0 (table.environment row)
     r.2 = 1 ∧ count r.1 ≠ 0 ∧ payload r.1 = record
 
 private theorem published_of_row {Input Record : TypeMap} [ProvableType Input] [ProvableType Record]
-    (ch : Channel F Record) (t : Table F) (count : Input F → F) (payload : Input F → Record F)
+    (ch : Channel SP1Field Record) (t : Table SP1Field) (count : Input SP1Field → SP1Field) (payload : Input SP1Field → Record SP1Field)
     (ledger : ∀ env, let r := valueFromOffset (ProvablePair Input field) 0 env
       t.component.operations.interactionValuesWith ch.toRaw env = [ch.emittedValue (r.2 * count r.1) (payload r.1)])
     (gate : ∀ row ∈ t.table, IsBool (valueFromOffset (ProvablePair Input field) 0 (t.environment row)).2)
-    (r : Record F) {i : Interaction F} (member : i ∈ t.interactionsWith ch.toRaw) (push : i.Push)
+    (r : Record SP1Field) {i : Interaction SP1Field} (member : i ∈ t.interactionsWith ch.toRaw) (push : i.Push)
     (same : i.msg = (toElements r).toArray) : PublishedBy t count payload r := by
   obtain ⟨row,live,atRow⟩ := List.mem_flatMap.mp member
   rw [ledger] at atRow
@@ -252,7 +251,7 @@ private theorem published_of_row {Input Record : TypeMap} [ProvableType Input] [
   exact (gate row live).resolve_left (left_ne_zero_of_mul nonzero)
 
 private theorem snapshot_has_no_push (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    (ch : RawChannel F) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) {i : Interaction F}
+    (ch : RawChannel SP1Field) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) {i : Interaction SP1Field}
     (member : i ∈ ((slot image source target final 10).table w).interactionsWith ch) : ¬i.Push := by
   let reader : TableSlot (preprocessing image source target final).tables (HostHintSnapshot.component target.host.io.hints) :=
     slot image source target final 10
@@ -263,24 +262,24 @@ private theorem snapshot_has_no_push (w : EnsembleWitness (preprocessing image s
   exact snapshot_pulls _ ch which _ checks _ atRow
 
 /-- A fixed physical provider emitted the identical serialized record at nonzero multiplicity. -/
-def FixedPublication {Record : TypeMap} [ProvableType Record] (table : Table F) (ch : Channel F Record)
-    (record : Record F) : Prop :=
+def FixedPublication {Record : TypeMap} [ProvableType Record] (table : Table SP1Field) (ch : Channel SP1Field Record)
+    (record : Record SP1Field) : Prop :=
   ∃ i ∈ table.interactionsWith ch.toRaw, i.Push ∧ i.msg = (toElements record).toArray
 
 /-- The fixed incoming provider or a paid publication from the original fresh-node table. -/
-def NodeOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : NodeRecord F) : Prop :=
+def NodeOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : NodeRecord SP1Field) : Prop :=
     (FixedPublication (hintHostTable w 23) nodeChannel r ∧ r.Valid ∧ r.Binds (ofList source.host.io.hints).1) ∨
       PublishedBy ((slot image source target final 16).table w) Step.readers (fun step => step.node.node) r
 
 /-- The fixed incoming provider or a paid publication from the original allocation word table. -/
-def WordOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : WordRecord F) : Prop :=
+def WordOrigin (w : EnsembleWitness (preprocessing image source target final)) (r : WordRecord SP1Field) : Prop :=
     (FixedPublication (hintHostTable w 24) wordChannel r ∧ r.Valid ∧ r.Binds (ofList source.host.io.hints).1) ∨
       PublishedBy ((slot image source target final 18).table w) Words.Row.wordReads Words.Row.word r
 
 /-- Every active metadata request in the full ledger gets its record either from the checked
 incoming queue or from a positively funded, active fresh-node row. -/
 theorem node_read_origin (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    (funded : w.BalancedChannel nodeChannel.toRaw) (r : NodeRecord F)
+    (funded : w.BalancedChannel nodeChannel.toRaw) (r : NodeRecord SP1Field)
     (read : nodeChannel.pulledValue r ∈ w.interactionsWith nodeChannel.toRaw) :
     NodeOrigin w r := by
   obtain ⟨i,member,same,push⟩ := funded.exists_push_of_pull _ read ⟨rfl,rfl⟩
@@ -301,14 +300,14 @@ theorem node_read_origin (w : EnsembleWitness (preprocessing image source target
   · intro row live
     have valid := allocator.table_constraints w checked row live
     rw [allocator.table_component w] at valid
-    let input := varFromOffset (ProvablePair Step field) (F := F) 0
+    let input := varFromOffset (ProvablePair Step field) (F := SP1Field) 0
     have h := Guarded.activity_of_constraints stepCircuit stepSupported input _ _ ((Component.constraintsHold_iff _).mp valid)
     rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at h
 
 /-- Every active word request, including an outgoing snapshot read, matches the complete
 incoming record or an actual active allocation word with the same pointer, position, limbs and final flag. -/
 theorem word_read_origin (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    (funded : w.BalancedChannel wordChannel.toRaw) (r : WordRecord F)
+    (funded : w.BalancedChannel wordChannel.toRaw) (r : WordRecord SP1Field)
     (read : wordChannel.pulledValue r ∈ w.interactionsWith wordChannel.toRaw) :
     WordOrigin w r := by
   obtain ⟨i,member,same,push⟩ := funded.exists_push_of_pull _ read ⟨rfl,rfl⟩
@@ -329,13 +328,13 @@ theorem word_read_origin (w : EnsembleWitness (preprocessing image source target
   · intro row live
     have valid := allocator.table_constraints w checked row live
     rw [allocator.table_component w] at valid
-    let input := varFromOffset (ProvablePair Words.Row field) (F := F) 0
+    let input := varFromOffset (ProvablePair Words.Row field) (F := SP1Field) 0
     have h := Guarded.activity_of_constraints Words.wordCircuit Words.wordSupported input _ _ ((Component.constraintsHold_iff _).mp valid)
     rwa [Guarded.eval_activity,eval_varFromOffset_valueFromOffset] at h
 
 /-- Node shape follows from both physical providers, using the complete ensemble's Byte ledger. -/
 theorem NodeOrigin.valid {w : EnsembleWitness (preprocessing image source target final)} (checked : w.Constraints)
-    (bytes : w.BalancedChannel Channels.byteChannel.toRaw) {r : NodeRecord F} (origin : NodeOrigin w r) : r.Valid := by
+    (bytes : w.BalancedChannel Channels.byteChannel.toRaw) {r : NodeRecord SP1Field} (origin : NodeOrigin w r) : r.Valid := by
   rcases origin with initial | ⟨row,live,active,_,equal⟩
   · exact initial.2.1
   let s : TableSlot (preprocessing image source target final).tables stepComponent := slot image source target final 16
@@ -347,11 +346,11 @@ theorem NodeOrigin.valid {w : EnsembleWitness (preprocessing image source target
 
 /-- Both immutable word providers establish representation validity from their own checked rows. -/
 theorem WordOrigin.valid {w : EnsembleWitness (preprocessing image source target final)} (checked : w.Constraints)
-    {r : WordRecord F} (origin : WordOrigin w r) : r.Valid := by
+    {r : WordRecord SP1Field} (origin : WordOrigin w r) : r.Valid := by
   rcases origin with initial | ⟨row,live,active,_,equal⟩
   · exact initial.2.1
   let s : TableSlot (preprocessing image source target final).tables Words.wordComponent := slot image source target final 18
-  let input := varFromOffset (ProvablePair Words.Row field) (F := F) 0
+  let input := varFromOffset (ProvablePair Words.Row field) (F := SP1Field) 0
   have constraints := s.table_constraints w checked row live
   rw [s.table_component w] at constraints
   have valid := Words.guarded_word_valid input _ _ ((Component.constraintsHold_iff _).mp constraints)
@@ -371,7 +370,7 @@ theorem hint_word_data (w : EnsembleWitness (preprocessing image source target f
   exact List.mem_append_left _ read
 
 /-- The installed snapshot reader registers both immutable record channels. -/
-theorem immutable_registered (ch : RawChannel F) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
+theorem immutable_registered (ch : RawChannel SP1Field) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
     ch ∈ (preprocessing image source target final).channels := by
   let reader : TableSlot (preprocessing image source target final).tables (HostHintSnapshot.component target.host.io.hints) := slot image source target final 10
   apply (preprocessing image source target final).tables_channels _ (reader.component_eq ▸ List.getElem_mem reader.index.isLt)
@@ -381,7 +380,7 @@ theorem immutable_registered (ch : RawChannel F) (which : ch = nodeChannel.toRaw
 
 private theorem observed_immutable (w : EnsembleWitness (assembly image source target final))
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (ch : RawChannel F) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
+    (ch : RawChannel SP1Field) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
     (observed w).BalancedChannel ch ∧ (observed w).interactionsWith ch = w.interactionsWith ch := by
   have used := immutable_registered (image := image) (source := source) (target := target) (final := final) ch which
   have quiet : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name, (WriteEffects.closeChannel (p := SP1Prime)).name] := by

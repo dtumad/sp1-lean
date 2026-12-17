@@ -11,7 +11,6 @@ or unit receiver tables cover HINT, control and the sixteen commitment lanes.
 
 namespace SP1Clean.Export.MixedHostCallTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
 /-- One of the twenty-one original handler components in the supervisor. -/
 inductive Handler where
@@ -29,7 +28,7 @@ private def Handler.position (h : Handler) : Nat :=
   | .commit d slot => WriteMixedHostTables.position (.bank d (some slot))
   | .control k => WriteMixedControlTables.position k
 
-private def Handler.component (h : Handler) : Component F :=
+private def Handler.component (h : Handler) : Component SP1Field :=
   match h with
   | .commit d slot => WriteMixedHostTables.component (.bank d (some slot))
   | .control k => WriteMixedControlTables.component k
@@ -41,10 +40,10 @@ private theorem components : handlers.map Handler.component = (HostHintReadHando
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent} {rows : List MixedCompiledRow}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The original control, queue, or commitment witness selected for a receiver. -/
-noncomputable def table (h : Handler) : Table F :=
+noncomputable def table (h : Handler) : Table SP1Field :=
   match h with
   | .commit d s => WriteMixedHostTables.table run.1 data (.bank d (some s))
   | .control k => WriteMixedControlTables.table run routed data k
@@ -54,7 +53,7 @@ private theorem table_component (h : Handler) : (table run routed data h).compon
   | control k => exact WriteMixedControlTables.table_component run routed data k
   | commit d slot => exact WriteMixedHostTables.registered run.1 data (.bank d (some slot))
 
-variable (finish : HostHintQueue.State F) (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+variable (finish : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish)
 
 private noncomputable abbrev supervisor := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
@@ -68,7 +67,7 @@ private theorem handler_cells (h : Handler) :
     let fixed := WriteMixedFixedResources.install run routed data hint packets (WriteMixedControlTables.install run routed data bank)
     exact WriteMixedHostTables.original_arrays run routed data hint header fixed packets (.bank d (some slot))
 
-private theorem receiver_values (bus : RawChannel F) (ts sourceTables : List (Table F)) (generated : Handler → Table F)
+private theorem receiver_values (bus : RawChannel SP1Field) (ts sourceTables : List (Table SP1Field)) (generated : Handler → Table SP1Field)
     (reg : ∀ h, (generated h).component = h.component)
     (actual : ts.map Table.table = ((sourceTables.drop 63).take 21).map Table.table)
     (physical : ts.map Table.component = handlers.map Handler.component)
@@ -83,7 +82,7 @@ private theorem receiver_values (bus : RawChannel F) (ts sourceTables : List (Ta
     have e := List.getElem_of_eq positions (i := i) (by simpa using ri)
     simpa only [List.getElem_map,List.getElem_range',Nat.one_mul] using e
   have hi : i < ts.length := by simpa using left
-  have stored := congrArg (fun xs : List (List (Array F)) => xs[i]?) actual
+  have stored := congrArg (fun xs : List (List (Array SP1Field)) => xs[i]?) actual
   simp only [List.getElem?_map,List.getElem?_eq_getElem hi,List.getElem?_take_of_lt (len ▸ ri),List.getElem?_drop] at stored
   have kept := cells handlers[i]
   rw [index,List.getElem?_map] at kept
@@ -95,7 +94,7 @@ private theorem receiver_values (bus : RawChannel F) (ts sourceTables : List (Ta
 
 /-- On any channel the twenty-one physical host receivers contribute the ordered
 ledgers of the generated control and commitment tables, with their full padding. -/
-theorem receiver_ledgers (bus : RawChannel F) :
+theorem receiver_ledgers (bus : RawChannel SP1Field) :
     let w := supervisor run routed data hint finish header packets bank
     (HostLocalHandoff.receiverTables (hostWitness w)).flatMap (·.interactionsWith bus) =
       handlers.flatMap (fun h => (table run routed data h).interactionsWith bus) := by

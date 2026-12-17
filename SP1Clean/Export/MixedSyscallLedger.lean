@@ -11,29 +11,28 @@ the host auxiliary tables. The generic routing ledger ends at that slot.
 namespace SP1Clean.Export.MixedSyscallLedger
 open Circuit Air.Flat Channels Machine Semantics Soundness TraceGen FormalModel.Shard WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
 /-- The release ECALL buses shared by its native row and the host supervisor. -/
 inductive Protocol where
   | routing | publicValues
 
 /-- The original raw channel used by the release instruction. -/
-def Protocol.channel : Protocol → RawChannel F
+def Protocol.channel : Protocol → RawChannel SP1Field
   | .routing => (syscallChannel (p := SP1Prime)).toRaw
   | .publicValues => (publicValuesChannel (p := SP1Prime)).toRaw
 
 variable (k : Protocol)
 
-private noncomputable def mentions (c : Component F) : Bool :=
+private noncomputable def mentions (c : Component SP1Field) : Bool :=
   (c.circuit.channels.map RawChannel.arity).contains k.channel.arity &&
     (c.circuit.channels.map RawChannel.name).contains k.channel.name
 
-private theorem absent {c : Component F} (off : mentions k c = false) : k.channel ∉ c.circuit.channels := by
+private theorem absent {c : Component SP1Field} (off : mentions k c = false) : k.channel ∉ c.circuit.channels := by
   intro used
   have seen : mentions k c = true := Bool.and_eq_true_iff.mpr
     ⟨List.contains_iff_mem.mpr (List.mem_map_of_mem used),List.contains_iff_mem.mpr (List.mem_map_of_mem used)⟩
   simp [off] at seen
 
-private theorem off_range {cs : List (Component F)} {start count n : ℕ}
+private theorem off_range {cs : List (Component SP1Field)} {start count n : ℕ}
     (checked : ((cs.drop start).take count).map (mentions k) = List.replicate count false)
     (lo : start ≤ n) (hi : n < start + count) (inside : n < cs.length) : k.channel ∉ cs[n].circuit.channels := by
   have h := List.getElem_of_eq checked (i := n-start) (by simp; omega)
@@ -80,7 +79,7 @@ private theorem protected_scope (im : ProgramImage) (s : ExecutionSnapshot) {n :
   · exact off_range k (start := 32) (count := 26) (cs := physical im s) (by cases k <;> rfl) (by omega) providers inside
   exact off_range k (start := 59) (count := 4) (cs := physical im s) (by cases k <;> rfl) (by omega) (by omega) inside
 
-private theorem host_scope {image : ProgramImage} {source : ExecutionSnapshot} {aux : List (Component F)}
+private theorem host_scope {image : ProgramImage} {source : ExecutionSnapshot} {aux : List (Component SP1Field)}
     (j : Fin (HostLocalCore.tables image source aux).length) (early : j.val < 63) (off : j.val ≠ 58) :
     k.channel ∉ (HostLocalCore.tables image source aux)[j].circuit.channels := by
   rcases j with ⟨n,inside⟩
@@ -91,7 +90,7 @@ private theorem host_scope {image : ProgramImage} {source : ExecutionSnapshot} {
   rw [List.getElem_append_left (by simpa only [List.length_set] using within),List.getElem_set_ne (Ne.symm off)]
   exact protected_scope k image source within off
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 private theorem verifier (w : EnsembleWitness (base image source target finish)) :
     (hostWitness w).verifierInteractionsWith k.channel = [] := by
   change ((_ : PublicVerifier _ _).install _).verifierOperations.interactionValuesWith k.channel _ = []
@@ -106,7 +105,7 @@ private theorem verifier (w : EnsembleWitness (base image source target finish))
     exact no (List.mem_map_of_mem (eq ▸ channels))
   · exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_append_left _ (by cases k <;> simp [Protocol.channel,LocalCore.baseEnsemble,sp1Ensemble_channels]))))
 
-private theorem local_ledger {aux : List (Component F)} {channels names channelNames registered}
+private theorem local_ledger {aux : List (Component SP1Field)} {channels names channelNames registered}
     (hw : EnsembleWitness (HostLocalCore.ensemble image source aux channels names channelNames registered))
     (silent : hw.verifierInteractionsWith k.channel = []) :
     hw.interactionsWith k.channel = (HostLocalCore.hostCallTable hw).interactionsWith k.channel ++

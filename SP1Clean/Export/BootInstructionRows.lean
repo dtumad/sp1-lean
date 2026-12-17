@@ -11,10 +11,9 @@ before the prover supplies its physical rows.
 namespace SP1Clean.Export.BootInstructionRows
 open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
-private abbrev Fp := ZMod SP1Prime
 
 /-- The installed instruction, including the RAM publication on memory families. -/
-def component (id : InstructionChipId) : Component Fp :=
+def component (id : InstructionChipId) : Component SP1Field :=
   if port : id ∈ RamSources.instructions then RamSources.component (.ordinary id port)
   else WriteSourceRegistry.publisher (.ordinary id)
 
@@ -56,7 +55,7 @@ theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload
     (id : InstructionChipId) : BootProviderRows.remaining ctx w ((slot ctx id).table w).component.circuit.name = true := by
   let name := ((slot ctx id).table w).component.circuit.name
   change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
-    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table Fp)).any
+    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table SP1Field)).any
       (fun t => t.component.circuit.name == name)) = true
   simp only [name,List.any_cons,List.any_nil]
   rw [(slot ctx id).table_component w,(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,

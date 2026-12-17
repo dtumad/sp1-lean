@@ -22,24 +22,22 @@ namespace SP1CleanTest.Core.FinalMemoryValue
 
 open Circuit SP1Clean SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-
 private def target : MemorySnapshot where
   registers := (Vector.replicate 32 0).set 1 123 |>.set 31 0xffffffffffffffff
   memory := ⟨[(65536, 9), (65539, 0), (65543, 17), (65539, 99), (2 ^ 48 - 1, 255)]⟩
 
-private instance byteDecidable (op : ByteOpcode) (a b c : Fp) : Decidable (op.constrain a b c) := by
+private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
 
-private def byteValid (values : List Fp) : Bool :=
+private def byteValid (values : List SP1Field) : Bool :=
   match values with
   | [opcode, a, b, c] =>
     [ByteOpcode.AND, .OR, .XOR, .U8Range, .LTU, .MSB, .Range].any fun op =>
-      opcode == (op.idx : Fp) && decide (op.constrain a b c)
+      opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
-private def localConstraints (snapshot : MemorySnapshot) (env : Environment Fp)
-    (operations : List (FlatOperation Fp)) : Bool :=
+private def localConstraints (snapshot : MemorySnapshot) (env : Environment SP1Field)
+    (operations : List (FlatOperation SP1Field)) : Bool :=
   operations.all fun operation =>
     match operation with
     | .assert expression => env expression == 0
@@ -51,10 +49,10 @@ private def localConstraints (snapshot : MemorySnapshot) (env : Environment Fp)
     | .witness .. | .interact .. => true
 
 private def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (snapshot : MemorySnapshot) (circuit : GeneralFormalCircuit Fp Input Output) (input : Input Fp) :
-    Bool × List (String × List Fp × Fp) :=
+    (snapshot : MemorySnapshot) (circuit : GeneralFormalCircuit SP1Field Input Output) (input : Input SP1Field) :
+    Bool × List (String × List SP1Field × SP1Field) :=
   let program := circuit.main (varFromOffset Input 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (program.operations (size Input)).toFlat
   let interactions := FlatOperation.interactions operations
   let bytes := interactions.all fun interaction =>
@@ -70,24 +68,24 @@ private def evaluate {Input Output : TypeMap} [ProvableType Input] [ProvableType
         interaction.channel.name == "SP1FinalMemoryChange").map
       fun interaction => (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
-private def balanced (rows : List (Bool × List (String × List Fp × Fp))) : Bool :=
+private def balanced (rows : List (Bool × List (String × List SP1Field × SP1Field))) : Bool :=
   let interactions := rows.flatMap Prod.snd
   rows.all Prod.fst && decide (interactions.length < SP1Prime) &&
     interactions.all fun (channel, message, _) =>
       ((interactions.filter fun entry => entry.1 == channel && entry.2.1 == message).map (·.2.2)).sum == 0
 
-private def word (value : ℕ) : Word Fp := bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
 
-private def record (address value clock : ℕ) : Channels.MemoryMsg Fp :=
-  ⟨((clock / 2 ^ 24 : ℕ) : Fp), ((clock % 2 ^ 24 : ℕ) : Fp), (word address)[0], (word address)[1],
+private def record (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
+  ⟨((clock / 2 ^ 24 : ℕ) : SP1Field), ((clock % 2 ^ 24 : ℕ) : SP1Field), (word address)[0], (word address)[1],
     (word address)[2], word value⟩
 
-private def register : Channels.MemoryMsg Fp := record 1 123 (2 ^ 24 + 8)
-private def ram : Channels.MemoryMsg Fp := record 65536 (target.memory.readWord 65536).toNat 264
+private def register : Channels.MemoryMsg SP1Field := record 1 123 (2 ^ 24 + 8)
+private def ram : Channels.MemoryMsg SP1Field := record 65536 (target.memory.readWord 65536).toNat 264
 
-private def registerRow (value : Channels.MemoryMsg Fp) := evaluate target (FinalRegisterValue.circuit target) value
+private def registerRow (value : Channels.MemoryMsg SP1Field) := evaluate target (FinalRegisterValue.circuit target) value
 
-private def ramRow (snapshot : MemorySnapshot) (value : Channels.MemoryMsg Fp) :=
+private def ramRow (snapshot : MemorySnapshot) (value : Channels.MemoryMsg SP1Field) :=
   evaluate snapshot (FinalRamValue.circuit snapshot) value
 
 private def registerReceipt := evaluate target
@@ -147,10 +145,10 @@ theorem receiptAccounting :
 private def source : MemorySnapshot :=
   { target with registers := target.registers.set 1 17, memory := target.memory.write 65536 10 }
 
-private def registerCheck (value : Channels.MemoryMsg Fp) (selected : Fp) :=
+private def registerCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
   evaluate target (FinalRegisterCheck.circuit target) (⟨value, selected⟩, 1)
 
-private def ramCheck (value : Channels.MemoryMsg Fp) (selected : Fp) :=
+private def ramCheck (value : Channels.MemoryMsg SP1Field) (selected : SP1Field) :=
   evaluate target (FinalRamCheck.circuit target) (⟨value, selected⟩, 1)
 
 private def changes (before after : MemorySnapshot) :=

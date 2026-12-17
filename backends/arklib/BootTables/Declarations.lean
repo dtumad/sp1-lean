@@ -19,21 +19,19 @@ open CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private abbrev F := ZMod SP1Prime
-
-private theorem publication (family : WriteProbe.HostSources.Family) (env : Environment F)
+private theorem publication (family : WriteProbe.HostSources.Family) (env : Environment SP1Field)
     (ok : (WriteProbe.HostSources.component family).operations.ConstraintsHold env) :
     (WriteProbe.HostSources.original family).operations.ConstraintsHold env := by
   let comp := WriteProbe.HostSources.original (p := SP1Prime) family
   have unchanged (silent : ∀ msg data, (WriteProbe.readbackChannel (p := SP1Prime)).Guarantees msg data)
-      (sites : List (Receipt.Projection F comp.Input WriteProbe.Readback))
+      (sites : List (Receipt.Projection SP1Field comp.Input WriteProbe.Readback))
       (checked : ((Receipt.many comp.circuit WriteProbe.readbackChannel silent sites).instantiate.operations 0).ConstraintsHold env) :
       comp.operations.ConstraintsHold env := by
     rw [Operations.ConstraintsHold, Receipt.many_constraints, Receipt.many_lookups] at checked
     exact checked
   exact unchanged (fun _ _ => trivial) _ ok
 
-private theorem profile (env : Environment F)
+private theorem profile (env : Environment SP1Field)
     (ok : (BootControlRows.component .ecall).operations.ConstraintsHold env) :
     SyscallCodeGuard.Spec ⟨(HostCallLedger.input env).op_a_memory.prev_value,
       (HostCallLedger.input env).is_real⟩ := by
@@ -43,18 +41,18 @@ private theorem profile (env : Environment F)
   simpa only [eval_varFromOffset_valueFromOffset, HostCallLedger.input] using
     CoreSyscallChip.profile_of_constraints _ _ env core
 
-private def row (r : Array F) := HostCallLedger.input (Environment.fromArray r (.empty F))
+private def row (r : Array SP1Field) := HostCallLedger.input (Environment.fromArray r (.empty SP1Field))
 
 /-- Presence is read at the instruction, before the host dispatch. -/
-def Declares (cells : List (Array F)) (code : BitVec 64) : Prop :=
-  ∃ r ∈ cells, (row r).is_real = 1 ∧ (row r).op_a_memory.prev_value[0] = (code.toNat : F)
+def Declares (cells : List (Array SP1Field)) (code : BitVec 64) : Prop :=
+  ∃ r ∈ cells, (row r).is_real = 1 ∧ (row r).op_a_memory.prev_value[0] = (code.toNat : SP1Field)
 
 /-- Both public flags report actual declaration presence, including absence. -/
-def Flags (c : BootClaim) (cells : List (Array F)) : Prop :=
+def Flags (c : BootClaim) (cells : List (Array SP1Field)) : Prop :=
   (Declares cells SyscallKind.commit.code ↔ c.commitments.commit = true) ∧
   (Declares cells SyscallKind.commitDeferred.code ↔ c.commitments.commitDeferred = true)
 
-private theorem low_word (w : Word F) (limbs : w.isU64)
+private theorem low_word (w : Word SP1Field) (limbs : w.isU64)
     (supported : SyscallKind.Supported w.toBitVec64) :
     w[0].val = w.toBitVec64.toNat := by
   have small : w.toBitVec64.toNat < 65536 := by
@@ -64,12 +62,12 @@ private theorem low_word (w : Word F) (limbs : w.isU64)
   rw [Word.toBitVec64_toNat limbs, Word.toNat_def] at small ⊢
   omega
 
-private theorem declares_iff (cells : List (Array F)) (code : BitVec 64)
+private theorem declares_iff (cells : List (Array SP1Field)) (code : BitVec 64)
     (small : code.toNat < SP1Prime)
     (valid : ∀ r ∈ cells, SyscallCodeGuard.Spec ⟨(row r).op_a_memory.prev_value, (row r).is_real⟩) :
     Declares cells code ↔ (callsOfRows cells).any (·.rawCode == code) = true := by
-  have port (r : Array F) (hr : r ∈ cells) (active : (row r).is_real = 1) :
-      (row r).op_a_memory.prev_value[0] = (code.toNat : F) ↔ (syscallEventOfRow (row r)).rawCode = code := by
+  have port (r : Array SP1Field) (hr : r ∈ cells) (active : (row r).is_real = 1) :
+      (row r).op_a_memory.prev_value[0] = (code.toNat : SP1Field) ↔ (syscallEventOfRow (row r)).rawCode = code := by
     obtain ⟨limbs, supported⟩ := (valid r hr).2 active
     rw [← (ZMod.val_injective SP1Prime).eq_iff, ZMod.val_natCast_of_lt small, low_word _ limbs supported,
       ← BitVec.toNat_inj]
@@ -93,7 +91,7 @@ theorem flags_of_constraints (c : BootClaim) (hs : List Bytes) (o : BootClaim.Ta
     Flags c cells ↔ c.observesCalls (o.snapshot c).host (callsOfRows cells) = true := by
   intro cells
   let slot := BootControlRows.slot (context c hs (o.snapshot c)) .ecall
-  have good (r : Array F) (hr : r ∈ cells) :
+  have good (r : Array SP1Field) (hr : r ∈ cells) :
       SyscallCodeGuard.Spec ⟨(row r).op_a_memory.prev_value, (row r).is_real⟩ := by
     have holds := slot.table_constraints w valid r hr
     rw [slot.table_component w] at holds
@@ -111,26 +109,26 @@ theorem flags_of_constraints (c : BootClaim) (hs : List Bytes) (o : BootClaim.Ta
 namespace Declarations
 open SlotEnsemble
 
-private def ecall := varFromOffset (F := F) SyscallInstrsChip.Inputs 0
+private def ecall := varFromOffset (F := SP1Field) SyscallInstrsChip.Inputs 0
 
 /-- Each cubic factor is one on a vacancy or a padding row and is the
 difference of two canonical codes otherwise. The public capacity fixes the
 number of factors. A repeated call still yields zero, even in finite characteristic. -/
-noncomputable def product (b : Block F) (cells : Array F) (code : BitVec 64) : F :=
+noncomputable def product (b : Block SP1Field) (cells : Array SP1Field) (code : BitVec 64) : SP1Field :=
   ∏ i : Fin b.capacity,
     let active := value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] ecall.is_real)
     let low := value cells (RowConstraints.onRow b.input.2[i] ecall.op_a_memory.prev_value[0])
-    1 - active + active * (low - (code.toNat : F))
+    1 - active + active * (low - (code.toNat : SP1Field))
 
-private theorem readings (r : Array F) :
-    let env := Environment.fromArray r (.empty F)
+private theorem readings (r : Array SP1Field) :
+    let env := Environment.fromArray r (.empty SP1Field)
     ecall.is_real.eval env = (row r).is_real ∧
       (eval env ecall.op_a_memory.prev_value)[0] = (row r).op_a_memory.prev_value[0] := by
   rw [row, HostCallLedger.input, ← eval_varFromOffset_valueFromOffset]
-  have get (env : Environment F) (input : Var SyscallInstrsChip.Inputs F) :
+  have get (env : Environment SP1Field) (input : Var SyscallInstrsChip.Inputs SP1Field) :
       input.is_real.eval env = (eval env input).is_real ∧
       (eval env input.op_a_memory.prev_value)[0] = (eval env input).op_a_memory.prev_value[0] := by
-    have memory (m : Circuits.Types.RegisterAccessCols (Expression F)) :
+    have memory (m : Circuits.Types.RegisterAccessCols (Expression SP1Field)) :
         (ProvableStruct.eval env m).prev_value = Eval.eval env m.prev_value := by
       cases m
       simp only [circuit_norm]
@@ -138,19 +136,19 @@ private theorem readings (r : Array F) :
     simp only [circuit_norm, memory]
   exact get _ ecall
 
-private theorem factor_iff (m t x y : F) (mask : m = 0 ∨ m = 1)
+private theorem factor_iff (m t x y : SP1Field) (mask : m = 0 ∨ m = 1)
     (real : m = 1 → t = 0 ∨ t = 1) :
     1 - m * t + m * t * (x - y) = 0 ↔ m = 1 ∧ t = 1 ∧ x = y := by
   rcases mask with rfl | rfl
   · simp
   · rcases real rfl with rfl | rfl <;> simp [sub_eq_zero]
 
-private theorem product_iff (b : Block F) (cells : Array F) (code : BitVec 64)
+private theorem product_iff (b : Block SP1Field) (cells : Array SP1Field) (code : BitVec 64)
     (reg : b.component = BootControlRows.component .ecall)
     (free : b.component.operations.lookups = [])
-    (checked : b.Checked (Environment.fromArray cells (.empty F))) :
-    product b cells code = 0 ↔ Declares (b.rows (Environment.fromArray cells (.empty F))) code := by
-  let env := Environment.fromArray cells (.empty F)
+    (checked : b.Checked (Environment.fromArray cells (.empty SP1Field))) :
+    product b cells code = 0 ↔ Declares (b.rows (Environment.fromArray cells (.empty SP1Field))) code := by
+  let env := Environment.fromArray cells (.empty SP1Field)
   obtain ⟨⟨k, _, mask⟩, valid⟩ := (b.checked_iff env).mp checked
   let entry (i : Fin b.capacity) := ((eval env b.input.2)[i.val]).toArray
   have gate (i : Fin b.capacity) : (eval env b.input.1)[i.val] = 0 ∨ (eval env b.input.1)[i.val] = 1 := by
@@ -160,16 +158,16 @@ private theorem product_iff (b : Block F) (cells : Array F) (code : BitVec 64)
   have binary (i : Fin b.capacity) (live : (eval env b.input.1)[i.val] = 1) :
       (row (entry i)).is_real = 0 ∨ (row (entry i)).is_real = 1 := by
     have mem := (b.mem_rows env (entry i)).mpr ⟨i, live, rfl⟩
-    have ok : b.component.operations.ConstraintsHold (Environment.fromArray (entry i) (.empty F)) :=
+    have ok : b.component.operations.ConstraintsHold (Environment.fromArray (entry i) (.empty SP1Field)) :=
       ⟨valid _ mem, by simp [free]⟩
     rw [reg] at ok
     exact (profile _ ok).1
   have hit (i : Fin b.capacity) :
       let active := value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] ecall.is_real)
       let low := value cells (RowConstraints.onRow b.input.2[i] ecall.op_a_memory.prev_value[0])
-      1 - active + active * (low - (code.toNat : F)) = 0 ↔
+      1 - active + active * (low - (code.toNat : SP1Field)) = 0 ↔
         (eval env b.input.1)[i.val] = 1 ∧ (row (entry i)).is_real = 1 ∧
-        (row (entry i)).op_a_memory.prev_value[0] = (code.toNat : F) := by
+        (row (entry i)).op_a_memory.prev_value[0] = (code.toNat : SP1Field) := by
     simp only [value_eq, RowConstraints.eval_onRow, Fin.getElem_fin,
       ProvableType.getElem_eval_fields, getElem_eval_vector]
     rw [(readings (entry i)).1, (readings (entry i)).2]
@@ -209,10 +207,10 @@ theorem block_eq (ctx other : InstalledAssembly.Context) (caps : Vector Nat 130)
 
 /-- The public declaration bit selects one of two equations. Absence
 requires an inverse of the product in the same field. -/
-def declared (flag : Bool) (x : F) : Prop :=
+def declared (flag : Bool) (x : SP1Field) : Prop :=
   if flag then x = 0 else ∃ y, x * y = 1
 
-theorem declared_iff (flag : Bool) (x : F) : declared flag x ↔ (x = 0 ↔ flag = true) := by
+theorem declared_iff (flag : Bool) (x : SP1Field) : declared flag x ↔ (x = 0 ↔ flag = true) := by
   cases flag
   · simp only [declared, Bool.false_eq_true, ↓reduceIte, iff_false]
     constructor
@@ -223,18 +221,18 @@ theorem declared_iff (flag : Bool) (x : F) : declared flag x ↔ (x = 0 ↔ flag
 
 /-- A public ECALL block and two factored polynomial zero tests.
 The assignment supplies only the values of the common field vector. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (cells : Array F) : Prop :=
+def Installed (c : BootClaim) (caps : Vector Nat 130) (cells : Array SP1Field) : Prop :=
   ∃ b, block? (context c [] (c.boot [])) caps = some b ∧
     declared c.commitments.commit (product b cells SyscallKind.commit.code) ∧
     declared c.commitments.commitDeferred (product b cells SyscallKind.commitDeferred.code)
 
-private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ensemble F SP1PublicIO)
-    (hs : Vector Nat ens.tables.length) (pub : SP1PublicIO F) (xs : Vector F (width ens hs))
-    (b : Block F) (publicBlock : block? (context c [] (c.boot [])) caps = some b)
+private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ensemble SP1Field SP1PublicIO)
+    (hs : Vector Nat ens.tables.length) (pub : SP1PublicIO SP1Field) (xs : Vector SP1Field (width ens hs))
+    (b : Block SP1Field) (publicBlock : block? (context c [] (c.boot [])) caps = some b)
     (found : (blocks ens hs)[ecallPosition]? = some b)
     (reg : b.component = BootControlRows.component .ecall)
     (sat : Slots.Satisfies ens hs pub xs) :
-    let env := Environment.fromArray xs.toArray (.empty F)
+    let env := Environment.fromArray xs.toArray (.empty SP1Field)
     Installed c caps xs.toArray ↔
       ∃ calls, (rows ens hs env)[ecallPosition]? = some calls ∧ Flags c calls := by
   intro env
@@ -252,9 +250,9 @@ private theorem installed_at (c : BootClaim) (caps : Vector Nat 130) (ens : Ense
 /-- On any locally checked assignment the publicly installed products give exactly
 the two declarations observed in the occupied physical rows of the private context. -/
 theorem installed_iff (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
-    (events : c.limits.events = ctx.limits.events) (xs : SlotInput ctx caps F)
+    (events : c.limits.events = ctx.limits.events) (xs : SlotInput ctx caps SP1Field)
     (holds : Slots.Satisfies (assembly ctx) (capacities ctx caps) ctx.header xs) :
-    let env := Environment.fromArray xs.toArray (.empty F)
+    let env := Environment.fromArray xs.toArray (.empty SP1Field)
     Installed c caps xs.toArray ↔
       ∃ calls, (rows (assembly ctx) (capacities ctx caps) env)[ecallPosition]? = some calls ∧ Flags c calls := by
   obtain ⟨b, found, reg⟩ := registered ctx caps

@@ -18,35 +18,33 @@ namespace SP1CleanTest.Core.HostControl
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
-
-private def word (value : ℕ) : Word Fp :=
+private def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message Fp :=
+private def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, 1, word (if halt then 0 else 3), word arg1, word arg2, 0⟩
 
-private def evaluateHalt (input : HostCallChip.Message Fp) (corrupt : Option ℕ := none) : Bool × Ledger :=
+private def evaluateHalt (input : HostCallChip.Message SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostHaltChip.main (varFromOffset HostHaltChip.Inputs 0))
     (toElements (HostHaltChip.populate input)).toList corrupt
 
-private def evaluateEnter (input : HostCallChip.Message Fp) : Bool × Ledger :=
+private def evaluateEnter (input : HostCallChip.Message SP1Field) : Bool × Ledger :=
   evaluateProgram (HostNoopChip.main .enter (varFromOffset HostNoopChip.Inputs 0)) (toElements input).toList
 
-private def instruction (halt : Bool) (arg1 arg2 : ℕ) : SyscallInstrsChip.Inputs Fp :=
+private def instruction (halt : Bool) (arg1 arg2 : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
   let code : ℕ := if halt then 0 else 3
-  let input : SyscallInstrsChip.Inputs Fp :=
+  let input : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, 0, 1, #v[0, 1, 0]⟩
       op_a := 5, op_a_memory := ⟨word code, ⟨0, 4⟩⟩, op_a_0 := 0
       op_b := 10, op_b_memory := ⟨word arg1, ⟨0, 3⟩⟩
       op_c := 11, op_c_memory := ⟨word arg2, ⟨0, 2⟩⟩
       next_pc := if halt then #v[1, 0, 0] else #v[4, 1, 0], is_halt := if halt then 1 else 0
       op_a_value := 0, syscall_id_bytes := U16toU8OperationSafe.populate (word code)
-      is_enter_unconstrained := IsZeroOperation.populate ((code : Fp) - 3)
-      is_hint_len := IsZeroOperation.populate ((code : Fp) - 240)
-      is_halt_zero := IsZeroOperation.populate (code : Fp)
-      is_commit := IsZeroOperation.populate ((code : Fp) - 16)
-      is_commit_deferred := IsZeroOperation.populate ((code : Fp) - 26)
+      is_enter_unconstrained := IsZeroOperation.populate ((code : SP1Field) - 3)
+      is_hint_len := IsZeroOperation.populate ((code : SP1Field) - 240)
+      is_halt_zero := IsZeroOperation.populate (code : SP1Field)
+      is_commit := IsZeroOperation.populate ((code : SP1Field) - 16)
+      is_commit_deferred := IsZeroOperation.populate ((code : SP1Field) - 26)
       digest_index_bits := Vector.replicate 8 0, digest_word := 0
       op_b_cmp := ⟨if arg1 / 65536 < 32512 then 1 else 0⟩
       op_c_cmp := ⟨if arg2 / 65536 < 32512 then 1 else 0⟩, is_real := 1 }
@@ -120,7 +118,7 @@ private def host : HostState :=
     stdout := [5], stderr := [6]
     requests := [⟨15, [7, 8]⟩] }
 
-private def context (input : HostCallChip.Message Fp) : HostReadContext where
+private def context (input : HostCallChip.Message SP1Field) : HostReadContext where
   register index := if index == 5 then some (Word.toBitVec64 input.code)
     else if index == 10 then some (Word.toBitVec64 input.arg1)
     else if index == 11 then some (Word.toBitVec64 input.arg2) else none

@@ -17,41 +17,40 @@ namespace SP1CleanTest.Core.HostCommit
 
 open Circuit Air.Flat SP1Clean SP1Clean.HostCommitChip SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
 open HostChecks
 
-private def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs Fp)
+private def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs SP1Field)
     (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (HostCommitChip.main deferred slot (varFromOffset Inputs 0))
     (toElements input).toList corrupt
 
-private def word (value : ℕ) : Word Fp :=
+private def word (value : ℕ) : Word SP1Field :=
   Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
-private def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message Fp :=
+private def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, clock, codeWord deferred, slotWord slot, word value, codeWord deferred⟩
 
-private def genesis : HostCommitChip.State Fp := ⟨0, 0, Vector.replicate 8 0⟩
+private def genesis : HostCommitChip.State SP1Field := ⟨0, 0, Vector.replicate 8 0⟩
 
-private def row (deferred : Bool) (slot : Fin 8) (value : ℕ) : Inputs Fp :=
+private def row (deferred : Bool) (slot : Fin 8) (value : ℕ) : Inputs SP1Field :=
   HostCommitChip.populate deferred (call deferred slot 1 value) genesis
 
-private def instruction (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : SyscallInstrsChip.Inputs Fp :=
+private def instruction (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : SyscallInstrsChip.Inputs SP1Field :=
   let code : ℕ := if deferred then 26 else 16
-  let input : SyscallInstrsChip.Inputs Fp :=
+  let input : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨0, (clock / 65536 : ℕ), (clock % 65536 : ℕ), #v[0, 1, 0]⟩
       op_a := 5, op_a_memory := ⟨codeWord deferred, ⟨0, (clock + 3 : ℕ)⟩⟩, op_a_0 := 0
       op_b := 10, op_b_memory := ⟨slotWord slot, ⟨0, (clock + 2 : ℕ)⟩⟩
       op_c := 11, op_c_memory := ⟨word value, ⟨0, (clock + 1 : ℕ)⟩⟩
       next_pc := #v[4, 1, 0], is_halt := 0, op_a_value := codeWord deferred
       syscall_id_bytes := U16toU8OperationSafe.populate (codeWord deferred)
-      is_enter_unconstrained := IsZeroOperation.populate ((code : Fp) - 3)
-      is_hint_len := IsZeroOperation.populate ((code : Fp) - 240)
-      is_halt_zero := IsZeroOperation.populate (code : Fp)
-      is_commit := IsZeroOperation.populate ((code : Fp) - 16)
-      is_commit_deferred := IsZeroOperation.populate ((code : Fp) - 26)
+      is_enter_unconstrained := IsZeroOperation.populate ((code : SP1Field) - 3)
+      is_hint_len := IsZeroOperation.populate ((code : SP1Field) - 240)
+      is_halt_zero := IsZeroOperation.populate (code : SP1Field)
+      is_commit := IsZeroOperation.populate ((code : SP1Field) - 16)
+      is_commit_deferred := IsZeroOperation.populate ((code : SP1Field) - 26)
       digest_index_bits := Vector.ofFn (fun i : Fin 8 => if i == slot then 1 else 0)
-      digest_word := if deferred then 0 else Vector.ofFn (fun i : Fin 4 => ((value / 256 ^ i.val % 256 : ℕ) : Fp))
+      digest_word := if deferred then 0 else Vector.ofFn (fun i : Fin 4 => ((value / 256 ^ i.val % 256 : ℕ) : SP1Field))
       op_b_cmp := ⟨1⟩, op_c_cmp := ⟨if value / 65536 < 32512 then 1 else 0⟩, is_real := 1 }
   input
 

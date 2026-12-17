@@ -11,15 +11,14 @@ rows. The release compiler has a fixed public allocation of 32 reader slots.
 
 namespace SP1Clean.Export.BootRegisterBalance
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly
 
 /-- Native balances retained after delegating the outgoing register ledger to Clean. -/
 def remaining (name : String) : Bool := name != SnapshotMembership.name true false
 
 private theorem restored_iff {n b k m : Nat} (c : BootClaim) (h : HintOpening n b k)
-    (tables : HostHintQueue.PrivateSource.Providers.Tables) (ram : Table Fp)
-    (x : Input m Fp) (packed : pack? m h.registerReaderCells = some x.2) :
+    (tables : HostHintQueue.PrivateSource.Providers.Tables) (ram : Table SP1Field)
+    (x : Input m SP1Field) (packed : pack? m h.registerReaderCells = some x.2) :
     h.checkRestored c tables x.1 ram = true ↔
       h.checkRestoredOn c tables x.1 ram remaining = true ∧ (circuit m).Spec x := by
   let ctx := context c (h.suffix c) (h.endpoint.snapshot c)

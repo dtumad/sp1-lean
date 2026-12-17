@@ -7,28 +7,28 @@ namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Soundness Semantics
 open scoped Classical
 
-private abbrev Ledger := List (Interaction Fp)
+private abbrev Ledger := List (Interaction SP1Field)
 
-private noncomputable def pull (context : Context) (channel : RawChannel Fp) (clock : BitVec 48) : Ledger :=
+private noncomputable def pull (context : Context) (channel : RawChannel SP1Field) (clock : BitVec 48) : Ledger :=
   if channel = HostHintQueue.stateChannel.toRaw then
     [HostHintQueue.stateChannel.pulledValue (context.withClock clock).finalHints] else []
 
-private def Varies (context : Context) (channel : RawChannel Fp) (ledger : BitVec 48 → Ledger) : Prop :=
+private def Varies (context : Context) (channel : RawChannel SP1Field) (ledger : BitVec 48 → Ledger) : Prop :=
   ∃ first last, ∀ clock, ledger clock = first ++ pull context channel clock ++ last
 
-private theorem appendFixed {context : Context} {channel : RawChannel Fp} {left right : BitVec 48 → Ledger}
+private theorem appendFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → Ledger}
     (varies : Varies context channel left) (fixed : ∀ clock, right clock = right 0) :
     Varies context channel (fun clock => left clock ++ right clock) := by
   obtain ⟨first, last, formula⟩ := varies
   exact ⟨first, last ++ right 0, fun clock => by dsimp only; rw [formula, fixed clock, List.append_assoc]⟩
 
-private theorem prependFixed {context : Context} {channel : RawChannel Fp} {left right : BitVec 48 → Ledger}
+private theorem prependFixed {context : Context} {channel : RawChannel SP1Field} {left right : BitVec 48 → Ledger}
     (fixed : ∀ clock, left clock = left 0) (varies : Varies context channel right) :
     Varies context channel (fun clock => left clock ++ right clock) := by
   obtain ⟨first, last, formula⟩ := varies
   exact ⟨left 0 ++ first, last, fun clock => by dsimp only; rw [formula, fixed clock]; simp only [List.append_assoc]⟩
 
-private theorem queue (context : Context) (env : Environment Fp) (channel : RawChannel Fp) :
+private theorem queue (context : Context) (env : Environment SP1Field) (channel : RawChannel SP1Field) :
     Varies context channel (fun clock =>
       ((SP1Clean.HostHintQueueBoundary.main context.source.host.io.hints (context.withClock clock).finalHints ()).operations 0).interactionValuesWith channel env) := by
   by_cases same : channel = HostHintQueue.stateChannel.toRaw
@@ -42,7 +42,7 @@ private theorem queue (context : Context) (env : Environment Fp) (channel : RawC
 private abbrev host (context : Context) (clock : BitVec 48) :=
   Soundness.HostHintQueueBoundary.boundary context.source (context.withClock clock).finalHints context.target.host
 
-private theorem hostEmission (context : Context) (env : Environment Fp) (channel : RawChannel Fp) :
+private theorem hostEmission (context : Context) (env : Environment SP1Field) (channel : RawChannel SP1Field) :
     Varies context channel (fun clock => (host context clock).emit.circuitOperations.interactionValuesWith channel env) := by
   simp only [ClosedVerifier.emit_values, ClosedVerifier.operations, host, Soundness.HostHintQueueBoundary.boundary,
     HostBoundary.closed_main, HostBoundary.values]
@@ -51,8 +51,8 @@ private theorem hostEmission (context : Context) (env : Environment Fp) (channel
   apply appendFixed _ (fun _ => rfl)
   exact queue context _ channel
 
-private theorem closedValues (closed : ClosedVerifier Fp) (before : Ensemble Fp SP1PublicIO)
-    (env : Environment Fp) (channel : RawChannel Fp) :
+private theorem closedValues (closed : ClosedVerifier SP1Field) (before : Ensemble SP1Field SP1PublicIO)
+    (env : Environment SP1Field) (channel : RawChannel SP1Field) :
     (closed.program before).circuitOperations.interactionValuesWith channel env =
       closed.emit.circuitOperations.interactionValuesWith channel env ++
         (Verifier.checkZeros (closed.channelName before) closed.operations.constraints).circuitOperations.interactionValuesWith channel env := by
@@ -68,7 +68,7 @@ private theorem hostConstraints (context : Context) (clock : BitVec 48) :
     HostCommitEndpoint.circuit, HostCommitEndpoint.main, HostCommitBoundary.verifier, HostCommitBoundary.verifierMain,
     HostExitBoundary.circuit, HostExitBoundary.main]
 
-private theorem hostProgram (context : Context) (before : Ensemble Fp SP1PublicIO) (env : Environment Fp) (channel : RawChannel Fp) :
+private theorem hostProgram (context : Context) (before : Ensemble SP1Field SP1PublicIO) (env : Environment SP1Field) (channel : RawChannel SP1Field) :
     Varies context channel (fun clock => ((host context clock).program before).circuitOperations.interactionValuesWith channel env) := by
   simp only [closedValues]
   apply appendFixed (hostEmission context env channel)
@@ -76,16 +76,16 @@ private theorem hostProgram (context : Context) (before : Ensemble Fp SP1PublicI
   rw [hostConstraints context clock]
   rfl
 
-private structure Tracks (context : Context) (ensembles : BitVec 48 → Ensemble Fp SP1PublicIO) : Prop where
+private structure Tracks (context : Context) (ensembles : BitVec 48 → Ensemble SP1Field SP1PublicIO) : Prop where
   registry : ∀ clock, (ensembles clock).channels = (ensembles 0).channels
   ledger : ∀ env channel, Varies context channel (fun clock => (ensembles clock).verifierOperations.interactionValuesWith channel env)
 
-private theorem channelNameEq (stem : String) {left right : Ensemble Fp SP1PublicIO} (same : left.channels = right.channels) :
+private theorem channelNameEq (stem : String) {left right : Ensemble SP1Field SP1PublicIO} (same : left.channels = right.channels) :
     VerifierChannel.channelName stem left = VerifierChannel.channelName stem right := by
   simp only [VerifierChannel.channelName, VerifierChannel.channelNames, same]
 
-private theorem Tracks.publicCheck {context : Context} {ensembles : BitVec 48 → Ensemble Fp SP1PublicIO}
-    (prior : Tracks context ensembles) (check : PublicVerifier Fp SP1PublicIO) :
+private theorem Tracks.publicCheck {context : Context} {ensembles : BitVec 48 → Ensemble SP1Field SP1PublicIO}
+    (prior : Tracks context ensembles) (check : PublicVerifier SP1Field SP1PublicIO) :
     Tracks context (fun clock => check.install (ensembles clock)) where
   registry clock := by
     change (ensembles clock).channels ++ [VerifierChannel.channel check.name (ensembles clock)] =
@@ -101,8 +101,8 @@ private theorem Tracks.publicCheck {context : Context} {ensembles : BitVec 48 �
       (Verifier.checkZeros (VerifierChannel.channelName check.name (ensembles 0)) _).circuitOperations.interactionValuesWith channel env
     rw [channelNameEq _ (prior.registry clock)]
 
-private theorem Tracks.closedCheck {context : Context} {ensembles : BitVec 48 → Ensemble Fp SP1PublicIO}
-    (prior : Tracks context ensembles) (check : ClosedVerifier Fp) (registered : ∀ clock, check.circuit.channels ⊆ (ensembles clock).channels) :
+private theorem Tracks.closedCheck {context : Context} {ensembles : BitVec 48 → Ensemble SP1Field SP1PublicIO}
+    (prior : Tracks context ensembles) (check : ClosedVerifier SP1Field) (registered : ∀ clock, check.circuit.channels ⊆ (ensembles clock).channels) :
     Tracks context (fun clock => check.install (ensembles clock) (registered clock)) where
   registry clock := by
     change (ensembles clock).channels ++ [VerifierChannel.channel check.name (ensembles clock)] =
@@ -116,14 +116,14 @@ private theorem Tracks.closedCheck {context : Context} {ensembles : BitVec 48 �
     intro clock
     simp only [ClosedVerifier.channelName, channelNameEq check.name (prior.registry clock)]
 
-private theorem Tracks.sameVerifier {context : Context} {ensembles changed : BitVec 48 → Ensemble Fp SP1PublicIO}
+private theorem Tracks.sameVerifier {context : Context} {ensembles changed : BitVec 48 → Ensemble SP1Field SP1PublicIO}
     (prior : Tracks context ensembles) (registry : ∀ clock, (changed clock).channels = (ensembles clock).channels)
     (program : ∀ clock, (changed clock).verifier = (ensembles clock).verifier) : Tracks context changed where
   registry clock := (registry clock).trans ((prior.registry clock).trans (registry 0).symm)
   ledger env channel := by simpa only [Ensemble.verifierOperations, program] using prior.ledger env channel
 
-private theorem Tracks.interactions {context : Context} {ensembles : BitVec 48 → Ensemble Fp SP1PublicIO}
-    (prior : Tracks context ensembles) (check : ClosedVerifier Fp) (registered : ∀ clock, check.circuit.channels ⊆ (ensembles clock).channels) :
+private theorem Tracks.interactions {context : Context} {ensembles : BitVec 48 → Ensemble SP1Field SP1PublicIO}
+    (prior : Tracks context ensembles) (check : ClosedVerifier SP1Field) (registered : ∀ clock, check.circuit.channels ⊆ (ensembles clock).channels) :
     Tracks context (fun clock => check.withInteractions (ensembles clock) (registered clock)) where
   registry := prior.registry
   ledger env channel := by
@@ -194,7 +194,7 @@ private theorem completeVerifier (context : Context) : Tracks context (base cont
     (HostHintTarget.checker context.source.host context.target.host (Address.toNat (publicCursor context).head))).publicCheck
     (ResourceBoundary.checker context.limits context.source context.target)
 
-theorem verifier_split (context : Context) (env : Environment Fp) (channel : RawChannel Fp) :
+theorem verifier_split (context : Context) (env : Environment SP1Field) (channel : RawChannel SP1Field) :
     ∃ first last, ∀ clock, (base context clock).verifierOperations.interactionValuesWith channel env =
       first ++ (if channel = HostHintQueue.stateChannel.toRaw then
         [HostHintQueue.stateChannel.pulledValue (context.withClock clock).finalHints] else []) ++ last :=

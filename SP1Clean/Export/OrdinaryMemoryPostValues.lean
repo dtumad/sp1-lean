@@ -11,7 +11,6 @@ the words to the header permutation preserves duplicates and yields the full led
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
-private abbrev F := ZMod SP1Prime
 
 private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (keys : (xs.map f).Perm (ys.map f))
     (same : ∀ x ∈ xs, ∀ y ∈ ys, f x = f y → x = y) : xs.Perm ys := by
@@ -28,12 +27,12 @@ private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (
     exact ((ih remainder (fun x h y k => same x (List.mem_cons_of_mem _ h) y (List.mem_of_mem_erase k))).cons head).trans remove.symm
 
 private theorem clock_roundtrip (n : ℕ) (fit : n < 2 ^ 48) :
-    clkNat ((n / 2 ^ 24 : ℕ) : F) ((n % 2 ^ 24 : ℕ) : F) = n := by
+    clkNat ((n / 2 ^ 24 : ℕ) : SP1Field) ((n % 2 ^ 24 : ℕ) : SP1Field) = n := by
   unfold clkNat
   repeat' rw [ZMod.val_natCast_of_lt (by have := Fact.out (p := 2 ^ 25 < SP1Prime); omega)]
   omega
 
-private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : ProverData F) (base pc : ℕ)
+private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field) (base pc : ℕ)
     (state : (r.toChipRow data).view.state = cpuStateCols base pc) (fit : base < 2 ^ 48) :
     StateMsg.timeNat (r.ordinaryRowFacts data).statePull = base := by
   change clkNat _ _ = base
@@ -42,7 +41,7 @@ private theorem actual_clock (r : DecodedInstructionRow SP1Prime) (data : Prover
   rw [state, cpuStateCols_clk_high, clkLow_eq, Nat.shiftRight_eq_div_pow]
   exact clock_roundtrip base fit
 
-private theorem key_congr {m n : MemoryMsg F} (eqKey : header m = header n) :
+private theorem key_congr {m n : MemoryMsg SP1Field} (eqKey : header m = header n) :
     MemoryMsg.locOf m = MemoryMsg.locOf n ∧ MemoryMsg.timeNat m = MemoryMsg.timeNat n ∧ (m.value = n.value → m = n) := by
   cases m
   cases n
@@ -76,7 +75,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     (made : compileInstructionEvent? view frontier source.clock = some result) (phase : activeClockPhase source.clock)
     (clockFit : source.clock < 2 ^ 48) (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
     (listed : InstructionProgram.message result.routed.id result.routed.event ∈ image.programRows)
-    (valid : result.routed.id.Valid result.routed.event) (data : ProverData F) (hint : ProverHint F) :
+    (valid : result.routed.id.Valid result.routed.event) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let id := result.routed.id
     let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
@@ -118,7 +117,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     rw [key, clock, start, loc, stop] at word
     have planned : t.touch ∈ result.plan := (compileInstructionEvent?_stamped_touches made) ▸ List.mem_map_of_mem used
     have expected := scheduled_word (instructionAccessPlan_wellFormed computed) runs source.clock t planned
-    change _ = Word.toBitVec64 (wordOfNat t.touch.pushed.toNat : Word F)
+    change _ = Word.toBitVec64 (wordOfNat t.touch.pushed.toNat : Word SP1Field)
     rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact Option.some.inj (word.symm.trans expected)
 

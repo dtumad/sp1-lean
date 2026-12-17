@@ -21,7 +21,7 @@ private def source (exit : ℕ) : ExecutionSnapshot where
   clock := 9
 
 /-- HALT's canonical exit and terminal PC are public. -/
-def header (exit : ℕ) : SP1PublicIO Fp :=
+def header (exit : ℕ) : SP1PublicIO SP1Field :=
   SP1StateBoundary.ofEndpoints 9 131072 273 1 exit default
 
 /-- One actual semantic HALT with shared physical boundary construction. -/

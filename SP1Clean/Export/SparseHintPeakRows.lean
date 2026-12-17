@@ -12,7 +12,6 @@ occupancy components. The two height and encoding checks use the actual inputs.
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard Soundness
 open Export NativeShard SpatialReads WriteEffects.Witness HintNodeOccupancy WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- Chronological WRITE entries with precisely the fresh-node readers from the same sparse run. -/
 def ObservedRows.entries (raw : ObservedRows) (ctx : InstalledAssembly.Context) : List Entry :=
@@ -21,7 +20,7 @@ def ObservedRows.entries (raw : ObservedRows) (ctx : InstalledAssembly.Context) 
 /-- Decorate the existing allocator and append the incoming and fresh node occupancy rows. -/
 def addHintPeaks? (ctx : InstalledAssembly.Context) (base : EnsembleWitness (HintPeaks.prior ctx))
     (entries : List Entry) (store : Store) : Option (EnsembleWitness (HintPeaks.assembly ctx)) :=
-  let data := ProverData.empty F
+  let data := ProverData.empty SP1Field
   let rows := populateSteps store (inputs entries).nodes
   if enc : SourceEncodable ctx.source.host.io.hints then
     if room : demandHeight rows.length ≤ UInt64.size then
@@ -72,7 +71,7 @@ theorem compileHintPeaks?_of_allocation {base : EnsembleWitness (HintPeaks.prior
     (made : native? ctx.image ctx.source events (HintQueueReaders.freshDemand (run execution preset)).readers = some entries) :
     let n := InstalledAssembly.nativeBounds preset
     let admitted := run execution preset
-    let data := ProverData.empty F
+    let data := ProverData.empty SP1Field
     let readers := (HintQueueReaders.freshDemand admitted).readers
     let store := (HintQueueReaders.finalCursor admitted).1
     let fixed := HintOccupancy.sourceTableFor ctx.source.host.io.hints entries data (HintOccupancy.sourceEncodable_of_admissible admitted)

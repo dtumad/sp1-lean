@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Circuit Air.Flat Semantics Soundness SnapshotMemoryEnsemble OrderedMemoryGapProviders
 
-private abbrev F := ZMod SP1Prime
 private abbrev role (i : Fin 3) : TableId := sourceIds[i.val]
 
 variable (ctx : InstalledAssembly.Context)
@@ -28,7 +27,7 @@ private def countedSlot (i : Fin 3) :
 
 attribute [local irreducible] NativeShard.assembly
 
-private def originalTable (w : EnsembleWitness (assembly ctx)) (i : Fin 3) : Table F :=
+private def originalTable (w : EnsembleWitness (assembly ctx)) (i : Fin 3) : Table SP1Field :=
   eraseCount _ (role i) ((countedSlot ctx i).table w) ((countedSlot ctx i).table_component w)
 
 private theorem firstThree (w : EnsembleWitness (assembly ctx)) :
@@ -88,7 +87,7 @@ theorem erase_constraints (w : EnsembleWitness (assembly ctx)) (checked : w.Cons
   · exact checked t (List.mem_of_mem_drop tail)
 
 /-- Every original raw channel keeps all of its ordered occurrences after the count cells are removed. -/
-theorem erase_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (other : ch ≠ OrderedMemoryGap.channel.toRaw) :
+theorem erase_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (other : ch ≠ OrderedMemoryGap.channel.toRaw) :
     (erase ctx w).interactionsWith ch = w.interactionsWith ch := by
   have verified : (erase ctx w).verifierInteractionsWith ch = w.verifierInteractionsWith ch := by
     change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith ch (erase ctx w).data.publicEnvironment =

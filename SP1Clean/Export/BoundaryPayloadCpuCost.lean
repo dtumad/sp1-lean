@@ -6,12 +6,11 @@ import SP1Clean.Export.BoundaryPayloadRamWindow
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteObservationAssembly
 open TraceGen.MemoryHistoryAccess
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 
-private theorem authentic_ram (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
+private theorem authentic_ram (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field)
     (registered : row.chip = supportedChipFor id) (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
-    (real : (row.toChipRow data).is_real = 1) {access : Trace.RamAccessView F}
+    (real : (row.toChipRow data).is_real = 1) {access : Trace.RamAccessView SP1Field}
     (present : (row.toChipRow data).ramAccess = some access) : RamAccessIsRam access := by
   have eqn : decodedRamAccess row data = access := by simp [decodedRamAccess,present]
   rw [← eqn]
@@ -27,14 +26,14 @@ private theorem authentic_ram (id : InstructionChipId) (row : DecodedInstruction
   | storeDouble => exact storeDoubleChip_isRam row data registered checked real
   | _ => obtain ⟨chip,cells⟩ := row; dsimp only at registered; subst chip; cases present
 
-private theorem ram_cost {m : MemoryMsg F} {cell : RamCell} (key : MemoryMsg.locOf m = .ram cell)
+private theorem ram_cost {m : MemoryMsg SP1Field} {cell : RamCell} (key : MemoryMsg.locOf m = .ram cell)
     (bound : cell.toNat < 2^45) : recordCost m = (liveOctets m.value.toBitVec64 : ℤ) := by
   unfold recordCost
   rw [key]
   change ((if cell.toNat < 2^45 then liveOctets m.value.toBitVec64 else 0 : ℕ) : ℤ) = _
   rw [ite_eq_left bound]
 
-private theorem measure_access (v : Trace.RowView F) (r : Trace.RamAccessView F) (ram : RamAccessIsRam r)
+private theorem measure_access (v : Trace.RowView SP1Field) (r : Trace.RamAccessView SP1Field) (ram : RamAccessIsRam r)
     (bounded : (ramCellOfAccess r).toNat < 2^45) (cut : ℕ) :
     (if StateMsg.timeNat (statePullOfView v) < cut then recordCost (ramPushMessage v r) - recordCost (ramPriorMessage r) else 0) =
       ramBefore cut (ordinaryMessage v r) := by
@@ -48,7 +47,7 @@ private theorem partial_measure {A B : Type*} (value : Option A) (f : A → ℤ)
   | none => simp
   | some a => exact correct a rfl
 
-private theorem measured (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
+private theorem measured (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData SP1Field)
     (registered : row.chip = supportedChipFor id) (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
     (real : (row.toChipRow data).is_real = 1) {program : Semantics.GuestProgram}
     (decode : Semantics.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
@@ -100,29 +99,29 @@ private theorem ordinary_cost (h : ReplayInputs w) {paths : MemoryPaths} (replay
     exact posted
   exact replay.post_in_window memberEvent included key
 
-private theorem reg_zero (m : MemoryMsg F) {r : F} (a : m.addr0 = r) (b : m.addr1 = 0) (c : m.addr2 = 0)
+private theorem reg_zero (m : MemoryMsg SP1Field) {r : SP1Field} (a : m.addr0 = r) (b : m.addr1 = 0) (c : m.addr2 = 0)
     (small : r.val < 32) : recordCost m = 0 := by
   have key : MemoryMsg.locOf m = .reg (BitVec.ofNat 5 r.val) := by simp [MemoryMsg.locOf,a,b,c,small]
   simp only [recordCost,key,payloadCost,Nat.cast_zero]
 
-private theorem halt_cost (cut : ℕ) (r : HaltChip.Inputs F) : rowRamBefore cut (haltRowFacts r) = 0 := by
+private theorem halt_cost (cut : ℕ) (r : HaltChip.Inputs SP1Field) : rowRamBefore cut (haltRowFacts r) = 0 := by
   unfold rowRamBefore haltRowFacts
   simp only [HaltChip.memoryPairs,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,add_zero]
-  have same (a : F) (access : Circuits.Types.RegisterAccessCols F) (off : F) :
+  have same (a : SP1Field) (access : Circuits.Types.RegisterAccessCols SP1Field) (off : SP1Field) :
       recordCost (HaltChip.memPushedMessage r access a off) = recordCost (HaltChip.memPulledMessage r access a) := rfl
   simp only [same,sub_self,ite_self]
 
-private theorem syscall_cost (h : ReplayInputs w) (cut : ℕ) (r : SyscallInstrsChip.Inputs F)
+private theorem syscall_cost (h : ReplayInputs w) (cut : ℕ) (r : SyscallInstrsChip.Inputs SP1Field)
     (active : ExecutionRow.syscall r ∈ LocalCore.executionRows (cpuCore w)) : rowRamBefore cut (syscallRowFacts r) = 0 := by
   have v : image.Valid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1.1.1
   obtain ⟨a,b,c⟩ := syscall_operands_of_committed r _ (h.syscall_program v r active)
-  have prior (f : F) (access : Circuits.Types.RegisterAccessCols F) (small : f.val < 32) :
+  have prior (f : SP1Field) (access : Circuits.Types.RegisterAccessCols SP1Field) (small : f.val < 32) :
       recordCost (SyscallInstrsChip.memPulledMessage r access f) = 0 := reg_zero _ rfl rfl rfl small
-  have post (f off : F) (val : Word F) (small : f.val < 32) :
+  have post (f off : SP1Field) (val : Word SP1Field) (small : f.val < 32) :
       recordCost (SyscallInstrsChip.memPushedMessage r f off val) = 0 := reg_zero _ rfl rfl rfl small
-  have x5 : (5 : F).val < 32 := by decide
-  have x10 : (10 : F).val < 32 := by decide
-  have x11 : (11 : F).val < 32 := by decide
+  have x5 : (5 : SP1Field).val < 32 := by decide
+  have x10 : (10 : SP1Field).val < 32 := by decide
+  have x11 : (11 : SP1Field).val < 32 := by decide
   simp only [rowRamBefore, syscallRowFacts,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,
     a,b,c,prior _ _ x5,prior _ _ x10,prior _ _ x11,post _ _ _ x5,post _ _ _ x10,post _ _ _ x11,add_zero,sub_self,ite_self]
 

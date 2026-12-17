@@ -12,7 +12,6 @@ height of all fresh nodes, including nodes consumed during this execution.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteEffects.Witness WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- The release preset pays the padded heights at both call slots and the fresh-node slot. -/
 theorem observer_budget_le {limits : ResourceLimits} (preset : limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -32,12 +31,12 @@ theorem observer_budget_le {limits : ResourceLimits} (preset : limits.LE Install
 Byte count of the observation rows. Each padded span, dispatch and allocation contributes
 all its physical sites independently of its row activity. -/
 theorem observer_byte_count {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
-    {entries : List Entry} (b : Block) (front : List (Table F))
+    {entries : List Entry} (b : Block) (front : List (Table SP1Field))
     (roles : b.previous.map Table.component = packetComponents)
     (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table F) (data : ProverData F)
-    (realized : cap.Realized data) (hints plans : List (Table F)) (queue : hints.length = 2)
+    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table SP1Field) (data : ProverData SP1Field)
+    (realized : cap.Realized data) (hints plans : List (Table SP1Field)) (queue : hints.length = 2)
     (last : plans.length = 2)
     (spans : b.spans.length = demandHeight (inputs entries).packets.length)
     (words : b.words.length = demandHeight (WriteObservations.wordProbes (inputs entries).packets))
@@ -74,14 +73,14 @@ theorem compiled_observer_byte_reservation {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     {entries : List Entry} {readers : Readers} (emitted : native? ctx.image ctx.source events readers = some entries)
-    (b : Block) {original : WriteProbe.AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg)
-    (front : List (Table F)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
+    (b : Block) {original : WriteProbe.AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg)
+    (front : List (Table SP1Field)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table F)
-    (realized : cap.Realized data) (hints plans : List (Table F)) (queue : hints.length = 2)
+    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table SP1Field)
+    (realized : cap.Realized data) (hints plans : List (Table SP1Field)) (queue : hints.length = 2)
     (last : plans.length = 2) (spans : b.spans.length = demandHeight packets.length)
     (words : b.words.length = demandHeight (WriteObservations.wordProbes packets))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
@@ -115,6 +114,6 @@ theorem observerAndVerifierByteSites_replace (w : EnsembleWitness (withCumulativ
   have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) Channels.byteChannel.toRaw
   change (full.verifierInteractionsWith Channels.byteChannel.toRaw).length + _ = _
   rw [verifier_byte_count,observerAndVerifierByteSites,verifier_byte_count]
-  exact congrArg (fun xs : List (List (Interaction F)) => 12 + xs.flatten.length) same
+  exact congrArg (fun xs : List (List (Interaction SP1Field)) => 12 + xs.flatten.length) same
 
 end SP1Clean.Export.NativeShard.SpatialReads

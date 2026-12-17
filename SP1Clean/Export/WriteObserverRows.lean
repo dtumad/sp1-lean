@@ -7,18 +7,17 @@ import SP1Clean.Proofs.Completeness.WriteEffectAssembly
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 
 /-- The three generated effect consumers surrounding the fixed stream-metadata source. -/
 def effectMiddle {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
-    (cap : EffectFits events entries streams) (data : ProverData F) (metadata : Table F) : List (Table F) :=
+    (cap : EffectFits events entries streams) (data : ProverData SP1Field) (metadata : Table SP1Field) : List (Table SP1Field) :=
   [WriteEffects.requestTable ((inputs entries).dispatches.map WriteEffects.Dispatch.request) data cap.requests,
    WriteEffects.octetTable (entries.flatMap Entry.decoderRows) data cap.decoders, metadata,
    WriteEffects.dispatchTable (inputs entries).dispatches data cap.dispatches]
 
 /-- All three dynamic effect tables satisfy their circuits and the metadata row is the counted fixed table. -/
 theorem effectMiddle_valid {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
-    (cap : EffectFits events entries streams) (data : ProverData F) (metadata : Table F)
+    (cap : EffectFits events entries streams) (data : ProverData SP1Field) (metadata : Table SP1Field)
     (realized : cap.Realized data) (fixed : metadata.Constraints ∧ metadata.Guarantees) :
     ∀ t ∈ effectMiddle cap data metadata, t.Constraints ∧ t.Guarantees := by
   obtain ⟨request, octets, dispatch, _⟩ := realized
@@ -32,8 +31,8 @@ theorem effectMiddle_valid {events : List ExecutionEvent} {entries : List Entry}
 
 /-- All physical tables of the observer suffix carry their own generated row checks. -/
 theorem fundedSuffix_valid {entries : List Entry} {source target : ExecutionSnapshot}
-    (s : SixTables entries source.host target.host) (data : ProverData F)
-    (checked : s.Checked data) (early hints plans : List (Table F))
+    (s : SixTables entries source.host target.host) (data : ProverData SP1Field)
+    (checked : s.Checked data) (early hints plans : List (Table SP1Field))
     (earlier : ∀ t ∈ early, t.Constraints ∧ t.Guarantees)
     (queue : ∀ t ∈ hints, t.Constraints ∧ t.Guarantees)
     (last : ∀ t ∈ plans, t.Constraints ∧ t.Guarantees) :
@@ -54,18 +53,18 @@ theorem fundedSuffix_valid {entries : List Entry} {source target : ExecutionSnap
 /-- Canonical installation preserves the constraints and channel guarantees of every
 observer row when it rebinds the tables to the final prover data. -/
 theorem installed_observer_rows {image : ProgramImage} {source target : ExecutionSnapshot}
-    {final : HostHintQueue.State F} (w : EnsembleWitness (WriteSourceRegistry.base image source target final))
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables source target)
+    {final : HostHintQueue.State SP1Field} (w : EnsembleWitness (WriteSourceRegistry.base image source target final))
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target)
     (valid : ∀ t ∈ suffix, t.Constraints ∧ t.Guarantees) :
     ∀ t ∈ (build w suffix registered).tables.drop (WriteSourceRegistry.installSources w).tables.length,
       t.Constraints ∧ t.Guarantees := by
-  let pairs (q : Table F) := (q.component, q.table)
+  let pairs (q : Table SP1Field) := (q.component, q.table)
   have arrays : ((build w suffix registered).tables.drop (WriteSourceRegistry.installSources w).tables.length).map pairs =
       suffix.map pairs := by
     rw [List.map_drop]
     dsimp only [build, Ensemble.AppendedTables.extend]
     rw [EnsembleWitness.ofTables_tables]
-    change ((withDerivedData _ _ _).map (fun q : Table F => (q.component, q.table))).drop _ = _
+    change ((withDerivedData _ _ _).map (fun q : Table SP1Field => (q.component, q.table))).drop _ = _
     rw [withDerivedData_map, List.map_append, ← List.length_map pairs (as := (WriteSourceRegistry.installSources w).tables), List.drop_left]
   intro t member
   obtain ⟨before, original, same⟩ := List.mem_map.mp (arrays ▸ List.mem_map_of_mem (f := pairs) member)

@@ -16,7 +16,6 @@ use the decoded advice, without assuming that a run produced it.
 namespace SP1Clean.Export.BootHostBudget
 
 open Gadgets Semantics Machine FormalModel BootClaim BootExecution
-private abbrev Fp := ZMod SP1Prime
 
 /-- Hook records retained after consuming the indicated public prefix. -/
 def hooks (c : BootClaim) (used : Nat) : Nat :=
@@ -64,7 +63,7 @@ private theorem host (h : HostState) :
   simp only [HostState.payloadCost, hintPayloadCost, bytePayloadCost]
   omega
 
-variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
 
 theorem initial_eq :
     (c.boot (ByteChunks.opened x.source)).host.payloadCost =

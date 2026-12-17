@@ -14,9 +14,8 @@ namespace SP1CleanTest.Core.LocalCore.Fixture
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
-abbrev Fp := ZMod SP1Prime
-abbrev Row := ℕ × List Fp
-abbrev Ledger := List (String × List Fp × Fp)
+abbrev Row := ℕ × List SP1Field
+abbrev Ledger := List (String × List SP1Field × SP1Field)
 
 def image : ProgramImage := ⟨[(65536, 0x003100b3)], 65536, []⟩
 
@@ -28,7 +27,7 @@ def source : ExecutionSnapshot where
 
 def snapshot : MemorySnapshot := source.sail.memorySnapshot
 
-def publicInput : SP1PublicIO Fp where
+def publicInput : SP1PublicIO SP1Field where
   init_clk_0_16 := 9
   init_clk_16_24 := 0
   init_clk_24_32 := 0
@@ -50,7 +49,7 @@ def publicInput : SP1PublicIO Fp where
   commitSyscall := 0
   commitDeferredSyscall := 0
 
-def word (value : ℕ) : Word Fp := bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
 
 def sourceRegister (previous index : ℕ) : Row :=
   (0, (toElements (OrderedSnapshotProvider.populate
@@ -64,9 +63,9 @@ def terminal (table previous : ℕ) : Row :=
   (table, (toElements (OrderedBoundaryEnd.populate (word previous)
     (OrderedMemoryEnsemble.endKey (p := SP1Prime)))).toList)
 
-def finalRecord (previous address clock value : ℕ) (epoch : ℕ := 0) : List Fp :=
+def finalRecord (previous address clock value : ℕ) (epoch : ℕ := 0) : List SP1Field :=
   (toElements (OrderedMemoryProvider.populate
-    (⟨epoch, clock, (word address)[0], (word address)[1], (word address)[2], word value⟩ : Channels.MemoryMsg Fp)
+    (⟨epoch, clock, (word address)[0], (word address)[1], (word address)[2], word value⟩ : Channels.MemoryMsg SP1Field)
     previous address)).toList
 
 def baseRows : List Row :=
@@ -79,10 +78,10 @@ def baseRows : List Row :=
 def withoutRam : List Row :=
   baseRows.filter (fun row => !([1, 2, 4, 5].contains row.1)) ++ [terminal 2 4, terminal 5 4]
 
-def evaluate (_image : ProgramImage) (_source : ExecutionSnapshot) (component : Component Fp) (inputs : List Fp)
-    (extraLookups : List (FiniteLookup Fp) := []) : Bool × Ledger :=
+def evaluate (_image : ProgramImage) (_source : ExecutionSnapshot) (component : Component SP1Field) (inputs : List SP1Field)
+    (extraLookups : List (FiniteLookup SP1Field) := []) : Bool × Ledger :=
   let program := component.circuit.main component.rowInputVar
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) inputs).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) inputs).toEnvironment
   let operations := (program.operations component.rowOffset).toFlat
   let valid := inputs.length == component.rowOffset && operations.all fun operation =>
     match operation with
@@ -98,7 +97,7 @@ Counts come from actual consumer messages; empty-ROM count assertions are checke
 def programEvaluation (image : ProgramImage) (ledger : Ledger) : Bool × Ledger :=
   let component := FixedProgramProvider.Preprocessed.component (p := SP1Prime) image
   let table := SP1CleanTest.StaticMembership.buildTable component [] ledger
-    (.empty Fp) (ProverHint.empty Fp) (by simp)
+    (.empty SP1Field) (ProverHint.empty SP1Field) (by simp)
   let valid := table.table.all fun row => component.operations.constraints.all fun expression =>
     expression.eval (table.environment row) == 0
   (valid, table.interactions.map fun interaction =>
@@ -106,7 +105,7 @@ def programEvaluation (image : ProgramImage) (ledger : Ledger) : Bool × Ledger 
 
 /-- One real provider row for each Byte demand. Provider input shapes are checked at their actual
 table indices; unused families are empty. The fixture needs U8Range, LTU, MSB, and fixed Range. -/
-def byteProvider (entry : String × List Fp × Fp) : Option Row :=
+def byteProvider (entry : String × List SP1Field × SP1Field) : Option Row :=
   if entry.1 != "SP1Byte" || entry.2.2 == 0 then none else
   match entry.2.1 with
   | [opcode, a, b, c] =>

@@ -15,9 +15,7 @@ namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
-
 
 open BoundaryPayload
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -81,7 +79,7 @@ private def receiverBudget (limits : ResourceLimits) (i : Fin 5) : Nat :=
   | 4 => 1
   | _ => demandHeight (ram + host)
 
-private theorem addedHeights (data : ProverData Fp) (input : Payload.Inputs) (fit : input.Fits) :
+private theorem addedHeights (data : ProverData SP1Field) (input : Payload.Inputs) (fit : input.Fits) :
     (Payload.addedTables ctx data input fit).map Table.length =
       [demandHeight input.ram.length,demandHeight input.host.length,
        demandHeight input.parts.length,demandHeight input.groups.length,1] := by
@@ -100,7 +98,7 @@ private theorem addedHeights (data : ProverData Fp) (input : Payload.Inputs) (fi
   rfl
 
 include execution preset made in
-private theorem addedFits (data : ProverData Fp) (fit : (Payload.scheduledInputs ctx prior).Fits) (i : Fin 5)
+private theorem addedFits (data : ProverData SP1Field) (fit : (Payload.scheduledInputs ctx prior).Fits) (i : Fin 5)
     (h : Nat) (found : ((Payload.addedTables ctx data _ fit).map Table.length)[i.val]? = some h) :
     h ≤ receiverBudget ctx.limits i := by
   let input := Payload.scheduledInputs ctx prior

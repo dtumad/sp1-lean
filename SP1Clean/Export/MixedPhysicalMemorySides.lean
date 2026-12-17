@@ -15,7 +15,6 @@ of the three ECALL references retain their separate chronology and multiplicitie
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory OrdinaryMemoryTransfers MixedMemoryHistory
-private abbrev F := ZMod SP1Prime
 
 /-- The original instruction and refresh sources, grouped in the order of the mixed stream partition. -/
 def interior : List Source :=
@@ -41,7 +40,7 @@ private theorem partition (image : ProgramImage) (source : ExecutionSnapshot) (e
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (requested : List ℕ) (data : ProverData F) (hint : ProverHint F)
+    (requested : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The actual unit pushes or pulls of the constructed interior tables, retaining every occurrence. -/
 theorem interior_side (post : Bool) :

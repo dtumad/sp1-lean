@@ -42,12 +42,12 @@ private theorem observation_channels : rowChannelNames consumer = [byte, byte, b
       List.ofFn_succ, List.ofFn_zero]
 
 /-- The physical observation heights from the ordinary event count and the authenticated target mode. -/
-def observationHeights (ctx : Context) (count : ℕ) (t : Component Fp) : ℕ :=
+def observationHeights (ctx : Context) (count : ℕ) (t : Component SP1Field) : ℕ :=
   slotRows consumer (WitnessGeneration.demandHeight count) t +
     slotRows (terminal (Mode.of ctx.source.sail ctx.target.sail)) 1 t
 
 /-- All four observation components use the released demand-generation mode. -/
-theorem observation_targetHeight (state : WitnessGeneration.ComponentState Fp)
+theorem observation_targetHeight (state : WitnessGeneration.ComponentState SP1Field)
     (selected : state.component = Soundness.OrdinaryObservation.consumer ∨
       ∃ mode, state.component = Soundness.OrdinaryObservation.terminalComponent mode) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
@@ -65,7 +65,7 @@ theorem observation_occurrences (ctx : Context) (count : ℕ) (name : String) :
       else if name = (InstructionReceipt.channel (p := SP1Prime)).name then h
       else if name = (SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).name then 2 * h + 2 else 0 := by
   obtain ⟨c, t⟩ := observation_registered ctx
-  have cost (table : Component Fp) : rowOccurrences table name = (rowChannelNames table).count name := by
+  have cost (table : Component SP1Field) : rowOccurrences table name = (rowChannelNames table).count name := by
     simp [rowOccurrences, rowChannelNames, List.count_eq_countP, List.countP_map, Function.comp_def]
   change additionalOccurrences ctx (fun t => slotRows consumer _ t + slotRows (terminal _) 1 t) name = _
   rw [additionalOccurrences_add, additionalOccurrences_slot _ _ c, additionalOccurrences_slot _ _ (t _),
@@ -89,7 +89,7 @@ theorem observation_occurrences (ctx : Context) (count : ℕ) (name : String) :
 constraint-satisfying observation tables of the same complete execution. -/
 theorem observation_constructed_heights (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (data : ProverData Fp) :
+    (data : ProverData SP1Field) :
     ∃ rows, routeObservations? (policy SP1Prime ctx.image) ctx.image.program (fun _ => 0) ctx.source.realize events = some rows ∧
       rows.length = events.countP ExecutionEvent.isOrdinary ∧
       ∃ height : rows.length + WitnessGeneration.demandPadding rows.length ≤ UInt64.size,
@@ -136,7 +136,7 @@ private theorem observationBudget_le (name : String) : observationBudget name �
 The selected allowance preserves the individual caps of every registered channel. -/
 theorem fixedProviderPreset_observation_capacity (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤
       SP1Prime - 1 - (2 ^ 30 + 1056) - 14 * 2 ^ 24 - 2 ^ 22 * ordinaryRowBound ch.name - observationBudget ch.name) :
     ∃ rows, routeObservations? (policy SP1Prime ctx.image) ctx.image.program (fun _ => 0) ctx.source.realize events = some rows ∧
@@ -165,7 +165,7 @@ theorem observation_reserve (name : String) :
 after adding the four actual observation components to the 38-table allocation. -/
 theorem fixedProviderPreset_observation_fit (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤ 285211616) :
     ∃ rows, routeObservations? (policy SP1Prime ctx.image) ctx.image.program (fun _ => 0) ctx.source.realize events = some rows ∧
       rows.length = events.countP ExecutionEvent.isOrdinary ∧ (assembly ctx).interactionsFit .logUp

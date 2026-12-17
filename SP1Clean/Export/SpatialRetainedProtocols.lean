@@ -11,7 +11,6 @@ survive at the same payloads and multiplicities.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
 /-- HINT, control and WRITE handoffs already funded on the original physical observer. -/
 inductive RetainedProtocol where
@@ -23,7 +22,7 @@ inductive RetainedProtocol where
   deriving DecidableEq
 
 /-- The registered protocol at its native Clean field and payload type. -/
-def RetainedProtocol.channel : RetainedProtocol → RawChannel F
+def RetainedProtocol.channel : RetainedProtocol → RawChannel SP1Field
   | .hintNode => HostHintQueue.nodeChannel.toRaw
   | .hintWord => HostHintQueue.wordChannel.toRaw
   | .hintState => HostHintQueue.stateChannel.toRaw
@@ -82,14 +81,14 @@ private theorem named (k : RetainedProtocol) : k.channel.name ∈ names := by
 
 private def separateFromProtocols (xs : List String) := names.all fun n => !(xs.contains n)
 
-private theorem outside {ch : RawChannel F} (known : ch.name ∈ names) (c : Component F)
+private theorem outside {ch : RawChannel SP1Field} (known : ch.name ∈ names) (c : Component SP1Field)
     (separate : separateFromProtocols (c.circuit.channels.map RawChannel.name) = true) : ch ∉ c.circuit.channels :=
   fun used => by
     have absent := List.all_eq_true.mp separate ch.name known
     rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)] at absent
     contradiction
 
-private theorem scope_of_name (ctx : InstalledAssembly.Context) {ch : RawChannel F} (known : ch.name ∈ names) :
+private theorem scope_of_name (ctx : InstalledAssembly.Context) {ch : RawChannel SP1Field} (known : ch.name ∈ names) :
     RetainedLedger ctx ch where
   original id := by
     cases id <;> apply outside known

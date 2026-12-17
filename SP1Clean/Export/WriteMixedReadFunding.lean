@@ -13,17 +13,15 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteBuffer WriteProbe.AccessInventory WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
 
 /-- A classified ordinary, ECALL, HINT_READ or refresh transfer is positively funded at its original generated site. -/
-theorem predecessor_mem_live {id : Source} {r : Readback F} (chosen : GeneratedPredecessor image source events rows id r)
+theorem predecessor_mem_live {id : Source} {r : Readback SP1Field} (chosen : GeneratedPredecessor image source events rows id r)
     (requested : List ℕ) : r ∈ Counted.live (records (sourcesForKeys run routed data hint requested)) := by
   let fit := heights run routed
   let generated := sourcesForKeys run routed data hint requested
@@ -63,7 +61,7 @@ include collected
 /-- An actual read covered by either the original key inventory or the chosen extra keys
 has an original positively funded predecessor. The temporal route may select a touched
 address even when its key was never requested as a supplementary boundary row. -/
-theorem funded_at_keys (requested : List ℕ) {cut : ℕ} {read : Read F}
+theorem funded_at_keys (requested : List ℕ) {cut : ℕ} {read : Read SP1Field}
     (member : (cut, read) ∈ readDemand (packetRows events packets))
     (present : Address.toNat read.key ∈ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr ∨
       Address.toNat read.key ∈ requested) :
@@ -75,7 +73,7 @@ theorem funded_at_keys (requested : List ℕ) {cut : ℕ} {read : Read F}
     exact ⟨r, predecessor_mem_live run routed data hint generated requested, covers⟩
 
 /-- The original generated publishers fund the exact word and incoming WRITE clock of every x12 or buffer read. -/
-theorem compiled_funded {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+theorem compiled_funded {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     ∃ r ∈ Counted.live (records (compiledSource run routed data hint packets)), Counted.Covers r read :=
   funded_at_keys run routed data hint collected _ member (Or.inr (WriteBoundaryBuild.mem_demandKeys member))
 
@@ -90,7 +88,7 @@ theorem compiled_route_exists :
   exact compiled_funded run routed data hint collected occurs
 
 /-- Every actual x12 length or aligned buffer read retains its funded source after canonical installation. -/
-theorem read_funded {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+theorem read_funded {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     ∃ r ∈ Counted.live (records (raw (ofExecution run routed finish data hint header remaining packets))), Counted.Covers r read := by
   rw [compiled_records run routed data hint packets finish header remaining]
   exact compiled_funded run routed data hint collected member

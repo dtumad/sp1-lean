@@ -12,20 +12,18 @@ namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteProbe WriteSourceRegistry Channels Soundness
 
-private abbrev F := ZMod SP1Prime
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
-
-private theorem byte_prior {c : Component F} (member : c ∈ (base image source target final).tables)
-    (env : Environment F) (checked : c.operations.ConstraintsHold env) : c.operations.ChannelRequirements byteChannel.toRaw env := by
+private theorem byte_prior {c : Component SP1Field} (member : c ∈ (base image source target final).tables)
+    (env : Environment SP1Field) (checked : c.operations.ConstraintsHold env) : c.operations.ChannelRequirements byteChannel.toRaw env := by
   exact HostObserved.component_byte_requirements (image := image) (source := source) (target := target) (final := final) c member env checked
 
-private theorem verifier_of_eq {a b : Ensemble F SP1PublicIO} (equal : a.verifier = b.verifier)
-    {data : ProverData F} (prior : b.VerifierChannelRequirements data byteChannel.toRaw) :
+private theorem verifier_of_eq {a b : Ensemble SP1Field SP1PublicIO} (equal : a.verifier = b.verifier)
+    {data : ProverData SP1Field} (prior : b.VerifierChannelRequirements data byteChannel.toRaw) :
     a.VerifierChannelRequirements data byteChannel.toRaw := by
   simpa only [Ensemble.VerifierChannelRequirements, Ensemble.verifierOperations, equal] using prior
 
-private theorem verifier_byte (data : ProverData F) :
+private theorem verifier_byte (data : ProverData SP1Field) :
     (preprocessing image source target final).VerifierChannelRequirements data byteChannel.toRaw := by
   have old : (base image source target final).VerifierChannelRequirements data byteChannel.toRaw := by
     unfold base
@@ -33,8 +31,8 @@ private theorem verifier_byte (data : ProverData F) :
   exact verifier_of_eq ((appended image source target final).verifier.trans (verifier_eq image source target final)) old
 
 /-- The observer circuits establish typed Byte requirements at every constrained row. -/
-theorem observer_byte_requirements (c : Component F) (member : c ∈ tables source target)
-    (env : Environment F) (checked : c.operations.ConstraintsHold env) : c.operations.ChannelRequirements byteChannel.toRaw env := by
+theorem observer_byte_requirements (c : Component SP1Field) (member : c ∈ tables source target)
+    (env : Environment SP1Field) (checked : c.operations.ConstraintsHold env) : c.operations.ChannelRequirements byteChannel.toRaw env := by
   apply Operations.requirements_of_not_mem _ _ _ (c.inChannelsOrRequirements_of_constraints env checked) _
   have absent : (byteChannel (p := SP1Prime)).name ∉ (tables source target).flatMap
       (fun t => t.circuit.channelsWithRequirements.map RawChannel.name) := of_decide_eq_true rfl
@@ -58,7 +56,7 @@ theorem byte_guarantees (w : EnsembleWitness (preprocessing image source target 
       (fun _ h => byte_prior image source target final h) c old
   · exact observer_byte_requirements source target c added
 
-private theorem byte_data {i : Interaction F} {a b : ProverData F} (onByte : i.channel = byteChannel.toRaw)
+private theorem byte_data {i : Interaction SP1Field} {a b : ProverData SP1Field} (onByte : i.channel = byteChannel.toRaw)
     (valid : i.Guarantees a) : i.Guarantees b := by
   rcases i with ⟨ch, dir, mult, msg, size⟩
   change ch = _ at onByte
@@ -69,7 +67,7 @@ private theorem byte_data {i : Interaction F} {a b : ProverData F} (onByte : i.c
 provider guarantee at any canonical prover data. The Byte predicate uses only the message. -/
 theorem supervisor_byte_interaction (w : EnsembleWitness (preprocessing image source target final))
     (checked : w.Constraints) (funded : w.BalancedChannel byteChannel.toRaw)
-    (i : Interaction F) (inOld : i ∈ (supervisor w).interactionsWith byteChannel.toRaw) (data : ProverData F) : i.Guarantees data := by
+    (i : Interaction SP1Field) (inOld : i ∈ (supervisor w).interactionsWith byteChannel.toRaw) (data : ProverData SP1Field) : i.Guarantees data := by
   obtain ⟨verifier, all⟩ := byte_guarantees w checked funded
   let install := appended image source target final
   have prior := project_ledger (install.project w) byteChannel.toRaw (fun eq =>

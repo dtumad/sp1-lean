@@ -6,10 +6,9 @@ import SP1Clean.Soundness.AllocationPayloadRead
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
-private theorem returned_reply (n : Step F) (hook : n.direct = 0) : n.contents.reply = n.reply := by
+private theorem returned_reply (n : Step SP1Field) (hook : n.direct = 0) : n.contents.reply = n.reply := by
   apply Vector.ext
   intro i hi
   interval_cases i <;> simp [Step.contents,scale,hook,circuit_norm]
@@ -17,7 +16,7 @@ private theorem returned_reply (n : Step F) (hook : n.direct = 0) : n.contents.r
 /-- The physical word partition contains one complete walk for each actual node. Its
 members are all enabled rows of the installed immutable-word table. -/
 theorem node_word_walk (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (n : Step F) (mem : n ∈ (allocationInputs (observed w)).2) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (n : Step SP1Field) (mem : n ∈ (allocationInputs (observed w)).2) :
     ∃ path, Multiset.Walk.IsWalk Words.wordEdge (some (Words.start n.contents)) none path ∧
       ∀ r ∈ path, r ∈ allocationWords (observed w) := by
   obtain ⟨paths,paired,used⟩ := native_allocation_word_walks w ok fit raw
@@ -29,7 +28,7 @@ theorem node_word_walk (w : EnsembleWitness (native image source target)) (ok : 
   exact ⟨path,(List.forall₂_iff_zip.mp paired).2 both,
     fun r h => used.mem_iff.mp (List.mem_flatten.mpr ⟨path,(List.of_mem_zip both).2,h⟩)⟩
 
-private theorem empty_lanes {r : Words.Row F} (v : r.Valid) (empty : Address.toNat r.prior.remaining = 0)
+private theorem empty_lanes {r : Words.Row SP1Field} (v : r.Valid) (empty : Address.toNat r.prior.remaining = 0)
     (bytes : Bytes) (i : Nat) (pastEnd : bytes.length ≤ i*8) (j : Fin 8) :
     r.payload.bytes[j].val = (bytes[i*8+j.val]?.getD 0).toNat := by
   have mask := v.bounds.2.2.2 j
@@ -44,7 +43,7 @@ buffer at its public reply and hint ordinals, with its allocated tail. This incl
 buffers and nodes that have already been popped at the final snapshot. -/
 theorem native_returned_buffer (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (n : Step F) (mn : n ∈ (allocationInputs (observed w)).2) (hook : n.direct = 0) :
+    (n : Step SP1Field) (mn : n ∈ (allocationInputs (observed w)).2) (hook : n.direct = 0) :
     ∃ bytes, (StreamKey.returned (Address.toNat n.reply) (Address.toNat n.index)).contents
       (.fromEndpoints source.host target.host) = some bytes ∧
       node? store (Address.toNat n.node.node.pointer) = some ⟨bytes,Address.toNat n.node.node.tail⟩ := by
@@ -67,7 +66,7 @@ theorem native_returned_buffer (w : EnsembleWitness (native image source target)
   · have positive : 0 < Address.toNat r.prior.remaining := by rw [remaining,← count]; omega
     have active := v.bounds.2.2.2 (0 : Fin 8)
     have occupied : (0 : Nat) < min 8 (Address.toNat r.prior.remaining) := lt_min (by decide) positive
-    change r.payload.mask[0] = (if 0 < min 8 (Address.toNat r.prior.remaining) then (1 : F) else 0) at active
+    change r.payload.mask[0] = (if 0 < min 8 (Address.toNat r.prior.remaining) then (1 : SP1Field) else 0) at active
     rw [ite_eq_left occupied] at active
     have gate : r.hookGate = 1 := by simp only [Words.Row.hookGate,owner,Step.contents,hook,sub_zero,one_mul]; exact active
     obtain ⟨b,found,_,_,lanes⟩ := native_returned_bytes w ok fit raw r (physical r inPath) gate

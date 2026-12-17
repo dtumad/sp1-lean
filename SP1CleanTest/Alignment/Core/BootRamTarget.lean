@@ -12,23 +12,22 @@ authenticated by the lane checks, the shape circuit and the edge ledger.
 namespace SP1CleanTest.Core.BootRamTarget
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export
 open SP1Clean.Export.BootRamShape
-private abbrev Fp := ZMod SP1Prime
 
-private def edit (v : Fp) : BootRamBytes.Input 1 Fp :=
+private def edit (v : SP1Field) : BootRamBytes.Input 1 SP1Field :=
   let old := ((BootChangeSource.bank zeroSnapshot)[32]!).2
-  let bytes : BootRamBytes.Witness Fp :=
+  let bytes : BootRamBytes.Witness SP1Field :=
     ⟨PrivateRamByte.populateWindow 0, Vector.replicate 8 0, #v[0, v, 0, 0, 0, 0, 0, 0]⟩
   ((#v[live (.ram 0, 0x700)], #v[old]), #v[bytes])
 
-private def bank (b : BitVec 8) : BootRamShape.Input 5 Fp :=
+private def bank (b : BitVec 8) : BootRamShape.Input 5 SP1Field :=
   (#v[1, 1, 1, 1, 0],
     #v[active ⟨0, 1, 0⟩, active ⟨1, 2, b⟩, active ⟨2, 2^48, 0⟩, blank, blank])
 
-private def inspect {n m : Nat} (x : BootRamBytes.Input n Fp) (y : BootRamShape.Input m Fp) : Bool × Bool × Bool :=
+private def inspect {n m : Nat} (x : BootRamBytes.Input n SP1Field) (y : BootRamShape.Input m SP1Field) : Bool × Bool × Bool :=
   let ports := BootRamTarget.ports zeroSnapshot (const (M := BootRamBytes.Input n) x)
     (const (M := BootRamShape.Input m) y)
   (checkLocal (BootRamBytes.circuit n) x, checkLocal (BootRamShape.circuit m) y,
-    checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty Fp)))))
+    checkLogUpBalance (ports.map (AbstractInteraction.eval (Environment.fromArray #[] (.empty SP1Field)))))
 
 example : inspect (edit 7) (bank 7) = (true, true, true) := by native_decide
 

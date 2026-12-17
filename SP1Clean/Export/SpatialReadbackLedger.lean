@@ -9,13 +9,12 @@ on readback. The counted temporal supplier at 98 is its only reader.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen WriteProbe AccessInventory WriteSourceRegistry SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context)
 private abbrev prior := withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 private abbrev native := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
-private theorem widen_silent {c : Component F}
+private theorem widen_silent {c : Component SP1Field}
     (member : c ∈ OrderedGaps.gapComponents ctx.source.sail.memorySnapshot) : readbackChannel.toRaw ∉ c.circuit.channels := by
   obtain ⟨id,present,rfl⟩ := List.mem_map.mp member
   intro used
@@ -36,7 +35,7 @@ private theorem after_head (i : ℕ) (later : 3 ≤ i) :
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources NativeShard.assembly OrderedGaps.assembly
 
-private theorem not_publisher {i : ℕ} (none : sourceAt i = Option.none) {c : Component F}
+private theorem not_publisher {i : ℕ} (none : sourceAt i = Option.none) {c : Component SP1Field}
     (selected : (prior ctx).tables[i]? = some c) : readbackChannel.toRaw ∉ c.circuit.channels := by
   have same : (prior ctx).tables[i]? = (native ctx).tables[i]? := by
     rw [prior,WriteSourceRegistry.tables_eq,List.getElem?_mapIdx]
@@ -45,13 +44,13 @@ private theorem not_publisher {i : ℕ} (none : sourceAt i = Option.none) {c : C
   have seen := List.mem_of_getElem? (same.symm.trans selected)
   exact fun used => readback_absent ctx.image ctx.source ctx.target ctx.rebasedHintQueue ((native ctx).tables_channels c seen used)
 
-private theorem fields (id : Source) (t : Table F) (reg : t.component = AccessInventory.original id) :
+private theorem fields (id : Source) (t : Table SP1Field) (reg : t.component = AccessInventory.original id) :
     (publish id t reg).component = publisher id ∧ (publish id t reg).table = t.table := by
   cases id <;> exact ⟨rfl,rfl⟩
 
 /-- The complete prefix ledger retains the 31 original generated source ledgers up to
 physical group order. Every inactive and repeated occurrence is retained. -/
-theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (original : Source → Table F)
+theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (original : Source → Table SP1Field)
     (reg : ∀ id, (original id).component = AccessInventory.original id)
     (cells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table) :
     ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap (fun id =>
@@ -65,7 +64,7 @@ theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (origi
   intro i
   let t := rows[i.val]
   have selected : rows[i.val]? = some t := List.getElem?_eq_getElem i.isLt
-  have who := congrArg (fun xs : List (Component F) => xs[i.val]?) shape
+  have who := congrArg (fun xs : List (Component SP1Field) => xs[i.val]?) shape
   change (rows.map Table.component)[i.val]? =
     (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (prior ctx).tables.drop 3)[i.val]? at who
   rw [List.getElem?_map,selected,Option.map_some] at who
@@ -94,7 +93,7 @@ theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (origi
     · rw [after_head ctx i.val (by omega)] at who
       exact not_publisher ctx choice who.symm
 
-variable {ctx} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) {original : Source → Table F} {reg}
+variable {ctx} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) {original : Source → Table SP1Field} {reg}
     (cert : b.Certified ctx original reg)
 
 /-- The complete end-to-end readback channel has one counted temporal supplier and all

@@ -12,15 +12,13 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 section
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
 
 /-- Construct the 31 registered Memory sources of one released execution with both incoming
 boundaries and the exact set of addresses requested by its collected WRITE packets. -/
@@ -47,13 +45,13 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
 /-- The 31 original Memory publishers, assembled from typed chronological rows and the
 single ordered terminal inventory shared by both finalizers. -/
-def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
-    (fit : Heights rows words) (ends : List (Terminal F)) (data : ProverData F) (hint : ProverHint F)
-    (endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size) : Source → Table F
+def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (fit : Heights rows words) (ends : List (Terminal SP1Field)) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size) : Source → Table SP1Field
   | .finalizer ram => finalTable ram ends data (endFit ram)
   | .refresh => table rows words fit data hint .refresh (by decide)
   | .host id => table rows words fit data hint (.host id) (by cases id with
@@ -62,7 +60,7 @@ def sourceTables (rows : List MixedCompiledRow) (words : List (Bool × HintReadW
   | .ordinary id => table rows words fit data hint (.ordinary id) (by change 6 ≤ 7 + _; omega)
 
 /-- Compute the rounded-height predicate for the finite registry of native input families. -/
-private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F)) :
+private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) :
     Decidable (Heights rows words) :=
   decidable_of_iff
     ((∀ id ∈ InstructionChipId.all, WitnessGeneration.demandHeight (bucket rows id).length ≤ UInt64.size) ∧
@@ -75,9 +73,9 @@ private instance (rows : List MixedCompiledRow) (words : List (Bool × HintReadW
 
 /-- Compile every original Memory publisher from finite rows. The only checked sizes
 are the actual rounded heights used to index the emitted tables. -/
-def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
-    (stream : List MemoryHistoryAccess) (requested : List ℕ) (data : ProverData F) (hint : ProverHint F) :
-    Option (Source → Table F) :=
+def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (stream : List MemoryHistoryAccess) (requested : List ℕ) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    Option (Source → Table SP1Field) :=
   if fit : Heights rows words then
     let ends := terminals snapshot stream requested data hint
     if endFit : ∀ ram, WitnessGeneration.demandHeight (finalInputs ram 0 ends).length ≤ UInt64.size then
@@ -86,7 +84,7 @@ def sourceTables? (snapshot : MemorySnapshot) (rows : List MixedCompiledRow) (wo
   else none
 
 /-- The 31 original read-back providers generated before assembling any other supervisor component. -/
-noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table F :=
+noncomputable def sourcesForKeys (requested : List ℕ) : Source → Table SP1Field :=
   let stream := MixedMemoryHistory.stream image source events rows
   sourceTables rows (HintReadTransfers.history image source events) (heights run routed)
     (terminals source.sail.memorySnapshot stream requested data hint) data hint
@@ -105,7 +103,7 @@ theorem sourceTables?_of_release (requested : List ℕ) :
   simp only [sourceTables?, dite_eq_left (heights run routed), dite_eq_left endFit, sourcesForKeys]
 
 /-- Temporal sources of the point-per-word compiler, including all packet keys in the boundary. -/
-noncomputable def compiledSource : Source → Table F :=
+noncomputable def compiledSource : Source → Table SP1Field :=
   sourcesForKeys run routed data hint (WriteBoundaryBuild.demandKeys events packets)
 
 /-- Exactly the two ordered finalizers precede the post-boundary Memory-source block. -/
@@ -160,7 +158,7 @@ theorem compiledSource_valid (id : Source) :
     t.Constraints ∧ t.Guarantees :=
   sourcesForKeys_valid run routed data hint _ id
 
-variable (finish : HostHintQueue.State F) (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+variable (finish : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
 
 /-- Canonicalizing the other supervisor slots leaves all compiled Memory-source arrays intact. -/
 theorem compiledSource_rows (id : Source) :

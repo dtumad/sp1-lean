@@ -4,15 +4,14 @@ import SP1Clean.Export.WriteObservationBuild
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- At each original slot outside the Memory receipt registry, installation retains the
 generated cells and their original component under the complete witness's canonical data. -/
-theorem build_original_cells (w : EnsembleWitness (base image source target finish)) (suffix : List (Table F))
-    (registered : suffix.map Table.component = tables source target) {i : ℕ} {original : Table F}
+theorem build_original_cells (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
+    (registered : suffix.map Table.component = tables source target) {i : ℕ} {original : Table SP1Field}
     (atSlot : (base image source target finish).tables[i]? = some original.component)
     (outside : sourceAt i = none) (generated : (w.tables.map Table.table)[i]? = some original.table) :
     let full := build w suffix registered
@@ -25,7 +24,7 @@ theorem build_original_cells (w : EnsembleWitness (base image source target fini
     simp only [Option.map_some,decorate,outside,Option.elim_none]
   let actual := full.tables[i]'(by rw [← full.same_length]; exact (List.getElem?_eq_some_iff.mp whereAt).1)
   have located : full.tables[i]? = some actual := List.getElem?_eq_getElem _
-  have comp := congrArg (fun cs : List (Component F) => cs[i]?) full.tables_map_component
+  have comp := congrArg (fun cs : List (Component SP1Field) => cs[i]?) full.tables_map_component
   simp only [List.getElem?_map,located,Option.map_some,whereAt] at comp
   have cells : (full.tables.map Table.table)[i]? = some original.table :=
     (build_cells w suffix registered ⟨i,inOriginal⟩).trans generated
@@ -34,10 +33,10 @@ theorem build_original_cells (w : EnsembleWitness (base image source target fini
 
 /-- Local checks and every signed occurrence survive canonical data replacement on an
 unchanged, lookup-free component whose channel guarantees are independent of prover data. -/
-theorem checks_of_original_cells {actual original : Table F}
+theorem checks_of_original_cells {actual original : Table SP1Field}
     (same : actual.component = original.component) (cells : actual.table = original.table)
     (checked : original.Constraints ∧ original.Guarantees) (free : original.component.operations.lookups = [])
-    (transfer : ∀ (i : Interaction F), i.channel ∈ original.component.circuit.channels → i.Guarantees original.data → i.Guarantees actual.data) :
+    (transfer : ∀ (i : Interaction SP1Field), i.channel ∈ original.component.circuit.channels → i.Guarantees original.data → i.Guarantees actual.data) :
     actual.Constraints ∧ actual.Guarantees ∧ ∀ ch, actual.interactionsWith ch = original.interactionsWith ch := by
   have interactions : actual.interactions = original.interactions := by
     simp only [Table.interactions,Table.environment,same,cells]
@@ -56,8 +55,8 @@ theorem checks_of_original_cells {actual original : Table F}
 
 /-- An original channel whose name is absent from every observer component and both public
 endpoints retains its exact original ledger, including its public boundary occurrences. -/
-theorem public_original_ledger (w : EnsembleWitness (base image source target finish)) (suffix : List (Table F))
-    (registered : suffix.map Table.component = tables source target) (ch : RawChannel F)
+theorem public_original_ledger (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
+    (registered : suffix.map Table.component = tables source target) (ch : RawChannel SP1Field)
     (original : ch ∈ (base image source target finish).channels)
     (outside : ch ≠ WriteProbe.readbackChannel.toRaw)
     (silent : ch.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name))

@@ -6,12 +6,11 @@ import SP1CleanTest.Core.SparseTape
 namespace SP1CleanTest.Alignment.Core.SparseMemoryBlock
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Soundness SP1CleanTest.Core.SparseTape
 open Circuit Air.Flat
-private abbrev F := ZMod SP1Prime
 
-private def inputs (t : Table F) := t.table.map fun cells =>
+private def inputs (t : Table SP1Field) := t.table.map fun cells =>
   valueFromOffset HintReadWordChip.RowInput 0 (Environment.fromArray cells t.data)
 
-private def ramEnds (t : Table F) := t.table.filterMap fun cells =>
+private def ramEnds (t : Table SP1Field) := t.table.filterMap fun cells =>
   let row := valueFromOffset (OrderedMemoryProvider.RowInput Channels.MemoryMsg) 0 (Environment.fromArray cells t.data)
   if row.2 = 1 then
     let r := row.1.payload

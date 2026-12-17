@@ -5,7 +5,6 @@ import SP1Clean.Export.WriteRealizedReplay
 namespace SP1Clean.Export.WriteObservationAssembly
 open Semantics Soundness Channels
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
-private abbrev F := ZMod SP1Prime
 private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 
 private theorem held_before (xs : List Pair) (seed : BitVec 64) (t : Nat)
@@ -22,7 +21,7 @@ private theorem later_of_head {e : Pair} {xs : List Pair} (ordered : ((e :: xs).
 /-- A linked chronological Memory path cannot change the held word between two clocks if
 every physical edge in that half-open interval preserves its value. The inclusive upper
 bound permits read-backs at the exact incoming clock of the next CPU row. -/
-theorem memory_window_stable {xs : List Pair} {first last : MemoryMsg F}
+theorem memory_window_stable {xs : List Pair} {first last : MemoryMsg SP1Field}
     (walk : Multiset.Walk.IsWalk id first last xs) (ordered : (xs.map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·))
     {lo hi : Nat} (within : lo ≤ hi)
     (preserved : ∀ e ∈ xs, lo < MemoryMsg.timeNat e.2 → MemoryMsg.timeNat e.2 ≤ hi → e.2.value = e.1.value) :

@@ -11,13 +11,12 @@ the committed image and the actual routed event tape.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 private def prefixPosition (i : Fin 98) : Fin 120 := ⟨i.val,i.isLt.trans (by decide)⟩
 
 private theorem prefix_ledger (w : EnsembleWitness (assembly ctx)) (i : Fin 98) (afterBoundary : 3 ≤ i.val)
-    (generated : Table F)
+    (generated : Table SP1Field)
     (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table) :
     (spatialTable w (prefixPosition i)).interactionsWith programChannel.toRaw = generated.interactionsWith programChannel.toRaw := by
@@ -33,15 +32,15 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- Physical Program occurrences on the same final witness, including the optional
 zero-multiplicity legacy pull and all independently padded ROM and instruction rows. -/
-theorem compiled_program_geometry (block added : List (Table F)) (roles extra) :
+theorem compiled_program_geometry (block added : List (Table SP1Field)) (roles extra) :
     let run := execution.1.mono (InstalledAssembly.nativeBounds preset)
     let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
     let src := WriteMixedSourceTables.sourcesForKeys run routed data hint keys

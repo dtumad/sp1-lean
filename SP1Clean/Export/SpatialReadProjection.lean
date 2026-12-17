@@ -12,7 +12,6 @@ channel, where the removed opening rows publish quiet memory versions.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe
 
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 variable (ctx : InstalledAssembly.Context)
 
@@ -22,7 +21,7 @@ def projectSpatial (w : EnsembleWitness (withCumulativeResources ctx)) : Ensembl
     (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w)
 
 /-- Both counter projections preserve each previously registered signed ledger. -/
-theorem projectSpatial_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel F)
+theorem projectSpatial_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (assembly ctx).channels) : (projectSpatial ctx w).interactionsWith ch = w.interactionsWith ch :=
   (ProgramCounterInstallation.project_ledger _ _ _ _ ch registered).trans
     (cumulative_ledger ctx w ch (List.mem_cons_of_mem _ registered))
@@ -54,7 +53,7 @@ theorem projectOrdered_constraints (w : EnsembleWitness (withCumulativeResources
 
 private abbrev words := QuietOpening.source (p := SP1Prime) ctx.source.sail.memory
 
-private theorem extra_silent (ch : RawChannel F) (old : ch ∈ (NativeShard.assembly ctx).channels)
+private theorem extra_silent (ch : RawChannel SP1Field) (old : ch ∈ (NativeShard.assembly ctx).channels)
     (outside : ch ≠ versionChannel.toRaw) :
     ∀ c ∈ extra ctx, ch ∉ c.circuit.channels := by
   have ordered : ch ∈ (OrderedGaps.assembly ctx).channels := List.mem_cons_of_mem _ old
@@ -72,7 +71,7 @@ private theorem extra_silent (ch : RawChannel F) (old : ch ∈ (NativeShard.asse
 
 /-- The original channel ledger is identical in physical order, including signed
 multiplicities, repeated messages, and inactive padding occurrences. -/
-theorem projectOrdered_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel F)
+theorem projectOrdered_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (old : ch ∈ (NativeShard.assembly ctx).channels) (outside : ch ≠ versionChannel.toRaw) :
     (projectOrdered ctx w).interactionsWith ch = w.interactionsWith ch := by
   have registered : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old)
@@ -95,7 +94,7 @@ theorem projectNative_constraints (w : EnsembleWitness (withCumulativeResources 
 
 /-- The endpoint verifier and its original rows retain each signed occurrence outside the
 WRITE version protocol. This includes every public, CPU and Memory interaction on those channels. -/
-theorem projectNative_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel F)
+theorem projectNative_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (old : ch ∈ (NativeShard.assembly ctx).channels) (outside : ch ≠ versionChannel.toRaw) :
     (projectNative ctx w).interactionsWith ch = w.interactionsWith ch := by
   have other : ch ≠ OrderedMemoryGap.channel.toRaw := by
@@ -119,7 +118,7 @@ theorem opening_rows (w : EnsembleWitness (withCumulativeResources ctx)) :
 
 /-- The endpoint and the actual opening table at slot 118 account for the entire original
 channel in order. On the WRITE version channel this retains precisely the extra publications. -/
-theorem projectNative_with_opening (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel F)
+theorem projectNative_with_opening (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (old : ch ∈ (NativeShard.assembly ctx).channels) :
     w.interactionsWith ch = (projectNative ctx w).interactionsWith ch ++ ((openingSlot ctx).table w).interactionsWith ch := by
   have ordered : ch ∈ (OrderedGaps.assembly ctx).channels := List.mem_cons_of_mem _ old
@@ -139,7 +138,7 @@ theorem projectNative_with_opening (w : EnsembleWitness (withCumulativeResources
   exact fun mem => word_channel_absent ctx (List.mem_singleton.mp mem ▸ ordered)
 
 /-- The cumulative spatial verifier retains every registered native endpoint channel. -/
-theorem endpoint_registered {ch : RawChannel F} (old : ch ∈ (NativeShard.assembly ctx).channels) :
+theorem endpoint_registered {ch : RawChannel SP1Field} (old : ch ∈ (NativeShard.assembly ctx).channels) :
     ch ∈ (withCumulativeResources ctx).channels :=
   List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))))
 
@@ -147,17 +146,17 @@ theorem endpoint_registered {ch : RawChannel F} (old : ch ∈ (NativeShard.assem
 theorem projectNative_fit (w : EnsembleWitness (withCumulativeResources ctx)) (fit : w.InteractionsFit .logUp) :
     (projectNative ctx w).InteractionsFit .logUp := by
   intro ch old
-  have full : (w.interactionsWith ch).length < ComputableRingChar.char F :=
+  have full : (w.interactionsWith ch).length < ComputableRingChar.char SP1Field :=
     of_decide_eq_true (fit ch (endpoint_registered ctx old))
   rw [projectNative_with_opening ctx w ch old,List.length_append] at full
   apply decide_eq_true
-  change ((projectNative ctx w).interactionsWith ch).length < ComputableRingChar.char F
+  change ((projectNative ctx w).interactionsWith ch).length < ComputableRingChar.char SP1Field
   omega
 
 /-- Every accepting spatial statement yields one common witness with the original checked
 endpoint tables, the supplied public header and every original channel in range. Its exact
 WRITE version deficit is supplied by the physical opening table on the same witness. -/
-theorem endpoint_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem endpoint_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧

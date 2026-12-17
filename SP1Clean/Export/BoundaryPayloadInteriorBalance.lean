@@ -11,21 +11,20 @@ continuing prefixes, terminal summaries and chronological endpoints.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Multiset.RankedGrounding
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Active entries in a table with a native Boolean gate. -/
-def live {R : Type*} (rows : List R) (gate : R → F) := rows.filter (fun r => decide (gate r = 1))
+def live {R : Type*} (rows : List R) (gate : R → SP1Field) := rows.filter (fun r => decide (gate r = 1))
 
-private theorem two_producers {M : TypeMap} [ProvableType M] {A B C : Type*} (ch : Channel F M)
-    (as : List A) (ga : A → F) (ma : A → M F) (bs : List B) (gb : B → F) (mb : B → M F)
-    (cs : List C) (gc : C → F) (mc : C → M F) (ab : ∀ a ∈ as, IsBool (ga a)) (bb : ∀ b ∈ bs, IsBool (gb b))
+private theorem two_producers {M : TypeMap} [ProvableType M] {A B C : Type*} (ch : Channel SP1Field M)
+    (as : List A) (ga : A → SP1Field) (ma : A → M SP1Field) (bs : List B) (gb : B → SP1Field) (mb : B → M SP1Field)
+    (cs : List C) (gc : C → SP1Field) (mc : C → M SP1Field) (ab : ∀ a ∈ as, IsBool (ga a)) (bb : ∀ b ∈ bs, IsBool (gb b))
     (cb : ∀ c ∈ cs, IsBool (gc c)) (paid : BalancedInteractions
       ((as.map (fun a => ch.pushedIfValue (ga a) (ma a)) ++ bs.map (fun b => ch.pushedIfValue (gb b) (mb b))) ++
         cs.map (fun c => ch.pulledIfValue (gc c) (mc c)))) :
     ((live as ga).map ma ++ (live bs gb).map mb).Perm ((live cs gc).map mc) := by
   let all := as.map (fun a => (ga a,ma a)) ++ bs.map (fun b => (gb b,mb b))
-  have bits (x : F × M F) (mem : x ∈ all) : IsBool x.1 := by
+  have bits (x : SP1Field × M SP1Field) (mem : x ∈ all) : IsBool x.1 := by
     rcases List.mem_append.mp mem with left | right
     · obtain ⟨a,m,rfl⟩ := List.mem_map.mp left
       exact ab a m
@@ -43,7 +42,7 @@ private theorem prefix_pairs {A M : Type*} (rs : List A) (before after : A → M
     simp only [List.flatMap_cons,List.map_cons,List.cons_append,List.nil_append]
     exact ((ih.cons _).cons _).trans ((List.Perm.swap _ _ _).trans (List.perm_middle.symm.cons _))
 
-private theorem active_more (r : BoundaryPayload.Part F) (good : r.Valid) (more : r.more = 1) : r.active = 1 := by
+private theorem active_more (r : BoundaryPayload.Part SP1Field) (good : r.Valid) (more : r.more = 1) : r.active = 1 := by
   obtain ⟨_,last,active,_,_,_,_⟩ := good
   change r.more + r.last = 1
   rcases last with zero | one
@@ -56,13 +55,13 @@ private theorem active_more (r : BoundaryPayload.Part F) (good : r.Valid) (more 
       contradiction
     · exact on_
 
-private theorem active_last (r : BoundaryPayload.Part F) (good : r.Valid) (last : r.last = 1) : r.active = 1 := by
+private theorem active_last (r : BoundaryPayload.Part SP1Field) (good : r.Valid) (last : r.last = 1) : r.active = 1 := by
   rcases good.1 with zero | one
   · change r.more + r.last = 1
     rw [zero,last,zero_add]
   · exact active_more r good one
 
-private theorem select_inside {R : Type*} (rows : List R) (whole part : R → F)
+private theorem select_inside {R : Type*} (rows : List R) (whole part : R → SP1Field)
     (yes : ∀ r ∈ rows, part r = 1 → whole r = 1) : live (live rows whole) part = live rows part := by
   induction rows with
   | nil => rfl
@@ -85,8 +84,8 @@ theorem SuffixRows.receipt_bound (rs : SuffixRows) (limit initial final cut : �
     (initial : ℤ) + ((ram.map Prod.snd ++ host.map Host.receipt).map (Contribution.beforeCut cut)).sum ≤ limit := by
   let parts := live rs.parts BoundaryPayload.Part.active
   let steps := live rs.retirements Retirement.active
-  let start : Cut F := (Address.ofNat 0,Address.ofNat initial)
-  let finish : Cut F := (rs.endpoint.1,Address.ofNat final)
+  let start : Cut SP1Field := (Address.ofNat 0,Address.ofNat initial)
+  let finish : Cut SP1Field := (rs.endpoint.1,Address.ofNat final)
   have partBits r (m : r ∈ rs.parts) := (checked.parts r m).2.2.1
   have stepBits r (m : r ∈ rs.retirements) := (checked.retirements r m).1
   have liveParts r (m : r ∈ parts) : r.Valid ∧ r.active = 1 :=
@@ -101,16 +100,16 @@ theorem SuffixRows.receipt_bound (rs : SuffixRows) (limit initial final cut : �
   have summary := summaryChannel.gated_perm_of_balanced rs.parts BoundaryPayload.Part.last BoundaryPayload.Part.next
     rs.retirements Retirement.active Retirement.summary (fun r m => (checked.parts r m).2.1) stepBits summaries
   rw [rs.prefix_ledger] at prefixes
-  let pull (r : BoundaryPayload.Part F) := prefixChannel.pulledIfValue r.active r.before
-  let push (r : BoundaryPayload.Part F) := prefixChannel.pushedIfValue r.more r.next
-  let open_ (r : Retirement F) := prefixChannel.pushedIfValue r.active r.start
+  let pull (r : BoundaryPayload.Part SP1Field) := prefixChannel.pulledIfValue r.active r.before
+  let push (r : BoundaryPayload.Part SP1Field) := prefixChannel.pushedIfValue r.more r.next
+  let open_ (r : Retirement SP1Field) := prefixChannel.pushedIfValue r.active r.start
   have reordered := ((prefix_pairs rs.parts pull push).append_right (rs.retirements.map open_)).trans
     List.perm_append_comm
   rw [← List.append_assoc] at reordered
   have paidPrefixes := two_producers prefixChannel rs.retirements Retirement.active Retirement.start rs.parts BoundaryPayload.Part.more
     BoundaryPayload.Part.next rs.parts BoundaryPayload.Part.active BoundaryPayload.Part.before stepBits (fun r m => (checked.parts r m).1)
     partBits (BalancedInteractions.of_perm prefixes reordered)
-  have select (p : BoundaryPayload.Part F → F) (q : BoundaryPayload.Part F → Bool)
+  have select (p : BoundaryPayload.Part SP1Field → SP1Field) (q : BoundaryPayload.Part SP1Field → Bool)
       (same : ∀ r, q r = true ↔ p r = 1)
       (yes : ∀ r ∈ rs.parts, p r = 1 → r.active = 1) : parts.filter q = live rs.parts p := by
     apply Eq.trans _ (select_inside rs.parts BoundaryPayload.Part.active p yes)

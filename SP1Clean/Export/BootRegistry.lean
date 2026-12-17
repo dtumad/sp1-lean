@@ -13,11 +13,10 @@ namespace SP1Clean.Export.BootExecution.Registry
 open Air.Flat Semantics Machine Soundness FormalModel
 open NativeShard.SpatialReads.Payload
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Shard := Ensemble Fp SP1PublicIO
-private def entry (ch : RawChannel Fp) := (ch.name, ch.arity)
+private abbrev Shard := Ensemble SP1Field SP1PublicIO
+private def entry (ch : RawChannel SP1Field) := (ch.name, ch.arity)
 
-private theorem names_of {xs ys : List (RawChannel Fp)} (same : xs.map entry = ys.map entry) :
+private theorem names_of {xs ys : List (RawChannel SP1Field)} (same : xs.map entry = ys.map entry) :
     xs.map RawChannel.name = ys.map RawChannel.name := by
   simpa only [List.map_map, Function.comp_def, entry] using congrArg (List.map Prod.fst) same
 
@@ -29,12 +28,12 @@ private theorem verifier {a b : Shard} {s t : String} (stem : s = t)
   simp only [VerifierChannel.channel, VerifierChannel.channelName, VerifierChannel.channelNames,
     names_of same, stem]
 
-private theorem public_step {a b : Shard} {x y : PublicVerifier Fp SP1PublicIO}
+private theorem public_step {a b : Shard} {x y : PublicVerifier SP1Field SP1PublicIO}
     (stem : x.name = y.name) (same : a.channels.map entry = b.channels.map entry) :
     (x.install a).channels.map entry = (y.install b).channels.map entry :=
   verifier stem same
 
-private theorem closed_step {a b : Shard} {x y : ClosedVerifier Fp}
+private theorem closed_step {a b : Shard} {x y : ClosedVerifier SP1Field}
     {ha : x.circuit.channels ⊆ a.channels} {hb : y.circuit.channels ⊆ b.channels}
     (stem : x.name = y.name) (same : a.channels.map entry = b.channels.map entry) :
     (x.install a ha).channels.map entry = (y.install b hb).channels.map entry :=
@@ -47,14 +46,14 @@ private theorem word_name :
       (WriteProbe.QuietOpening.source (p := SP1Prime) other.source.sail.memory).name := by
   simp only [WriteProbe.QuietOpening.source, ByteMemory.wordTable, StaticTable.ofRows]
 
-private theorem key {R : TypeMap} [ProvableType R] (t : StaticTable Fp R) :
+private theorem key {R : TypeMap} [ProvableType R] (t : StaticTable SP1Field R) :
     entry t.channel.toRaw = (t.name, size (StaticTable.Entry R)) := rfl
 
 private theorem source_name (s t : MemorySnapshot) :
     (s.registerTable (p := SP1Prime)).name = (t.registerTable (p := SP1Prime)).name := by
   simp only [MemorySnapshot.registerTable, StaticTable.ofRows]
 
-private theorem provider_key {R : TypeMap} [ProvableType R] (t : StaticTable Fp R) (h) :
+private theorem provider_key {R : TypeMap} [ProvableType R] (t : StaticTable SP1Field R) (h) :
     (t.component h).circuit.name = t.name ++ ".provider" := rfl
 
 variable (image : ctx.image = other.image)
@@ -171,7 +170,7 @@ theorem pc_name :
 private theorem counted_channels :
     (NativeShard.SpatialReads.withEventCounter ctx).channels.map entry =
       (NativeShard.SpatialReads.withEventCounter other).channels.map entry :=
-  congrArg₂ List.cons (congrArg (fun n => entry (WeightedCounter.channel Fp n)) (pc_name ctx other image))
+  congrArg₂ List.cons (congrArg (fun n => entry (WeightedCounter.channel SP1Field n)) (pc_name ctx other image))
     (spatial_channels ctx other image)
 
 private theorem counted_tables :

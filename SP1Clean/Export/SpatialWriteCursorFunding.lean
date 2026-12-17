@@ -12,24 +12,23 @@ The spatial replacement and the resource counters preserve the complete ledger.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness
 open WriteObservationAssembly WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 
-private theorem cursor_endpoints {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+private theorem cursor_endpoints {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final)) :
     (w.interactionsWith WriteEffects.cursorChannel.toRaw).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: (observed w).interactionsWith WriteEffects.cursorChannel.toRaw) := by
   have registered : WriteEffects.cursorChannel.toRaw ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
   have pub := public_endpoint_perm w WriteEffects.cursorChannel.toRaw (protocol_installed image source target final _ registered)
   simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,WriteEffects.cursorChannel.toRaw,Channel.toRaw] using pub
 
-private theorem public_cursor_start {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+private theorem public_cursor_start {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (preprocessing image source target final)) :
     ((withPublicChecks w).interactionsWith WriteEffects.cursorChannel.toRaw).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: w.interactionsWith WriteEffects.cursorChannel.toRaw) :=
   cursor_endpoints (image := image) (source := source) (target := target) (final := final) (withPublicChecks w)
 
 attribute [local irreducible] WriteSourceRegistry.base WriteObservationAssembly.preprocessing WriteObservationAssembly.build in
-private theorem cursor_slots {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
-    (w : EnsembleWitness (base image source target final)) {suffix : List (Table F)}
-    (registry : suffix.map Table.component = tables source target) {left right : Table F}
+private theorem cursor_slots {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
+    (w : EnsembleWitness (base image source target final)) {suffix : List (Table SP1Field)}
+    (registry : suffix.map Table.component = tables source target) {left right : Table SP1Field}
     (dispatch : suffix[8]? = some left) (close : suffix[14]? = some right) :
     ((withPublicChecks (build w suffix registry)).interactionsWith WriteEffects.cursorChannel.toRaw).Perm
       (([cursorChannel.pushedValue (initialCursor source.clock)] ++ left.interactionsWith WriteEffects.cursorChannel.toRaw) ++ right.interactionsWith WriteEffects.cursorChannel.toRaw) := by
@@ -46,8 +45,8 @@ private theorem cursor_slots {image : ProgramImage} {source target : ExecutionSn
 private theorem observer_cursor {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {readers : WriteAllocation.Readers} {entries : List Entry} (collected : native? image source events readers = some entries)
-    (data : ProverData F) (fit) {final : HostHintQueue.State F}
-    (w : EnsembleWitness (base image source target final)) {suffix : List (Table F)}
+    (data : ProverData SP1Field) (fit) {final : HostHintQueue.State SP1Field}
+    (w : EnsembleWitness (base image source target final)) {suffix : List (Table SP1Field)}
     (registry : suffix.map Table.component = tables source target)
     (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data fit))
     (close : suffix[14]? = some (closeTable source target events data)) :
@@ -61,15 +60,15 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- The complete chronological cursor ledger on the compiler witness uses two sites per
 padded dispatch row and two boundary sites. Every message cancels. -/
 theorem compiled_writeCursor {readers : WriteAllocation.Readers} (collected : native? ctx.image ctx.source events readers = some entries)
     (fit) (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data fit))
     (close : suffix[14]? = some (closeTable ctx.source ctx.target events data))
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let run := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial

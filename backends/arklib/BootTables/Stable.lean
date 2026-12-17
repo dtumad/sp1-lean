@@ -18,8 +18,6 @@ open Circuit Air.Flat Gadgets Semantics FormalModel Soundness Machine BootExecut
 open NativeShard.SpatialReads.Payload
 open CleanArkLib.TableSystem.Wiring
 
-private abbrev F := ZMod SP1Prime
-
 /-- Only these rows take terminal values from outside the block. -/
 def terminals : List Nat := [109,112,129]
 
@@ -28,7 +26,7 @@ def providers : List Nat := [86,87,94,95,96,97,105,108,110,123]
 
 attribute [local irreducible] assembly
 
-private theorem lookup {ts : List (Component F)} {a : Component F} (slot : TableSlot ts a) :
+private theorem lookup {ts : List (Component SP1Field)} {a : Component SP1Field} (slot : TableSlot ts a) :
     ts[slot.index.val]? = some a :=
   (List.getElem?_eq_getElem slot.index.isLt).trans (congrArg some slot.component_eq)
 
@@ -40,10 +38,10 @@ private theorem memory (s t : MemorySnapshot) (ram : Bool) :
   cases ram <;> apply ProviderWiring.membership <;> rfl
 
 private def PairAt (ctx other : InstalledAssembly.Context) (i : Nat) : Prop :=
-  ∀ {a b : Component F}, (assembly ctx).tables[i]? = some a →
+  ∀ {a b : Component SP1Field}, (assembly ctx).tables[i]? = some a →
     (assembly other).tables[i]? = some b → Row a b
 
-private theorem transport {ctx other : InstalledAssembly.Context} {i : Nat} {a b : Component F}
+private theorem transport {ctx other : InstalledAssembly.Context} {i : Nat} {a b : Component SP1Field}
     (hit : (assembly ctx).tables[i]? = some a)
     (ref : (assembly other).tables[i]? = some b) (same : Row a b) : PairAt ctx other i := by
   intro x y hx hy
@@ -97,7 +95,7 @@ not be reachable. -/
 theorem row (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
     (small : ByteChunks.cost t.host.io.hints < SP1Prime)
     (pre : ByteChunks.cost c.publicInputs.hints < SP1Prime)
-    {i : Nat} {a b : Component F} (ordinary : i ∉ terminals)
+    {i : Nat} {a b : Component SP1Field} (ordinary : i ∉ terminals)
     (hit : (assembly (context c hs t)).tables[i]? = some a)
     (ref : (assembly (context c [] (c.boot []))).tables[i]? = some b) : Row a b := by
   by_cases selected : i ∈ providers

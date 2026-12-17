@@ -9,13 +9,12 @@ physical sites on the other four new channels come from the five appended tables
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HintPeaks.assembly marked assembly
 
 /-- Each private ledger consists exactly of the appended physical sites, including padding. -/
-theorem internal_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F)
+theorem internal_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field)
     (member : ch ∈ channels) (internal : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) :
     w.interactionsWith ch = (w.tables.drop (marked ctx).tables.length).flatMap (·.interactionsWith ch) := by
   have absent : ch ∉ (prior ctx).channels := fun old => old_separate ctx ch old member
@@ -27,7 +26,7 @@ theorem internal_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F)
 /-- Read the five actual tables and their component assignments without imposing a fixed
 height on any of the four dynamic tables. -/
 theorem suffix_tables (w : EnsembleWitness (assembly ctx)) :
-    ∃ r h p s e : Table F, w.tables.drop (marked ctx).tables.length = [r,h,p,s,e] ∧
+    ∃ r h p s e : Table SP1Field, w.tables.drop (marked ctx).tables.length = [r,h,p,s,e] ∧
       r.component = ramComponent ∧ h.component = hostComponent ∧ p.component = partComponent ∧
       s.component = retirementComponent ctx.limits.boundaryBytes ∧
       e.component = endpointsComponent ctx.limits.boundaryBytes (ctx.source.resources .boundaryBytes)

@@ -12,16 +12,14 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 private abbrev components := (base image source target finish).tables.drop 6
 
 /-- The other generators provide precisely the post-boundary slots that do not publish
 Memory read-backs. The index rules out supplying replacements for any Memory producer. -/
 def Remaining := (i : Fin (components image source target finish).length) → sourceAt (6 + i.val) = none →
-  { t : Table F // t.component = (components image source target finish)[i] }
+  { t : Table SP1Field // t.component = (components image source target finish)[i] }
 
 /-- The 98-table supervisor has exactly 63 complementary slots after the six ordered boundaries
 and the 29 remaining Memory publishers have been installed. -/
@@ -31,12 +29,12 @@ theorem remaining_count :
     (List.length_drop.trans (by rw [base_length]))]
   decide
 
-variable (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
-    (fit : Heights rows words) (data : ProverData F) (hint : ProverHint F)
+variable (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (fit : Heights rows words) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (remaining : Remaining image source target finish)
 
 private noncomputable def selectedAt (i : Fin (components image source target finish).length) :
-    { t : Table F // t.component = (components image source target finish)[i] } :=
+    { t : Table SP1Field // t.component = (components image source target finish)[i] } :=
   match found : sourceAt (6 + i.val) with
   | none => remaining i found
   | some id =>
@@ -48,7 +46,7 @@ private noncomputable def selectedAt (i : Fin (components image source target fi
       exact (Option.some.inj atSlot).symm⟩
 
 /-- The suffix in physical registry order, using generated sources and the other installed generators. -/
-noncomputable def suffix : List (Table F) :=
+noncomputable def suffix : List (Table SP1Field) :=
   List.ofFn fun i => (selectedAt image source target finish rows words fit data hint remaining i).1
 
 /-- Any complementary generator retains the literal table it supplies at its own position. -/
@@ -110,14 +108,14 @@ theorem suffix_valid {events : List ExecutionEvent}
 
 /-- A generated supervisor with the complete set of original WRITE-read source slots. -/
 noncomputable def build (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (header : SP1PublicIO F) : EnsembleWitness (base image source target finish) :=
+    (header : SP1PublicIO SP1Field) : EnsembleWitness (base image source target finish) :=
   WriteBoundaryBuild.build image source target finish stream requested canonical data hint header
     (suffix image source target finish rows words fit data hint remaining)
     (suffix_registered image source target finish rows words fit data hint remaining)
 
 /-- At a complementary generator's position, canonical data retains its entire physical array. -/
 theorem remaining_arrays (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (header : SP1PublicIO F) (i : Fin (components image source target finish).length)
+    (header : SP1PublicIO SP1Field) (i : Fin (components image source target finish).length)
     (absent : sourceAt (6 + i.val) = none) :
     let w := build image source target finish rows words fit data hint remaining stream requested canonical header
     (w.tables.map Table.table)[6 + i.val]? = some (remaining i absent).1.table := by
@@ -135,7 +133,7 @@ theorem remaining_arrays (stream : List MemoryHistoryAccess) (requested : List �
 /-- Canonical global prover-data derivation preserves the generated row arrays at every registered
 ordinary, ECALL, HINT_READ and register refresh source. -/
 theorem raw_rows (stream : List MemoryHistoryAccess) (requested : List ℕ) (canonical : MemoryAddressesCanonical stream)
-    (header : SP1PublicIO F) (id : Source) (outside : 6 ≤ position id) :
+    (header : SP1PublicIO SP1Field) (id : Source) (outside : 6 ≤ position id) :
     let w := build image source target finish rows words fit data hint remaining stream requested canonical header
     (raw w id).table = (table rows words fit data hint id outside).table := by
   let w := build image source target finish rows words fit data hint remaining stream requested canonical header
@@ -148,7 +146,7 @@ theorem raw_rows (stream : List MemoryHistoryAccess) (requested : List ℕ) (can
   have got : w.tables[slot.index.val]? = some (raw w id) :=
     slot.table_lookup w
   rw [show slot.index.val = position id from originalSlot_index ..] at got
-  have located := congrArg (fun xs : List (List (Array F)) => xs[position id]?) arrays
+  have located := congrArg (fun xs : List (List (Array SP1Field)) => xs[position id]?) arrays
   simp only [List.getElem?_map, got, Option.map_some] at located
   rw [List.getElem?_append_right (show boundary.length ≤ position id from outside),
     show boundary.length = 6 from rfl, show tail[position id - 6]? = _ from suffix_at image source target finish rows words fit data hint remaining id outside] at located

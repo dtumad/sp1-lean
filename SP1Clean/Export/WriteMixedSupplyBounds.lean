@@ -16,13 +16,11 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (packets : List WriteObservations.Packet)
 
 /-- Every generated unit receipt has bounded clocks, including original sources whose contents
@@ -65,8 +63,8 @@ theorem compiled_bounded : ∀ r ∈ Counted.live (records (compiledSource run r
   sourcesForKeys_bounded run routed data hint _
 
 /-- The original source receipts remain bounded on every canonical supervisor built around this execution. -/
-theorem source_bounded (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (remaining : Remaining image source target finish) (packets : List WriteObservations.Packet) :
+theorem source_bounded (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish) (packets : List WriteObservations.Packet) :
     let w := ofExecution run routed finish data hint header remaining packets
     ∀ r ∈ Counted.live (records (raw w)), Counted.Bounded r := by
   dsimp only

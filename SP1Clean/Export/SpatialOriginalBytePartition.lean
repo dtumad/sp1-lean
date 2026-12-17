@@ -10,12 +10,11 @@ a registered table is Byte-silent.
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context}
 
 /-- The 25 ordinary CPU tables followed by ECALL at their installed positions. -/
-def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table F) :=
+def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List (Table SP1Field) :=
   WriteMixedSourceTables.instructionFetchers (fun id => originalTable ctx w (publisherIndex id))
 
 /-- Complete Byte traffic on the 35 installed instruction, RAM and read tables. -/
@@ -66,7 +65,7 @@ theorem original_reader_sites_le (ctx : InstalledAssembly.Context) (w : Ensemble
     ((w.tables.take 32 ++ (w.tables.drop 55).take 43).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length ≤
       instructionAndReadByteSites ctx w + originalResidualByteSites ctx w := by
   let cost := fun i : Fin 98 => ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length
-  have windows := congrArg₂ (fun (x y : List (Table F)) => x ++ y) (window_tables ctx w 0 32 (by decide)) (window_tables ctx w 55 43 (by decide))
+  have windows := congrArg₂ (fun (x y : List (Table SP1Field)) => x ++ y) (window_tables ctx w 0 32 (by decide)) (window_tables ctx w 55 43 (by decide))
   rw [List.drop_zero,← List.map_append] at windows
   have same := (partition.map cost).sum_eq
   have cpu : ((instructionTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length = (cpuSlots.map cost).sum := by

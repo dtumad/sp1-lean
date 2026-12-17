@@ -5,7 +5,6 @@ import SP1Clean.Soundness.SyscallRunEvent
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] WriteSourceRegistry.withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
@@ -30,7 +29,7 @@ private theorem current_time (h : ReplayInputs w) {c : GroundingCarrier (cpuBoun
 /-- Evidence at one actual ECALL cut. Its register reads, decoded label and clock all
 come from the same native CPU occurrence and the same incoming paired state. -/
 structure SyscallReplay (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w)) (i : Fin c.ordered.length)
-    (row : SyscallInstrsChip.Inputs F) (current : ExecutionState) : Prop where
+    (row : SyscallInstrsChip.Inputs SP1Field) (current : ExecutionState) : Prop where
   atRow : c.ordered[i.val] = .syscall row
   paired : c.pairedTrajectory valid i.val = some current
   running : current.host.exitCode = none
@@ -45,7 +44,7 @@ structure SyscallReplay (valid : image.Valid) (c : GroundingCarrier (cpuBoundary
 /-- The committed opcode, grounded ECALL operands and timed State edge provide all
 row evidence used by every guarded host receiver to realize the next labeled step. -/
 theorem native_syscall_replay (h : ReplayInputs w) (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-    (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F) (atRow : c.ordered[i.val] = .syscall row)
+    (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs SP1Field) (atRow : c.ordered[i.val] = .syscall row)
     {current : ExecutionState} (before : c.pairedTrajectory valid i.val = some current)
     (pull : LocalStateTruth (image.toGuestProgram valid) (c.trajectory valid) c.timeline (syscallRowFacts row).statePull)
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls, MemoryMsg.isU64 mp.1 ∧ MemoryMsg.ClkBound mp.1 ∧
@@ -63,7 +62,7 @@ theorem native_syscall_replay (h : ReplayInputs w) (valid : image.Valid) (c : Gr
 /-- A concrete run of the host interpreter with the receiver's physical result produces
 the complete ECALL transition and the very next paired state in this trace. -/
 theorem SyscallReplay.step {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {i : Fin c.ordered.length}
-    {row : SyscallInstrsChip.Inputs F} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
+    {row : SyscallInstrsChip.Inputs SP1Field} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
     {execution : HostExecution}
     (ran : current.host.run (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) = some execution)
     (out : execution.result = Word.toBitVec64 (HostCallChip.message row).result) :

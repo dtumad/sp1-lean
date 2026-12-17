@@ -13,14 +13,13 @@ the padded demand on its effect channel.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly
 open WriteEffects.Witness WriteProbe
-private abbrev F := ZMod SP1Prime
 
 /-- The two handoffs from replaced packet tables to retained host-effect tables. -/
 inductive BufferEffect where
   | header | word
 
 /-- Complete header or aligned-word receipt, at its released physical payload type. -/
-def BufferEffect.channel : BufferEffect → RawChannel F
+def BufferEffect.channel : BufferEffect → RawChannel SP1Field
   | .header => WriteBuffer.effectHeaderChannel.toRaw
   | .word => WriteBuffer.wordChannel.toRaw
 
@@ -30,7 +29,7 @@ def BufferEffect.sites (packets : List WriteObservations.Packet) : BufferEffect 
   | .word => 2 * WitnessGeneration.demandHeight (WriteObservations.wordProbes packets)
 
 /-- Both spatial buffer arrays are generated from the same chronological release observations. -/
-def Block.FromBuffer (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData F) : Prop :=
+def Block.FromBuffer (b : Block) (events : List ExecutionEvent) (packets : List WriteObservations.Packet) (data : ProverData SP1Field) : Prop :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   ∃ hs hw, b.spans = WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hs ∧
     b.words = WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw
@@ -56,14 +55,14 @@ variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
-private theorem compiled_effect_window {entries : List Entry} {suffix : List (Table F)}
+private theorem compiled_effect_window {entries : List Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (b : Block) {original : WriteProbe.AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg)
+    (b : Block) {original : WriteProbe.AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg)
     (k : BufferEffect) :
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
@@ -87,7 +86,6 @@ private theorem compiled_effect_window {entries : List Entry} {suffix : List (Ta
       (·.interactionsWith k.channel) = _ from tail,
     extra_empty b cert.added_roles k,List.nil_append,List.nil_append,List.append_nil,List.flatMap_append]
 
-
 /-- The complete spatial and Byte-funded witnesses pay for both effect buses. The
 packet and effect collectors agree on the original chronological entries, so the
 new sender and retained receiver use identical payloads at their padded heights. -/
@@ -95,12 +93,12 @@ theorem compiled_buffer_effects
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     {entries : List Entry} {readers : WriteAllocation.Readers} (emitted : native? ctx.image ctx.source events readers = some entries)
-    (b : Block) {original : WriteProbe.AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg)
+    (b : Block) {original : WriteProbe.AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg)
     (buffer : b.FromBuffer events packets data)
-    (front : List (Table F)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
+    (front : List (Table SP1Field)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table F) (realized : cap.Realized data)
-    (hints plans : List (Table F))
+    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table SP1Field) (realized : cap.Realized data)
+    (hints plans : List (Table SP1Field))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
       (front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans)) :
     let limits := InstalledAssembly.nativeBounds preset

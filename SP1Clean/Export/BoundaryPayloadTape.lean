@@ -9,14 +9,13 @@ The checker reads the ECALL array at its original position in the supplied
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Machine Semantics BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 /-- The raw 130-table checker uses the finite empty lookup inventory. -/
 def description : EnsembleCheck (assembly ctx) := EnsembleCheck.ofLookupFree (lookupFree ctx)
 
-private theorem ecall_cells {old marked full : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop}
-    {extra : List (Component F)} (same : Ensemble.SameRows keep old marked)
+private theorem ecall_cells {old marked full : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop}
+    {extra : List (Component SP1Field)} (same : Ensemble.SameRows keep old marked)
     (suffix : Ensemble.AppendedTables marked full extra) (w : EnsembleWitness full) (inside : 58 < old.tables.length) :
     let prior := same.transport (suffix.project w)
     (prior.tables[58]'(by rw [← prior.same_length]; exact inside)).table =

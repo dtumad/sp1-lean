@@ -11,9 +11,8 @@ HINT_LEN variants and the allocation headers share the same physical state ledge
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry HostHintQueue WriteAllocation
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State SP1Field}
 
 /-- HINT_READ and both HINT_LEN families, with the concrete registry identity and the
 canonical environment of each original physical row. -/
@@ -37,7 +36,7 @@ theorem physicalHintHandler_constraints (w : EnsembleWitness (preprocessing imag
     (HostHintReadLocal.queueTables_aligned host) (fun t m => hc t (HostHintReadLocal.queueTables_mem host t m)) r member
 
 /-- Each physical HINT row reserves both signed queue sites, including at zero activity. -/
-def hintQueueValues (r : HostQueueOrder.Row (p := SP1Prime)) : List (Interaction F) :=
+def hintQueueValues (r : HostQueueOrder.Row (p := SP1Prime)) : List (Interaction SP1Field) :=
   let gate := r.2 (HostQueueOrder.view r.1).activity
   [stateChannel.pulledIfValue gate (HostQueueOrder.edge r).1,
    stateChannel.pushedIfValue gate (HostQueueOrder.edge r).2]
@@ -70,7 +69,7 @@ private theorem supervisor_queue (w : EnsembleWitness (preprocessing image sourc
   have regs : ch ∈ HostLocalCore.registry image source
       (HintReadWordChip.stateChannel.toRaw :: HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
     simp [ch,HostLocalCore.registry,HostFinalMemory.sourceChannels,LocalCore.baseEnsemble,sp1Ensemble_channels]
-  have diff {other : RawChannel F} (h : (other.name == ch.name) = false) : ch ≠ other :=
+  have diff {other : RawChannel SP1Field} (h : (other.name == ch.name) = false) : ch ≠ other :=
     fun eq => by rw [← eq,beq_self_eq_true] at h; contradiction
   have fm := HostFinalMemory.baseWitness_silent_interactions memory ch (List.mem_append_left _ (List.mem_append_left _ regs))
     (diff rfl) (diff rfl) (diff rfl)
@@ -104,29 +103,29 @@ theorem allocation_queue_ledger (w : EnsembleWitness (preprocessing image source
   exact (supervisor_queue w).append_right _
 
 /-- The fixed seal exposes the last genuine global queue state of the segment. -/
-def finalQueue (w : EnsembleWitness (preprocessing image source target final)) : State F :=
+def finalQueue (w : EnsembleWitness (preprocessing image source target final)) : State SP1Field :=
   let s := slot image source target final 11
   HostHintSnapshot.Seal.physicalState target.host.io.hints (s.table w) (s.table_component w)
 
 /-- Each actual queue operation is a tagged ordinary handler or an allocating WRITE.
 The row tags survive ordering and allow the allocation walks to be joined at their physical calls. -/
-abbrev QueueOperation := HostQueueOrder.Row (p := SP1Prime) ⊕ Open F
+abbrev QueueOperation := HostQueueOrder.Row (p := SP1Prime) ⊕ Open SP1Field
 
 /-- Source and target states published on the global hint queue, including its clock and frontier. -/
-def queueEdge : QueueOperation → State F × State F :=
+def queueEdge : QueueOperation → State SP1Field × State SP1Field :=
   Sum.elim HostQueueOrder.edge (fun r => (r.previous,r.outgoing))
 
 /-- Unordered physical inventory used to recover chronological queue operations. -/
 def queueOperations (w : EnsembleWitness (preprocessing image source target final)) : List QueueOperation :=
   (hintHandlerRows w).map Sum.inl ++ (allocationInputs w).1.map Sum.inr
 
-private abbrev closing (target : ExecutionSnapshot) : State F :=
+private abbrev closing (target : ExecutionSnapshot) : State SP1Field :=
   SP1Clean.HostHintQueueBoundary.initial target.host.io.hints
 
-private def pairValues (e : State F × State F) : List (Interaction F) :=
+private def pairValues (e : State SP1Field × State SP1Field) : List (Interaction SP1Field) :=
   [stateChannel.pulledValue e.1, stateChannel.pushedValue e.2]
 
-private theorem rebase_grouped (initial publicEnd actualEnd : State F) (hs alloc : List (State F × State F)) :
+private theorem rebase_grouped (initial publicEnd actualEnd : State SP1Field) (hs alloc : List (State SP1Field × State SP1Field)) :
     ((hs.flatMap pairValues ++ [stateChannel.pushedValue initial,stateChannel.pulledValue publicEnd]) ++
       ([stateChannel.pulledValue actualEnd,stateChannel.pushedValue publicEnd] ++ alloc.flatMap pairValues)).Perm
       (stateChannel.transitionLedger initial publicEnd ((actualEnd,publicEnd)::(hs ++ alloc)) id) := by
@@ -134,7 +133,7 @@ private theorem rebase_grouped (initial publicEnd actualEnd : State F) (hs alloc
   simp only [Channel.transitionLedger,List.flatMap_cons,List.flatMap_append,id_eq,← Multiset.coe_add]
   ac_rfl
 
-private theorem two_sites {α : Type} (rows : List α) (f : α → List (Interaction F)) (h : ∀ x, (f x).length = 2) :
+private theorem two_sites {α : Type} (rows : List α) (f : α → List (Interaction SP1Field)) (h : ∀ x, (f x).length = 2) :
     (rows.flatMap f).length = 2 * rows.length := by
   induction rows with
   | nil => rfl
@@ -195,10 +194,10 @@ theorem physical_queue_inventory (w : EnsembleWitness (preprocessing image sourc
   · rw [edgeEq]
     apply (grouped.filter (fun i => decide (i.mult ≠ 0))).trans
     simp only [List.filter_append,active_hint_values w checked,calls]
-    have ends (a b : State F) :
+    have ends (a b : State SP1Field) :
         ([stateChannel.pushedValue a,stateChannel.pulledValue b].filter fun i => decide (i.mult ≠ 0)) =
           [stateChannel.pushedValue a,stateChannel.pulledValue b] := by simp [Channel.pulledValue,Channel.pushedValue]
-    have back (a b : State F) :
+    have back (a b : State SP1Field) :
         ([stateChannel.pulledValue a,stateChannel.pushedValue b].filter fun i => decide (i.mult ≠ 0)) =
           [stateChannel.pulledValue a,stateChannel.pushedValue b] := by simp [Channel.pulledValue,Channel.pushedValue]
     rw [ends,back]
@@ -213,7 +212,7 @@ theorem allocation_queue_funded (w : EnsembleWitness (preprocessing image source
       (finalQueue w :: (queueOperations w).map (fun r => (queueEdge r).1))) :
     LogUpBalanced (w.interactionsWith (stateChannel (p := SP1Prime)).toRaw) := by
   obtain ⟨_, grouped⟩ := physical_queue_inventory w checked
-  let initial : State F := SP1Clean.HostHintQueueBoundary.initial source.host.io.hints
+  let initial : State SP1Field := SP1Clean.HostHintQueueBoundary.initial source.host.io.hints
   let edges := (finalQueue w,closing target) :: (queueOperations w).map queueEdge
   have matched : (initial :: edges.map Prod.snd).Perm (closing target :: edges.map Prod.fst) := by
     simp only [edges,List.map_cons,List.map_map,Function.comp_def]

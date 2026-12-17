@@ -14,9 +14,7 @@ namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
-
 
 open HostResources WriteEffects.Witness
 
@@ -46,11 +44,11 @@ theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : Writ
   exact ⟨le_min allocated (stored.trans words),words⟩
 
 /-- Numeric height bounds, irrespective of which provider pass supplied the arrays. -/
-def Height {ens : Ensemble Fp SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
+def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
   ∀ h, w.heights[i]? = some h → h ≤ n
 
 /-- An equality on the authentic physical cells transfers a numeric height bound. -/
-theorem sameHeight {a b : Ensemble Fp SP1PublicIO} {x : EnsembleWitness a} {y : EnsembleWitness b} {i : Nat}
+theorem sameHeight {a b : Ensemble SP1Field SP1PublicIO} {x : EnsembleWitness a} {y : EnsembleWitness b} {i : Nat}
     (same : (x.tables.map Table.table)[i]? = (y.tables.map Table.table)[i]?) : x.heights[i]? = y.heights[i]? := by
   have size := congrArg (Option.map List.length) same
   simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Function.comp_def,Table.length] using size
@@ -107,7 +105,7 @@ def charges : Rule where
   covers := by
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
     exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.1
 
 /-- Every fresh suffix check is charged against the same allocated node inventory. -/
@@ -117,7 +115,7 @@ def fresh : Rule where
   covers := by
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
     exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.2
 
 end SP1Clean.Export.BootExecution.SlotCapacity

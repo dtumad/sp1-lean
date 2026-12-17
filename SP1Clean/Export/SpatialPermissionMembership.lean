@@ -10,7 +10,6 @@ table supplies the occurrence count of each selected row, including repeated byt
 namespace SP1Clean.Export.SpatialPermissionMembership
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteSourceRegistry WriteObservationAssembly WriteMixedSourceTables WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 private abbrev bus (image : ProgramImage) := (image.writePermissionTable (p := SP1Prime)).channel.toRaw
 
 private theorem bus_name (image : ProgramImage) : (bus image).name = "sp1.native.write_permission" := by
@@ -43,7 +42,7 @@ theorem generated {limits : ResourceLimits} {image : ProgramImage} {source targe
     {events : List ExecutionEvent} (execution : AdmissibleExecution limits SP1Prime image source target events)
     (preset : limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) :
+    (data : ProverData SP1Field) :
     let run := execution.mono (InstalledAssembly.nativeBounds preset)
     let guard := MixedPermissionDemand.guardTable run routed data
     let provider := MixedPermissionDemand.membershipTable run routed data
@@ -71,20 +70,20 @@ theorem generated {limits : ResourceLimits} {image : ProgramImage} {source targe
     rw [balanceOf_append,add_comm,← balanceOf_append]
     exact old.2.2.2 msg
 
-private def uses (c : Component F) : Bool :=
+private def uses (c : Component SP1Field) : Bool :=
   (c.circuit.channels.map RawChannel.name).contains "sp1.native.write_permission"
 
-private theorem absent (image : ProgramImage) {c : Component F} (off : uses c = false) :
+private theorem absent (image : ProgramImage) {c : Component SP1Field} (off : uses c = false) :
     bus image ∉ c.circuit.channels := by
   intro member
   have named := List.mem_map_of_mem (f := RawChannel.name) member
   rw [bus_name] at named
   exact Bool.false_ne_true (off.symm.trans (List.contains_iff_mem.mpr named))
 
-private def slot (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F) (fixed : Bool) :=
+private def slot (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) (fixed : Bool) :=
   TableSlot.ofGetElem? (WriteMixedFixedResources.registered_at image source target finish (.permission fixed))
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 private theorem outsideCore (image : ProgramImage) (source : ExecutionSnapshot) :
     bus image ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by
@@ -104,7 +103,7 @@ private theorem verifier (w : EnsembleWitness (base image source target finish))
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
   let old := HostFinalMemory.Installed (p := SP1Prime) image source target finish
   have known : bus image ∈ old.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
-  have away (ch : RawChannel F) (different : "sp1.native.write_permission" ≠ ch.name) : bus image ≠ ch :=
+  have away (ch : RawChannel SP1Field) (different : "sp1.native.write_permission" ≠ ch.name) : bus image ≠ ch :=
     ne_of_apply_ne RawChannel.name ((bus_name image).symm ▸ different)
   change (HostObserved.ensemble image source target finish).verifierOperations.interactionValuesWith (bus image) _ = []
   rw [HostObserved.verifier_interactions,ite_eq_right (away _ (by decide)),List.append_nil]
@@ -121,11 +120,11 @@ private abbrev hostTables (source : ExecutionSnapshot) :=
 
 attribute [local irreducible] base HostLocalCore.tables LocalCore.tables
 
-private theorem table_silent {c : Component F} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
+private theorem table_silent {c : Component SP1Field} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
     (ng : i ≠ 61) (nf : i ≠ 62) : bus image ∉ c.circuit.channels := by
   have max := (List.getElem?_eq_some_iff.mp location).1
   rw [base_length] at max
-  have quiet (k : Component F) (ok : uses k = false) : bus image ∉ k.circuit.channels := absent image ok
+  have quiet (k : Component SP1Field) (ok : uses k = false) : bus image ∉ k.circuit.channels := absent image ok
   by_cases instructions : 7 ≤ i ∧ i < 32
   · let j : Fin InstructionChipId.all.length := ⟨i-7,by change i-7 < 25; omega⟩
     let id := InstructionChipId.all[j.val]
@@ -175,8 +174,8 @@ variable {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    (header : SP1PublicIO F) (bank : WriteMixedControlTables.Remaining image source target finish)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (header : SP1PublicIO SP1Field) (bank : WriteMixedControlTables.Remaining image source target finish)
 
 /-- The actual original supervisor installed duplicate-preserving interval counts and
 canonical guard inputs at positions 62 and 61 respectively. -/
@@ -194,7 +193,7 @@ theorem supervisor_ledger :
     change (w.tables.map Table.table)[chosen.index.val]? = some _ at actual
     rw [chosen.rows_lookup w] at actual
     apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj actual)
-    apply congrArg (fun c : Component F => c.operations.interactionsWith (bus image))
+    apply congrArg (fun c : Component SP1Field => c.operations.interactionsWith (bus image))
     exact (chosen.table_component w).trans (WriteMixedFixedResources.table_component ..).symm
   exact (supervisor w).trans (congrArg₂ (· ++ ·) (one false) (one true))
 
@@ -203,7 +202,6 @@ end SP1Clean.Export.SpatialPermissionMembership
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WriteProbe WriteSourceRegistry
 open WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 private abbrev permission (ctx : InstalledAssembly.Context) := (ctx.image.writePermissionTable (p := SP1Prime)).channel.toRaw
 
 private theorem memberScope (ctx : InstalledAssembly.Context) : RetainedLedger ctx (permission ctx) where
@@ -240,10 +238,10 @@ theorem compiled_permission_membership {ctx : InstalledAssembly.Context} {events
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds

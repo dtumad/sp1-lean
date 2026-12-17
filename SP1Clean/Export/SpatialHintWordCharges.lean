@@ -14,7 +14,6 @@ limit needs a funded counter in addition to this exact charge identity.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness HostHintReadCPU WriteSourceRegistry WriteObservationAssembly TraceGen FormalModel.Shard Machine
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
@@ -24,7 +23,7 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 def hintWriteBytes (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   HintWordCharges.writeBytes (originalTable ctx w 84).table (originalTable ctx w 85).table
 
-private theorem original_cells_of_present {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {rows : List (Array F)}
+private theorem original_cells_of_present {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {rows : List (Array SP1Field)}
     (found : (w.tables.map Table.table)[i.val]? = some rows) : (originalTable ctx w i).table = rows := by
   have inside : i.val < w.tables.length := by rw [← w.same_length, withCumulativeResources_count]; omega
   rw [List.getElem?_map, List.getElem?_eq_getElem inside, Option.map_some] at found
@@ -130,7 +129,7 @@ theorem execution_resource_charges (w : EnsembleWitness (withCumulativeResources
 
 /-- An accepting spatial statement supplies one physical witness and one release execution
 with exact read and padded guest-write charges at the supplied public header and heights. -/
-theorem resource_charges_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem resource_charges_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧ ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)),

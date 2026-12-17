@@ -13,14 +13,12 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 /-- An ordinary physical bucket is the stable projection from the complete mixed tape. -/
 def bucket (rows : List MixedCompiledRow) (id : InstructionChipId) : List id.Event :=
   EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id
 
 /-- The legal array indices for the actual per-table rounded heights. -/
-structure Heights (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F)) : Prop where
+structure Heights (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) : Prop where
   ordinary : ∀ id, demandHeight (bucket rows id).length ≤ UInt64.size
   ecall : demandHeight (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length ≤ UInt64.size
   hint : ∀ last, demandHeight (HintReadTransfers.selected last words).length ≤ UInt64.size
@@ -55,9 +53,9 @@ theorem heights {image : ProgramImage} {source target : ExecutionSnapshot} {even
 
 /-- Construct an original Memory source whose physical index lies after the six boundary
 components. The two finalizers belong to the generated boundary prefix. -/
-def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F))
-    (fit : Heights rows words) (data : ProverData F) (hint : ProverHint F) :
-    (id : Source) → 6 ≤ position id → Table F
+def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field))
+    (fit : Heights rows words) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
+    (id : Source) → 6 ≤ position id → Table SP1Field
   | .ordinary id, _ => InstalledInstructionTables.table id (bucket rows id) data hint (fit.ordinary id)
   | .host .ecall, _ => MixedSyscallTable.table rows data hint fit.ecall
   | .host (.word last), _ => HintReadTransfers.wordTable last words data (fit.hint last)
@@ -67,8 +65,8 @@ def table (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip
   | .finalizer true, outside => False.elim (by contradiction)
 
 /-- The generated row arrays retain the literal component registered by the complete supervisor. -/
-theorem registered (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput F)) (fit : Heights rows words)
-    (data : ProverData F) (hint : ProverHint F) (id : Source) (outside : 6 ≤ position id) :
+theorem registered (rows : List MixedCompiledRow) (words : List (Bool × HintReadWordChip.RowInput SP1Field)) (fit : Heights rows words)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (id : Source) (outside : 6 ≤ position id) :
     (table rows words fit data hint id outside).component = original id := by
   cases id with
   | ordinary i => rfl
@@ -81,7 +79,7 @@ native, locally constructed data. -/
 theorem valid {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (id : Source) (outside : 6 ≤ position id) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (id : Source) (outside : 6 ≤ position id) :
     let t := table rows (HintReadTransfers.history image source events) (heights run routed) data hint id outside
     t.Constraints ∧ t.Guarantees := by
   cases id with

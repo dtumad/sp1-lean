@@ -10,7 +10,6 @@ checkpoint contributes at most six more sites, all within the installed prime fi
 namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 /-- Use the input encoding of the instruction selected by the physical inventory. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
@@ -20,11 +19,11 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := S
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Cols :=
   (supportedChipFor (p := SP1Prime) id).kind.provableCols
 
-private theorem evaluated_width (c : Component F) (env : Environment F) :
+private theorem evaluated_width (c : Component SP1Field) (env : Environment SP1Field) :
     c.channelWidth memoryChannel.toRaw = (c.operations.interactionValuesWith memoryChannel.toRaw env).length := (List.length_map ..).symm
 
 private theorem width (id : Source) (atId : id ∈ interior) : (original (p := SP1Prime) id).channelWidth memoryChannel.toRaw = 2 * perRow (p := SP1Prime) id := by
-  let env := Environment.fromArray (#[] : Array F) (.empty F)
+  let env := Environment.fromArray (#[] : Array SP1Field) (.empty SP1Field)
   cases id with
   | finalizer ram => cases ram <;> exact False.elim (by revert atId; decide)
   | ordinary id =>
@@ -43,19 +42,19 @@ private theorem width (id : Source) (atId : id ∈ interior) : (original (p := S
     | ecall =>
       change (HostCallLedger.producer.operations.interactionsWith memoryChannel.toRaw).length = _
       rw [← HostCallProjection.other_interactions memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide)),Component.interactionsWith_eq]
-      change (((SyscallInstrsChip.main (varFromOffset SyscallInstrsChip.Inputs 0 : Var SyscallInstrsChip.Inputs F)).operations (size SyscallInstrsChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
+      change (((SyscallInstrsChip.main (varFromOffset SyscallInstrsChip.Inputs 0 : Var SyscallInstrsChip.Inputs SP1Field)).operations (size SyscallInstrsChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
       rw [SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_memory]
       rfl
   | refresh =>
     rw [Component.channelWidth,Component.interactionsWith_eq]
-    change (((MemoryBumpChip.main (varFromOffset MemoryBumpChip.Inputs 0 : Var MemoryBumpChip.Inputs F)).operations (size MemoryBumpChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
+    change (((MemoryBumpChip.main (varFromOffset MemoryBumpChip.Inputs 0 : Var MemoryBumpChip.Inputs SP1Field)).operations (size MemoryBumpChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
     rw [memoryBumpMain_memoryInteractions]
     rfl
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (needed : Bool) (data : ProverData F) (hint : ProverHint F)
+    (needed : Bool) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- The complete site ceiling includes the zero-weight checkpoint, every padded transfer
 bucket, and both matching source/finalizer banks, at the existing native resource limits. -/
@@ -66,7 +65,7 @@ theorem capacity : (ledger run routed (registerRequests needed) data hint).lengt
   let tape := MixedMemoryHistory.stream image source events rows
   let s := source.sail.memorySnapshot
   let init := initial run routed keys data hint
-  let env := Environment.fromArray (#[] : Array F) (.empty F)
+  let env := Environment.fromArray (#[] : Array SP1Field) (.empty SP1Field)
   have pair (ram : Bool) : ((init ram).interactionsWith memoryChannel.toRaw ++ (tables (.finalizer ram)).interactionsWith memoryChannel.toRaw).length = 2 * n (.finalizer ram) := by
     let final := tables (.finalizer ram)
     have same : (init ram).length = final.length :=
