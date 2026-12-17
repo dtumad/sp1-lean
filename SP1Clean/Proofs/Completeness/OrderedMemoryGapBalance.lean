@@ -84,12 +84,8 @@ theorem gapTables_cost (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
     (((gapTables s rows data fits openings).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw)) ++
       (QuietOpening.table s.memory openings data height).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw).length =
       gapCost rows openings.length := by
-  have initial (ram : Bool) :
-      ((fundedInitial s ram rows data (fits ram) (openingEdges openings)).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw).length =
-        WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length := by
-    rw [fundedInitial,fundedTable_ledger,List.length_map,initialTable_length]
   simp only [gapTables,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.length_append,
-    initial,fundedTerminal_ledger,List.length_cons,List.length_nil,QuietOpening.table_gaps,
+    fundedInitial_length,fundedTerminal_ledger,List.length_cons,List.length_nil,QuietOpening.table_gaps,
     List.length_map,WitnessGeneration.guardedRows_length,gapCost,Nat.add_assoc,Nat.zero_add]
 
 end SP1Clean.WriteProbe.SparseBoundary

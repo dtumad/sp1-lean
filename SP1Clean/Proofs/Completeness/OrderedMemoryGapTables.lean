@@ -35,6 +35,14 @@ def fundedTerminal (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
     (data : ProverData (ZMod p)) (reads : List (Edge (ZMod p))) : Table (ZMod p) :=
   fundedTable s .terminal (terminalTable SnapshotMemoryEnsemble.channelName (by decide) rows data) rfl reads
 
+/-- Widening the initializer preserves one gap occurrence per physical row. -/
+theorem fundedInitial_length (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (fit) (reads : List (Edge (ZMod p))) :
+    ((fundedInitial s ram rows data fit reads).interactionsWith
+      (OrderedMemoryGap.channel (p := p)).toRaw).length =
+      WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length := by
+  rw [fundedInitial, fundedTable_ledger, List.length_map, initialTable_length]
+
 private def fromInput {Payload : TypeMap} (i : OrderedMemoryProvider.Inputs Payload (ZMod p)) :
     Edge (ZMod p) := (i.link.previous,i.link.current)
 

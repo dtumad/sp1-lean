@@ -23,7 +23,7 @@ open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Clean's demand tally counts the actual opening rows selecting each four-limb edge pair. -/
-def count (reads : List (Edge (ZMod p))) : Edge (ZMod p) → ℕ :=
+@[expose] def count (reads : List (Edge (ZMod p))) : Edge (ZMod p) → ℕ :=
   ReaderCounts.byPayload (Row := ProvablePair Word Word) (OrderedMemoryGap.channel (p := p)) reads
 
 omit [Fact (2^17 < p)] in
