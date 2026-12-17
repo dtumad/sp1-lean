@@ -183,9 +183,14 @@ def check(root: Path, *, source_only: bool = False) -> list[str]:
         (root / "scripts/sail-config/sp1_rv64d_cfg.json").read_bytes()).hexdigest()
     require(config_hash == sail["configSha256"], "Sail platform config differs from provenance")
     libraries = {library["name"]: library for library in config["lean_lib"]}
+    # Lake combines each target flag with the package flag by disjunction.
+    for target in [*libraries.values(), *config.get("lean_exe", [])]:
+        required = config.get("requiresModuleSystem") or target.get("requiresModuleSystem")
+        exception = config.get("allowNonModules") or target.get("allowNonModules")
+        require(required is True and not exception,
+                f"{target['name']}: strict module mode must cover every library and executable")
     for name in ("LeanRV64D", "LeanRV64DRvfi"):
-        require(libraries[name].get("srcDir") == SAIL_MODEL_DIR.as_posix() and
-                libraries[name].get("requiresModuleSystem") is True,
+        require(libraries[name].get("srcDir") == SAIL_MODEL_DIR.as_posix(),
                 f"{name}: generated sources must use the prepared module-mode tree")
     options = {name: library.get("leanOptions", {}) for name, library in libraries.items()}
     require(options.get("SP1CoreTest") == options.get("SP1CleanTest"),

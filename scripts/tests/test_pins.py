@@ -82,6 +82,17 @@ class PinTests(unittest.TestCase):
         self.assertEqual(check_pins.check(self.root, source_only=True), [])
         self.assertTrue(any("prepare_sail.py" in e for e in check_pins.check(self.root)))
 
+    def test_package_module_requirement_and_target_opt_outs(self):
+        path = self.root / "lakefile.toml"
+        original = path.read_text()
+        self.assertEqual(check_pins.check(self.root), [])
+        for marker in ("requiresModuleSystem = true", "[[lean_lib]]", "[[lean_exe]]"):
+            with self.subTest(marker=marker):
+                change = ("requiresModuleSystem = false" if marker.startswith("requires")
+                          else marker + "\nallowNonModules = true")
+                path.write_text(original.replace(marker, change, 1))
+                self.assertTrue(any("strict module mode" in e for e in check_pins.check(self.root)))
+
     def test_widened_rvfi_workaround(self):
         path = self.root / "lakefile.toml"
         path.write_text(path.read_text().replace(
