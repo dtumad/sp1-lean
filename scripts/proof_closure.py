@@ -21,6 +21,7 @@ import sys
 import tempfile
 
 from check_trust import MAIN_ROOTS
+from lake_build import build_complete
 
 ROOT = Path(__file__).resolve().parent.parent
 # Compiler-generated auxiliaries are hidden from per-module listings; their owners are listed.
@@ -120,8 +121,12 @@ def main() -> int:
         roots = args.root
     modules = [*MAIN_ROOTS, *extra_modules]
     if not args.no_build:
-        subprocess.run(["lake", "build", "--wfail", "--iofail", *modules],
-                       cwd=ROOT, check=True)
+        build = subprocess.run(["lake", "build", "--wfail", "--iofail", *modules],
+                               cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        print(build.stdout, end="")
+        if build.returncode or not build_complete(build.stdout):
+            print("FAIL: proof-closure dependency build did not complete cleanly")
+            return 1
     with tempfile.TemporaryDirectory(prefix="sp1-proof-closure-") as temporary:
         output = Path(temporary) / "closure.json"
         environment = {**os.environ, "PROOF_CLOSURE_OUT": str(output)}

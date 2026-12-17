@@ -20,12 +20,15 @@ class BuildCompletionTests(unittest.TestCase):
         build = "Built ensembleExport\nBuild completed successfully (8193 jobs).\n"
         fresh = "All targets up-to-date (8193 jobs).\n"
         self.assertTrue(exports.build_complete(build, False))
+        self.assertTrue(exports.build_complete("Build completed successfully (1 job).", False))
         self.assertTrue(exports.build_complete(fresh, True))
         self.assertFalse(exports.build_complete(build, True))
         self.assertFalse(exports.build_complete(fresh, False))
 
     def test_incomplete_or_superseded_status_fails(self):
         for log in ("", "All targets up-to-date", "All targets up-to-date (0 jobs).",
+                    "Nothing to build.", "All targets up-to-date (1 jobs).", "All targets up-to-date (2 job).",
+                    "Stack overflow\nAll targets up-to-date (8193 jobs).",
                     "All targets up-to-date (8193 jobs).\nStack overflow"):
             with self.subTest(log=log):
                 self.assertFalse(exports.build_complete(log, True))

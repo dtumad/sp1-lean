@@ -38,7 +38,13 @@ class ManifestTests(unittest.TestCase):
             (root / "scripts").mkdir()
             (root / probe).write_text("import Lean\nimport ToClean.X\nimport SP1Clean.Y\n")
             complete = "Build completed successfully (2 jobs).\n"
-            for code, log, proceed in [(0, complete, True), (0, "", False), (1, complete, False)]:
+            for code, log, proceed in [
+                (0, complete, True), (0, "", False), (1, complete, False),
+                (0, "Build completed successfully", False),
+                (0, "All targets up-to-date (2 jobs).\n", False),
+                (0, "stack overflow\n" + complete, False),
+                (0, complete + "unexpected output\n", False),
+            ]:
                 responses = [subprocess.CompletedProcess([], code, log, "")]
                 if proceed:
                     # Stop after the invocation. No output file means the audit must still fail.

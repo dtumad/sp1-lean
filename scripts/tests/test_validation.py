@@ -168,10 +168,9 @@ class Guard(unittest.TestCase):
         check("raise SystemExit(2)", lambda pid: [(pid, 10)], "exited")
         check("pass", lambda pid: [(pid, 10)], "missing output")
 
-    def test_crash_with_success_exit(self):
-        code = "import sys; sys.stdout.write('stack overflow')"
+    def assert_failed_run(self, code, mode, diagnostic):
         with tempfile.TemporaryDirectory() as directory:
-            stats = "dict(peak_bytes=0, peak_process_bytes=0)"
+            stats = f"dict(mode={mode!r}, peak_bytes=0, peak_process_bytes=0)"
             # Exercise output accounting against an actual pipe without competing for the project lock.
             probe = ("import os,sys,run_bounded as r; "
                      f"r.execute([sys.executable, '-c', {code!r}], os.environ, r.monitor(), "
@@ -179,7 +178,15 @@ class Guard(unittest.TestCase):
             result = subprocess.run([sys.executable, "-c", probe], cwd=directory, capture_output=True,
                                     env={**os.environ, "PYTHONPATH": str(SCRIPTS)})
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn(b"fatal runtime diagnostic", result.stderr)
+            self.assertIn(diagnostic, result.stderr)
+
+    def test_crash_with_success_exit(self):
+        code = "import sys; sys.stdout.write('stack overflow')"
+        self.assert_failed_run(code, "run", b"fatal runtime diagnostic")
+
+    def test_build_needs_a_final_lake_result(self):
+        code = "print('Build completed successfully (2 jobs).\\nStarting another target')"
+        self.assert_failed_run(code, "build", b"incomplete Lake build")
 
 
 if __name__ == "__main__":

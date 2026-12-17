@@ -17,6 +17,7 @@ import sys
 import tempfile
 
 from ci.validation import imports
+from lake_build import build_complete
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -889,7 +890,7 @@ def main() -> int:
             raise ValueError("empty capstone import list")
         build = subprocess.run(["lake", "--no-cache", "build", "--wfail", "--iofail", *targets],
                                cwd=ROOT, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-        if build.returncode or "Build completed successfully" not in build.stdout:
+        if build.returncode or not build_complete(build.stdout):
             print(build.stdout, end="")
             print("FAIL: capstone dependency build did not complete cleanly")
             return 1
