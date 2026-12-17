@@ -92,7 +92,11 @@ theorem eval_inputs {F : Type} [FiniteField F]
 @[reducible] def highByte (input : Inputs (ZMod p)) : ZMod p :=
   (input.selected_limb - input.selected_limb_low_byte) * (256 : ZMod p)⁻¹
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+/-- Shared LoadByte row. The only variable operation is the range check on the selected
+limb's two bytes. It receives the activity gate followed by the low and high byte expressions. -/
+@[circuit_norm] def withByteCheck (input : Var Inputs (ZMod p))
+    (check : Expression (ZMod p) → Expression (ZMod p) → Expression (ZMod p) → Circuit (ZMod p) Unit) :
+    Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_lb + input.is_lbu
   let high := (input.selected_limb - input.selected_limb_low_byte)
     * Expression.const ((256 : ZMod p)⁻¹)
@@ -105,26 +109,20 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], is_real⟩
     addr_op
-  -- SC Phase 2pre: `MemoryAccess` is now a `GeneralFormalCircuit`, composed via the GFC `CoeFun`
-  -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
       address[0], address[1], address[2],
       input.memory_access.prev_value, is_real⟩
-  byteChannel.pullIf is_real
-    (⟨3, 0, input.selected_limb_low_byte, high⟩ : ByteRow (Expression (ZMod p)))
+  check is_real input.selected_limb_low_byte high
   byteChannel.pullIf input.is_lb
     (⟨5, input.msb, input.selected_byte, 0⟩ : ByteRow (Expression (ZMod p)))
-  -- SC Phase 2pre: `ITypeReader` is now a `GeneralFormalCircuit`, composed via the GFC `CoeFun`.
   let _ ← Readers.ITypeReader.circuit
     ⟨input.adapter, is_real, is_real, input.state.clk_high,
       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
       input.state.pc, input.is_lb * 29 + input.is_lbu * 32,
       input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb, 65535 * input.msb⟩
-  -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
-  -- the memory read + byte selection, so `isU64 <loaded word>` discharges its requirement. The loaded word is
-  -- the sign/zero-extended byte (the same tuple threaded to `ITypeReader` as `wv0..wv3`).
+  -- Write the sign- or zero-extended byte after reading the prior memory value.
   assertion Readers.RegisterWrite.circuit
     ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
      input.adapter.op_a,
@@ -142,14 +140,18 @@ def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p))
     + ((1 : Expression (ZMod p)) - input.offset_bit[0]) * input.selected_limb_low_byte) === 0
   input.adapter.op_a_0 === 0
   input.is_lbu * input.msb === 0
-  -- shallow (`assertZero`, W11 Phase 0c): the second byte pull is gated by `is_lb`, so its off-gate
-  -- `Requirements` needs `is_lb ∈ {0,1}` visible to `ConstraintsHold.Shallow`.
+  -- Keep both pull gates visible to Clean's shallow channel requirements.
   assertZero (input.is_lb * (input.is_lb - 1))
   input.is_lbu * (input.is_lbu - 1) === 0
   assertZero (is_real * (is_real - 1))
   return ⟨input.state, input.adapter, addr_op, input.memory_access, input.offset_bit,
     input.selected_limb, input.selected_limb_low_byte, input.selected_byte, input.msb,
     input.is_lb, input.is_lbu⟩
+
+/-- SP1 checks both selected-limb bytes with a single U8Range request. -/
+def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) :=
+  withByteCheck input fun gate low high =>
+    byteChannel.pullIf gate (⟨3, 0, low, high⟩ : ByteRow (Expression (ZMod p)))
 
 instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
   elaborate_circuit_with {
