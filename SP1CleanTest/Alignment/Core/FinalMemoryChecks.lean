@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Soundness.FinalMemoryCheckSoundness
+meta import SP1Clean.Soundness.FinishedChannels
+meta import SP1CleanTest.Core.StaticMembership
 public import SP1Clean.Soundness.FinalMemoryCheckSoundness
 import SP1Clean.Soundness.FinishedChannels
 public import SP1Clean.Math.SP1Field
@@ -19,14 +22,14 @@ namespace SP1CleanTest.Alignment.Core.FinalMemoryChecks
 
 open Circuit Air.Flat SP1Clean SP1Clean.Soundness SP1Clean.Semantics
 
-private abbrev Row := ℕ × List SP1Field
+abbrev Row := ℕ × List SP1Field
 private abbrev Ledger := List (String × List SP1Field × SP1Field)
 
-private def source : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
-private def target : MemorySnapshot :=
+def source : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
+def target : MemorySnapshot :=
   ⟨source.registers.set 1 123, ⟨[(65536, 9), (65543, 17)]⟩⟩
 
-private def auxiliary : List (Component SP1Field) :=
+def auxiliary : List (Component SP1Field) :=
   MemoryProviderChip.component :: (sp1ProviderTables (p := SP1Prime)).take 23
 
 private theorem names (target : MemorySnapshot) :
@@ -34,8 +37,18 @@ private theorem names (target : MemorySnapshot) :
       (Soundness.FinalMemoryChecks.checkTables target ++ auxiliary)).map
         (fun component : Component SP1Field => component.circuit.name)).Nodup := by
   simp only [Soundness.FinalMemoryChecks.checkTables, List.map_append, List.map_cons, List.map_nil,
-    StaticTable.component, StaticTable.provider, FinalRegisterValue.membership, InitialMemoryLookup.membership]
-  exact of_decide_eq_true rfl
+    StaticTable.component, StaticTable.provider, FinalRegisterValue.membership, InitialMemoryLookup.membership,
+    FinalRegisterCheck.circuit, FinalRamCheck.circuit, Guarded.circuit,
+    FinalRegisterCheck.activeCircuit, FinalRamCheck.activeCircuit]
+  refine List.nodup_append.mpr ⟨?_, ?_, of_decide_eq_true rfl⟩
+  · rw [List.map_map]
+    exact FinalMemoryEnsemble.inventory_unique_names
+  refine List.nodup_append.mpr ⟨of_decide_eq_true rfl, ?_, of_decide_eq_true rfl⟩
+  rw [auxiliary, List.map_cons, List.nodup_cons]
+  refine ⟨of_decide_eq_true rfl, ?_⟩
+  have names := (sp1Ensemble (p := SP1Prime)).unique_names
+  rw [sp1Ensemble_tables, List.map_append] at names
+  exact (List.nodup_append.mp names).2.1.sublist ((List.take_sublist 23 _).map _)
 
 private theorem registered (target : MemorySnapshot) :
     ∀ component ∈ auxiliary,
@@ -120,11 +133,11 @@ private def registerCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1
 private def ramCheck (record : Channels.MemoryMsg SP1Field) (selected : SP1Field) : Row :=
   (4, (toElements (M := FinalRamCheck.RowInput) ((⟨record, selected⟩, 1) : FinalRamCheck.RowInput SP1Field)).toList)
 
-private def terminal (previous : ℕ) : Row :=
+def terminal (previous : ℕ) : Row :=
   (2, (toElements (OrderedBoundaryEnd.populate (word previous)
     (OrderedMemoryEnsemble.endKey (p := SP1Prime)))).toList)
 
-private def rows : List Row :=
+def rows : List Row :=
   [finalizer 0 0 registers, finalizer 1 2 ram, terminal 65537,
     registerCheck registers 1, ramCheck ram 1, memory registers, memory ram]
 
@@ -163,7 +176,7 @@ private def verifierLedger (target : MemorySnapshot) : Ledger :=
     let value := AbstractInteraction.eval env interaction
     (value.channel.name, value.msg.toList, value.signedMult)
 
-private def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Bool := true) : Bool :=
+def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Bool := true) : Bool :=
   let initial := (true, verifierLedger target) :: rows.map (evaluateRow target)
   let providers := if supplyBytes then (initial.flatMap Prod.snd).filterMap byteProvider else []
   let evaluated := initial ++ providers.map (evaluateRow target)
@@ -181,7 +194,7 @@ private def check (target : MemorySnapshot) (rows : List Row) (supplyBytes : Boo
 /-- Changed register and sparse RAM pass the complete installed boundary AIR. -/
 theorem completeAcceptance : check target rows = true := by native_decide
 
-private def projectedByteBalance : Bool :=
+def projectedByteBalance : Bool :=
   let head := (true, verifierLedger target)
   let original := head :: rows.map (evaluateRow target)
   let providers := (original.flatMap Prod.snd).filterMap byteProvider
@@ -197,7 +210,7 @@ theorem projectionLosesByteBalance : projectedByteBalance = false := by native_d
 /-- Empty identity inventories still retain the canonical ordering terminal and its Byte closure. -/
 theorem emptyIdentity : check source [terminal 0] = true := by native_decide
 
-private def mutationResults : List Bool :=
+def mutationResults : List Bool :=
     [check target (rows.filter (fun row => row.1 != 4)),
      check target (rows ++ [ramCheck ram 1]),
      check target (rows.map fun row => if row.1 == 3 then registerCheck registers 0 else row),

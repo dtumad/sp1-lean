@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.Proofs.Completeness.ByteDemandMembership
+public import SP1Clean.Proofs.Completeness.ByteDemandMembership
 public import SP1Clean.Math.SP1Field
 
 /-! # Arithmetic requests outside the released Byte and Range inventories
@@ -14,7 +14,7 @@ public section
 namespace SP1CleanTest.ByteMembership
 open SP1Clean SP1Clean.Soundness
 
-private theorem u8_result :
+theorem u8_result :
     let r : ByteRow SP1Field := ⟨3,1,7,9⟩
     (r.a.val < 256 ∧ r.b.val < 256 ∧ r.c.val < 256) ∧ ¬ ByteServable (byteLookupKey r) := by
   intro r
@@ -26,7 +26,7 @@ private theorem u8_result :
     unfold ByteOpcode.constrain
     decide
 
-private theorem msb_unused :
+theorem msb_unused :
     let r : ByteRow SP1Field := ⟨5,1,128,1⟩
     ((r.a = 0 ∨ r.a = 1) ∧ (r.a = 1 ↔ 128 ≤ r.b.val) ∧ r.a.val < 256 ∧ r.b.val < 256 ∧ r.c.val < 256) ∧
       ¬ ByteServable (byteLookupKey r) := by
@@ -39,7 +39,7 @@ private theorem msb_unused :
     unfold ByteOpcode.constrain
     decide
 
-private theorem range_unused :
+theorem range_unused :
     let r : ByteRow SP1Field := ⟨6,1,1,1⟩
     r.a.val < 2^r.b.val ∧ ¬ ByteServable (byteLookupKey r) := by
   intro r
@@ -51,7 +51,7 @@ private theorem range_unused :
     unfold ByteOpcode.constrain
     decide
 
-private theorem range_width :
+theorem range_width :
     let r : ByteRow SP1Field := ⟨6,65536,17,0⟩
     r.a.val < 2^r.b.val ∧ ¬ ByteServable (byteLookupKey r) := by
   intro r

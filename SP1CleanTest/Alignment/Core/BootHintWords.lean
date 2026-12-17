@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Export.BootSnapshotCells
+meta import SP1Clean.Export.BootWordCells
+meta import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1Clean.Export.BootSnapshotCells
 public import SP1Clean.Export.BootWordCells
 import SP1CleanTest.Alignment.Core.LocalAssertion
@@ -13,7 +16,7 @@ namespace SP1CleanTest.Core.BootHintWords
 open Circuit Air.Flat Gadgets SP1Clean SP1Clean.Semantics.HintQueue SP1Clean.Export
 open BootWordOrder BootWordKey
 
-private def bytes : List (BitVec 8) := [1, 2, 3, 4, 5, 6, 7, 8]
+def bytes : List (BitVec 8) := [1, 2, 3, 4, 5, 6, 7, 8]
 private def tape := ByteChunks.append
   (ByteChunks.pack (p := SP1Prime) 9 [bytes]) (ByteChunks.pack 5 [[], [0, 9]])
 

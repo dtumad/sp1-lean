@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.InstalledInstructionTables
 public import SP1Clean.Proofs.Completeness.InstalledInstructionTables
 
 /-! # The fourth row produced by the installed DivRem scheduler
@@ -31,7 +32,7 @@ private def event (n : Nat) : RTypeEvent where
 private def decode (row : GeneratedRow SP1Field) : DivRemChip.Inputs SP1Field :=
   fromElements (rowPrefix (size DivRemChip.Inputs) row.values)
 
-private def check : Bool := Id.run do
+def check : Bool := Id.run do
   let registered := ProtectedOrdinaryReceipt.component (p := SP1Prime) .divRem
   let initial := ComponentState.initial registered none
   let data := ProverData.empty SP1Field

@@ -1,5 +1,9 @@
 module
 
+meta import SP1Clean.Native.Operations.HostHintQueueTerminal
+meta import SP1Clean.Semantics.ReleasePolicy
+meta import SP1CleanTest.Core.EnsembleExport
+meta import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Operations.HostHintQueueTerminal
 public import SP1CleanTest.Core.EnsembleExport
 import SP1Clean.Semantics.ReleasePolicy
@@ -13,7 +17,7 @@ namespace SP1CleanTest.HostHintQueueTerminal
 
 open Circuit Air.Flat SP1Clean SP1Clean.HostHintQueue SP1Clean.HostHintQueueTerminal
 
-private def endpoint : State SP1Field := State.encode (2 ^ 48) 2 3
+def endpoint : State SP1Field := State.encode (2 ^ 48) 2 3
 
 private def verifier : Verifier.Program SP1Field State where
   Spec _ _ := True
@@ -25,7 +29,7 @@ private def verifier : Verifier.Program SP1Field State where
       rcases member with rfl | rfl <;>
         simp [AbstractInteraction.Requirements, ChannelInteraction.toRaw, stateChannel, Channel.toRaw, circuit_norm])
 
-private def ensemble : Ensemble SP1Field State where
+def ensemble : Ensemble SP1Field State where
   tables := [component endpoint]
   unique_names := by simp
   channels := [stateChannel.toRaw]
@@ -56,7 +60,7 @@ private def description : EnsembleCheck ensemble where
     simp [component, Component.lookups_eq, Component.rowOperations, circuit, main,
       Gadgets.ToBits.rangeCheck, Gadgets.ToBits.toBits, Gadgets.ToBits.main, Gadgets.Equality.main, circuit_norm]
 
-private def accepts (message : State SP1Field) (high low : SP1Field) : Bool := Id.run do
+def accepts (message : State SP1Field) (high low : SP1Field) : Bool := Id.run do
   match WitnessGeneration.generate ensemble 8 message (high, low) with
   | .error _ => return false
   | .ok witness => return (witness.tables.map (·.length) == [1]) && description.checkWitness witness

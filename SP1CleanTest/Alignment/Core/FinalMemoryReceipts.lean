@@ -1,5 +1,10 @@
 module
 
+meta import SP1Clean.Native.Operations.FinalRamValue
+meta import SP1Clean.Native.Operations.FinalRegisterValue
+meta import SP1Clean.Soundness.FinalMemoryReceipts
+meta import SP1CleanTest.Core.ComponentExport
+meta import SP1CleanTest.Core.StaticMembership
 public import SP1Clean.Soundness.FinalMemoryReceipts
 import SP1CleanTest.Core.StaticMembership
 import SP1CleanTest.Core.ComponentExport
@@ -23,18 +28,18 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
 private def target : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
 
-private def record (address clock : ℕ) : Channels.MemoryMsg SP1Field :=
+def record (address clock : ℕ) : Channels.MemoryMsg SP1Field :=
   let word := Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
   ⟨0, clock, word[0], word[1], word[2], Semantics.bitVecToWord 0⟩
 
-private def consumers : List (Component SP1Field) :=
+def consumers : List (Component SP1Field) :=
   [SP1CleanTest.Core.ComponentExport.component (FinalRegisterValue.circuit target), SP1CleanTest.Core.ComponentExport.component (FinalRamValue.circuit target)]
 
 private theorem names :
     (((FinalMemoryEnsemble.inventory (p := SP1Prime)).views.map (·.component) ++ consumers).map
       (·.circuit.name)).Nodup := by decide
 
-private def channels : List (RawChannel SP1Field) :=
+def channels : List (RawChannel SP1Field) :=
   [Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw,
     (FinalRegisterValue.membership target).channel.toRaw,
     (InitialMemoryLookup.membership target.memory (2 ^ 48) "sp1.native.target_memory").channel.toRaw,
@@ -80,11 +85,12 @@ private theorem registered :
       rcases used with h | h | ⟨items, ⟨i, rfl⟩, h⟩ | h <;>
         (try simp only [List.mem_cons, List.not_mem_nil, or_false] at *) <;> tauto
 
-private def original (registers ram : List (Channels.MemoryMsg SP1Field))
+def original (registers ram : List (Channels.MemoryMsg SP1Field))
     (checkedRegisters checkedRam : List (Channels.MemoryMsg SP1Field))
     (bounded : registers.length ≤ UInt64.size ∧ ram.length ≤ UInt64.size ∧
       checkedRegisters.length ≤ UInt64.size ∧ checkedRam.length ≤ UInt64.size := by decide) :
-    EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := unit) consumers channels names channelNames registered) :=
+    EnsembleWitness (FinalMemoryEnsemble.ensemble (PublicIO := unit) consumers channels
+      (by exact names) (by exact channelNames) (by exact registered)) :=
   EnsembleWitness.ofTables _
     [SP1CleanTest.StaticMembership.buildTable (FinalMemoryEnsemble.viewFor .registers).component
       (registers.map fun item => OrderedMemoryProvider.populate item 0
@@ -100,7 +106,7 @@ private def original (registers ram : List (Channels.MemoryMsg SP1Field))
       checkedRam [] (.empty SP1Field) (ProverHint.empty SP1Field) bounded.2.2.2]
     () (by rfl)
 
-private def ledger {ens : Ensemble SP1Field unit} (witness : EnsembleWitness ens)
+def ledger {ens : Ensemble SP1Field unit} (witness : EnsembleWitness ens)
     (name : String) : List (Array SP1Field × SP1Field) :=
   (witness.interactions.filter fun interaction => interaction.channel.name == name).map
     fun interaction => (interaction.msg, interaction.signedMult)
@@ -109,7 +115,7 @@ private def balanced (interactions : List (Array SP1Field × SP1Field)) : Bool :
   interactions.length < SP1Prime && interactions.all fun interaction =>
     ((interactions.filter fun other => other.1 == interaction.1).map Prod.snd).sum == 0
 
-private def receipts (registers ram checkedRegisters checkedRam : List (Channels.MemoryMsg SP1Field))
+def receipts (registers ram checkedRegisters checkedRam : List (Channels.MemoryMsg SP1Field))
     (bounded : registers.length ≤ UInt64.size ∧ ram.length ≤ UInt64.size ∧
       checkedRegisters.length ≤ UInt64.size ∧ checkedRam.length ≤ UInt64.size := by decide) : Bool :=
   let witness := Soundness.FinalMemoryReceipts.lift (registerReceipt := by simp [channels]) (ramReceipt := by simp [channels]) (original registers ram checkedRegisters checkedRam bounded)

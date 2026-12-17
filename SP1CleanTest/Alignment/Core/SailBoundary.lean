@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Soundness.HostSailBoundary
+meta import SP1CleanTest.Alignment.Support.LocalCoreFixture
+meta import SP1CleanTest.Core.ComponentExport
 import SP1Clean.Soundness.HostSailBoundary
 public import SP1CleanTest.Alignment.Support.LocalCoreFixture
 import SP1CleanTest.Core.ComponentExport
@@ -18,15 +21,15 @@ namespace SP1CleanTest.Alignment.Core.SailBoundary
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics LeanRV64D
 
 private def image := SP1CleanTest.Core.LocalCore.Fixture.image
-private def source := SP1CleanTest.Core.LocalCore.Fixture.source
-private def header := SP1CleanTest.Core.LocalCore.Fixture.publicInput
+def source := SP1CleanTest.Core.LocalCore.Fixture.source
+def header := SP1CleanTest.Core.LocalCore.Fixture.publicInput
 
-private def target : ExecutionSnapshot :=
+def target : ExecutionSnapshot :=
   { source with
     sail := { source.sail with registers := (source.sail.registers.insert .x1 123).insert .PC 65540 }
     clock := 17 }
 
-private def check (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field := header) : Bool :=
+def check (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field := header) : Bool :=
   (SP1CleanTest.Core.LocalCore.Fixture.evaluate image source
     (SP1CleanTest.Core.ComponentExport.component (SP1Clean.SailBoundary.circuit source target)) (toElements input).toList []).1
 
@@ -53,7 +56,7 @@ theorem executionFlagMutations :
     check source { header with final_clk_0_16 := 9, final_pc0 := 0, is_execution_shard := 1 } = false ∧
     check target { header with is_execution_shard := 0 } = false := by native_decide
 
-private def missingZero : ExecutionSnapshot :=
+def missingZero : ExecutionSnapshot :=
   { target with sail := { target.sail with registers := target.sail.registers.erase .x31 } }
 
 /-- The missing zero-valued GPR is invisible to the Memory projection but rejected by this circuit. -/

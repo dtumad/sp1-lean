@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Semantics.Execution.SailBookkeeping
+meta import SP1Clean.Semantics.Host.QueueReplay
+meta import SP1CleanTest.Alignment.Support.AnchorShard
 public import SP1Clean.Semantics.Execution.ExecutionReplay
 import SP1Clean.Semantics.Memory.InstructionWrite
 public import SP1Clean.Semantics.Execution.SailBookkeeping
@@ -22,9 +25,9 @@ namespace SP1CleanTest.Core.ExecutionPath
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine
   LeanRV64D
 
-private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
+def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
-private def program : GuestProgram where
+def program : GuestProgram where
   rom := [(65536, 0x73), (65540, 0x73)]
   pc_start := 65536
   memImage := []
@@ -33,7 +36,7 @@ private def program : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def source : ExecutionState where
+def source : ExecutionState where
   sail := { (default : SailState) with
     regs := ((((default : SailState).regs.insert Register.PC 65536).insert Register.x5 3).insert
       Register.x10 70000).insert Register.x11 0
@@ -43,16 +46,16 @@ private def source : ExecutionState where
   host := { io := ⟨[[7, 8]], [9]⟩ }
   clock := 17
 
-private def enter : SP1Clean.Semantics.HostExecution :=
+def enter : SP1Clean.Semantics.HostExecution :=
   ⟨.enterUnconstrained, 70000, 0, 0, ⟨source.host, none⟩⟩
 
-private def middle : ExecutionState :=
+def middle : ExecutionState :=
   ⟨enter.apply source.sail 65536, enter.effect.state, source.clock + 264⟩
 
-private def halt : SP1Clean.Semantics.HostExecution :=
+def halt : SP1Clean.Semantics.HostExecution :=
   ⟨.halt, 70000, 0, 0, ⟨{ middle.host with exitCode := some 70000 }, none⟩⟩
 
-private def target : ExecutionState :=
+def target : ExecutionState :=
   ⟨halt.apply middle.sail 65540, halt.effect.state, middle.clock + 264⟩
 
 private theorem enter_run : source.host.run policy (.ofSail source.sail) = some enter := by
@@ -175,7 +178,7 @@ theorem replayOrdinaryPreservesHost (host : HostState) (running : host.exitCode 
         some ⟨Audit.AnchorShard.activeTarget, host, clock + 8⟩ :=
   (ExecutionPath.cons (ordinaryContinues host running clock) (.nil _)).replay
 
-private noncomputable def bookkeepingSource (inhibit : Bool) : SailState :=
+noncomputable def bookkeepingSource (inhibit : Bool) : SailState :=
   { Audit.AnchorShard.anchorState with
     regs := (((((Audit.AnchorShard.anchorState.regs.insert .mcountinhibit
       (if inhibit then 4 else 0)).insert .minstretcfg 0).insert .minstret (BitVec.allOnes 64)).insert
@@ -243,7 +246,7 @@ theorem ordinaryBookkeeping (inhibit : Bool) :
       (fun index => by unfold reg_idx_to_Register; split <;> decide)]
     exact Std.ExtDHashMap.get?_insert_self
 
-private def hostBookkeepingSource : ExecutionState :=
+def hostBookkeepingSource : ExecutionState :=
   { source with sail := { source.sail with
     regs := ((((source.sail.regs.insert Register.nextPC 80000).insert Register.minstret
       (BitVec.allOnes 64)).insert Register.minstret_increment true).insert Register.mcountinhibit 4).insert
@@ -252,7 +255,7 @@ private def hostBookkeepingSource : ExecutionState :=
 private def hostBookkeepingMiddle : ExecutionState :=
   ⟨enter.apply hostBookkeepingSource.sail 65536, enter.effect.state, hostBookkeepingSource.clock + 264⟩
 
-private def hostBookkeepingTarget : ExecutionState :=
+def hostBookkeepingTarget : ExecutionState :=
   ⟨halt.apply hostBookkeepingMiddle.sail 65540, halt.effect.state, hostBookkeepingMiddle.clock + 264⟩
 
 /-- A real ENTER/HALT path has no ordinary retirement. It keeps nonzero nextPC and minstret,
@@ -291,9 +294,12 @@ theorem bookkeepingObservationExamples :
     nextPcAfter [.syscall (enter.toEvent 17 65536), .syscall (halt.toEvent 281 65540)]
       (some 80000) (some haltPc) = some 80000 ∧
     nextPcAfter [] (some 80000) (some 90000) = some 80000 := by
-  decide
+  refine ⟨by decide, by decide, ?_, nextPcAfter_ordinary [.syscall (enter.toEvent 17 65536)] _ _,
+    nextPcAfter_of_countP_ordinary_eq_zero _ _ (by decide), nextPcAfter_nil _ _⟩
+  refine (nextPcAfter_syscall [.ordinary, .syscall (enter.toEvent 17 65536)] (halt.toEvent 281 65540) _ _).trans ?_
+  exact (nextPcAfter_syscall [.ordinary] (enter.toEvent 17 65536) _ _).trans (nextPcAfter_ordinary [] _ _)
 
-private def queueProgram : GuestProgram where
+def queueProgram : GuestProgram where
   rom := [(65536, 0x73), (65540, 0x73), (65544, 0x73)]
   pc_start := 65536
   memImage := []
@@ -302,7 +308,7 @@ private def queueProgram : GuestProgram where
   rom_in_window := by simp
   rom_full_width := by simp
 
-private def queueSource : ExecutionState where
+def queueSource : ExecutionState where
   sail := { (default : SailState) with
     regs := ((((default : SailState).regs.insert Register.PC 65536).insert Register.x5 241).insert
       Register.x10 65552).insert Register.x11 8
@@ -313,7 +319,7 @@ private def queueSource : ExecutionState where
   host := { io := ⟨[[1, 2, 3, 4, 5, 6, 7, 8], [11, 12, 13, 14, 15, 16, 17, 18]], [9]⟩ }
   clock := 2 ^ 24 - 263
 
-private def readEvent (index : ℕ) : CoreSyscallEvent where
+def readEvent (index : ℕ) : CoreSyscallEvent where
   clock := queueSource.clock + 264 * index
   pc := BitVec.ofNat 64 (65536 + 4 * index)
   nextPc := BitVec.ofNat 64 (65540 + 4 * index)
@@ -322,7 +328,7 @@ private def readEvent (index : ℕ) : CoreSyscallEvent where
   arg2 := 8
   result := 241
 
-private def queueObserved (state : ExecutionState) :=
+def queueObserved (state : ExecutionState) :=
   (state.clock, state.host.io.hints, state.host.io.publicOutput,
     [65552, 65559, 65560, 65567, 65576].map fun address => state.sail.mem.get? address)
 

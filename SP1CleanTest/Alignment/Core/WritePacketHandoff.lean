@@ -1,5 +1,11 @@
 module
 
+meta import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
+meta import SP1Clean.Proofs.Chips.HostCallChip.Formal
+meta import SP1Clean.Proofs.Chips.WritePacket.Ledger
+meta import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
+meta import SP1Clean.Proofs.Operations.WriteProbeLedger
+meta import ToClean.Air.EnsembleCheck
 import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import SP1Clean.Proofs.Operations.WriteProbeLedger
 import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
@@ -53,7 +59,7 @@ private def checked (component : Component SP1Field) (input : component.Input SP
 private def packetClock (t : Nat) : ClockParts SP1Field :=
   .split ((t / 2 ^ 24 : Nat) : SP1Field) ((t % 2 ^ 24 : Nat) : SP1Field)
 
-private def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : List Bool := Id.run do
+def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : List Bool := Id.run do
   let row := syscallInstruction (p := SP1Prime) AccessFrontier.initial (event start)
   let call := HostCallChip.message row
   let packet : WritePacket.Inputs SP1Field := ⟨packetClock packetTime, call.arg1, call.arg2, Semantics.bitVecToWord length⟩

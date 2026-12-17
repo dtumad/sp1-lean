@@ -1,5 +1,7 @@
 module
 
+meta import SP1CleanTest.Alignment.Audit.BranchCompilerRoundTrip
+meta import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 public import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 
 /-! # Exact channel inventory for the complete installed assembly

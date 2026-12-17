@@ -1,5 +1,12 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Native.Operations.CommitmentStatement
+meta import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+meta import SP1Clean.Soundness.HostHintQueueBoundary
+meta import SP1Clean.Soundness.LocalCoreTransport
+meta import SP1Clean.Soundness.ProtectedOrdinaryReceipt
+meta import SP1CleanTest.Alignment.Support.LocalCoreFixture
 import SP1Clean.Soundness.LocalCoreTransport
 import SP1Clean.Soundness.WalkTimeline
 import SP1Clean.Soundness.ProtectedLocalCore

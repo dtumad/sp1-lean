@@ -1,5 +1,9 @@
 module
 
+meta import SP1Clean.FormalModel.ShardPreservation
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+meta import SP1Clean.Semantics.Sail.SailControlExecute
 public import SP1Clean.FormalModel.ShardPreservation
 public import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Host.HostSnapshot
@@ -23,12 +27,12 @@ namespace SP1CleanTest.Core.ExecutionRom
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine
 open Sail LeanRV64D LeanRV64D.Functions
 
-private def image (word : BitVec 32) : ProgramImage :=
+def image (word : BitVec 32) : ProgramImage :=
   ⟨[(65536, 0x73), (65540, word)], 65536, [(70008, 99)]⟩
 
 private def initialHost : HostState := { io := ⟨[[1, 2, 3, 4, 5, 6, 7, 8], [9]], [10]⟩ }
 
-private def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapshot where
+def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapshot where
   sail := {
     registers := (((((configuredState 65536).regs.insert .x2 left).insert .x3 right).insert
       .x5 241).insert .x10 70000).insert .x11 8
@@ -36,16 +40,16 @@ private def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapsh
   host := initialHost
   clock := 17
 
-private def hint : SP1Clean.Semantics.HostExecution :=
+def hint : SP1Clean.Semantics.HostExecution :=
   ⟨.hintRead, 70000, 8, 241, ⟨{ initialHost with io.hints := [[9]] },
     some ⟨70000, [1, 2, 3, 4, 5, 6, 7, 8] ++ List.replicate 8 0⟩⟩⟩
 
-private def middle (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapshot :=
+def middle (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapshot :=
   ⟨hint.applySnapshot (source word left right).sail 65536, hint.effect.state, 281⟩
 
-private def tape : List ExecutionEvent := [.syscall (hint.toEvent 17 65536), .ordinary]
+def tape : List ExecutionEvent := [.syscall (hint.toEvent 17 65536), .ordinary]
 
-private def hostCheck (policy : HostPolicy) (program : GuestProgram)
+def hostCheck (policy : HostPolicy) (program : GuestProgram)
     (before after : ExecutionSnapshot) (event : CoreSyscallEvent) : Bool :=
   ((before.hostStep? policy program).map fun result =>
     result.1.equivalent after && decide (result.2 = event)).getD false
@@ -88,7 +92,7 @@ private theorem check_of_registers (left right : SailState) (equal : left.regs =
   rw [← registers]
   exact checked
 
-private def Preserved (word : BitVec 32) (left right : BitVec 64) : Prop :=
+def Preserved (word : BitVec 32) (left right : BitVec 64) : Prop :=
   ∃ valid : ExecutionSourceValid (image word) (source word left right), ∃ target,
     ExecutionPath (FormalModel.Shard.policy SP1Prime (image word)) ((image word).toGuestProgram valid.1.1)
       (source word left right).realize tape target ∧
@@ -198,7 +202,7 @@ theorem hintShardPreservesRom :
       RomLoaded ((image 0x000100e7).toGuestProgram execution.1.1.1) (middle 0x000100e7 65553 0).sail.realize := by
   have step := hostStep_of_check
     (policy := FormalModel.Shard.policy SP1Prime (image 0x000100e7))
-    (program := (image 0x000100e7).toGuestProgram jalr_source_valid.1.1)
+    (program := (image 0x000100e7).toGuestProgram (by exact jalr_source_valid.1.1))
     (before := source 0x000100e7 65553 0) (after := middle 0x000100e7 65553 0)
     (event := hint.toEvent 17 65536) rfl (by native_decide)
   have execution : FormalModel.Shard.Executes SP1Prime (image 0x000100e7)
@@ -211,18 +215,18 @@ theorem rejectsProtectedPadding :
     hostCheck
       { FormalModel.Shard.policy SP1Prime (image 0x000100e7) with
         memory.readOnly := fun address => (image 0x000100e7).readOnly address || address == 70015 }
-      ((image 0x000100e7).toGuestProgram jalr_source_valid.1.1)
+      ((image 0x000100e7).toGuestProgram (by exact jalr_source_valid.1.1))
       (source 0x000100e7 65553 0) (middle 0x000100e7 65553 0) (hint.toEvent 17 65536) = false := by
   native_decide
 
 /-- A claimed prefix with any corrupted byte of the later ordinary word contradicts path preservation. -/
 theorem rejectsCorruptedPrefix (target : ExecutionState)
     (path : ExecutionPath (FormalModel.Shard.policy SP1Prime (image 0x000100e7))
-      ((image 0x000100e7).toGuestProgram jalr_source_valid.1.1)
+      ((image 0x000100e7).toGuestProgram (by exact jalr_source_valid.1.1))
       (source 0x000100e7 65553 0).realize tape target)
     (cut : ℕ) (offset : Fin 4) :
     executionTrajectory (FormalModel.Shard.policy SP1Prime (image 0x000100e7))
-      ((image 0x000100e7).toGuestProgram jalr_source_valid.1.1) (source 0x000100e7 65553 0).realize tape cut ≠
+      ((image 0x000100e7).toGuestProgram (by exact jalr_source_valid.1.1)) (source 0x000100e7 65553 0).realize tape cut ≠
         some { (middle 0x000100e7 65553 0).realize with
           sail.mem := (middle 0x000100e7 65553 0).sail.realize.mem.insert (65540 + offset) 255 } := by
   intro corrupted

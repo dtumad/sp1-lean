@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.WriteDestination
 import SP1Clean.Proofs.Completeness.WriteDestination
 
 /-! # Adjacent WRITE calls sharing one public destination block -/
@@ -12,7 +13,7 @@ open SP1Clean SP1Clean.Semantics SP1Clean.WriteEffects
 
 /-- Seven bytes from an earlier call and four from the next call occupy two
 stdout blocks. Both calls must ask for the same first public block. -/
-private def sharedBlock : Bool := Id.run do
+def sharedBlock : Bool := Id.run do
   let out : WriteStreams := { stdout := [1,2,3,4,5,6,7,8,9,10,11] }
   let prior : WriteStreams := { stdout := [1,2,3,4,5,6,7] }
   let make (earlier : WriteStreams) (clock address length : Nat) (buffer : List (BitVec 64)) :=

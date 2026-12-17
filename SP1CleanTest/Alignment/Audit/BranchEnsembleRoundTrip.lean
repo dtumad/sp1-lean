@@ -1,5 +1,8 @@
 module
 
+meta import SP1CleanTest.Alignment.Audit.BranchCompilerRoundTrip
+meta import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
+meta import SP1CleanTest.Alignment.Support.BranchEnsembleInventory
 public import SP1CleanTest.Alignment.Support.BranchEnsembleInventory
 
 /-! # One official branch step and an accepted complete local host-ensemble witness

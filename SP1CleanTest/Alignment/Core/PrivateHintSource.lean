@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Export.PrivateHintSource
 public import SP1Clean.Export.PrivateHintSource
 
 /-! # Private queue and weighted publication regressions -/
@@ -14,7 +15,7 @@ private def buffers : List Bytes := [[1,2,3,4,5,6,7,8],[]]
 private def queue := pack 2 8 buffers
 
 example : hints queue = buffers := by native_decide
-example : hints (pack 0 0 []) = [] := by native_decide
+theorem empty_queue : hints (pack 0 0 []) = [] := by native_decide
 example : hints (pack 1 0 [[]]) = [[]] := by native_decide
 
 private def first : WordRecord SP1Field := WordRecord.encode 2 buffers[0]! 0

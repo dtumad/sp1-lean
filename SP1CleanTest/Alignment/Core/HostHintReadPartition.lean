@@ -1,5 +1,10 @@
 module
 
+meta import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+meta import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+meta import SP1Clean.Soundness.HostHintReadCPUMemory
+meta import SP1Clean.Soundness.HostQueueCPUReplay
+meta import SP1CleanTest.Core.HintReadFixtures
 public import SP1Clean.Soundness.HostHintReadPartition
 import SP1Clean.Soundness.HostHintReadLocalPermissions
 public import SP1Clean.Soundness.HostHintReadLocalRecords
@@ -32,9 +37,9 @@ namespace SP1CleanTest.Core.HostHintReadPartition
 
 open Circuit Air.Flat SP1Clean Semantics HintQueue Soundness HostChecks
 
-private def hints : List Bytes := [HintReadFixtures.bytes 16, HintReadFixtures.bytes 8, []]
+def hints : List Bytes := [HintReadFixtures.bytes 16, HintReadFixtures.bytes 8, []]
 
-private def call (head previous now address : ℕ) : HostHintReadChip.Inputs SP1Field :=
+def call (head previous now address : ℕ) : HostHintReadChip.Inputs SP1Field :=
   let store := (ofList hints).1
   let queue := (decode? store head).getD []
   let bytes := queue.headD []
@@ -47,10 +52,10 @@ private def call (head previous now address : ℕ) : HostHintReadChip.Inputs SP1
     ⟨.hintRead, 0, 0, 0, ⟨host, none⟩⟩
   HostHintReadChip.populate store head previous now executed
 
-private def calls : List (HostHintReadChip.Inputs SP1Field) :=
+def calls : List (HostHintReadChip.Inputs SP1Field) :=
   [call 3 0 1 65536, call 2 1 265 131064, call 1 265 (2 ^ 24 + 1) (2 ^ 48 - 8)]
 
-private def words (call : HostHintReadChip.Inputs SP1Field) : List HintReadFixtures.Row :=
+def words (call : HostHintReadChip.Inputs SP1Field) : List HintReadFixtures.Row :=
   let node := (node? (ofList hints).1 (Address.toNat call.node.pointer)).getD default
   (List.range (wordCount node.bytes)).map fun index =>
     let address := Address.ofNat (p := SP1Prime) (Address.toNat call.span.start + index * 8)
@@ -62,24 +67,24 @@ private def words (call : HostHintReadChip.Inputs SP1Field) : List HintReadFixtu
 
 -- Keep executable size checks in named test declarations. Native proofs inserted by default
 -- arguments into theorem types have different generated axiom ownership from these checks.
-private theorem calls_bounded : calls.length ≤ UInt64.size := by decide
+theorem calls_bounded : calls.length ≤ UInt64.size := by decide
 
-private theorem words_bounded : (calls.flatMap words).length ≤ UInt64.size := by native_decide
+theorem words_bounded : (calls.flatMap words).length ≤ UInt64.size := by native_decide
 
-private theorem reversedWords_bounded : (calls.flatMap words).reverse.length ≤ UInt64.size := by
+theorem reversedWords_bounded : (calls.flatMap words).reverse.length ≤ UInt64.size := by
   simpa only [List.length_reverse] using words_bounded
 
-private theorem doubledCalls_bounded : (calls ++ calls).length ≤ UInt64.size := by decide
+theorem doubledCalls_bounded : (calls ++ calls).length ≤ UInt64.size := by decide
 
-private theorem orphanWords_bounded :
+theorem orphanWords_bounded :
     ((calls.flatMap words).reverse ++ words (call 3 0 9 65536)).length ≤ UInt64.size := by native_decide
 
-private def handlers (calls : List (HostHintReadChip.Inputs SP1Field))
+def handlers (calls : List (HostHintReadChip.Inputs SP1Field))
     (bounded : calls.length ≤ UInt64.size) : Table SP1Field :=
   StaticMembership.buildTable HostHintReadCoverage.handler (calls.map fun row => (row, (1 : SP1Field))) []
     (ProverData.empty SP1Field) (ProverHint.empty SP1Field) ((List.length_map (f := fun row : HostHintReadChip.Inputs SP1Field => (row, (1 : SP1Field)))).le.trans bounded)
 
-private def consumers (rows : List HintReadFixtures.Row)
+def consumers (rows : List HintReadFixtures.Row)
     (bounded : rows.length ≤ UInt64.size) : List (Table SP1Field) :=
   HintReadCoverage.variants.map fun last => StaticMembership.buildTable (HintReadCoverage.view last).component
     ((rows.filter (fun row => row.1 == last)).map (·.2)) [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field)
@@ -98,16 +103,16 @@ private def ledgerFor (names : List String) (interactions : List (Interaction SP
     if names.contains interaction.channel.name then
       some (interaction.channel.name, interaction.msg.toList, interaction.signedMult) else none
 
-private def cursorLedger := ledgerFor ["sp1.native.hint_read_state"]
-private def permissionLedger := ledgerFor ["SP1WritePermission"]
-private def recordLedger := ledgerFor ["sp1.native.hint_node", "sp1.native.hint_word"]
-private def queueLedger := ledgerFor ["sp1.native.hint_queue_state"]
-private def callLedger := ledgerFor ["sp1.native.host_call"]
+def cursorLedger := ledgerFor ["sp1.native.hint_read_state"]
+def permissionLedger := ledgerFor ["SP1WritePermission"]
+def recordLedger := ledgerFor ["sp1.native.hint_node", "sp1.native.hint_word"]
+def queueLedger := ledgerFor ["sp1.native.hint_queue_state"]
+def callLedger := ledgerFor ["sp1.native.host_call"]
 
-private def physicalInteractions (tables : List (Table SP1Field)) : List (Interaction SP1Field) :=
+def physicalInteractions (tables : List (Table SP1Field)) : List (Interaction SP1Field) :=
   tables.flatMap (·.interactions)
 
-private def checked (data : ProverData SP1Field) (table : Table SP1Field) : Bool × Ledger :=
+def checked (data : ProverData SP1Field) (table : Table SP1Field) : Bool × Ledger :=
   let operations := table.component.rowOperations.toFlat
   let assertions := table.table.all fun row =>
     let env := Environment.fromArray row data
@@ -118,7 +123,7 @@ private def checked (data : ProverData SP1Field) (table : Table SP1Field) : Bool
       | _ => true
   (assertions, cursorLedger (table.interactions))
 
-private def shared (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row) : Bool :=
+def shared (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row) : Bool :=
   if callsBound : calls.length ≤ UInt64.size then
   if rowsBound : rows.length ≤ UInt64.size then
   let tables := handlers calls callsBound :: consumers rows rowsBound
@@ -127,7 +132,7 @@ private def shared (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : Lis
   else false
   else false
 
-private def unique (table : Table SP1Field) : Bool :=
+def unique (table : Table SP1Field) : Bool :=
   decide (((table.table.map (Environment.fromArray · (deriveProverData [table] #[]))).map
     Soundness.HostHintReadPartition.callClock).Nodup)
 
@@ -162,9 +167,9 @@ theorem duplicateHandlers :
     shared doubled (doubled.flatMap words) = true ∧
       unique (handlers doubled doubledCalls_bounded) = false := by native_decide
 
-private def image : ProgramImage := ⟨[(65536, 0x73), (131072, 0x73)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x73), (131072, 0x73)], 65536, []⟩
 
-private def source : ExecutionSnapshot :=
+def source : ExecutionSnapshot :=
   { sail := { registers := (Semantics.configuredState 65536).regs, memory := image.initialMemory }
     host := {}, clock := 1 }
 
@@ -177,9 +182,9 @@ private theorem baseNames :
   simp only [List.map_append, ← List.append_assoc, List.append_nil] at names ⊢
   exact (List.nodup_append.mp names).1
 
-private def assembly :=
+@[expose] def assembly :=
   HostHintReadLocal.ensemble (p := SP1Prime) image source HostCallReceivers.available []
-    (HostFinalMemory.sourceChannels source.sail.memorySnapshot) baseNames
+    (HostFinalMemory.sourceChannels source.sail.memorySnapshot) (by exact baseNames)
     (HostFinalMemory.source_registration image source source.sail.memorySnapshot).unique (by
       intro component member channel used
       apply (HostFinalMemory.source_registration image source source.sail.memorySnapshot).tables component _ used
@@ -200,7 +205,7 @@ private def buildWitness (ensemble : Ensemble SP1Field SP1PublicIO)
     (valueFromOffset SP1PublicIO 0 (Environment.fromArray #[] (ProverData.empty SP1Field)))
     (StaticMembership.buildTables_components ..)
 
-private def installedInputs (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row)
+def installedInputs (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row)
     (permissions : List (WritePermissionProvider.RowInput SP1Field)) (index : ℕ) : List (List SP1Field) :=
   if index == 61 then permissions.map (fun row => (toElements row).toList)
   else if index == 63 then calls.map (fun row => (toElements (M := HostHintReadChip.RowInput) (row, 1)).toList)
@@ -208,7 +213,7 @@ private def installedInputs (calls : List (HostHintReadChip.Inputs SP1Field)) (r
     (rows.filter (fun row => row.1 == (index == 85))).map (fun row => (toElements row.2).toList)
   else []
 
-private theorem installedInputs_bounded (calls : List (HostHintReadChip.Inputs SP1Field))
+theorem installedInputs_bounded (calls : List (HostHintReadChip.Inputs SP1Field))
     (rows : List HintReadFixtures.Row) (permissions : List (WritePermissionProvider.RowInput SP1Field))
     (bounded : calls.length ≤ UInt64.size ∧ rows.length ≤ UInt64.size ∧ permissions.length ≤ UInt64.size)
     (index : ℕ) : (installedInputs calls rows permissions index).length ≤ UInt64.size := by
@@ -221,7 +226,7 @@ private theorem installedInputs_bounded (calls : List (HostHintReadChip.Inputs S
 
 /-- A physical ensemble witness used to test cursor extraction. Other channels are deliberately
 not claimed balanced: source authentication and CPU instruction construction are separate tests. -/
-private def installed (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row)
+def installed (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row)
     (permissions : List (WritePermissionProvider.RowInput SP1Field) := [])
     (bounded : calls.length ≤ UInt64.size ∧ rows.length ≤ UInt64.size ∧ permissions.length ≤ UInt64.size) :
     EnsembleWitness assembly :=
@@ -257,7 +262,7 @@ theorem installedCursor :
         ⟨calls_bounded, orphanWords_bounded, Nat.zero_le _⟩).interactions) = false := by
   native_decide
 
-private def permissionRows (rows : List HintReadFixtures.Row) (forge := false) :
+def permissionRows (rows : List HintReadFixtures.Row) (forge := false) :
     List (WritePermissionProvider.RowInput SP1Field) :=
   rows.flatMap fun row => (List.range 8).filterMap fun index =>
     let address := Address.toNat row.2.1.address + index
@@ -266,25 +271,25 @@ private def permissionRows (rows : List HintReadFixtures.Row) (forge := false) :
     | none => if forge then (WritePermissionProvider.populate? (p := SP1Prime) image (address - 8)).map
         (fun input => ({ input.1 with address := Address.ofNat address }, input.2)) else none
 
-private def permissionRowsChecked (rows : List (WritePermissionProvider.RowInput SP1Field)) : Bool :=
+def permissionRowsChecked (rows : List (WritePermissionProvider.RowInput SP1Field)) : Bool :=
   let requests := rows.map fun input =>
     HostChecks.evaluateProgram ((WritePermissionProvider.circuit image).main (varFromOffset WritePermissionProvider.RowInput 0))
       (toElements input).toList
   requests.all (·.1) && StaticMembership.check image.writePermissionTable (requests.flatMap (·.2))
     (WritePermissionProvider.membership_height_lt_uint64 image)
 
-private def permittedCalls := [call 2 1 265 131056, call 1 265 (2 ^ 24 + 1) (2 ^ 48 - 8)]
-private def romCalls := [call 2 1 265 131064]
+def permittedCalls := [call 2 1 265 131056, call 1 265 (2 ^ 24 + 1) (2 ^ 48 - 8)]
+def romCalls := [call 2 1 265 131064]
 
-private theorem permitted_bounded :
+theorem permitted_bounded :
     permittedCalls.length ≤ UInt64.size ∧ (permittedCalls.flatMap words).length ≤ UInt64.size ∧
       (permissionRows (permittedCalls.flatMap words)).length ≤ UInt64.size := by native_decide
 
-private theorem rom_bounded :
+theorem rom_bounded :
     romCalls.length ≤ UInt64.size ∧ (romCalls.flatMap words).length ≤ UInt64.size ∧
       (permissionRows (romCalls.flatMap words)).length ≤ UInt64.size := by native_decide
 
-private theorem forged_bounded :
+theorem forged_bounded :
     romCalls.length ≤ UInt64.size ∧ (romCalls.flatMap words).length ≤ UInt64.size ∧
       (permissionRows (romCalls.flatMap words) true).length ≤ UInt64.size := by native_decide
 
@@ -316,10 +321,10 @@ private def sourceDemand (nodes : List (NodeRecord SP1Field)) (records : List (W
   nodes.map (fun row => ("sp1.native.hint_node", (toElements row).toList, -1)) ++
     records.map (fun row => ("sp1.native.hint_word", (toElements row).toList, -1))
 
-private def recordSnapshot (actual : List Bytes) : ExecutionSnapshot :=
+def recordSnapshot (actual : List Bytes) : ExecutionSnapshot :=
   { source with host := { source.host with io := { source.host.io with hints := actual } } }
 
-private def sourceAssembly (actual : List Bytes) :=
+def sourceAssembly (actual : List Bytes) :=
   HostHintReadLocal.ensemble (p := SP1Prime) image (recordSnapshot actual) HostCallReceivers.available
     (HostHintReadLocal.sourceResources actual) (HostFinalMemory.sourceChannels source.sail.memorySnapshot)
     (HostHintReadLocal.source_unique_names image (recordSnapshot actual) actual)
@@ -330,7 +335,7 @@ private def sourceAssembly (actual : List Bytes) :=
       simp only [List.mem_append] at member ⊢
       exact member.elim Or.inl (fun extra => Or.inr (extra.elim Or.inl (fun resource => Or.inr (Or.inl resource)))))
 
-private def withSources (actual : List Bytes) (calls : List (HostHintReadChip.Inputs SP1Field))
+def withSources (actual : List Bytes) (calls : List (HostHintReadChip.Inputs SP1Field))
     (rows : List HintReadFixtures.Row) (nodes : List (NodeRecord SP1Field)) (records : List (WordRecord SP1Field))
     (bounded : calls.length ≤ UInt64.size ∧ rows.length ≤ UInt64.size) :
     EnsembleWitness (sourceAssembly actual) :=
@@ -338,7 +343,7 @@ private def withSources (actual : List Bytes) (calls : List (HostHintReadChip.In
     (fun index => installedInputs_bounded calls rows [] ⟨bounded.1, bounded.2, Nat.zero_le _⟩ index)
     (sourceDemand nodes records)
 
-private def sourceRowsChecked (actual : List Bytes) (nodes : List (NodeRecord SP1Field))
+def sourceRowsChecked (actual : List Bytes) (nodes : List (NodeRecord SP1Field))
     (records : List (WordRecord SP1Field)) : Bool :=
   nodes.all (fun node => (HintSourceExport.observe (HintSourceExport.nodes actual) node).1) &&
     records.all (fun record => (HintSourceExport.observe (HintSourceExport.words actual) record).1)
@@ -369,7 +374,7 @@ theorem noncanonicalNodeLength :
     Word.toBitVec64 forged.length = Word.toBitVec64 node.length ∧
       sourceRowsChecked hints [node] [] = true ∧ sourceRowsChecked hints [forged] [] = false := by native_decide
 
-private theorem earlierWords_bounded : (words (call 3 0 1 65536)).length ≤ UInt64.size := by native_decide
+theorem earlierWords_bounded : (words (call 3 0 1 65536)).length ≤ UInt64.size := by native_decide
 
 /-- Future nodes can have identical bytes and valid source records. Complete record balance still
 does not authorize their use by an earlier call: its actual cursor ledger rejects the substitution. -/
@@ -390,7 +395,7 @@ theorem futureNodeConsumers :
       tables.all (fun table => (checked (deriveProverData tables #[]) table).1) = true ∧
       shared [earlier] (words earlier) = true ∧ shared [earlier] rows = false := by native_decide
 
-private def queueEndpoint (state : HostHintQueue.State SP1Field) (multiplicity : SP1Field) : String × List SP1Field × SP1Field :=
+def queueEndpoint (state : HostHintQueue.State SP1Field) (multiplicity : SP1Field) : String × List SP1Field × SP1Field :=
   ("sp1.native.hint_queue_state", (toElements state).toList, multiplicity)
 
 /-- Active fixed-source fixtures satisfy their record subsystem but lack queue endpoints.
@@ -412,7 +417,7 @@ theorem missingQueueEndpoints :
       HintReadFixtures.balanced (queueEndpoint initial 1 ::
         queueEndpoint { final with allocated := Address.ofNat 0 } (-1) :: actual) = false := by native_decide
 
-private def queueAssembly (actual : List Bytes) (final : HostHintQueue.State SP1Field) :=
+@[expose] def queueAssembly (actual : List Bytes) (final : HostHintQueue.State SP1Field) :=
   Soundness.HostHintQueueBoundary.ensemble image (recordSnapshot actual) final (recordSnapshot actual).host
     HostCallReceivers.available (HostHintReadLocal.sourceResources actual) (HostFinalMemory.sourceChannels source.sail.memorySnapshot)
     (HostHintReadLocal.source_unique_names image (recordSnapshot actual) actual)
@@ -424,7 +429,7 @@ private def queueAssembly (actual : List Bytes) (final : HostHintQueue.State SP1
       exact member.elim Or.inl (fun extra => Or.inr (extra.elim Or.inl (fun resource => Or.inr (Or.inl resource)))))
     (HostFinalMemory.source_registration image (recordSnapshot actual) source.sail.memorySnapshot).boundary
 
-private def withQueueBoundary (actual : List Bytes) (final : HostHintQueue.State SP1Field)
+def withQueueBoundary (actual : List Bytes) (final : HostHintQueue.State SP1Field)
     (calls : List (HostHintReadChip.Inputs SP1Field)) (rows : List HintReadFixtures.Row)
     (nodes : List (NodeRecord SP1Field)) (records : List (WordRecord SP1Field))
     (bounded : calls.length ≤ UInt64.size ∧ rows.length ≤ UInt64.size) :
@@ -466,7 +471,7 @@ theorem installedQueueEndpoints :
         (SP1Clean.HostHintQueueBoundary.initial hints) [] [] [] []
         ⟨Nat.zero_le _, Nat.zero_le _⟩).interactions) = true := by native_decide
 
-private def lengthCall (head previous now : ℕ) : HostHintLengthChip.Inputs SP1Field :=
+def lengthCall (head previous now : ℕ) : HostHintLengthChip.Inputs SP1Field :=
   let store := (ofList hints).1
   let queue := (decode? store head).getD []
   let host : HostState := { io := ⟨queue, []⟩ }
@@ -477,7 +482,7 @@ private def lengthCall (head previous now : ℕ) : HostHintLengthChip.Inputs SP1
     ⟨.hintLength, 0, 0, 0, ⟨host, none⟩⟩
   HostHintLengthChip.populate store head previous now executed
 
-private def historyTables (forge : Bool) : List (Table SP1Field) :=
+def historyTables (forge : Bool) : List (Table SP1Field) :=
   let lengths := [lengthCall 3 0 1, lengthCall 2 9 273, lengthCall 1 281 545]
   let lengths := if forge then lengths.map fun row =>
       if row.call.clk_low == 273 then
@@ -493,13 +498,13 @@ private def historyTables (forge : Bool) : List (Table SP1Field) :=
      exact (show lengths.reverse.length = lengths.length from List.length_reverse).le.trans (count.le.trans (by decide))),
    StaticMembership.buildTable (HostCallReceivers.hintLength (p := SP1Prime) true).component [(lengthCall 0 553 817, 1)] [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) (by decide)]
 
-private def historyPath (forge : Bool) : List (HostQueueOrder.Row (p := SP1Prime)) :=
+def historyPath (forge : Bool) : List (HostQueueOrder.Row (p := SP1Prime)) :=
   (HostQueueOrder.activeRows (historyTables forge)).mergeSort
     (fun first second => HostQueueOrder.time (HostQueueOrder.edge first).2 ≤
       HostQueueOrder.time (HostQueueOrder.edge second).2)
 
 /-- A queue-only verifier is evaluated separately from its physical handler tables. -/
-private def closedQueueLedger (final : HostHintQueue.State SP1Field) (tables : List (Table SP1Field)) : Ledger :=
+def closedQueueLedger (final : HostHintQueue.State SP1Field) (tables : List (Table SP1Field)) : Ledger :=
   let data := deriveProverData tables #[]
   queueLedger ((SP1Clean.HostHintQueueBoundary.closed hints final).operations.interactionValues
     (Environment.fromArray #[] data) ++ tables.flatMap (·.interactions))
@@ -528,9 +533,9 @@ theorem queueReplayPrepends :
       HintQueue.replay? [.length 0] [] = none ∧
       HintQueue.replay? [.read 0] [] = none := by native_decide
 
-private def cpuTime (index : ℕ) : ℕ := 2 ^ 24 - 263 + 264 * index
+def cpuTime (index : ℕ) : ℕ := 2 ^ 24 - 263 + 264 * index
 
-private def cpuQueueTables : List (Table SP1Field) :=
+def cpuQueueTables : List (Table SP1Field) :=
   [handlers [call 1 (cpuTime 6) (cpuTime 7) 65536,
       call 2 (cpuTime 3) (cpuTime 5) 65536, call 3 (cpuTime 0) (cpuTime 2) 65536] (by decide),
    StaticMembership.buildTable (HostCallReceivers.hintLength (p := SP1Prime) false).component
@@ -539,14 +544,14 @@ private def cpuQueueTables : List (Table SP1Field) :=
    StaticMembership.buildTable (HostCallReceivers.hintLength (p := SP1Prime) true).component [(lengthCall 0 (cpuTime 7) (cpuTime 8), 1)]
      [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) (by decide)]
 
-private def cpuQueuePath : List (HostQueueOrder.Row (p := SP1Prime)) :=
+def cpuQueuePath : List (HostQueueOrder.Row (p := SP1Prime)) :=
   (HostQueueOrder.activeRows cpuQueueTables).mergeSort
     (fun first second => HostQueueCPUOrder.eventTime first ≤ HostQueueCPUOrder.eventTime second)
 
 private def enterCall (index : ℕ) : HostCallChip.Message SP1Field :=
   ⟨(cpuTime index / 2 ^ 24 : ℕ), (cpuTime index % 2 ^ 24 : ℕ), #v[3, 0, 0, 0], 0, 0, 0⟩
 
-private def queueInstruction (message : HostCallChip.Message SP1Field) : SyscallInstrsChip.Inputs SP1Field :=
+def queueInstruction (message : HostCallChip.Message SP1Field) : SyscallInstrsChip.Inputs SP1Field :=
   let code := message.code[0]
   let input : SyscallInstrsChip.Inputs SP1Field :=
     { state := ⟨message.clk_high, (message.clk_low.val / 65536 : ℕ),
@@ -562,14 +567,14 @@ private def queueInstruction (message : HostCallChip.Message SP1Field) : Syscall
       digest_index_bits := 0, digest_word := 0, op_b_cmp := ⟨1⟩, op_c_cmp := ⟨1⟩, is_real := 1 }
   input
 
-private def cpuCalls : List (HostCallChip.Message SP1Field) :=
+def cpuCalls : List (HostCallChip.Message SP1Field) :=
   ((cpuQueuePath.map HostQueueCPUOrder.call) ++ [enterCall 1, enterCall 4]).mergeSort
     (fun first second => Semantics.clkNat first.clk_high first.clk_low ≤
       Semantics.clkNat second.clk_high second.clk_low)
 
-private theorem cpuCalls_bounded : cpuCalls.length + 2 ≤ UInt64.size := by native_decide
+theorem cpuCalls_bounded : cpuCalls.length + 2 ≤ UInt64.size := by native_decide
 
-private def cpuInstructions (messages : List (HostCallChip.Message SP1Field))
+def cpuInstructions (messages : List (HostCallChip.Message SP1Field))
     (bounded : messages.length + 2 ≤ UInt64.size) : Table SP1Field :=
   let padding := queueInstruction (enterCall 1)
   let padding := { padding with is_real := 0 }
@@ -579,7 +584,7 @@ private def cpuInstructions (messages : List (HostCallChip.Message SP1Field))
   StaticMembership.buildTable HostCallLedger.producer (padding :: (messages.map queueInstruction).reverse ++ [padding])
     [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) rowsBound
 
-private def cpuHandoff (messages : List (HostCallChip.Message SP1Field)) : Bool :=
+def cpuHandoff (messages : List (HostCallChip.Message SP1Field)) : Bool :=
   if bounded : messages.length + 2 ≤ UInt64.size then
   let enters := StaticMembership.buildTable (HostCallReceivers.profileNoop (p := SP1Prime) false).component [(enterCall 4, 1), (enterCall 1, 1)]
     [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) (by decide)
@@ -637,10 +642,10 @@ private theorem callWords_eq (data : ProverData SP1Field) (physical : List (Hint
     HostHintReadCPU.wordsAt data physical
       (.syscall (HostCallLedger.input env)) = callWords physical env := rfl
 
-private def cpuWordRows := ([call 3 (cpuTime 0) (cpuTime 2) 65536,
+def cpuWordRows := ([call 3 (cpuTime 0) (cpuTime 2) 65536,
   call 2 (cpuTime 3) (cpuTime 5) 65536, call 1 (cpuTime 6) (cpuTime 7) 65536].flatMap words).reverse
 
-private theorem cpuWordRows_bounded : cpuWordRows.length ≤ UInt64.size := by native_decide
+theorem cpuWordRows_bounded : cpuWordRows.length ≤ UInt64.size := by native_decide
 
 /-- CPU grouping retains final padding through reversed physical tables and a clock carry.
 Duplicating the word inventory doubles every group's count and exposes duplicate locations;

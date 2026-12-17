@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Soundness.LocalCoreBoundaries
+meta import SP1CleanTest.Core.InitialMemoryLookup
 public import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
 public import SP1CleanTest.Core.InitialMemoryLookup
 import SP1Clean.Soundness.SnapshotMemoryEnsemble
@@ -19,7 +21,7 @@ namespace SP1CleanTest.Core.MemoryBoundary
 
 open Circuit SP1Clean SP1Clean.Semantics
 
-private def image : ProgramImage :=
+def image : ProgramImage :=
   ⟨[(65536, 0x00000013)], 65536, [(65543, 171), (131071, 255)]⟩
 
 private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
@@ -32,7 +34,7 @@ private def byteValid (values : List SP1Field) : Bool :=
       opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
-private def evaluate {Input : TypeMap} [ProvableType Input]
+def evaluate {Input : TypeMap} [ProvableType Input]
     (program : Var Input SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field))
     (input : Input SP1Field) : Bool × List SP1Field :=
   let circuit := program (varFromOffset Input 0)
@@ -49,18 +51,18 @@ private def word (address : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 6
 /-- The image's memory as a local source snapshot, with zero registers. -/
 private def snapshot : MemorySnapshot := ⟨Vector.replicate 32 0, image.initialMemory⟩
 
-private def initChannel : String := Soundness.SnapshotMemoryEnsemble.channelName
+def initChannel : String := Soundness.SnapshotMemoryEnsemble.channelName
 
-private def initRam := OrderedSnapshotProvider.ramCircuit (p := SP1Prime) initChannel snapshot
+def initRam := OrderedSnapshotProvider.ramCircuit (p := SP1Prime) initChannel snapshot
 
-private def initRegister := OrderedSnapshotProvider.registerCircuit (p := SP1Prime) initChannel snapshot
+def initRegister := OrderedSnapshotProvider.registerCircuit (p := SP1Prime) initChannel snapshot
 
-private def ramInput (previous address current : ℕ) :
+def ramInput (previous address current : ℕ) :
     OrderedSnapshotProvider.Inputs Word SP1Field :=
   (⟨word address,
     OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
-private def registerInput (previous index current : ℕ) :
+def registerInput (previous index current : ℕ) :
     OrderedSnapshotProvider.Inputs SnapshotRegisterProvider.Inputs SP1Field :=
   (⟨⟨index, word 0⟩, OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
@@ -73,7 +75,7 @@ theorem rejectsInvalidBoundaryRows :
      (evaluate initRam.main (ramInput 0 65537 65538)).1] =
       [false, false, false, false] := by native_decide
 
-private def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (program : Var Input SP1Field → Circuit SP1Field (Var Output SP1Field)) (input : Input SP1Field)
     (channelName : String := initChannel) :
     Bool × List (List SP1Field × SP1Field) :=
@@ -88,23 +90,23 @@ private def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableTy
     (interactions.filter (fun interaction => interaction.channel.name == channelName)).map
       (fun interaction => ((interaction.msg.map env).toList, (interaction.eval env).signedMult)))
 
-private def controlValid (rows : List (Bool × List (List SP1Field × SP1Field))) : Bool :=
+def controlValid (rows : List (Bool × List (List SP1Field × SP1Field))) : Bool :=
   let interactions := rows.flatMap Prod.snd
   rows.all Prod.fst && decide (interactions.length < SP1Prime) &&
     interactions.all fun (message, _) =>
       ((interactions.filter (fun interaction => interaction.1 == message)).map Prod.snd).sum == 0
 
-private def verifierRow : Bool × List (List SP1Field × SP1Field) :=
+def verifierRow : Bool × List (List SP1Field × SP1Field) :=
   controlRow (OrderedBoundaryVerifier.circuit initChannel
     (Soundness.OrderedMemoryEnsemble.startKey (p := SP1Prime))
     Soundness.OrderedMemoryEnsemble.endKey).main ()
 
-private def terminalRow (previous : ℕ) : Bool × List (List SP1Field × SP1Field) :=
+def terminalRow (previous : ℕ) : Bool × List (List SP1Field × SP1Field) :=
   controlRow (OrderedBoundaryEnd.circuit initChannel
     (Soundness.OrderedMemoryEnsemble.endKey (p := SP1Prime))).main
       (OrderedBoundaryEnd.populate (word previous) Soundness.OrderedMemoryEnsemble.endKey)
 
-private def initRegisterRow (previous index : ℕ) :=
+def initRegisterRow (previous index : ℕ) :=
   controlRow initRegister.main (registerInput previous index (index + 1))
 
 /-- info: exportable ✓ (128 witness cells) -/
@@ -136,26 +138,26 @@ theorem rejectsMalformedInventories :
      controlValid [verifierRow, terminalRow (2 ^ 48 + 1)]] =
        [false, false, false, false, false] := by native_decide
 
-private def finalRecord (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
+def finalRecord (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨((clock / 4 : ℕ) : SP1Field), ((clock % 4 : ℕ) : SP1Field), (word address)[0], (word address)[1], (word address)[2],
     word value⟩
 
-private def finalInput (previous address current value clock : ℕ) :
+def finalInput (previous address current value clock : ℕ) :
     OrderedMemoryProvider.RowInput Channels.MemoryMsg SP1Field :=
   (⟨finalRecord address value clock, OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
-private def finalVerifierRow :=
+def finalVerifierRow :=
   controlRow (OrderedBoundaryVerifier.circuit OrderedFinalProvider.channelName
     (Soundness.OrderedMemoryEnsemble.startKey (p := SP1Prime))
     Soundness.OrderedMemoryEnsemble.endKey).main () OrderedFinalProvider.channelName
 
-private def finalTerminalRow (previous : ℕ) :=
+def finalTerminalRow (previous : ℕ) :=
   controlRow (OrderedBoundaryEnd.circuit OrderedFinalProvider.channelName
     (Soundness.OrderedMemoryEnsemble.endKey (p := SP1Prime))).main
       (OrderedBoundaryEnd.populate (word previous) Soundness.OrderedMemoryEnsemble.endKey)
       OrderedFinalProvider.channelName
 
-private def finalRegisterRow (previous index : ℕ) :=
+def finalRegisterRow (previous index : ℕ) :=
   controlRow OrderedFinalProvider.registerCircuit.main
     (finalInput previous index (index + 1) 9 16) OrderedFinalProvider.channelName
 
@@ -237,7 +239,7 @@ theorem pairedMemoryBoundary :
       controlValid [initial, final value 8], controlValid [initial, final value 0, final value 0]] =
       [true, false, false, false] := by native_decide
 
-private def finalMemoryFlags (program : Var Channels.MemoryMsg SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field)) :
+def finalMemoryFlags (program : Var Channels.MemoryMsg SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field)) :
     List (SP1Field × Bool) :=
   let input := finalRecord 0 0 0
   let circuit := program (varFromOffset Channels.MemoryMsg 0)
@@ -284,20 +286,20 @@ private def checkedVerifierRow (ledger : List (Interaction SP1Field)) (checkName
   (bytes && checked, (ledger.filter (fun interaction => interaction.channel.name == name)).map
     (fun interaction => (interaction.msg.toList, interaction.signedMult)))
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := { registers := (configuredState 65536).regs, memory := image.initialMemory }
   host := {}
   clock := 17
 
-private def localPublic : SP1PublicIO SP1Field :=
+def localPublic : SP1PublicIO SP1Field :=
   { bootPublic with init_clk_0_16 := 17, final_clk_0_16 := 25 }
 
-private def localVerifierLedger (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :=
+def localVerifierLedger (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :=
   let env := Environment.fromInput pi (.empty SP1Field)
   (Soundness.LocalCore.ensemble image snapshot).verifierOperations.interactions.map
     (AbstractInteraction.eval env)
 
-private def localVerifierRow (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :
+def localVerifierRow (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :
     Bool × List (List SP1Field × SP1Field) :=
   checkedVerifierRow (localVerifierLedger snapshot pi)
     (Soundness.LocalCore.sourceChannel (p := SP1Prime) image snapshot).name

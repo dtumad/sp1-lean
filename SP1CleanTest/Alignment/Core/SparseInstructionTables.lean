@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.SparseInstructionTables
+meta import SP1CleanTest.Core.SparseTape
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1CleanTest.Core.SparseTape
 
@@ -10,7 +12,7 @@ public section
 namespace SP1CleanTest.Alignment.Core.SparseInstructionTables
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Soundness SP1CleanTest.Core.SparseTape
 
-private def observed : Bool := (SparseTape.compileRows? policy image.program source AccessFrontier.initial tape).any fun result =>
+def observed : Bool := (SparseTape.compileRows? policy image.program source AccessFrontier.initial tape).any fun result =>
   result.instructionTables?.any fun tables =>
     let ordinary := InstructionChipId.all.map fun id => (tables.ordinary id).table.length
     let loads := (tables.ordinary .loadDouble).table.map fun cells =>

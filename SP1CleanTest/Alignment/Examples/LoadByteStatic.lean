@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.LoadByteStatic
 public import SP1Clean.Proofs.Completeness.LoadByteStatic
 public import SP1Clean.Math.SP1Field
 import SP1Clean.Circuits.Gadgets.LtUnsigned

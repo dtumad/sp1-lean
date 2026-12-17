@@ -1,5 +1,8 @@
 module
 
+meta import Clean.Air.Balance
+meta import SP1CleanTest.Alignment.Support.ProgramDecodeExamples
+meta import SP1CleanTest.Core.NonVacuityReal
 public import Clean.Air.Balance
 public import SP1CleanTest.Alignment.Support.ProgramDecodeExamples
 public import SP1CleanTest.Core.NonVacuityReal

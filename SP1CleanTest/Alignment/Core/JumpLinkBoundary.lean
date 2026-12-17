@@ -22,8 +22,8 @@ public section
 namespace SP1CleanTest.Core.JumpLinkBoundary
 open SP1Clean SP1Clean.Machine SP1Clean.Semantics LeanRV64D LeanRV64D.Functions Circuit
 
-private def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
-private def image (word : BitVec 32) : ProgramImage := ⟨[(lastPc, word)], lastPc, []⟩
+def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
+def image (word : BitVec 32) : ProgramImage := ⟨[(lastPc, word)], lastPc, []⟩
 
 private theorem boot_retires {word : BitVec 32} {decoded : instruction}
     (valid : (image word).Valid) (parsed : InstructionDecode.decode word = some decoded)
@@ -55,7 +55,7 @@ theorem jalr_boot_retires : ∃ target, SailRetiresNormally (image 0x000000e7).i
     next (by simp [SailState.get_reg?]) (by decide)
   exact ⟨_, ran, Advance.SailConfigured.writeGPR (Advance.SailConfigured.writeNextPC cfg _) 1 _, rfl⟩
 
-private def EncodedRun (word : BitVec 32) (valid : (image word).Valid) (policy : HostPolicy)
+def EncodedRun (word : BitVec 32) (valid : (image word).Valid) (policy : HostPolicy)
     (inputs : HostInputs) : Prop :=
   let program := (image word).toGuestProgram valid
   let source := (image word).executionBoot inputs
@@ -196,7 +196,7 @@ theorem admissible_from_boot (inputs : HostInputs) :
       (Advance.control_normal_frame rom.initialSailState_configured (rom.initialSailState_romLoaded valid)
         rom.initialSailState_pc fetched decoded trivial normal).2⟩
 
-private def imageAt (pc : BitVec 64) (word : BitVec 32) : ProgramImage := ⟨[(pc, word)], pc, []⟩
+def imageAt (pc : BitVec 64) (word : BitVec 32) : ProgramImage := ⟨[(pc, word)], pc, []⟩
 
 private theorem boot_links_iff {pc : BitVec 64} {word : BitVec 32} {decoded : instruction}
     (valid : (imageAt pc word).Valid) (parsed : InstructionDecode.decode word = some decoded)
@@ -262,7 +262,7 @@ private theorem link_impossible {pc link : Word (ZMod SP1Prime)}
   obtain ⟨h0, h1, h2, _⟩ := Word.lt_cases_of_isU64 bounded
   omega
 
-private def EnabledLast (pc : Vector (ZMod SP1Prime) 3) (active zero : ZMod SP1Prime) : Prop :=
+def EnabledLast (pc : Vector (ZMod SP1Prime) 3) (active zero : ZMod SP1Prime) : Prop :=
   let word : Word (ZMod SP1Prime) := #v[pc[0], pc[1], pc[2], 0]
   active = 1 ∧ zero = 0 ∧ word.isU64 ∧ word.toBitVec64 = lastPc
 

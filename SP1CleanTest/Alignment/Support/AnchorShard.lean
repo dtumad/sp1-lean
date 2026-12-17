@@ -1,5 +1,12 @@
 module
 
+meta import SP1Clean.Semantics.Execution.ConfiguredState
+meta import SP1Clean.Semantics.Execution.ProgramCommitment
+meta import SP1Clean.Semantics.Memory.InstructionWrite
+meta import SP1Clean.Soundness.TypedState
+meta import SP1CleanTest.Core.StaticMembership
+meta import SP1CleanTest.TraceGenTests.Conformance
+meta import ToClean.Air.TableEvaluation
 import SP1Clean.FormalModel.TraceGen.Events
 public import SP1Clean.Semantics.Execution.ProgramCommitment
 public import SP1Clean.Semantics.Execution.EventExecution

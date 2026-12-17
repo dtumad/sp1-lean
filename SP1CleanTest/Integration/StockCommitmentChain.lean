@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.FormalModel.Contracts.StockExecutionChain
 public import SP1Clean.FormalModel.Contracts.StockExecutionChain
 public import SP1Clean.Math.SP1Field
 public import Lean.Data.Json.FromToJson.Basic

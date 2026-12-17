@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Sail.SailArithmeticFrame
 import SP1Clean.Semantics.Sail.SailArithmeticFrame
 public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Proofs.Sail.InstructionDecode
@@ -26,7 +29,7 @@ private def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapsh
   host := {}
   clock := 17
 
-private def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
+def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
   ∃ target, SailRetiresNormally (source word left right).sail.realize target ∧
     SailConfigured target ∧ target.mem = (source word left right).sail.realize.mem
 

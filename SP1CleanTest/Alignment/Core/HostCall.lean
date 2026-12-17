@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+meta import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+meta import SP1Clean.Soundness.HostHintReadHandoff
+meta import SP1CleanTest.Core.HintReadFixtures
 import SP1Clean.Proofs.Chips.HostCallChip.Ledger
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
 public import SP1Clean.Math.SP1Field
@@ -40,7 +45,7 @@ private def memoryValid (values : List SP1Field) : Bool :=
     low.val < 2 ^ 24 && [a, b, c, d].all (fun limb => limb.val < 65536)
   | _ => false
 
-private def evaluate (input : Inputs SP1Field) :
+def evaluate (input : Inputs SP1Field) :
     Bool × List (String × List SP1Field × SP1Field) :=
   let program := HostCallChip.main (varFromOffset Inputs 0)
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
@@ -62,7 +67,7 @@ private def evaluate (input : Inputs SP1Field) :
     if env interaction.mult == 0 then none else
       some (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
-private def row (code : ℕ) : Inputs SP1Field :=
+def row (code : ℕ) : Inputs SP1Field :=
   { state := ⟨0, 0, 1, #v[0, 1, 0]⟩
     op_a := 5, op_a_memory := ⟨#v[code, 0, 0, 0], ⟨0, 4⟩⟩, op_a_0 := 0
     op_b := 10, op_b_memory := ⟨#v[0, 0, 0, 0], ⟨0, 3⟩⟩
@@ -111,7 +116,7 @@ theorem rejectedAliases :
 #guard_msgs in
 #assert_exportable (HostCallChip.circuit (p := SP1Prime))
 
-private def hintHandler (clock : ℕ) : HostHintReadChip.Inputs SP1Field :=
+def hintHandler (clock : ℕ) : HostHintReadChip.Inputs SP1Field :=
   let host : HostState := { io := ⟨[[]], []⟩ }
   let context : HostReadContext :=
     ⟨fun index => if index == 5 then some 241
@@ -120,7 +125,7 @@ private def hintHandler (clock : ℕ) : HostHintReadChip.Inputs SP1Field :=
     ⟨.hintRead, 0, 0, 0, ⟨host, none⟩⟩
   HostHintReadChip.populate (HintQueue.ofList [[]]).1 1 0 clock executed
 
-private def instructionOfCall (message : HostCallChip.Message SP1Field) : Inputs SP1Field :=
+def instructionOfCall (message : HostCallChip.Message SP1Field) : Inputs SP1Field :=
   let base := row message.code[0].val
   { base with
       state := { base.state with
@@ -139,7 +144,7 @@ private def tableOf (component : Component SP1Field) (inputs : List (component.I
   Table.build component inputs (component.inputData inputs (ProverData.empty SP1Field)) (ProverHint.empty SP1Field)
     bounded fixed (component.inputData_consistent inputs (ProverData.empty SP1Field))
 
-private def instructionTable (rows : List (Inputs SP1Field))
+def instructionTable (rows : List (Inputs SP1Field))
     (bounded : rows.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map, List.length_append, List.length_reverse]; decide) : Table SP1Field :=
   tableOf Soundness.HostCallLedger.producer rows bounded
 
@@ -147,7 +152,7 @@ private def handlerTable (rows : List (HostHintReadChip.Inputs SP1Field))
     (bounded : rows.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map, List.length_append, List.length_reverse]; decide) : Table SP1Field :=
   tableOf Soundness.HostHintReadCoverage.handler (rows.map fun row => (row, (1 : SP1Field))) ((List.length_map (f := fun row : HostHintReadChip.Inputs SP1Field => (row, (1 : SP1Field)))).le.trans bounded)
 
-private def handoff (instructions : List (Inputs SP1Field)) (handlers : List (HostHintReadChip.Inputs SP1Field))
+def handoff (instructions : List (Inputs SP1Field)) (handlers : List (HostHintReadChip.Inputs SP1Field))
     (instructionBound : instructions.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map, List.length_append, List.length_reverse]; decide)
     (handlerBound : handlers.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map, List.length_append, List.length_reverse]; decide) : Bool :=
   let tables := [instructionTable instructions instructionBound, handlerTable handlers handlerBound]
@@ -185,7 +190,7 @@ theorem duplicateAndForgedHandoff :
         (deriveProverData [instructionTable [instruction, instruction]] #[])).map
         Soundness.HostCallLedger.clock).Nodup) = false := by native_decide
 
-private def installed : Table SP1Field :=
+def installed : Table SP1Field :=
   let image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
   let source : ExecutionSnapshot :=
     { sail := { registers := (Semantics.configuredState 65536).regs, memory := image.initialMemory }
@@ -195,14 +200,14 @@ private def installed : Table SP1Field :=
     ((Soundness.HostLocalCore.tables image source [Soundness.HostHintReadCoverage.handler])[58]'(by
       rw [Soundness.HostLocalCore.tables_length]; decide)) rfl rfl
 
-private def physicalLedger (table : Table SP1Field) (name : String) : List (String × List SP1Field × SP1Field) :=
+def physicalLedger (table : Table SP1Field) (name : String) : List (String × List SP1Field × SP1Field) :=
   table.table.flatMap fun physical =>
     let env := Environment.fromArray physical (deriveProverData [table] #[])
     (FlatOperation.interactions table.component.rowOperations.toFlat).filterMap fun interaction =>
       if interaction.channel.name == name && env interaction.mult != 0 then
         some (name, (interaction.msg.map env).toList, (interaction.eval env).signedMult) else none
 
-private def physicalChecks (table : Table SP1Field) : Bool :=
+def physicalChecks (table : Table SP1Field) : Bool :=
   table.table.all fun physical =>
     let env := Environment.fromArray physical (deriveProverData [table] #[])
     table.component.rowOperations.toFlat.all fun operation =>
@@ -214,7 +219,7 @@ private def physicalChecks (table : Table SP1Field) : Bool :=
 /-- The installed WRITE row and its padding preserve the released instruction cells, constraints,
 State edge and complete active Memory ledger against the same closing frontier. -/
 theorem installedMemoryProjection :
-    let projected := installed.projectPrefix SyscallInstrsChip.component (by decide) rfl
+    let projected := installed.projectPrefix SyscallInstrsChip.component (by decide) (by rfl)
     let originalMemory := physicalLedger projected "SP1Memory"
     let memory := physicalLedger installed "SP1Memory"
     let frontier := originalMemory.map (fun item => (item.1, item.2.1, - item.2.2))
@@ -226,18 +231,18 @@ theorem installedMemoryProjection :
       HintReadFixtures.balanced (memory ++ frontier) = true ∧
       HintReadFixtures.balanced (originalMemory ++ frontier) = true := by native_decide
 
-private def lengthHandler : HostHintLengthChip.Inputs SP1Field :=
+def lengthHandler : HostHintLengthChip.Inputs SP1Field :=
   let host : HostState := { io := ⟨[[1, 2, 3]], []⟩ }
   let context : HostReadContext := ⟨fun index => if index == 5 then some 240 else some 0, fun _ => none⟩
   let executed := (host.run ⟨{ readOnly := fun _ => false }, SP1Prime⟩ context).getD
     ⟨.hintLength, 0, 0, 0, ⟨host, none⟩⟩
   HostHintLengthChip.populate (HintQueue.ofList [[1, 2, 3]]).1 1 0 (2 ^ 24 + 1) executed
 
-private def enterMessage : HostCallChip.Message SP1Field :=
+def enterMessage : HostCallChip.Message SP1Field :=
   HostControl.message 17 ⟨.enterUnconstrained, 0, 0, 0, ⟨{}, none⟩⟩
 
 /-- Physical tables in the real 21-handler registry order, with three different active kinds. -/
-private def registeredTables : List (Table SP1Field) :=
+def registeredTables : List (Table SP1Field) :=
   let views := Soundness.HostHintReadHandoff.registeredReceivers (p := SP1Prime)
   List.ofFn fun index : Fin views.length =>
     if index.val = 0 then handlerTable [hintHandler 1]

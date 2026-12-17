@@ -1,5 +1,10 @@
 module
 
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+meta import SP1Clean.Soundness.HostCommitEnsemble
+meta import SP1CleanTest.Core.StaticMembership
 public import SP1Clean.Soundness.HostCommitEnsemble
 public import SP1CleanTest.Core.StaticMembership
 public import SP1Clean.Proofs.Chips.HostCommitChip.Populate
@@ -21,7 +26,7 @@ namespace SP1CleanTest.Core.HostCommitBoundary
 
 open Circuit Air.Flat SP1Clean SP1Clean.HostCommitChip SP1Clean.Soundness
 
-private abbrev Ledger := List (String × List SP1Field × SP1Field)
+abbrev Ledger := List (String × List SP1Field × SP1Field)
 
 private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
@@ -44,27 +49,27 @@ private def checked (component : Component SP1Field) (data : ProverData SP1Field
       env interaction.mult == 0 || interaction.channel.name != "SP1Byte" ||
         byteValid (interaction.msg.map env).toList
 
-private def tableChecked (data : ProverData SP1Field) (table : Table SP1Field) : Bool :=
+def tableChecked (data : ProverData SP1Field) (table : Table SP1Field) : Bool :=
   table.table.all (checked table.component data)
 
-private def evaluatedWitness {PublicIO : TypeMap} [ProvableType PublicIO]
+def evaluatedWitness {PublicIO : TypeMap} [ProvableType PublicIO]
     {ensemble : Ensemble SP1Field PublicIO} (built : EnsembleWitness ensemble) : Bool × Ledger :=
   (built.tables.all (tableChecked built.data),
     built.interactions.map fun interaction =>
       (interaction.channel.name, interaction.msg.toList, interaction.signedMult))
 
-private def balance (ledger : Ledger) : Bool :=
+def balance (ledger : Ledger) : Bool :=
   ledger.length < SP1Prime && ledger.all fun key =>
     ((ledger.filter (fun item => item.1 == key.1 && item.2.1 == key.2.1)).map (·.2.2)).sum == 0
 
-private def calls (deferred : Bool) (slot : Fin 8) : List (Inputs SP1Field) := Id.run do
+def calls (deferred : Bool) (slot : Fin 8) : List (Inputs SP1Field) := Id.run do
   let make (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
     ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let first := make 1 65537 HostCommitBoundary.initial
   let second := make 265 131075 (first.next slot)
   return [first, second]
 
-private def lastState (deferred : Bool) (slot : Fin 8) : State SP1Field :=
+def lastState (deferred : Bool) (slot : Fin 8) : State SP1Field :=
   ((calls deferred slot)[1]!).next slot
 
 private def tableFor (deferred : Bool) (events : List (Fin 8 × Inputs SP1Field))
@@ -78,7 +83,7 @@ private def tableFor (deferred : Bool) (events : List (Fin 8 × Inputs SP1Field)
   | none => SP1CleanTest.StaticMembership.buildTable ((HostCommitBank.view deferred none).component) terminals
       [] (.empty SP1Field) (ProverHint.empty SP1Field) terminalsBound
 
-private def witnessFor (deferred : Bool) (source : Semantics.HostState) (events : List (Fin 8 × Inputs SP1Field))
+def witnessFor (deferred : Bool) (source : Semantics.HostState) (events : List (Fin 8 × Inputs SP1Field))
     (terminals : List (State SP1Field)) (publicValues : Vector (Word SP1Field) 8)
     (eventsBound : events.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map]; decide)
     (terminalsBound : terminals.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map]; decide) :
@@ -93,7 +98,7 @@ private def witnessFor (deferred : Bool) (source : Semantics.HostState) (events 
       intro index _
       cases index <;> rfl)
 
-private def witness (deferred : Bool) (slot : Fin 8) (active : Bool)
+def witness (deferred : Bool) (slot : Fin 8) (active : Bool)
     (terminals : List (State SP1Field)) (publicValues : Vector (Word SP1Field) 8)
     (terminalsBound : terminals.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map]; decide) :=
   witnessFor deferred {} (if active then (calls deferred slot).map (slot, ·) else []) terminals publicValues
@@ -102,7 +107,7 @@ private def witness (deferred : Bool) (slot : Fin 8) (active : Bool)
       · exact (show 2 ≤ UInt64.size from by decide)
       · exact Nat.zero_le _) terminalsBound
 
-private def evaluated (deferred : Bool) (slot : Fin 8) (active : Bool)
+def evaluated (deferred : Bool) (slot : Fin 8) (active : Bool)
     (terminals : List (State SP1Field)) (publicValues : Vector (Word SP1Field) 8)
     (terminalsBound : terminals.length ≤ UInt64.size := by simp only [List.length_cons, List.length_nil, List.length_map]; decide) : Bool × Ledger :=
   evaluatedWitness (witness deferred slot active terminals publicValues terminalsBound)
@@ -131,7 +136,7 @@ theorem boundaryTampering : [false, true].all (fun deferred =>
        result.1 && !balance (result.2.filter fun item => item.1 == (stateChannel (p := SP1Prime) deferred).name)) = true := by
   native_decide
 
-private def interleaved (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
+def interleaved (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
   let make (slot : Fin 8) (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
     ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let first := make 7 1 11 HostCommitBoundary.initial
@@ -150,7 +155,7 @@ theorem interleavedBanks : [false, true].all (fun deferred =>
       (built.tables.flatMap (fun table => table.table.map (fun row => row[1]!))) == [265, 1, 529, 529]) = true := by
   native_decide
 
-private def terminalChecked (deferred : Bool) (state : State SP1Field) : Bool :=
+def terminalChecked (deferred : Bool) (state : State SP1Field) : Bool :=
   tableChecked (.empty SP1Field) (SP1CleanTest.StaticMembership.buildTable ((HostCommitBank.view deferred none).component) [state]
     [] (.empty SP1Field) (ProverHint.empty SP1Field) (by exact (show 1 ≤ UInt64.size from by decide)))
 
@@ -180,12 +185,12 @@ theorem terminalClocks : [false, true].all (fun deferred =>
 #guard_msgs in
 #assert_exportable (HostCommitBoundary.verifier (p := SP1Prime) true (Vector.replicate 8 0))
 
-private def continuationSource : Semantics.HostState :=
+def continuationSource : Semantics.HostState :=
   { committed := #v[1, 65537, 3, 4, 5, 6, 7, 4294967295],
     deferred := #v[101, 102, 103, 104, 105, 106, 107, 108],
     stdout := [11, 22], stderr := [33] }
 
-private def continuation (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
+def continuation (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
   let make (slot : Fin 8) (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
     ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let seed := HostCommitBoundary.start (HostCommitEnsemble.sourceValues deferred continuationSource)
@@ -194,7 +199,7 @@ private def continuation (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × 
   let third := make 7 1049105 33 (second.next 0)
   return ([(7, first), (0, second), (7, third)], third.next 7)
 
-private def bankChecked (deferred : Bool) (source : Semantics.HostState)
+def bankChecked (deferred : Bool) (source : Semantics.HostState)
     (events : List (Fin 8 × Inputs SP1Field)) (last : State SP1Field) (values : Vector (Word SP1Field) 8) : Bool :=
   if bounded : events.length ≤ UInt64.size then
     let checks := evaluatedWitness (witnessFor deferred source events [last] values bounded)

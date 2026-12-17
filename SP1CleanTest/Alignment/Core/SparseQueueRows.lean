@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.SparseQueueRows
+meta import SP1Clean.Proofs.Completeness.WriteAllocationSix
 import SP1Clean.Proofs.Completeness.SparseQueueRows
 public import SP1Clean.Proofs.Completeness.WriteAllocationSix
 

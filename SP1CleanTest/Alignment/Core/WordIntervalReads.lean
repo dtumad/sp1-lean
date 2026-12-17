@@ -1,6 +1,7 @@
 module
 
-import SP1Clean.Proofs.Completeness.QuietWordIntervals
+meta import SP1Clean.Proofs.Completeness.QuietWordIntervals
+public import SP1Clean.Proofs.Completeness.QuietWordIntervals
 
 /-! # Exact source reads for clipped and repeated guest buffers -/
 
@@ -10,7 +11,7 @@ namespace SP1CleanTest.Alignment.WordIntervalReads
 
 open SP1Clean.Semantics SP1Clean.TraceGen.WordIntervalReads
 
-private def memory : ByteMemory := ⟨[(0,1),(7,128),(8,1),(15,128),(24,7)]⟩
+def memory : ByteMemory := ⟨[(0,1),(7,128),(8,1),(15,128),(24,7)]⟩
 
 /-- The last byte of word one and first byte of word two belong to different runs. -/
 example : sourceRows memory 4 ⟨15,2⟩ = [⟨0,2,0x8000000000000001⟩,⟨2,3,0⟩] := by native_decide

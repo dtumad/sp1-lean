@@ -1,5 +1,9 @@
 module
 
+meta import SP1Clean.Proofs.Completeness.Ledger
+meta import SP1CleanTest.TraceGenTests.Conformance
+meta import ToClean.Air.TableEvaluation
+public import Clean.Air.Balance
 public import SP1Clean.Proofs.Completeness.Providers
 import SP1Clean.Proofs.Completeness.Ledger
 import SP1Clean.Machine.Ledger.BalanceBridge
