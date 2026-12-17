@@ -1,3 +1,6 @@
+/-
+Authors: Devon Tuma
+-/
 module
 
 public import SP1Clean.Soundness.SP1Ensemble
