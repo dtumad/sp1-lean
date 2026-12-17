@@ -14,6 +14,8 @@ the proofs without expanding the operation list of a large assertion.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Gates
 open Circuit
 

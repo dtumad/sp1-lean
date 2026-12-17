@@ -18,6 +18,8 @@ every vacant slot to the field bound would lose completeness in that case.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Slots
 open Circuit Air.Flat Air.Flat.SlotEnsemble
 
@@ -45,7 +47,7 @@ private theorem mask_iff (b : Block F) (cells : Array F) :
   let flags := eval (Environment.fromArray cells (.empty F)) b.input.1
   have atFlag (i : Fin b.capacity) : value cells b.input.1[i] = flags[i] := by
     rw [value_eq]
-    exact ProvableType.getElem_eval_fields _ _ _ _
+    exact ProvableType.Clean.getElem_eval_fields _ _ _ _
   simp only [Mask, atFlag]
   constructor
   · rintro ⟨binary, step⟩
@@ -76,7 +78,7 @@ private theorem checked_iff (b : Block F) (cells : Array F) :
       value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) =
         (eval env b.input.1)[i] *
           e.eval (Environment.fromArray ((eval env b.input.2)[i]).toArray (.empty F)) := by
-    simp only [env, value_eq, RowConstraints.eval_onRow, Fin.getElem_fin, ProvableType.getElem_eval_fields, getElem_eval_vector]
+    simp only [env, value_eq, RowConstraints.eval_onRow, Fin.getElem_fin, ProvableType.Clean.getElem_eval_fields, getElem_eval_vector]
   simp only [Gated, gate]
   constructor
   · intro valid r mem e he

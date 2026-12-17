@@ -15,6 +15,8 @@ over witnesses. In particular it preserves the natural occurrence bound.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Slots
 open Air.Flat Air.Flat.SlotEnsemble Circuit Wiring
 
@@ -248,23 +250,23 @@ def channelsHold (s : Installation F) (headerSize : Nat) (ch : RawChannel F) (ce
   let header := varFromOffset (F := F) (fields headerSize) 0
   let xs := s.verifier.map (ChannelWiring.onCells header) ++ s.sites
   ∀ k ∈ s.channels, k.name ≠ ch.name →
-    (_root_.Balance.logUp (F := F)).fits
+    (Clean.Balance.logUp (F := F)).fits
       (s.verifier.countP (·.channel.name == k.name) + s.count k.name cells) = true ∧
     Balance k xs cells
 
 private theorem Aligned.channels_iff (h : s.Aligned ens caps ch checks) (registered : ch ∈ ens.channels)
     {n : Nat} (cells : Vector F n) :
     s.channelsHold (size P) ch cells.toArray ↔ ∀ k ∈ ens.channels, k ≠ ch →
-      (_root_.Balance.logUp (F := F)).fits (ens.interactionCount k.name (heights ens caps cells.toArray)) = true ∧
+      (Clean.Balance.logUp (F := F)).fits (ens.interactionCount k.name (heights ens caps cells.toArray)) = true ∧
       Balance k (ledger ens caps) cells.toArray := by
   let x := varFromOffset (F := F) (fields (size P)) 0
   let xs := s.verifier.map (ChannelWiring.onCells x) ++ s.sites
   have equiv (a b : RawChannel F) (name : a.name = b.name) (arity : a.arity = b.arity)
       (other : b.name ≠ ch.name) :
-      (_root_.Balance.logUp (F := F)).fits
+      (Clean.Balance.logUp (F := F)).fits
         (s.verifier.countP (·.channel.name == a.name) + s.count a.name cells.toArray) = true ∧
         Balance a xs cells.toArray ↔
-      (_root_.Balance.logUp (F := F)).fits (ens.interactionCount b.name (heights ens caps cells.toArray)) = true ∧
+      (Clean.Balance.logUp (F := F)).fits (ens.interactionCount b.name (heights ens caps cells.toArray)) = true ∧
         Balance b (ledger ens caps) cells.toArray := by
     have select := h.verifier b.name other
     have count : s.verifier.countP (·.channel.name == b.name) =
@@ -301,7 +303,7 @@ def external (s : Installation F) (ch : RawChannel F) {m n : Nat}
     (ports : List (AbstractInteraction F)) (occurrences : Nat) (x : Vector F m) (cells : Vector F n) : Prop :=
   let wires := varFromOffset (F := F) (ProvablePair (fields m) (fields n)) 0
   let xs := ports.map (ChannelWiring.onCells wires.1) ++ s.sites.map (ChannelWiring.onCells wires.2)
-  (_root_.Balance.logUp (F := F)).fits (occurrences + s.count ch.name cells.toArray) = true ∧
+  (Clean.Balance.logUp (F := F)).fits (occurrences + s.count ch.name cells.toArray) = true ∧
     Balance ch xs (toElements (M := ProvablePair (fields m) (fields n)) (x, cells)).toArray
 
 private theorem Aligned.external_iff (h : s.Aligned ens caps ch checks) {m n : Nat}

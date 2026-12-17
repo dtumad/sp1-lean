@@ -12,6 +12,8 @@ forgets the heights.
 
 public section
 
+open Clean hiding Table
+
 namespace CleanArkLib.TableSystem
 open Air.Flat EnsembleWiring PFunctor PFunctor.DynSystem
 

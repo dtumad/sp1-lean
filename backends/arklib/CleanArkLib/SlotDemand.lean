@@ -13,6 +13,8 @@ message total must match the original verifier ledger.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Slots
 open Air.Flat Air.Flat.SlotEnsemble Circuit
 
@@ -62,7 +64,7 @@ theorem eval_externalLedger (ports : List (AbstractInteraction F)) (x : Vector F
   let wires := varFromOffset (F := F) (ProvablePair (fields m) (fields n)) 0
   let env := Environment.fromInput (Input := ProvablePair (fields m) (fields n)) (x, cells) (.empty F)
   have split : eval env wires = (x, cells) :=
-    ProvableType.eval_fromInput_varFromOffset_zero (Input := ProvablePair (fields m) (fields n)) (x, cells) _
+    ProvableType.Clean.eval_fromInput_varFromOffset_zero (Input := ProvablePair (fields m) (fields n)) (x, cells) _
   rw [CircuitType.eval_var_provablePair] at split
   obtain ⟨left, right⟩ := Prod.mk.inj split
   dsimp only [env, wires] at left right
@@ -88,7 +90,7 @@ fields. The natural occurrence guard charges the declared demand count and
 all sites on occupied rows, including those with vanishing multiplicity. -/
 def WithExternalDemand (ports : List (AbstractInteraction F)) (count : Nat)
     (x : Vector F m) (cells : Vector F n) : Prop :=
-  (_root_.Balance.logUp (F := F)).fits (count + tableCount ens caps ch cells.toArray) ∧
+  (Clean.Balance.logUp (F := F)).fits (count + tableCount ens caps ch cells.toArray) ∧
     Balance ch (externalLedger ens caps m n ports)
       (toElements (M := ProvablePair (fields m) (fields n)) (x, cells)).toArray
 
@@ -98,7 +100,7 @@ theorem withExternalDemand_iff (x : Vector F m) (cells : Vector F n)
     {ports : List (AbstractInteraction F)} {count : Nat}
     (registered : ch ∈ ens.channels) (same : ReplacesFrom ens ch ports count x cells) :
     WithExternalDemand ens caps ch ports count x cells ↔
-      (_root_.Balance.logUp (F := F)).fits (ens.interactionCount ch.name (heights ens caps cells.toArray)) = true ∧
+      (Clean.Balance.logUp (F := F)).fits (ens.interactionCount ch.name (heights ens caps cells.toArray)) = true ∧
       Balance ch (ledger ens caps) cells.toArray := by
   have occ : count = ens.verifierOperations.interactions.countP (·.channel.name == ch.name) := by
     rw [same.occurrences, verifierValues, ← List.countP_eq_length_filter]
@@ -121,7 +123,7 @@ theorem withExternalDemand_iff (x : Vector F m) (cells : Vector F n)
 /-- Retain the local tests and each channel other than the replaced one. -/
 def Remaining (pub : P F) (cells : Vector F (width ens caps)) (fixed : Prop) : Prop :=
   LocalWith ens caps pub cells fixed ∧ ∀ k ∈ ens.channels, k ≠ ch →
-    (_root_.Balance.logUp (F := F)).fits (ens.interactionCount k.name (heights ens caps cells.toArray)) = true ∧
+    (Clean.Balance.logUp (F := F)).fits (ens.interactionCount k.name (heights ens caps cells.toArray)) = true ∧
     Balance k (ledger ens caps) cells.toArray
 
 /-- A demand substitution can share its opening with the local fixed-column checks.

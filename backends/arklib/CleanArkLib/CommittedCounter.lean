@@ -12,6 +12,8 @@ The opening reveals all rows, and the verifier checks the static lookup exactly.
 
 public section
 
+open Clean hiding Table
+
 namespace CleanArkLib.Counter
 open Air.Flat Air.Flat.CounterExample OracleComp CommittedTables
 open scoped ENNReal

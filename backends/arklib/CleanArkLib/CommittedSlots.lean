@@ -16,6 +16,8 @@ once and runs the compiled channel registry for every round.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.CommittedSlots
 open Air.Flat Air.Flat.SlotEnsemble Air.Flat.LogUpCircuit OracleComp
 open scoped ENNReal

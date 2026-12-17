@@ -12,6 +12,8 @@ rows by their authenticated clocks recovers the exact private trace.
 
 @[expose] public section
 
+open Clean hiding Table
+
 namespace CleanArkLib.Memory
 
 open Air.Flat Air.Flat.MemoryExample Air.Flat.SlotEnsemble

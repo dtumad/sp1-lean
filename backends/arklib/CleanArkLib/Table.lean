@@ -15,6 +15,8 @@ equality gadgets. It is independent of the choice of commitment protocol.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem
 open Air.Flat EnsembleWiring
 

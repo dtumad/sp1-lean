@@ -15,6 +15,8 @@ meta import Clean.Gadgets.Equality
 
 /-! # Spartan consumes an actual Clean compilation through its public field coordinates. -/
 
+open Clean
+
 namespace CleanArkLibTest
 open CleanArkLib
 

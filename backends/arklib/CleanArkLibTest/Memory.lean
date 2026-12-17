@@ -5,6 +5,8 @@ meta import CleanArkLib.Memory
 
 /-! # Executable private memory traces at a single public installation -/
 
+open Clean
+
 namespace CleanArkLibTest.MemoryCases
 
 open Air.Flat.MemoryExample CleanArkLib.Memory

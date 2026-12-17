@@ -13,6 +13,8 @@ or interaction would be lost by retaining just the polynomial equations.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Gates
 
 open Circuit Air.Flat

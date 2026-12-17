@@ -11,6 +11,8 @@ one physical row per event. The machine has a real static lookup on each increme
 
 @[expose] public section
 
+open Clean hiding Table
+
 namespace CleanArkLib.Counter
 open Air.Flat Air.Flat.CounterExample EnsembleWiring
 

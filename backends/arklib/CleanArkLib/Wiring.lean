@@ -13,6 +13,8 @@ circuits or their proof obligations is changed.
 
 @[expose] public section
 
+open Clean
+
 namespace CleanArkLib.TableSystem.Wiring
 open Circuit Air.Flat
 
@@ -86,8 +88,8 @@ private theorem shape (same : Same xs ys) (name : String) (arity : Nat) :
 
 /-- The exact signed mass of each message is invariant at every assignment. -/
 theorem Same.balanceOf (same : Same xs ys) (env : Environment F) (name : String) (key : Array F) :
-    _root_.balanceOf ((xs.map (AbstractInteraction.eval env)).filter (fun i => i.channel.name == name)) key =
-    _root_.balanceOf ((ys.map (AbstractInteraction.eval env)).filter (fun i => i.channel.name == name)) key := by
+    Clean.balanceOf ((xs.map (AbstractInteraction.eval env)).filter (fun i => i.channel.name == name)) key =
+    Clean.balanceOf ((ys.map (AbstractInteraction.eval env)).filter (fun i => i.channel.name == name)) key := by
   induction xs generalizing ys with
   | nil =>
     obtain rfl : ys = [] := List.map_eq_nil_iff.mp (Eq.symm same)
