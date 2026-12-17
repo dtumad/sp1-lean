@@ -18,7 +18,7 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel.StockGlobalInteraction
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 theorem supervisor_syscall_send_byte (kind : SyscallKind) :
     kind.code.extractLsb' 8 8 = 0 := by cases kind <;> decide

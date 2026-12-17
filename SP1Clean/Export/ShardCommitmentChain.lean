@@ -16,7 +16,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard
-open InstalledAssembly (Context LocalStatement SP1Field)
+open InstalledAssembly (Context LocalStatement)
 open FormalModel.StockCommitmentChain
 
 /-- Take the execution bit from the physically checked native header. -/

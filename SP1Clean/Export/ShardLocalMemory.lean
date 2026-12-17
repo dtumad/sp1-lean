@@ -14,7 +14,7 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 /-- Latest timestamp posted at each register or aligned RAM address. A missing
 entry has initial timestamp zero when the tracer first reads it. -/

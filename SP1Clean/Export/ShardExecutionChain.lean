@@ -15,7 +15,7 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockExecutionChain
-open InstalledAssembly (Context LocalStatement SP1Field)
+open InstalledAssembly (Context LocalStatement)
 
 /-- The three PC limbs in the verifying key and shard proof. -/
 @[expose] def corePc (pc : BitVec 64) : SP1Word48 SP1Field :=

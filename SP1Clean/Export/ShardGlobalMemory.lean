@@ -16,7 +16,7 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger TraceGen
-open InstalledAssembly (Context LocalStatement SP1Field)
+open InstalledAssembly (Context LocalStatement)
 
 /-- Read the stock global inputs from a native retirement. The final padded write of an
 empty or eight-byte-aligned hint changes RAM but contributes no occupied hint chunk. -/

@@ -14,7 +14,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 private def reserve (seen : Std.TreeSet Nat) (op : MemoryTouch) : Option (Std.TreeSet Nat) :=
   if op.pulled.isNone && seen.contains op.posted.key then none else some (seen.insert op.posted.key)

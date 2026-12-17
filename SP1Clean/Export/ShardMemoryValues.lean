@@ -13,7 +13,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 /-- Undo the stock register/RAM address encoding on every canonical native location. -/
 theorem location_busAddress (loc : MemLoc) (legal : loc.CanonicalAddress) : location loc.busAddress = loc := by

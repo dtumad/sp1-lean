@@ -13,7 +13,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 /-- Validate the released global curve loop on the same records as the native boot check. -/
 @[expose] def checkKeyedBootCore {D : Type} (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)

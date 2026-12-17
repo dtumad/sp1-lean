@@ -18,7 +18,7 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (SP1Field Context LocalStatement)
+open InstalledAssembly (Context LocalStatement)
 
 /-- An authenticated declaration or HALT can publish the final banks on its executing shard. -/
 @[expose] def publicationEvent : ExecutionEvent → Bool

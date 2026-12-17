@@ -15,7 +15,6 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (SP1Field)
 
 /-- Open stock Core records and native shards against a supervisor ELF. The file fixes
 the ROM, initialized words, key setup and boot state of the chain. -/

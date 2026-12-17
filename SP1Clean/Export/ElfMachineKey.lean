@@ -15,7 +15,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel
-open InstalledAssembly (SP1Field)
 
 /-- Core verifying key with the released KoalaBear preprocessing digest. -/
 abbrev SupervisorKey := SP1MachineVerifyingKey SP1Field StockBasefold.Digest

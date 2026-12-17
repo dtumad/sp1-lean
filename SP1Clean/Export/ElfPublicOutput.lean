@@ -16,7 +16,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
 open FormalModel
-open InstalledAssembly (SP1Field)
 
 private theorem decode_last {α β : Type} (f : α → Option β) {raw : List α} {records : List β}
     (decoded : raw.mapM f = some records) : raw.getLast?.bind f = records.getLast? := by

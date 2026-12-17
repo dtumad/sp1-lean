@@ -13,7 +13,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 /-- At the first access, check the credited origin against either the boot word or
 the initializer. Later CPU values and clocks are derived from native execution. -/

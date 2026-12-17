@@ -14,7 +14,7 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context SP1Field)
+open InstalledAssembly (Context)
 
 private theorem retirements_of_batches {image : ProgramImage} {pieces batches}
     (made : stockBatches? image pieces = some batches) (p : Context × List ExecutionEvent) (hp : p ∈ pieces) :
