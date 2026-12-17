@@ -92,7 +92,7 @@ theorem supply_height (records : List (Readback (ZMod p))) (requests : List (Req
     (table (allocated records requests) data bound).length = WitnessGeneration.demandHeight records.length := by
   calc
     _ = (physical (allocated records requests)).length := List.length_map ..
-    _ = _ := by simp only [physical, List.length_append, List.length_replicate, WitnessGeneration.add_demandPadding, allocated, List.length_ofFn]
+    _ = _ := by simp only [physical, WitnessGeneration.demandRows_length, allocated, List.length_ofFn]
 
 end Counted
 end SP1Clean.WriteProbe

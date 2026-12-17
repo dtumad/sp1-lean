@@ -121,12 +121,11 @@ theorem selected_length {image : ProgramImage} {source target : ExecutionSnapsho
 
 /-- Physical inputs retain the zero row in every demand-padding position. -/
 @[expose] def physicalInputs (last : Bool) (entries : List WordEntry) : List (RowInput SP1Field) :=
-  let inputs := selected last entries
-  inputs ++ List.replicate (WitnessGeneration.demandPadding inputs.length) 0
+  WitnessGeneration.demandRows (selected last entries) 0
 
 theorem physicalInputs_length (last : Bool) (entries : List WordEntry) :
     (physicalInputs last entries).length = WitnessGeneration.demandHeight (selected last entries).length := by
-  simp [physicalInputs, WitnessGeneration.add_demandPadding]
+  exact WitnessGeneration.demandRows_length _ _
 
 /-- Use Clean's row builder on the named input data of the installed guarded word component. -/
 @[expose] def wordTable (last : Bool) (entries : List WordEntry) (data : ProverData SP1Field)
@@ -266,21 +265,18 @@ theorem tables_of_admissibleExecution {image : ProgramImage} {source target : Ex
   refine ⟨height.trans (by decide), ?_⟩
   let rows := physicalInputs last entries
   let component := HintReadCoverage.component (p := SP1Prime) last
-  have valid (row : RowInput SP1Field) (member : row ∈ rows) :
+  have valid : ∀ row ∈ rows,
       (circuit last).ProverAssumptions row (component.inputData rows data) (ProverHint.empty _) := by
-    rcases List.mem_append.mp member with occurs | pad
-    · obtain ⟨entry, inFilter, rfl⟩ := List.mem_map.mp occurs
+    apply WitnessGeneration.demandRows_all (selected last entries) 0
+    · intro row occurs
+      obtain ⟨entry, inFilter, rfl⟩ := List.mem_map.mp occurs
       obtain ⟨active, selectedEntry⟩ := List.mem_filter.mp inFilter
       have variant : entry.1 = last := beq_iff_eq.mp selectedEntry
       rw [← variant]
       exact (honest entry active).2 _ _
-    · obtain ⟨_, rfl⟩ := List.mem_replicate.mp pad
-      exact ⟨Or.inl rfl, fun impossible => (zero_ne_one impossible).elim⟩
+    · exact ⟨Or.inl rfl, fun impossible => (zero_ne_one impossible).elim⟩
   unfold wordTable
-  constructor
-  · apply Table.build_constraints
-    exact valid
-  · apply Table.build_guarantees
-    exact valid
+  apply Table.build_valid
+  exact valid
 
 end SP1Clean.TraceGen.HintReadTransfers

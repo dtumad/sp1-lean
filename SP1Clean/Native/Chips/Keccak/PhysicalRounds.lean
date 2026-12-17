@@ -3,6 +3,7 @@ module
 public import SP1Clean.Native.Chips.Keccak.Tables
 import ToClean.Air.MessageFilter
 import ToClean.Air.GuardedDemandTable
+import ToClean.Air.GuardedLedger
 
 /-! # Keccak permutation soundness on raw field cells
 
@@ -151,11 +152,7 @@ theorem raw_complete (initial : Lanes) (hi lo : F p) (ptr : Vector (F p) 3) (dat
     have zero : balanceOf (transfers pad) msg = 0 := by
       simp [transfers, balanceOf_cons, Interaction.signedMult, Channel.pulledIfValue, Channel.pushedIfValue, off]
       rfl
-    suffices ∀ n : ℕ, balanceOf ((List.replicate n pad).flatMap transfers) msg = 0 from this 8
-    intro n
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, zero, ih, add_zero]
+    exact WitnessGeneration.balanceOf_padding 8 pad transfers msg zero
 
 /-- Existence of an accepted power-of-two raw table is equivalent to the exact semantic result. -/
 theorem raw_iff (initial result : Lanes) (hi lo : F p) (ptr : Vector (F p) 3) :

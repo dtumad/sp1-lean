@@ -25,11 +25,8 @@ open Circuit Air.Flat TraceGen Semantics Machine Soundness FormalModel.Shard
 theorem ordinary_targetHeight (state : WitnessGeneration.ComponentState SP1Field) (id : InstructionChipId)
     (selected : state.component = ProtectedOrdinaryReceipt.component id) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messageRows =>
-    change component = _ at selected
-    subst component
-    cases id <;> exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  cases id <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) selected rfl
 
 private theorem sum_slot_cost (ctx : Context) (rows : List RoutedEvent) (name : String) (ids : List InstructionChipId) :
     additionalOccurrences ctx (fun t => (ids.map fun id => slotRows (ProtectedOrdinaryReceipt.component id)

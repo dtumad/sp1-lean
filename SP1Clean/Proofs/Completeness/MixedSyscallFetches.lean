@@ -96,7 +96,7 @@ theorem program_ledger (compiled : List MixedCompiledRow) (data : ProverData SP1
     apply List.flatMap_congr
     intro row _
     exact row_program (Environment.fromArray row actual.data)
-  rw [ledger,inputs,List.map_append,List.map_replicate]
+  rw [ledger, inputs, WitnessGeneration.demandRows_map]
   congr 1
   apply List.map_congr_left
   intro r seen

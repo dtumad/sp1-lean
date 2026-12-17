@@ -55,10 +55,8 @@ theorem observation_targetHeight (state : WitnessGeneration.ComponentState SP1Fi
     (selected : state.component = Soundness.OrdinaryObservation.consumer ∨
       ∃ mode, state.component = Soundness.OrdinaryObservation.terminalComponent mode) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messages =>
-    rcases selected with eq | ⟨mode, eq⟩ <;> change component = _ at eq <;> subst component <;>
-      exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  rcases selected with eq | ⟨mode, eq⟩ <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) eq rfl
 
 /-- Exact per-channel cost of the real consumer and selected terminal across all four slots.
 The endpoint verifier's two link interactions are already counted separately. -/

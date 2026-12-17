@@ -83,29 +83,24 @@ theorem probes_eq (records : List (Readback (ZMod p))) (requests : List (Request
 
 /-- The complete fixed cells for the local supply table. -/
 @[expose] def physical (rows : List (ReadbackSupply.Inputs (ZMod p))) :=
-  rows ++ List.replicate (WitnessGeneration.demandPadding rows.length) padding
+  WitnessGeneration.demandRows rows padding
 
 /-- The local table uses Clean's generated rows and its own actual input prefix. -/
 @[expose] def table (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : ProverData (ZMod p))
     (fits : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table (ZMod p) :=
   let actual : List (ReadbackSupply.Inputs (ZMod p)) := physical rows
   Table.build ReadbackSupply.component actual (ReadbackSupply.component.inputData actual data) (.empty _)
-    (by change (rows ++ List.replicate _ padding).length ≤ _; simpa only [List.length_append, List.length_replicate, WitnessGeneration.add_demandPadding] using fits)
+    ((WitnessGeneration.demandRows_length rows padding).trans_le fits)
     (ReadbackSupply.fixedRowsMatch _) (ReadbackSupply.component.inputData_consistent actual data)
 
 /-- Constraints and channel guarantees for the actual table, including its disabled suffix. -/
 theorem table_complete (rows : List (ReadbackSupply.Inputs (ZMod p)))
     (valid : ∀ row ∈ rows, ReadbackSupply.Valid row) (data : ProverData (ZMod p)) (fits) :
     (table rows data fits).Constraints ∧ (table rows data fits).Guarantees := by
-  have all row (member : row ∈ physical rows) : ReadbackSupply.Valid row := by
-    rcases List.mem_append.mp member with used | pad
-    · exact valid row used
-    · obtain rfl := List.eq_of_mem_replicate pad
-      simp [ReadbackSupply.Valid, padding, ClockParts.Bounded]
   unfold table
-  constructor
-  · apply Table.build_constraints; exact all
-  · apply Table.build_guarantees; exact all
+  apply Table.build_valid
+  exact WitnessGeneration.demandRows_all rows padding ReadbackSupply.Valid valid
+    (by simp [ReadbackSupply.Valid, padding, ClockParts.Bounded])
 
 private theorem receipts (rows : List (ReadbackSupply.Inputs (ZMod p))) (data : ProverData (ZMod p)) (fits) :
     (table rows data fits).interactionsWith readbackChannel.toRaw =
@@ -169,7 +164,7 @@ theorem version_balanced (records : List (Readback (ZMod p))) (requests : List (
   let encode (i : Fin records.length) := (toElements (version i)).toArray
   intro msg
   rw [balanceOf_append, versions, table_versions]
-  simp only [physical, physicalInputs, WitnessGeneration.guardedRows, List.map_append, List.flatMap_append, ← List.map_eq_flatMap, List.map_replicate,
+  simp only [physical, WitnessGeneration.demandRows, physicalInputs, WitnessGeneration.guardedRows_eq, List.map_append, List.flatMap_append, ← List.map_eq_flatMap, List.map_replicate,
     List.map_map, Function.comp_def, balanceOf_append]
   rw [balance_disabled _ _ (by rfl), balance_disabled _ _ (by simp [Channel.pulledIfValue, Interaction.signedMult]), add_zero, add_zero]
   have pushed : balanceOf ((allocated records requests).map (fun r => versionChannel.emittedValue r.count r.version)) msg =
@@ -237,7 +232,7 @@ theorem readback_balanced (raw : AccessInventory.Source → Table (ZMod p))
   exact ⟨(table_complete _ valid data fits).1, (table_complete _ valid data fits).2, by
     intro msg
     rw [AccessInventory.ledger_records, balanceOf_append, receipts]
-    simp only [physical, List.map_append, List.map_replicate, balanceOf_append, preserved]
+    simp only [physical, WitnessGeneration.demandRows, List.map_append, List.map_replicate, balanceOf_append, preserved]
     rw [balance_disabled _ _ (by simp [padding, Channel.pulledIfValue, Interaction.signedMult]), add_zero]
     exact receipt_tally _ (AccessInventory.records_binary raw registered sourceChecked) msg⟩
 

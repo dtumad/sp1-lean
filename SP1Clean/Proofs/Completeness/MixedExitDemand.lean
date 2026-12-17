@@ -4,6 +4,7 @@ public import SP1Clean.Proofs.Completeness.MixedSyscallTable
 public import SP1Clean.Proofs.Completeness.MixedHaltPadding
 import SP1Clean.Math.WordEquality
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedLedger
 
 /-! # Signed Exit emissions from genuine mixed syscall instructions -/
 
@@ -90,12 +91,9 @@ theorem signed {limits : ResourceLimits} {image : ProgramImage} {source target :
     induction pairs with
     | nil => rfl
     | cons eq _ ih => rw [List.flatMap_cons,List.flatMap_cons,balanceOf_append,balanceOf_append,eq,ih]
-  have padding (n : ℕ) : balanceOf ((List.replicate n MixedSyscallTable.padding).map emit) msg = 0 := by
-    induction n with
-    | zero => rfl
-    | succ _ ih =>
-      rw [List.replicate_succ,List.map_cons,← List.singleton_append,balanceOf_append,inactive _ rfl,ih,add_zero]
-  rw [MixedSyscallTable.inputs,List.map_append,balanceOf_append,padding,add_zero]
+  rw [MixedSyscallTable.inputs, List.map_eq_flatMap,
+    WitnessGeneration.demandRows_balanceOf _ _ (fun r => [emit r]) msg (inactive MixedSyscallTable.padding rfl msg),
+    ← List.map_eq_flatMap]
   simp only [List.filterMap_eq_flatMap_toList,List.map_flatMap]
   exact sums paired
 

@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Proofs.Completeness.HintReadTables
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedLedger
 
 /-! # Signed HINT_READ cursor ledger of the two generated tables
 
@@ -137,11 +138,7 @@ theorem physical_sum (values : RowInput SP1Field → List (Interaction SP1Field)
     balanceOf ((physicalInputs false entries).flatMap values) msg +
       balanceOf ((physicalInputs true entries).flatMap values) msg =
       balanceOf (entries.flatMap (fun e => values e.2)) msg := by
-  have padding (n : ℕ) : balanceOf ((List.replicate n (0 : RowInput SP1Field)).flatMap values) msg = 0 := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, ih, off, add_zero]
-  simp only [physicalInputs, List.flatMap_append, balanceOf_append, padding, add_zero]
+  simp only [physicalInputs, WitnessGeneration.demandRows_balanceOf _ _ values msg off]
   induction entries with
   | nil => simp [selected, balanceOf]
   | cons entry rest ih =>

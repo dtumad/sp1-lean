@@ -144,7 +144,7 @@ private theorem guarded_transfers (last : Bool) :
     exact Prod.ext rfl (active row h).symm
   dsimp only
   change selected ++ _ = guardedRows (selected.map Prod.fst)
-  simp only [guardedRows, List.length_map, rebuild]
+  simp only [guardedRows_eq, List.length_map, rebuild]
   rfl
 
 private theorem transfer_sum (last : Bool) (msg : Array SP1Field) :

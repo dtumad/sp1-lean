@@ -3,6 +3,7 @@ module
 public import SP1Clean.Proofs.Completeness.StorePermissionRows
 public import SP1Clean.Proofs.Completeness.InstructionEvent
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedLedger
 
 /-! # Signed byte requests of generated ordinary instruction buckets
 
@@ -120,13 +121,10 @@ theorem table_sum (id : InstructionChipId) (events : List id.Event)
     change balanceOf ((installedInstruction id).operations.interactionValuesWith channel.toRaw _) msg = 0
     rw [emitted]
     exact inactive_values _ (InstalledInstructionTables.padding_inactive id d d hint) msg
-  have padding (n : ℕ) : balanceOf ((List.replicate n pad).flatMap pulls) msg = 0 := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.replicate_succ,List.flatMap_cons,balanceOf_append,zero,ih,add_zero]
   rw [InstalledInstructionTables.table,Table.build_interactions]
   change balanceOf ((InstalledInstructionTables.inputs id events).flatMap pulls) msg = _
-  rw [InstalledInstructionTables.inputs_eq,List.flatMap_append,balanceOf_append,padding,add_zero,List.flatMap_map]
+  rw [InstalledInstructionTables.inputs_eq, List.flatMap_append, balanceOf_append,
+    WitnessGeneration.balanceOf_padding _ pad pulls msg zero, add_zero, List.flatMap_map]
   exact congrArg (fun xs => balanceOf xs msg) (List.flatMap_congr (fun e he => built_active id e (valid e he) d d hint))
 
 end SP1Clean.TraceGen.StorePermissionRows

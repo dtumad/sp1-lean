@@ -43,7 +43,7 @@ theorem buildMembership_valid (t : StaticTable F Row) (bounded : t.height < UInt
     obtain ⟨i,rfl⟩ := List.mem_ofFn.mp mem
     exact assigned i
   unfold buildMembership
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ all, Table.build_guarantees _ _ _ _ _ _ _ all⟩
+  exact Table.build_valid _ _ _ _ _ _ _ all
 
 /-- Every provider row publishes the entire tagged input and its signed count. -/
 theorem membership_emits (t : StaticTable F Row) (bounded : t.height < UInt64.size) (env : Environment F) :

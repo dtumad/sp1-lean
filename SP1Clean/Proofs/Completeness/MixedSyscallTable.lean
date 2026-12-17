@@ -63,13 +63,12 @@ private theorem padding_valid (data : ProverData SP1Field) (hint : ProverHint SP
 
 /-- Physical ECALL inputs in chronological order, followed by the demand scheduler's suffix. -/
 @[expose] def inputs (compiled : List MixedCompiledRow) : List (SyscallInstrsChip.Inputs SP1Field) :=
-  let live := compiled.filterMap MixedCompiledRow.syscallInput?
-  live ++ List.replicate (demandPadding live.length) padding
+  demandRows (compiled.filterMap MixedCompiledRow.syscallInput?) padding
 
 /-- The canonical ECALL input list has the exact scheduler height at every active count. -/
 theorem input_height (compiled : List MixedCompiledRow) :
     (inputs compiled).length = demandHeight (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length := by
-  simp [inputs, add_demandPadding]
+  exact demandRows_length _ _
 
 /-- Clean's generated original instruction-to-host table. -/
 @[expose] def table (compiled : List MixedCompiledRow) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
@@ -108,7 +107,7 @@ theorem active (compiled : List MixedCompiledRow) (data evaluation : ProverData 
   rw [HostCallLedger.activeRows, arrays]
   change (((inputs compiled).map env).filter (fun e => decide ((HostCallLedger.input e).is_real = 1))).map HostCallLedger.input = _
   rw [List.filter_map, List.map_map]
-  simp only [Function.comp_def, get, inputs, List.filter_append, List.filter_replicate]
+  simp only [Function.comp_def, get, inputs, demandRows, List.filter_append, List.filter_replicate]
   rw [List.filter_eq_self.mpr (fun r member => decide_eq_true (live r member))]
   simp [show padding.is_real = 0 from rfl]
 
@@ -121,16 +120,16 @@ theorem checked {limits : ResourceLimits} {image : ProgramImage} {source target 
     (table compiled data hint fit).Constraints ∧ (table compiled data hint fit).Guarantees := by
   obtain ⟨other, built, ready⟩ := admissibleExecution_syscallInputs run
   obtain rfl := Option.some.inj (routed.symm.trans built)
-  have valid (r : SyscallInstrsChip.Inputs SP1Field) (member : r ∈ inputs compiled) : ∀ data hint, HostCallLedger.producer.circuit.ProverAssumptions r data hint := by
-    rcases List.mem_append.mp member with used | padding
-    · obtain ⟨i, bound, eq⟩ := List.mem_iff_getElem.mp used
-      subst r
-      exact (ready.get (i := i) (by rw [ready.length_eq]; exact bound) bound).2.2
-    · rw [List.eq_of_mem_replicate padding]
-      exact padding_valid
+  have valid : ∀ r ∈ inputs compiled, ∀ data hint,
+      HostCallLedger.producer.circuit.ProverAssumptions r data hint := by
+    unfold inputs
+    refine demandRows_all _ _ _ ?_ padding_valid
+    intro r used
+    obtain ⟨i, bound, eq⟩ := List.mem_iff_getElem.mp used
+    subst r
+    exact (ready.get (i := i) (by rw [ready.length_eq]; exact bound) bound).2.2
   dsimp only [table]
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (fun r m => valid r m _ _),
-    Table.build_guarantees _ _ _ _ _ _ _ (fun r m => valid r m _ _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (fun r m => valid r m _ _)
 
 /-- A genuine run constructs a checked physical table with precisely its active ECALL
 inputs. The demand height follows from the execution clock, including for an empty tape. -/

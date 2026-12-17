@@ -55,11 +55,8 @@ theorem tableFor_valid (target : State (ZMod p)) (clock : BitVec 48) (data : Pro
     (tableFor target clock data).Constraints ∧ (tableFor target clock data).Guarantees := by
   have honest (input) (member : input ∈ [inputFor (p := p) clock]) : Valid input := List.mem_singleton.mp member ▸ input_valid clock
   unfold tableFor
-  constructor
-  · apply Table.build_constraints
-    exact honest
-  · apply Table.build_guarantees
-    exact honest
+  apply Table.build_valid
+  exact honest
 
 /-- The generated table has exactly the private pull and public push, even when they have the same key. -/
 theorem tableFor_ledger (publicClock head allocated : ℕ) (clock : BitVec 48) (data : ProverData (ZMod p)) :

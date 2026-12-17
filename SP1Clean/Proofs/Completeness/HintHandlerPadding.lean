@@ -26,10 +26,8 @@ theorem installed_three_calls (state : WitnessGeneration.ComponentState SP1Field
         ∃ empty, state.component = (Soundness.HostCallReceivers.hintLength empty).component)
     (three : state.rows.size = 3) : state.targetHeight - state.rows.size = 1 := by
   have demand : state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-    cases state with
-    | mk component multiplicity operations interactions rows messageRows =>
-      rcases handler with h | ⟨empty,h⟩ <;> change component = _ at h <;> subst component <;>
-        exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+    rcases handler with h | ⟨empty,h⟩ <;>
+      exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) h rfl
   rw [demand,three]
   exact three_calls
 

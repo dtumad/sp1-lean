@@ -68,7 +68,7 @@ theorem fundedWords_cursors (words : List (Words.Row SP1Field)) (uses : List (Fi
     (data : ProverData SP1Field) (fit : WitnessGeneration.demandHeight words.length ≤ UInt64.size) :
     (Words.wordTable (fundedWords words uses) data (by rwa [fundedWords_length])).interactionsWith Words.cursorChannel.toRaw =
       (Words.wordTable words data fit).interactionsWith Words.cursorChannel.toRaw := by
-  simp only [Words.wordTable_cursors,WitnessGeneration.guardedRows,List.flatMap_append,List.flatMap_map,fundedWords_length]
+  simp only [Words.wordTable_cursors,WitnessGeneration.guardedRows_eq,List.flatMap_append,List.flatMap_map,fundedWords_length]
   congr 1
   exact congrArg List.flatten (maps words uses (fun r => Words.wordCursors (r,1)) (by intros; rfl))
 

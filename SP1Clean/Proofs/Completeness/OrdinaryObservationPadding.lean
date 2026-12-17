@@ -56,11 +56,8 @@ theorem paddedTable_valid (source : SailSnapshot) (events : List RoutedEvent) (p
       change IsBool (0 : ZMod p) ∧ ((0 : ZMod p) = 1 → _)
       exact ⟨Or.inl rfl, fun impossible => (zero_ne_one impossible).elim⟩
   unfold paddedTable
-  constructor
-  · apply Table.build_constraints
-    exact valid
-  · apply Table.build_guarantees
-    exact valid
+  apply Table.build_valid
+  exact valid
 
 private theorem read_rows {F : Type} [FiniteField F] (component : Component F)
     (inputs : List (component.Input F)) (data evaluationData : ProverData F) (hint : ProverHint F) :

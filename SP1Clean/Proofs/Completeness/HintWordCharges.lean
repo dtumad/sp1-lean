@@ -39,7 +39,7 @@ theorem active_generated {image : ProgramImage} {source target : ExecutionSnapsh
     change decide ((valueFromOffset HintReadWordChip.RowInput 0 (Environment.fromArray (build row) (ProverData.empty SP1Field))).2 = 1) = true ↔ _
     rw [decoded]
   rw [same]
-  unfold inputs HintReadTransfers.physicalInputs
+  unfold inputs HintReadTransfers.physicalInputs WitnessGeneration.demandRows
   rw [List.countP_append]
   have on (r : HintReadWordChip.RowInput SP1Field) (found : r ∈ HintReadTransfers.selected last entries) : r.2 = 1 := by
     obtain ⟨entry,mem,rfl⟩ := List.mem_map.mp found

@@ -188,10 +188,8 @@ theorem raw_heights (state : WitnessGeneration.ComponentState SP1Field)
     (state.rows.size = 0 → state.targetHeight = 0) ∧ (state.rows.size = 1 → state.targetHeight = 1) ∧
     (state.rows.size = 3 → state.targetHeight = 4) := by
   have demand : state.targetHeight = demandHeight state.rows.size := by
-    cases state with
-    | mk component multiplicity operations interactions rows messageRows =>
-      rcases registered with r | r <;> change component = _ at r <;> subst component <;>
-        exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+    rcases registered with r | r <;>
+      exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) r rfl
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> rw [demand, h] <;> rfl
 
 /-- Each receiver balances the pushes of the matching instruction route separately, with

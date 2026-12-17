@@ -151,6 +151,6 @@ theorem terminalTable_valid {n : ℕ} (limits totals : Vector ℕ n) (fits : n <
     have := width i
     omega
   unfold terminalTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (honest _),Table.build_guarantees _ _ _ _ _ _ _ (honest _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (honest _)
 
 end SP1Clean.CumulativeBudget

@@ -20,7 +20,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   let input := populate (ReadbackSupply.populate record 0).version record.key read.clock
   Spec input ∧ input.read = read
 
-@[expose] instance (record : Readback (ZMod p)) (read : Read (ZMod p)) : Decidable (Covers record read) := by
+instance (record : Readback (ZMod p)) (read : Read (ZMod p)) : Decidable (Covers record read) := by
   unfold Covers Spec Address.Bounded ValidKey Word.isU64
   infer_instance
 

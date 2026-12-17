@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Proofs.Completeness.MixedCommitPublicHistory
 import ToClean.Air.MessageFilter
+import ToClean.Air.GuardedLedger
 
 /-! # Historical PublicValues balance of the original ECALL and commitment-bank tables -/
 
@@ -83,11 +84,7 @@ theorem MixedSyscallTable.public_signed {limits : ResourceLimits} {image : Progr
     induction pairs with
     | nil => exact (zero_add (0 : SP1Field)).symm
     | cons eq _ ih => simp only [List.flatMap_cons,balanceOf_append,eq,ih]; ac_rfl
-  have pad (n : ℕ) : balanceOf ((List.replicate n padding).flatMap publicPulls) msg = 0 := by
-    induction n with
-    | zero => rfl
-    | succ n ih => rw [List.replicate_succ,List.flatMap_cons,balanceOf_append,disabled _ rfl rfl,ih,zero_add]
-  rw [public_ledger,inputs,List.flatMap_append,balanceOf_append,pad,add_zero]
+  rw [public_ledger, inputs, demandRows_balanceOf _ _ publicPulls msg (disabled padding rfl rfl msg)]
   simp only [calls,List.filterMap_eq_flatMap_toList,List.flatMap_assoc]
   exact sums paired
 

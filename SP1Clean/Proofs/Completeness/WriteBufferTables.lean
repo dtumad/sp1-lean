@@ -119,7 +119,7 @@ theorem tables_cursor_closed (span : Span (ZMod p)) (steps : List (Step (ZMod p)
     simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe] using ends
   have active : rows.filter (fun r => @decide (r.2 = 1) (FiniteField.instDecidableEq r.2 1)) =
       steps.map (fun s => (s, 1)) := by
-    simp [rows, WitnessGeneration.guardedRows, List.filter_map, Function.comp_def]
+    simp [rows, WitnessGeneration.guardedRows_eq, List.filter_map, Function.comp_def]
   simpa only [active, List.map_map, edge, Function.comp_def] using hp
 
 /-- Every genuine read packet generates both physical tables. The actual bound on guest

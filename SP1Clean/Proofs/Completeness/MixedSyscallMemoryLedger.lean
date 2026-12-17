@@ -127,13 +127,11 @@ private theorem syscall_table_side {image : ProgramImage} {source target : Execu
   have active := List.flatMap_congr (fun r h => (keep post r (Or.inr (live r h))).trans (ite_eq_left (live r h)))
   have zero := keep post MixedSyscallTable.padding (Or.inl rfl)
   rw [ite_eq_right (by change (0 : SP1Field) ≠ 1; exact zero_ne_one)] at zero
-  rw [syscall_table_interactions,flattened,MixedSyscallTable.inputs,List.flatMap_append]
+  rw [syscall_table_interactions, flattened, MixedSyscallTable.inputs,
+    WitnessGeneration.demandRows_flatMap calls MixedSyscallTable.padding
+      (fun r => outputs post (memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) zero]
   rw [show calls.flatMap (fun r => outputs post (memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) =
     calls.flatMap (side post) from active]
-  have empty (n : Nat) : (List.replicate n MixedSyscallTable.padding).flatMap
-      (fun r => outputs post (memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) = [] :=
-    List.flatMap_eq_nil_iff.mpr (fun e used => (List.eq_of_mem_replicate used) ▸ zero)
-  rw [empty,List.append_nil]
   exact active_side run routed post
 
 /-- Both sides of the original ECALL table contain the complete clocked records of the

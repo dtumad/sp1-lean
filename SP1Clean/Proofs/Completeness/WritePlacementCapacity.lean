@@ -140,10 +140,8 @@ theorem placement_targetHeight (state : WitnessGeneration.ComponentState (ZMod p
     (installed : state.component = requestComponent ∨ state.component = wordComponent ∨
       state.component = dispatchComponent ∨ state.component = groupComponent) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messageRows =>
-    rcases installed with eq | eq | eq | eq <;> change component = _ at eq <;> subst component <;>
-      exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  rcases installed with eq | eq | eq | eq <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) eq rfl
 
 /-- The actual resource preset pays for both demand table heights from the recovered event tape. -/
 theorem admissible_placement_heights {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}

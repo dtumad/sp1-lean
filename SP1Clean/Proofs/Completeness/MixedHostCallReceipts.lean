@@ -73,7 +73,7 @@ theorem host_ledger (data : ProverData SP1Field) (hint : ProverHint SP1Field) (f
     rw [← all_inputs compiled data data hint fit, List.map_map, physical, List.map_map]
     rfl
   have live := host_messages run routed
-  rw [← live, ledger, inputs, List.map_append, List.map_replicate, List.length_map, List.map_map]
+  rw [← live, ledger, inputs, WitnessGeneration.demandRows_map, List.length_map, List.map_map]
   congr 1
   apply List.map_congr_left
   intro r seen

@@ -93,7 +93,7 @@ theorem observationTerminalTable_valid {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < 
       | some input => exact congrArg some (List.mem_singleton.mp member).symm)
     cases mode <;> exact accepted
   unfold observationTerminalTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ assumptions, Table.build_guarantees _ _ _ _ _ _ _ assumptions⟩
+  exact Table.build_valid _ _ _ _ _ _ _ assumptions
 
 /-- Reading the state ledger of an honest terminal decodes its exact optional input. -/
 theorem observationTerminalTable_ledger {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (mode : Mode)

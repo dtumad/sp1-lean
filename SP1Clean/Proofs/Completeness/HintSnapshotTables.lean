@@ -140,7 +140,7 @@ theorem tableFor_valid [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {hints :
       change Valid hints (Shape.padding, (0 : Links (ZMod p)), (0 : ZMod p))
       simp [Valid, Shape.padding, IsBool, fit]
   unfold tableFor
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ rows, Table.build_guarantees _ _ _ _ _ _ _ rows⟩
+  exact Table.build_valid _ _ _ _ _ _ _ rows
 
 namespace Seal
 open HostHintQueue WitnessGeneration
@@ -180,7 +180,7 @@ theorem tableFor_valid (hints : List Bytes) (state : State (ZMod p)) (data : Pro
     obtain rfl := List.mem_singleton.mp member
     exact ⟨rfl, rfl⟩
   unfold tableFor
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (valid _), Table.build_guarantees _ _ _ _ _ _ _ (valid _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (valid _)
 
 end Seal
 

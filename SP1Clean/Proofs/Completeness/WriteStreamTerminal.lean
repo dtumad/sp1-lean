@@ -66,6 +66,6 @@ theorem closeTable_valid {image : ProgramImage} {source target : ExecutionSnapsh
     obtain rfl := List.mem_singleton.mp member
     exact ⟨rfl,rfl,sum⟩
   unfold closeTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (valid _),Table.build_guarantees _ _ _ _ _ _ _ (valid _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (valid _)
 
 end SP1Clean.WriteEffects

@@ -79,11 +79,8 @@ theorem buildPayload_valid (t : StaticTable F Row) (target : Channel F Row) (val
     obtain ⟨i,rfl⟩ := List.mem_ofFn.mp mem
     exact assigned i
   unfold buildPayload
-  constructor
-  · apply Table.build_constraints
-    exact all
-  · apply Table.build_guarantees
-    exact all
+  apply Table.build_valid
+  exact all
 
 theorem payload_emits (t : StaticTable F Row) (target : Channel F Row) (valid : ∀ row, t.Spec row → ∀ data, target.Guarantees row data) (bounded : t.height < UInt64.size) (env : Environment F) :
     let c := t.payloadComponent target valid bounded

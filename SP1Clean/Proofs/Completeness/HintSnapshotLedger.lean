@@ -5,6 +5,7 @@ public import SP1Clean.Proofs.Operations.HintQueueSnapshot
 import SP1Clean.Proofs.Operations.HintSnapshotPositions
 import ToClean.Air.MessageFilter
 import ToClean.Air.TableEvaluation
+import ToClean.Air.GuardedLedger
 
 /-! # Closing the generated outgoing queue walk
 
@@ -100,13 +101,10 @@ private theorem live_balance [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {h
 
 private theorem padding_balance (n : ℕ) (msg : Array (ZMod p)) :
     balanceOf ((List.replicate n ((Shape.padding, 0, 0) : Inputs (ZMod p))).flatMap walkValues) msg = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih =>
-    rw [List.replicate_succ, List.flatMap_cons, balanceOf_append, ih, add_zero]
-    simp only [walkValues, balanceOf_cons, Shape.padding, Channel.pulledIfValue, Channel.pushedIfValue,
-      Interaction.signedMult, neg_zero, ite_self, zero_add]
-    rfl
+  apply WitnessGeneration.balanceOf_padding
+  simp only [walkValues, balanceOf_cons, Shape.padding, Channel.pulledIfValue, Channel.pushedIfValue,
+    Interaction.signedMult, neg_zero, ite_self, zero_add]
+  rfl
 
 /-- The active fixed word walk cancels at every middle cursor. Its complete padded ledger
 is the difference between the public terminal word ordinal and the actual incoming head. -/

@@ -111,9 +111,8 @@ private theorem hintSide (last : Bool) (entries : List (Bool × HintReadWordChip
       select (hintPair row) = [value row] := by
     obtain ⟨entry, inside, rfl⟩ := List.mem_map.mp inRows
     exact enabled entry.2 (active entry (List.mem_filter.mp inside).1)
-  simp only [HintReadTransfers.physicalInputs, List.flatMap_append]
-  rw [List.flatMap_congr live, List.flatMap_replicate, inactive]
-  simp
+  rw [HintReadTransfers.physicalInputs,
+    WitnessGeneration.demandRows_flatMap _ _ (fun row => select (hintPair row)) inactive, List.flatMap_congr live]
   exact List.map_eq_flatMap.symm
 
 /-- Both signed sides of the physical HINT_READ Memory ledger, including the removal of
