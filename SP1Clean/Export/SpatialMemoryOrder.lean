@@ -108,7 +108,7 @@ private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source
 open WriteSourceRegistry in
 private theorem tail_silent (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
     ∀ c ∈ (NativeShard.assembly ctx).tables.drop 6, k.channel ∉ c.circuit.channels := by
-  let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   let base := WriteSourceRegistry.base ctx.image ctx.source ctx.target finish
   let old := withSources ctx.image ctx.source ctx.target finish
   have count : 6 ≤ old.tables.length := by
@@ -148,7 +148,7 @@ theorem native_registered (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
 private theorem endpoints (ctx : InstalledAssembly.Context) (k : MemoryOrder) (env : Environment F) :
     (NativeShard.assembly ctx).verifierOperations.interactionValuesWith k.channel env =
       (OrderedBoundaryVerifier.verifierProgram (PublicIO := unit) k.name OrderedMemoryEnsemble.startKey OrderedMemoryEnsemble.endKey).circuitOperations.interactionValuesWith k.channel env := by
-  let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   let cursors := withCursors ctx.image ctx.source ctx.target finish
   let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target finish
   have reg : k.channel ∈ cursors.channels := by

@@ -54,11 +54,9 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
   (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
 
-private abbrev ending (ctx : InstalledAssembly.Context) : State F := HostHintQueueBoundary.initial ctx.target.host.io.hints
-
 /-- All original physical occurrences fund the mutable state channel, independently of the
 remaining provider tables. Their exact arrays are installed before final data is derived. -/
-theorem installed_mutable_queue (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (ending ctx))
+theorem installed_mutable_queue (remaining : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
     (suffix : List (Table F)) (reg : suffix.map Table.component = tables ctx.source ctx.target)
     (readers : Readers) {entries : List Entry} (collected : native? ctx.image ctx.source events readers = some entries)
     (openFit)
@@ -67,7 +65,7 @@ theorem installed_mutable_queue (remaining : WriteMixedControlTables.Remaining c
     let fixed := WriteMixedControlTables.install run routed data remaining
     let host := WriteMixedFixedResources.install run routed data hint packets fixed
     let prior := WriteMixedHostTables.install run.1 data host
-    let w := ofExecution run routed (ending ctx) data hint header prior packets
+    let w := ofExecution run routed ctx.rebasedHintQueue data hint header prior packets
     CheckedLedger ((withPublicChecks (build w suffix reg)).interactionsWith (stateChannel (p := SP1Prime)).toRaw)
       (mutableQueueSites (ctx := ctx) run.1 data entries) := by
   intro fixed host prior w
@@ -79,9 +77,9 @@ theorem installed_mutable_queue (remaining : WriteMixedControlTables.Remaining c
     (WriteMixedControlTables.original_arrays run routed data hint packets header remaining (.hintLength false)) ch
   have empty := built_hint_host_ledger suffix reg w 20 (HintHandlers.lengthTable run.1 true data) rfl
     (WriteMixedControlTables.original_arrays run routed data hint packets header remaining (.hintLength true)) ch
-  let terminal := slot ctx.image ctx.source ctx.target (ending ctx) 11
-  have present : ch ∈ (preprocessing ctx.image ctx.source ctx.target (ending ctx)).channels := by
-    apply (preprocessing ctx.image ctx.source ctx.target (ending ctx)).tables_channels _ (terminal.component_eq ▸ List.getElem_mem terminal.index.isLt)
+  let terminal := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 11
+  have present : ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    apply (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (terminal.component_eq ▸ List.getElem_mem terminal.index.isLt)
     exact List.mem_of_getElem? (i := 0) rfl
   rw [withPublicChecks_ledger pre ch present (of_decide_eq_true rfl)]
   apply CheckedLedger.of_perm (mutableQueue_funded (ctx := ctx) run.1 data readers collected openFit)

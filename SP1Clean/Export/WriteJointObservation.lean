@@ -121,7 +121,7 @@ noncomputable def ObservationInstallation {ctx : InstalledAssembly.Context} {eve
   CheckedLedger (full.interactionsWith WriteEffects.recordChannel.toRaw)
     ((WriteEffects.streamTable (p := SP1Prime) ctx.source.host ctx.target.host).height +
       3 * WitnessGeneration.demandHeight (inputs entries).dispatches.length + WitnessGeneration.demandHeight (inputs entries).nodes.length) ∧
-  (final = HostHintQueueBoundary.initial ctx.target.host.io.hints →
+  (final = ctx.rebasedHintQueue →
     CheckedLedger (full.interactionsWith (HostHintQueue.stateChannel (p := SP1Prime)).toRaw)
       (mutableQueueSites (ctx := ctx) release.1 data entries)) ∧
   ∀ r : Fin 4, let ledger := full.interactionsWith (effectProtocols[r.val]'r.isLt)
@@ -271,7 +271,7 @@ theorem compiled_observation_allocation {ctx : InstalledAssembly.Context} {event
 theorem native_observation_allocation {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (data : ProverData F) (hint : ProverHint F) :
-    ObservationAllocation execution.1 preset data hint (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints) ctx.header :=
+    ObservationAllocation execution.1 preset data hint ctx.rebasedHintQueue ctx.header :=
   compiled_observation_allocation execution.1 preset data hint _ _
 
 end SP1Clean.Export.WriteObservationAssembly

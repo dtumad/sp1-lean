@@ -32,7 +32,7 @@ theorem shared_byte_widths :
     ws[1]? = some 53 ∧ ws[4]? = some 9 ∧ ws[95]? = some 44 ∧ ws[102]? = some WriteObservationAssembly.observerByteWidths[4] ∧
       ws[104]? = some WriteObservationAssembly.observerByteWidths[6] := by
   intro ws
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   obtain ⟨initial,final,check⟩ := WriteSparseByteCapacity.ram_widths ctx.image ctx.source ctx.target last
   have init : (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot .ram).channelWidth byte = 53 :=
     (congrArg List.length (OrderedMemoryGapProviders.interactions _ .ram byte (fun eq =>

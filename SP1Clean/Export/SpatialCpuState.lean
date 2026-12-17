@@ -15,7 +15,6 @@ open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (Channels.stateChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem outside (c : Component F) (quiet : "SP1State" ∉ c.circuit.channels.map RawChannel.name) :
     bus ∉ c.circuit.channels := fun member => quiet (List.mem_map_of_mem member)
@@ -50,14 +49,14 @@ theorem cpuState_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx
       exact of_decide_eq_true rfl
 
 private theorem original_registered (ctx : InstalledAssembly.Context) :
-    bus ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := by
-  apply (base ctx.image ctx.source ctx.target (last ctx)).tables_channels _
-    (List.mem_of_getElem? (stateBump_at ctx.image ctx.source ctx.target (last ctx)))
+    bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _
+    (List.mem_of_getElem? (stateBump_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
   repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem
 
 private theorem observer_registered (ctx : InstalledAssembly.Context) : bus ∈ (observer ctx).channels := by
   apply List.mem_append_left
-  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target (last ctx)).channels
+  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
   rw [channels_eq]
   exact List.mem_append_right _ (List.mem_cons_of_mem _ (original_registered ctx))
 
@@ -117,7 +116,7 @@ in order, including their gate values, message fields, and all padding. -/
 theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraRows) :
     let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let core := HostLocalCore.localWitness (hostWitness original)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
@@ -158,10 +157,10 @@ theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fi
       ∀ typed, ((ByteFunding.replace ctx full typed).interactionsWith bus).length < SP1Prime := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   let core := HostLocalCore.localWitness (hostWitness original)
-  have arrays := MixedCpuState.system_cells run routed (last ctx) data hint ctx.header packets bank
-  have fetch := MixedCpuState.fetcher_height run routed (last ctx) data hint ctx.header packets bank
+  have arrays := MixedCpuState.system_cells run routed ctx.rebasedHintQueue data hint ctx.header packets bank
+  have fetch := MixedCpuState.fetcher_height run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have sys := WriteMixedControlTables.heights run routed data
   have bump := (congrArg List.length arrays.1).trans sys.1
   have halt := (congrArg List.length arrays.2.1).trans sys.2

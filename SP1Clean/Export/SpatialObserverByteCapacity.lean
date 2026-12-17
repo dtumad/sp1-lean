@@ -49,7 +49,7 @@ theorem observer_byte_count {ctx : InstalledAssembly.Context} {events : List Exe
         observerByteSites entries := by
   have first : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length earlier)
   rw [List.drop_left' first,← List.flatMap_append]
-  apply compiled_observer_byte_count ctx.image (HostHintQueueBoundary.initial ctx.target.host.io.hints) cap s metadata data
+  apply compiled_observer_byte_count ctx.image ctx.rebasedHintQueue cap s metadata data
     realized _ _ _ (a := b.point.length) (b := b.probe.length) (c := b.packet.length) _ queue last
   · have matched : b.previous.map Table.component = front.map Table.component := roles.trans earlier.symm
     rw [List.map_append,matched,← List.map_append]

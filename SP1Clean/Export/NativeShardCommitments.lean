@@ -63,7 +63,7 @@ theorem statementWitness_constraints (checked : w.Constraints) : (statementWitne
     exact (CommitmentReaders.provider_checked execution.1.1 execution.2.2 data).1
   · rw [(declarationLayout ctx).tables]
     apply LookupFree.append (WriteObservationAssembly.preprocessing_lookupFree (image := ctx.image)
-      (source := ctx.source) (target := ctx.target) (final := SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints))
+      (source := ctx.source) (target := ctx.target) (final := ctx.rebasedHintQueue))
     rw [LookupFree.cons_iff]
     refine ⟨?_, LookupFree.nil⟩
     apply Component.lookups_eq_nil_of_main

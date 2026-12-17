@@ -13,7 +13,6 @@ open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard Wri
 private abbrev F := ZMod SP1Prime
 private abbrev receipt := (InstructionReceipt.channel (p := SP1Prime)).toRaw
 private abbrev state := (SP1Clean.OrdinaryObservation.stateChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -34,7 +33,7 @@ theorem compiled_ordinaryObservation (block added : List (Table F)) (roles extra
       CheckedLedger (full.interactionsWith state) (2 * WitnessGeneration.demandHeight (events.countP ExecutionEvent.isOrdinary) + 4) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let supervisor := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have kept (ch : RawChannel F) (seen : ch ∈ (observer ctx).channels) (retained : RetainedLedger ctx ch)
       (external : ch ∈ HostFinalMemory.externalChannels (p := SP1Prime))
       (declaration : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
@@ -43,7 +42,7 @@ theorem compiled_ordinaryObservation (block added : List (Table F)) (roles extra
       (silent : ch.name ∉ (tables ctx.source ctx.target).flatMap (fun c => c.circuit.channels.map RawChannel.name))
       (endpoints : ch.name ∉ [(WriteEffects.cursorChannel (p := SP1Prime)).name,(WriteEffects.closeChannel (p := SP1Prime)).name]) :
       full.interactionsWith ch = supervisor.interactionsWith ch := by
-    have original : ch ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := HostObserved.external_registered external
+    have original : ch ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := HostObserved.external_registered external
     exact (retained.compiler_ledger routed data hint packets execution bounds prepared seen declaration byte block added roles extraRows).1.trans
       (public_original_ledger supervisor suffix prepared.registered ch original readback silent endpoints)
   have moveReceipt := kept receipt (List.mem_of_getElem? (i := 48) rfl) (ordinary_retained ctx).1

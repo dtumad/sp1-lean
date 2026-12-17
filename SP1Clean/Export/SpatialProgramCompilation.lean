@@ -19,7 +19,7 @@ private def prefixPosition (i : Fin 98) : Fin 120 := ⟨i.val,i.isLt.trans (by d
 
 private theorem prefix_ledger (w : EnsembleWitness (assembly ctx)) (i : Fin 98) (afterBoundary : 3 ≤ i.val)
     (generated : Table F)
-    (registered : (base ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables[i.val]? = some generated.component)
+    (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table) :
     (spatialTable w (prefixPosition i)).interactionsWith program = generated.interactionsWith program := by
   have size : i.val < w.tables.length := by rw [← w.same_length,table_count]; omega
@@ -70,7 +70,7 @@ theorem compiled_program_geometry (block added : List (Table F)) (roles extra) :
       (spatial.tables.map Table.table)[i.val]? = (initial.tables.map Table.table)[i.val]? :=
     (installed i).trans (OrderedGaps.retained_arrays ctx run.1 routed data hint packets initial i.val later other)
   obtain ⟨romCells,haltCells⟩ := fundedWitness_program_arrays (ctx := ctx) execution (InstalledAssembly.nativeBounds preset) routed data hint packets prepared
-  let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   have romRows : (spatialTable spatial 6).interactionsWith program = rom.interactionsWith program :=
     prefix_ledger spatial 6 (by decide) rom (program_at ctx.image ctx.source ctx.target finish)
       ((retained 6 (by decide) (by decide)).trans romCells)

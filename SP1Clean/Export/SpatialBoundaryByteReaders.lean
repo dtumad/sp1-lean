@@ -14,8 +14,7 @@ open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Wri
 open SnapshotMemoryEnsemble WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev supervisor (ctx : InstalledAssembly.Context) := base ctx.image ctx.source ctx.target (finish ctx)
+private abbrev supervisor (ctx : InstalledAssembly.Context) := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private inductive Role where
   | incoming (source : TableId)
@@ -125,7 +124,7 @@ private theorem Role.reads (role : Role) (ctx : InstalledAssembly.Context) (rows
       | terminal => exact wide
     apply Operations.channelRequirements_of_interactionsWith_subset _ _ byte (by rw [traffic]) _
       (HostObserved.component_byte_requirements (image := ctx.image) (source := ctx.source) (target := ctx.target)
-        (final := finish ctx) _ (List.mem_of_getElem? reg) _ old)
+        (final := ctx.rebasedHintQueue) _ (List.mem_of_getElem? reg) _ old)
   · intro a used
     rw [traffic] at used
     exact WriteOriginalByteDirections.client _ _ _ _ reg (Or.inl (role.small.trans (by decide))) used

@@ -47,7 +47,7 @@ theorem fundedWitness_program_arrays :
   intro w rom
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
     execution.1.mono bounds
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   let input := WriteGeneratedByteClients.demand run routed last data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
   let typed := WriteGeneratedByteClients.reads run routed last data hint ctx.header packets limbs suffix prepared.byteReads
@@ -97,7 +97,7 @@ private theorem from_observer {ch : RawChannel F} (registered : ch ∈ (observer
   List.mem_append_left _ (List.mem_append_left _ registered)
 
 private theorem byte_in_assembly : (byteChannel (p := SP1Prime)).toRaw ∈ (assembly ctx).channels := by
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   let seen := preprocessing ctx.image ctx.source ctx.target last
   let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target last 3
   have reg := seen.tables_channels _ (span.component_eq ▸ List.getElem_mem span.index.isLt)

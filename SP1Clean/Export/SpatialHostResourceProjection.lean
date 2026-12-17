@@ -30,7 +30,7 @@ theorem project_balance (w : EnsembleWitness (assembly ctx)) (paid : w.Balanced 
 
 include ctx in
 private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth byte = 4 := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have widths := WriteObservationAssembly.observer_byte_widths ctx.image ctx.source ctx.target final
   have sel := congrArg (fun xs : List ℕ => xs[8]?) widths
   exact Option.some.inj sel

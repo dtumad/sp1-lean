@@ -28,9 +28,8 @@ private theorem internal (k : Protocol) : k.channel ∈ WriteObservationAssembly
   cases k <;> simp only [Protocol.channel,WriteObservationAssembly.channels,List.mem_cons,List.not_mem_nil,or_false] <;> tauto
 
 variable (ctx : InstalledAssembly.Context)
-private abbrev finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev old := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (finish ctx)
-private abbrev obs := preprocessing ctx.image ctx.source ctx.target (finish ctx)
+private abbrev old := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+private abbrev obs := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels :=
   protocol_installed _ _ _ _ _ (internal k)
@@ -39,7 +38,7 @@ private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels
 theorem observer_protocol_registered (ch : RawChannel F) (member : ch ∈ WriteObservationAssembly.channels) :
     ch ∈ (assembly ctx).channels := by
   have original : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _
-    (List.mem_append_left _ (List.mem_append_left _ (protocol_installed ctx.image ctx.source ctx.target (finish ctx) ch member)))
+    (List.mem_append_left _ (List.mem_append_left _ (protocol_installed ctx.image ctx.source ctx.target ctx.rebasedHintQueue ch member)))
   exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ original)
 
 theorem registered (k : Protocol) : k.channel ∈ (assembly ctx).channels :=
@@ -69,7 +68,7 @@ theorem public_verifier_values (ch : RawChannel F) (env : Environment F) (inPre 
   let commit := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
   let budget := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
   let host := WriteEffects.checker (p := SP1Prime) ctx.source.host ctx.target.host
-  let cursors := withCursors ctx.image ctx.source ctx.target (finish ctx)
+  let cursors := withCursors ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have withCursor : ch ∈ cursors.channels := inPre
   have reg : ch ∈ declarations.channels := List.mem_append_left _ withCursor
   change (budget.install (commit.install declarations)).verifierOperations.interactionValuesWith _ env = _
@@ -88,7 +87,7 @@ theorem verifier_silent (k : Protocol) (env : Environment F) :
 theorem readback_verifier_silent (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith readbackChannel.toRaw env = [] := by
   refine (public_verifier_values ctx _ env WriteObservationAssembly.readback_registered ?_ ?_).trans
-    (WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target (finish ctx) env)
+    (WriteSourceRegistry.verifier_silent ctx.image ctx.source ctx.target ctx.rebasedHintQueue env)
   all_goals apply ne_of_apply_ne RawChannel.name; decide
 
 theorem readback_registered : readbackChannel.toRaw ∈ (assembly ctx).channels := by
@@ -130,7 +129,7 @@ theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch)
     (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
     w.verifierInteractionsWith ch = [] ∧ (w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith ch) = [] := by
-  have off := protocol_fresh ctx.image ctx.source ctx.target (finish ctx) ch fresh
+  have off := protocol_fresh ctx.image ctx.source ctx.target ctx.rebasedHintQueue ch fresh
   constructor
   · exact (public_verifier_values ctx ch _ (protocol_installed _ _ _ _ _ fresh) cursor close).trans
       (decorated_verifier ctx ch off _)

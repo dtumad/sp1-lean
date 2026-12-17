@@ -35,7 +35,7 @@ attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withS
 
 /-- Each original physical array survives the entire canonical witness construction. -/
 theorem assembled_original_cells
-    (original : EnsembleWitness (base ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)))
+    (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
     (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
     {i : ℕ} {cells : List (Array F)} (found : (original.tables.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[i]? = some cells := by
@@ -46,7 +46,7 @@ theorem assembled_original_cells
 
 /-- Each observer suffix array preserves its input cells through the public declaration installation. -/
 theorem assembled_suffix_cells
-    (original : EnsembleWitness (base ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)))
+    (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
     (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
     {i : ℕ} {cells : List (Array F)} (found : (suffix.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[98 + i]? =
@@ -72,7 +72,7 @@ theorem funded_source_arrays (id : Source) :
     ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).tables.map Table.table)[position id]? =
       some (WriteMixedSourceTables.compiledSource (execution.1.mono bounds) routed data hint packets id).table := by
   let run := execution.1.mono bounds
-  let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   let inputs := WriteGeneratedByteClients.demand run routed finish data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
   let typed := WriteGeneratedByteClients.reads run routed finish data hint ctx.header packets limbs suffix prepared.byteReads

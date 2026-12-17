@@ -20,7 +20,7 @@ variable (ctx : InstalledAssembly.Context)
 private theorem version_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
     w.interactionsWith versions = (observed (hostObserver ctx w)).interactionsWith versions ++
       ((openingSlot ctx).table w).interactionsWith versions := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have reg := protocol_installed ctx.image ctx.source ctx.target final versions List.mem_cons_self
   have old : versions ∈ (observer ctx).channels := List.mem_append_left _ reg
   have preprocessing := observed_ledger (hostObserver ctx w) versions reg (of_decide_eq_true rfl)
@@ -60,7 +60,7 @@ theorem authentic_receipts (w : EnsembleWitness (withCumulativeResources ctx)) (
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) {paths : MemoryPaths}
     (replay : RealizedMemoryReplay (hostObserver ctx w) paths) : ReceiptsAuthentic (hostObserver ctx w) paths := by
   let obs := hostObserver ctx w
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have reg := protocol_installed ctx.image ctx.source ctx.target final (readChannel (p := SP1Prime)).toRaw
     (List.mem_cons_of_mem _ List.mem_cons_self)
   obtain ⟨ok,room,funded⟩ := host_observer_funded ctx w checked fit balance

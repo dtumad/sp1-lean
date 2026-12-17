@@ -210,7 +210,6 @@ open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (Channels.stateChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
@@ -228,7 +227,7 @@ theorem compiled_cpu_state {ctx : InstalledAssembly.Context} {events : List Exec
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let core := HostLocalCore.localWitness (hostWitness original)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
@@ -242,7 +241,7 @@ theorem compiled_cpu_state {ctx : InstalledAssembly.Context} {events : List Exec
   have capacity := compiled_cpu_state_capacity (ctx := ctx) execution bounds routed data hint packets prepared preset block added roles extraRows
   have size := (congrArg List.length shape.1).trans (List.length_map _)
   have small := size ▸ capacity.1
-  have signed := MixedCpuState.core_state_balanced run routed (last ctx) data hint packets bank ctx.commitments
+  have signed := MixedCpuState.core_state_balanced run routed ctx.rebasedHintQueue data hint packets bank ctx.commitments
   have pay := CheckedLedger.of_size_lt size (small.trans_lt (lt_trans (by decide : 6 * 2^21 + 4 < 2^25) pow25_lt_sp1Prime))
     (shape.1.symm ▸ signed)
   exact ⟨pay,fun typed => (shape.1.trans (shape.2 typed).symm) ▸ pay⟩

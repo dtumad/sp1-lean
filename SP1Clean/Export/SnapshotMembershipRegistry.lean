@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- Physical reader and bank positions in the ordered and spatial registries. -/
 def clientIndex (closing ram : Bool) := if closing then WriteMixedFixedResources.position (.check ram) else if ram then 1 else 0
@@ -91,7 +90,7 @@ private theorem fixed (ctx : InstalledAssembly.Context) (closing ram : Bool) (id
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
     (closing ram : Bool) (nc : n ≠ clientIndex closing ram) (nb : n ≠ bankIndex closing ram)
-    {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) :
+    {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) :
     channel ctx closing ram ∉ c.circuit.channels := by
   exact supervisorCases inside atSlot
     (fun i c => i ≠ clientIndex closing ram → i ≠ bankIndex closing ram → channel ctx closing ram ∉ c.circuit.channels)
@@ -149,8 +148,8 @@ membership message on any of the four private channels. -/
 theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith (channel ctx closing ram) env = [] := by
   let ch : RawChannel F := channel ctx closing ram
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have away (c : RawChannel F) (ne : c.name ≠ name closing ram) : c ≠ ch :=
     ne_of_apply_ne RawChannel.name (by change c.name ≠ (channel ctx closing ram).name; rw [channel_name]; exact ne)
   have core : ch ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source
@@ -167,7 +166,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : E
     · exact List.mem_of_getElem? (i := 45) rfl
     · exact List.mem_of_getElem? (i := 46) rfl
   rw [public_verifier_values ctx ch env inPre (away _ (by cases closing <;> cases ram <;> decide)) (away _ (by cases closing <;> cases ram <;> decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith ch env = []
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith ch env = []
   rw [HostObserved.verifier_interactions,ite_eq_right (away _ (by cases closing <;> cases ram <;> decide)).symm,List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install orig).verifierOperations.interactionValuesWith ch env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ orig env _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core)))]

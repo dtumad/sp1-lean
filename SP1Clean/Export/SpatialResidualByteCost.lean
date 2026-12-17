@@ -15,14 +15,13 @@ open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteSourceRegistry W
 open OriginalResidualByteWidths (sites)
 private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 private abbrev height (i : Fin 98) := (originalTable ctx w i).length
 private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith byte).length
 
 private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
-    (found : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some c) :
+    (found : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c) :
     cost ctx w i = height ctx w i * sites c := by
   rw [cost,Table.interactionsWith_length]
   exact congrArg ((originalTable ctx w i).length * ·) ((congrArg List.length

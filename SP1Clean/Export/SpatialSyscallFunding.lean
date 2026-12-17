@@ -11,7 +11,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (Channels.syscallChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- Number of generic syscall routing sites, including the disabled suffix. -/
 def syscallSites (rows : List MixedCompiledRow) : ℕ :=
@@ -66,14 +65,14 @@ theorem compiled_syscall (block added : List (Table F)) (roles extraRows) :
     CheckedLedger (full.interactionsWith bus) (syscallSites rows) := by
   intro bounds run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let supervisor := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   let observed := withPublicChecks (build supervisor suffix prepared.registered)
   let cpu := MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall
   have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 32) rfl
   have retained := (ecall_retained ctx).1.compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  have original : bus ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := by
-    apply (base ctx.image ctx.source ctx.target (last ctx)).tables_channels _ (List.mem_of_getElem? (original_at ctx.image ctx.source ctx.target (last ctx) (.host .ecall)))
+  have original : bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.mem_of_getElem? (original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host .ecall)))
     change bus ∈ (HostCallLedger.producer (p := SP1Prime)).circuit.channels
     change bus ∈ (HostCallChip.elaborated (p := SP1Prime)).channelsWithGuarantees ++ _
     rw [HostCallChip.channelsWithGuarantees_eq]
@@ -83,7 +82,7 @@ theorem compiled_syscall (block added : List (Table F)) (roles extraRows) :
       (of_decide_eq_true rfl) (by decide)
   have generated : (raw supervisor (.host .ecall)).interactionsWith bus = cpu.interactionsWith bus := by
     apply Table.interactionsWith_eq_of_rows
-    · exact WriteMixedSourceTables.compiledSource_rows run routed data hint packets (last ctx) ctx.header _ (.host .ecall)
+    · exact WriteMixedSourceTables.compiledSource_rows run routed data hint packets ctx.rebasedHintQueue ctx.header _ (.host .ecall)
     · rw [raw_registered]
       rfl
   have ledger : full.interactionsWith bus = cpu.interactionsWith bus :=

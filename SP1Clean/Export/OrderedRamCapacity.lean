@@ -65,7 +65,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
   intro native trace ht w cost
   have bounded : ht ≤ 2^22 := touched_height run preset routed
   let s := ctx.source.sail.memorySnapshot
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   obtain ⟨first,final,target⟩ := WriteSparseByteCapacity.ram_widths ctx.image ctx.source ctx.target last
   let init := OrderedMemoryGapProviders.component (p := SP1Prime) s .ram
   have sourceWidth : init.channelWidth bus = 53 := by

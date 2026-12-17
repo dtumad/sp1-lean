@@ -9,8 +9,7 @@ streams. Its fresh one-field channel survives all later resource installations.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
-private abbrev finalState (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev cursors (ctx : InstalledAssembly.Context) := WriteObservationAssembly.withCursors ctx.image ctx.source ctx.target (finalState ctx)
+private abbrev cursors (ctx : InstalledAssembly.Context) := WriteObservationAssembly.withCursors ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 private abbrev check (ctx : InstalledAssembly.Context) := WriteEffects.checker (p := SP1Prime) ctx.source.host ctx.target.host
 
 /-- The assertion channel of the installed stream endpoint verifier. -/

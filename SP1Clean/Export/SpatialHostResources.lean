@@ -24,7 +24,7 @@ abbrev readPrefix := CumulativeInstallation.marked (base ctx) (dispatchSlot ctx)
 def limits : Vector ℕ 2 := #v[ctx.limits.readBytes, ctx.limits.writeBytes / 8]
 
 private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip.component := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   rw [event_retains ctx (by decide) (by decide)]
   refine (spatial_component_at ctx (63 : Fin 98) (by decide)).trans ?_
   rw [WriteSourceRegistry.tables_eq,List.getElem?_mapIdx]

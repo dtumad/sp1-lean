@@ -22,15 +22,13 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
 
-private abbrev last (ctx : InstalledAssembly.Context) := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
-private theorem byte_registered : byte ∈ (preprocessing ctx.image ctx.source ctx.target (last ctx)).channels := by
-  let seen := preprocessing ctx.image ctx.source ctx.target (last ctx)
-  let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target (last ctx) 3
+private theorem byte_registered : byte ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  let seen := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 3
   exact seen.tables_channels _ (span.component_eq ▸ List.getElem_mem span.index.isLt)
     (show byte ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self)
 
-private theorem statementWitness_byte (pre : EnsembleWitness (preprocessing ctx.image ctx.source ctx.target (last ctx)))
+private theorem statementWitness_byte (pre : EnsembleWitness (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
     (data : ProverData F) :
     (statementWitness (ctx := ctx) execution (withPublicChecks pre) data).interactionsWith byte = pre.interactionsWith byte := by
   have registered := byte_registered (ctx := ctx)
@@ -52,24 +50,24 @@ private theorem header_limbs : ctx.header.LimbBounds :=
 include prepared in
 private theorem observerReads :
     let run := execution.1.mono bounds
-    WriteByteConsumers.Reads (WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix) :=
-  WriteGeneratedByteClients.reads _ routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
+    WriteByteConsumers.Reads (WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix) :=
+  WriteGeneratedByteClients.reads _ routed ctx.rebasedHintQueue data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
 
 /-- The original 23 provider slots are populated from the generated supervisor and
 observer reads at the canonical public header. -/
-noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (last ctx) :=
+noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue :=
   let run := execution.1.mono bounds
-  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
+  let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
-  WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i used => (typed i used).2)
+  WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i used => (typed i used).2)
 
 /-- Complete the original provider window using the genuine physical requests, then attach
 the read-only observer, immutable declarations and public header checks. -/
 noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
   let run := execution.1.mono bounds
-  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
+  let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
-  let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
+  let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix prepared.registered)) data
 
 /-- The original observer uses precisely the funded bank returned by the byte compiler.
@@ -78,7 +76,7 @@ theorem fundedWitness_observer_ledger (ch : RawChannel F) (member : ch ∈ (obse
     (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
     let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let observed := withPublicChecks (build original suffix prepared.registered)
     (fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith ch =
       observed.interactionsWith ch := by
@@ -96,18 +94,18 @@ theorem fundedWitness_rows :
 Its size includes every physical read and each padded provider row. -/
 theorem fundedWitness_byte :
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
-    let input := WriteGeneratedByteClients.demand (execution.1.mono bounds) routed (last ctx) data hint ctx.header packets suffix
+    let input := WriteGeneratedByteClients.demand (execution.1.mono bounds) routed ctx.rebasedHintQueue data hint ctx.header packets suffix
     LogUpBalanced (w.interactionsWith byte) ∧ (w.interactionsWith byte).length = input.length +
       (ByteProviderDemand.all.map fun id => WitnessGeneration.demandHeight (ByteProviderDemand.keys (ByteProviderDemand.requested input) id).length).sum := by
   intro w input
   let run := execution.1.mono bounds
   have limbs := header_limbs (ctx := ctx) execution
-  let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets limbs suffix prepared.byteReads
-  let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
+  let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets limbs suffix prepared.byteReads
+  let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   let pre := build original suffix prepared.registered
   have same : w.interactionsWith byte = pre.interactionsWith byte := statementWitness_byte (ctx := ctx) execution pre data
   rw [same]
-  exact WriteFundedByteProviders.full run routed (last ctx) data hint ctx.header packets limbs suffix prepared.registered prepared.byteReads
+  exact WriteFundedByteProviders.full run routed ctx.rebasedHintQueue data hint ctx.header packets limbs suffix prepared.registered prepared.byteReads
 
 /-- More than 2²⁴ distinct RAM words on the generated boundary prevent this witness from
 meeting the public verifier's Byte capacity, including when the signed ledger balances. -/
@@ -116,12 +114,12 @@ theorem fundedWitness_byte_overflow
       (WriteBoundaryBuild.demandKeys events packets) data hint) :
     SP1Prime ≤ ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith byte).length := by
   let run := execution.1.mono bounds
-  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
-  let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
-  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i m => (typed i m).2)
+  let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
+  let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
+  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i m => (typed i m).2)
   unfold fundedWitness
   rw [statementWitness_byte (ctx := ctx) execution]
-  exact WriteSparseByteCapacity.assembled_overflow run routed (last ctx) data hint ctx.header packets bank suffix prepared.registered large
+  exact WriteSparseByteCapacity.assembled_overflow run routed ctx.rebasedHintQueue data hint ctx.header packets bank suffix prepared.registered large
 
 /-- Every header fails the raw statement at these generated heights if the sparse RAM
 inventory alone exceeds the field. The claim is specific to this height vector. -/
@@ -142,12 +140,12 @@ theorem fundedWitness_declarations :
     CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith decl)
       (CommitmentReaders.sites execution.1.1) := by
   let run := execution.1.mono bounds
-  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
-  let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
-  let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
+  let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
+  let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
+  let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   let observed := withPublicChecks (build original suffix prepared.registered)
   apply checked_of_bank_ledger (ctx := ctx) execution observed data bounds
-  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i m => (typed i m).2)
+  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i m => (typed i m).2)
   let controls := WriteMixedControlTables.install run routed data bank
   let fixed := WriteMixedFixedResources.install run routed data hint packets controls
   exact List.Perm.of_eq (installed_declaration_lanes run routed data hint ctx.header fixed packets suffix prepared.registered)

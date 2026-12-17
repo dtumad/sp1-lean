@@ -41,7 +41,7 @@ private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
 
 /-- The new protocol has no verifier, table or registered channel in the old shard. -/
 private theorem wordChannelFresh : wordName ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final wordName
     (by decide) (by
       simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
@@ -108,7 +108,7 @@ private theorem observer_fresh (a b : ExecutionSnapshot) :
 private theorem freshTables : List.Disjoint ((OrderedGaps.assembly ctx).tables.map (·.circuit.name))
     ((extra ctx).map (·.circuit.name)) := by
   rw [names_unchanged,NativeShard.tables_eq,List.map_append,extra_names]
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   have observerNames : (NativeShard.observer ctx).tables.map (·.circuit.name) =
       (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target last).tables.map (·.circuit.name) ++
         (WriteObservationAssembly.tables ctx.source ctx.target).map (·.circuit.name) := List.map_append ..
@@ -120,7 +120,7 @@ private theorem freshTables : List.Disjoint ((OrderedGaps.assembly ctx).tables.m
 
 /-- The native WRITE version channel belongs to the original endpoint registry. -/
 theorem endpoint_version_registered : (versionChannel (p := SP1Prime)).toRaw ∈ (NativeShard.assembly ctx).channels := by
-  let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   have registered : versionChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target last).channels :=
     List.mem_append_left _ (show versionChannel.toRaw ∈ WriteObservationAssembly.channels from List.mem_cons_self)
   exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))

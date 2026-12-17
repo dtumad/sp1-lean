@@ -23,7 +23,7 @@ private theorem provider_at (pos : Fin 23) :
   let i : Fin 98 := ⟨32 + pos.val, by omega⟩
   exact (original_component_at ctx i (by dsimp only [i]; omega) (by dsimp only [i]; omega)).trans
     (WriteByteProviderInstallation.source_registered ctx.image ctx.source ctx.target
-      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) pos)
+      ctx.rebasedHintQueue pos)
 
 attribute [local irreducible] NativeShard.assembly assembly withEventCounter withCumulativeResources
 

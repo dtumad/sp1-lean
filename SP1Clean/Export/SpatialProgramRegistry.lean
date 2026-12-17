@@ -16,7 +16,6 @@ open WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory
 
 private abbrev F := ZMod SP1Prime
 private abbrev program := (programChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private def readsProgram (n : ℕ) : Bool := (6 ≤ n && n < 32) || n == 57 || n == 58
 
@@ -58,7 +57,7 @@ private theorem bank_scope (id : ByteProviderDemand.Id) : excludes (ByteProvider
   · apply by_name; exact of_decide_eq_true rfl
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
-    (off : readsProgram n = false) {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) : excludes c := by
+    (off : readsProgram n = false) {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) : excludes c := by
   exact supervisorCases inside atSlot (fun i c => readsProgram i = false → excludes c)
     source_scope (fun id _ => host_scope id) (fixed_scope ctx) control_scope (fun i _ => bank_scope _) off
 
@@ -127,16 +126,16 @@ theorem spatial_program_registered (ctx : InstalledAssembly.Context) : program �
 
 private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Environment F) :
     (assembly ctx).verifierOperations.interactionValuesWith program env = [] := by
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have core : program ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels ctx.target.sail.memorySnapshot) := by
     simp [program,HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels]
   have inObserved : program ∈ observed.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core))
   have inPre : program ∈ pre.channels := by
-    let rom := TableSlot.ofGetElem? (program_at ctx.image ctx.source ctx.target (finish ctx))
-    have used : program ∈ (base ctx.image ctx.source ctx.target (finish ctx)).channels := by
-      apply (base ctx.image ctx.source ctx.target (finish ctx)).tables_channels _ (List.getElem_mem rom.index.isLt)
+    let rom := TableSlot.ofGetElem? (program_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
+    have used : program ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+      apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.getElem_mem rom.index.isLt)
       rw [rom.component_eq]
       change program ∈ (FixedProgramProvider.Preprocessed.circuit (p := SP1Prime) ctx.image).channels
       rw [FixedProgramProvider.Preprocessed.circuit_channels]
@@ -144,11 +143,11 @@ private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Env
     exact List.mem_append_right _ (List.mem_cons_of_mem _ used)
   rw [show (assembly ctx).verifierOperations.interactionValuesWith program env = _ from
     public_verifier_values ctx program env inPre (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith program env = []
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith program env = []
   rw [HostObserved.verifier_interactions,ite_eq_right (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)),List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install observed).verifierOperations.interactionValuesWith program env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ inObserved]
-  have absent : program ∉ (HostHintQueueBoundary.boundary ctx.source (finish ctx) ctx.target.host).circuit.channels := by
+  have absent : program ∉ (HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host).circuit.channels := by
     intro mem
     apply (show "SP1Program" ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime)).map RawChannel.name by decide)
     exact List.mem_map_of_mem (HostHintQueueBoundary.boundary_channels_subset _ _ _ mem)

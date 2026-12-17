@@ -14,7 +14,6 @@ open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects 
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (WriteEffects.cursorChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem cursor_endpoints {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final)) :
@@ -81,7 +80,7 @@ theorem compiled_writeCursor {readers : WriteAllocation.Readers} (collected : na
     CheckedLedger (full.interactionsWith bus) (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall)) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 11) rfl
   have kept := (writePositions_retained ctx).1.compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows

@@ -9,10 +9,9 @@ open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness WriteObserva
 
 private abbrev F := ZMod SP1Prime
 private abbrev registry {ens : Ensemble F SP1PublicIO} (_ : EnsembleWitness ens) := ens.channels
-private abbrev last (ctx : InstalledAssembly.Context) := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 private abbrev sourceCheck (ctx : InstalledAssembly.Context) := LocalSourceBoundary.checker (p := SP1Prime) ctx.image ctx.source
 private abbrev sailCheck (ctx : InstalledAssembly.Context) := SailBoundary.checker (p := SP1Prime) ctx.source ctx.target
-private abbrev memory (ctx : InstalledAssembly.Context) := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (last ctx)
+private abbrev memory (ctx : InstalledAssembly.Context) := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private abbrev sourceBase (ctx : InstalledAssembly.Context) : Ensemble F SP1PublicIO :=
   let reg := HostFinalMemory.source_registration (p := SP1Prime) ctx.image ctx.source ctx.target.sail.memorySnapshot
@@ -43,7 +42,7 @@ theorem ExecutionBoundaryCheck.registry (ctx : InstalledAssembly.Context) (k : E
     (withCumulativeResources ctx).channels[k.index.val]? = some (k.channel ctx) := by cases k <;> rfl
 
 private theorem original_registered (ctx : InstalledAssembly.Context) (k : ExecutionBoundaryCheck) :
-    k.channel ctx ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := by
+    k.channel ctx ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
   cases k with
   | sail => exact List.mem_append_right _ (List.mem_singleton_self _)
   | source => exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))))
@@ -78,12 +77,12 @@ private theorem supervisor_header (ctx : InstalledAssembly.Context) (w : Ensembl
   exact (supervisor_publicInput (hostObserver ctx w)).trans (old.trans (inner.trans (projectNative_header ctx w)))
 
 private abbrev sailWitness (ctx : InstalledAssembly.Context)
-    (w : EnsembleWitness (base ctx.image ctx.source ctx.target (last ctx))) :=
+    (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :=
   HostOrdinaryReceipts.baseWitness (HostObserved.producerWitness w)
 
 /-- The observer's producer and verifier preserve the original Sail assertion receipts. -/
 private theorem sail_ledger (ctx : InstalledAssembly.Context)
-    (w : EnsembleWitness (base ctx.image ctx.source ctx.target (last ctx))) :
+    (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :
     (sailWitness ctx w).interactionsWith (ExecutionBoundaryCheck.sail.channel ctx) =
       w.interactionsWith (ExecutionBoundaryCheck.sail.channel ctx) := by
   let ch := ExecutionBoundaryCheck.sail.channel ctx
@@ -92,7 +91,7 @@ private theorem sail_ledger (ctx : InstalledAssembly.Context)
     (HostObserved.producerWitness_interactions w ch (different (by decide)))
 
 private theorem source_ledger (ctx : InstalledAssembly.Context)
-    (w : EnsembleWitness (base ctx.image ctx.source ctx.target (last ctx))) :
+    (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :
     (hostWitness w).interactionsWith (ExecutionBoundaryCheck.source.channel ctx) =
       w.interactionsWith (ExecutionBoundaryCheck.source.channel ctx) := by
   let ch := ExecutionBoundaryCheck.source.channel ctx
@@ -104,7 +103,7 @@ private theorem source_ledger (ctx : InstalledAssembly.Context)
   have memoryReg : ch ∈ (memory ctx).channels := List.mem_append_left _ boundaryReg
   have obs := HostObserved.baseWitness_interactions w ch memoryReg (different (by decide)) (different (by decide))
   have fm := HostFinalMemory.baseWitness_silent_interactions m ch boundaryReg (different (by decide)) (different (by decide)) (different (by decide))
-  have quiet : ch ∉ (Soundness.HostHintQueueBoundary.boundary ctx.source (last ctx) ctx.target.host).circuit.channels := by
+  have quiet : ch ∉ (Soundness.HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host).circuit.channels := by
     have absent : 1 ∉ (Soundness.HostHintQueueBoundary.boundaryChannels (p := SP1Prime)).map RawChannel.arity := of_decide_eq_true rfl
     exact fun used => absent (List.mem_map_of_mem (f := RawChannel.arity) (Soundness.HostHintQueueBoundary.boundary_channels_subset _ _ _ used))
   exact (Soundness.HostHintQueueBoundary.projected_silent_interactions b ch reg quiet).trans (fm.trans obs)
@@ -123,7 +122,7 @@ private theorem installed_contract (check : PublicVerifier F SP1PublicIO) {lower
     Contract (w.interactionsWith (check.channel lower)) count spec :=
   ⟨(check.installed_check_length w).trans size,(check.own_ledger_iff w bounded).trans meaning⟩
 
-private theorem source_contract (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx.image ctx.source ctx.target (last ctx))) :
+private theorem source_contract (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :
     Contract (w.interactionsWith (ExecutionBoundaryCheck.source.channel ctx)) 16 (LocalSourceBoundary.Spec ctx.image ctx.source w.publicInput) := by
   let host := hostWitness w
   have head : host.publicInput = w.publicInput :=
@@ -133,7 +132,7 @@ private theorem source_contract (ctx : InstalledAssembly.Context) (w : EnsembleW
   exact installed_contract (sourceCheck ctx) host rfl (LocalSourceBoundary.count_bound ctx.image ctx.source)
     (LocalSourceBoundary.checks_iff ctx.image ctx.source _ _)
 
-private theorem sail_contract (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx.image ctx.source ctx.target (last ctx))) :
+private theorem sail_contract (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :
     Contract (w.interactionsWith (ExecutionBoundaryCheck.sail.channel ctx)) 14 (SailBoundary.Spec ctx.source ctx.target w.publicInput) := by
   let sail := sailWitness ctx w
   have head : sail.publicInput = w.publicInput := (HostOrdinaryReceipts.baseWitness_publicInput (HostObserved.producerWitness w)).trans (HostObserved.producerWitness_publicInput w)

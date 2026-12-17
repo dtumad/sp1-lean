@@ -13,9 +13,8 @@ private abbrev F := ZMod SP1Prime
 private abbrev bus := (readbackChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
-private abbrev last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev prior := withSources ctx.image ctx.source ctx.target (last ctx)
-private abbrev native := base ctx.image ctx.source ctx.target (last ctx)
+private abbrev prior := withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+private abbrev native := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private theorem widen_silent {c : Component F}
     (member : c ∈ OrderedGaps.gapComponents ctx.source.sail.memorySnapshot) : bus ∉ c.circuit.channels := by
@@ -23,11 +22,11 @@ private theorem widen_silent {c : Component F}
   intro used
   rcases OrderedGaps.provider_channels _ _ used with old | changed
   · have registered : (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component ∈ (native ctx).tables.take 3 := by
-      have h := congrArg (List.take 3) (WriteSourceRegistry.boundary_prefix ctx.image ctx.source ctx.target (last ctx))
+      have h := congrArg (List.take 3) (WriteSourceRegistry.boundary_prefix ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
       rw [List.take_take] at h
       rw [show (native ctx).tables.take 3 = OrderedGaps.originalComponents ctx.source.sail.memorySnapshot from h]
       exact List.mem_map_of_mem present
-    exact readback_absent ctx.image ctx.source ctx.target (last ctx)
+    exact readback_absent ctx.image ctx.source ctx.target ctx.rebasedHintQueue
       ((native ctx).tables_channels _ (List.mem_of_mem_take registered) old)
   · exact (by decide : bus.name ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (congrArg RawChannel.name changed)
 
@@ -45,7 +44,7 @@ private theorem not_publisher {i : ℕ} (none : sourceAt i = Option.none) {c : C
     change ((native ctx).tables[i]?).map (decorate i) = _
     cases found : (native ctx).tables[i]? <;> simp only [Option.map_none,Option.map_some,decorate,none,Option.elim_none]
   have seen := List.mem_of_getElem? (same.symm.trans selected)
-  exact fun used => readback_absent ctx.image ctx.source ctx.target (last ctx) ((native ctx).tables_channels c seen used)
+  exact fun used => readback_absent ctx.image ctx.source ctx.target ctx.rebasedHintQueue ((native ctx).tables_channels c seen used)
 
 private theorem fields (id : Source) (t : Table F) (reg : t.component = AccessInventory.original id) :
     (publish id t reg).component = publisher id ∧ (publish id t reg).table = t.table := by

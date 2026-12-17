@@ -44,9 +44,6 @@ private theorem program_width (image : ProgramImage) :
       (varFromOffset Input 0) = _
   split <;> rfl
 
-private abbrev finish (ctx : InstalledAssembly.Context) :=
-  HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
 -- The replace function selects a fixed receipt for each instruction slot.
 private theorem replace_widths {a b : List (Component (ZMod SP1Prime))}
     (same : a.map Component.width = b.map Component.width) :
@@ -65,8 +62,8 @@ private theorem replace_widths {a b : List (Component (ZMod SP1Prime))}
         Option.map_some, Option.some.injEq] using h
 
 private theorem supervisor_widths (ctx other : InstalledAssembly.Context) :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).tables.map Component.width =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).tables.map Component.width := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.map Component.width =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).tables.map Component.width := by
   simp only [WriteSourceRegistry.base, HostObserved.ensemble, ClosedVerifier.withInteractions,
     HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble, PublicVerifier.install]
   apply replace_widths
@@ -84,8 +81,8 @@ private theorem native_widths (ctx other : InstalledAssembly.Context) :
     (NativeShard.assembly ctx).tables.map Component.width =
       (NativeShard.assembly other).tables.map Component.width := by
   simp only [original_components, List.map_append]
-  rw [(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).widths,
-    (WriteSourceRegistry.sameRows other.image other.source other.target (finish other)).widths]
+  rw [(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue).widths,
+    (WriteSourceRegistry.sameRows other.image other.source other.target other.rebasedHintQueue).widths]
   exact congrArg₂ List.append (congrArg₂ List.append (supervisor_widths ctx other) (widths_eq rfl)) (widths_eq rfl)
 
 private theorem spatial_widths (ctx other : InstalledAssembly.Context) :

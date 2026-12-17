@@ -12,7 +12,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- The two complete records and the common tagged change protocol. -/
 inductive Kind where
@@ -108,7 +107,7 @@ private theorem fixed (ctx : InstalledAssembly.Context) (k : Kind) (id : WriteMi
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
     (k : Kind) (nc : n ≠ k.first) (nb : n ≠ k.second) {c : Component F}
-    (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) :
+    (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) :
     k.channel ∉ c.circuit.channels := by
   exact supervisorCases inside atSlot
     (fun i c => 6 ≤ i → i ≠ k.first → i ≠ k.second → k.channel ∉ c.circuit.channels)
@@ -158,8 +157,8 @@ theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
 /-- Exact verifier terms at every environment, including the unbounded list of changed locations. -/
 theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith k.channel env = k.demand ctx := by
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have separate (c : RawChannel F) (ne : c.name ≠ k.channel.name) : c ≠ k.channel := ne_of_apply_ne RawChannel.name ne
   have inPre : k.channel ∈ pre.channels := by
     rcases k with ⟨_|_⟩ | _
@@ -168,7 +167,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (k : Kind) (env : Environment
     · exact List.mem_of_getElem? (i := 44) rfl
   rw [public_verifier_values ctx k.channel env inPre (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide))
     (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith k.channel env = _
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith k.channel env = _
   rw [HostObserved.verifier_interactions,ite_eq_right (separate _ (by rcases k with ⟨_|_⟩ | _ <;> decide)).symm,List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install orig).verifierOperations.interactionValuesWith k.channel env = _
   have core : k.channel ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source

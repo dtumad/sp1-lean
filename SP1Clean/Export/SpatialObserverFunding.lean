@@ -55,14 +55,12 @@ variable (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image
     (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
     {entries : List Entry} {suffix : List (Table F)}
 
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
 attribute [local irreducible] build withPublicChecks WriteMixedSourceTables.ofExecution EnsembleWitness.interactionsWith
 
 private theorem original_receipts (registered : suffix.map Table.component = tables ctx.source ctx.target)
-    (bank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (last ctx))
-    (checked : ObservationInstallation (ctx := ctx) run routed data hint (last ctx) ctx.header packets entries suffix registered bank) :
-    let w := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    (bank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
+    (checked : ObservationInstallation (ctx := ctx) run routed data hint ctx.rebasedHintQueue ctx.header packets entries suffix registered bank) :
+    let w := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let old := withPublicChecks (build w suffix registered)
     ∀ k : RetainedProtocol, k.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith k.channel) := by
   intro w old k
@@ -114,7 +112,7 @@ theorem RetainedLedger.compiler_ledger {ch : RawChannel F} (scope : RetainedLedg
     (block added : List (Table F)) (roles extraRows) :
     let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
+    let supervisor := WriteGeneratedByteClients.supervisor native routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
@@ -141,7 +139,7 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
     (block added : List (Table F)) (roles extraRows) :
     let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
+    let supervisor := WriteGeneratedByteClients.supervisor native routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
@@ -157,7 +155,7 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
 spatial shard. The original installation works for arbitrary Byte banks; here it is
 applied to the actual bank underlying this same cumulative witness. -/
 theorem compiled_observer_funding
-    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (execution.1.mono bounds) routed data hint (last ctx) ctx.header
+    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (execution.1.mono bounds) routed data hint ctx.rebasedHintQueue ctx.header
       packets entries suffix prepared.registered bank)
     (block added : List (Table F)) (roles extraRows) :
     let native := execution.1.mono bounds

@@ -51,7 +51,7 @@ theorem mutableQueue_funded (readers : Readers) {entries : List Entry}
     (compiled : native? ctx.image ctx.source events readers = some entries) (openFit) :
     let ch := (stateChannel (p := SP1Prime)).toRaw
     let initial : State F := HostHintQueueBoundary.initial ctx.source.host.io.hints
-    let final : State F := HostHintQueueBoundary.initial ctx.target.host.io.hints
+    let final : State F := ctx.rebasedHintQueue
     let sealed := HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints (outgoingState (ctx := ctx) run) data
     let handlers := (HintHandlers.readTable run data).interactionsWith ch ++
       ((HintHandlers.lengthTable run false data).interactionsWith ch ++ (HintHandlers.lengthTable run true data).interactionsWith ch)

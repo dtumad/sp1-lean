@@ -40,9 +40,6 @@ private theorem closed_step {a b : Shard} {x y : ClosedVerifier Fp}
     (x.install a ha).channels.map entry = (y.install b hb).channels.map entry :=
   verifier stem same
 
-private abbrev finish (ctx : InstalledAssembly.Context) :=
-  SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
 variable (ctx other : InstalledAssembly.Context)
 
 private theorem word_name :
@@ -65,8 +62,8 @@ include image
 
 -- Peel off the four fresh verifier channels without reducing their string computations.
 private theorem supervisor_channels :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).channels.map entry =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).channels.map entry := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels.map entry =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).channels.map entry := by
   simp only [WriteSourceRegistry.base, HostObserved.ensemble, ClosedVerifier.withInteractions,
     HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble]
   refine public_step ?_ ?_
@@ -87,8 +84,8 @@ private theorem supervisor_channels :
     InitialMemoryLookup.membership, FinalRegisterValue.membership, image]
 
 private theorem supervisor_tables :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).tables.map (·.circuit.name) =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).tables.map (·.circuit.name) := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.map (·.circuit.name) =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).tables.map (·.circuit.name) := by
   simp only [WriteSourceRegistry.base, HostObserved.table_names, HostFinalMemory.Installed,
     HostFinalMemory.tables_eq, HostFinalMemory.beforeChecks, List.map_set, HostLocalCore.tables_names,
     ProtectedLocalCore.tables_names, LocalCore.tables, LocalCore.afterSourceTables, List.map_append,
@@ -117,9 +114,9 @@ private theorem native_channels :
   refine public_step ?_ ?_
   · rfl
   change (WriteObservationAssembly.channels ++
-    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (finish ctx)).channels).map entry =
+    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels).map entry =
     (WriteObservationAssembly.channels ++
-    (WriteSourceRegistry.withSources other.image other.source other.target (finish other)).channels).map entry
+    (WriteSourceRegistry.withSources other.image other.source other.target other.rebasedHintQueue).channels).map entry
   simp only [WriteSourceRegistry.channels_eq, List.map_append, List.map_cons, supervisor_channels ctx other image]
 
 /-- The original shard's channel names fix its public verifier names. -/

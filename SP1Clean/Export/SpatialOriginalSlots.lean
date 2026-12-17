@@ -12,8 +12,6 @@ open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Wri
 private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
-private abbrev finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
 /-- Read an original supervisor position on the final 123-table witness. -/
 def originalTable (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98) : Table F :=
   w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; omega)
@@ -44,10 +42,10 @@ attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialR
 /-- Entries above the boundary and before the packet window retain their original supervisor component. -/
 theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
     (assembly ctx).tables[i.val]? =
-      (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? := by
-  let src := withSources ctx.image ctx.source ctx.target (finish ctx)
+      (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? := by
+  let src := withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have count : src.tables.length = 98 :=
-    (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).length.symm.trans (base_length ..)
+    (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue).length.symm.trans (base_length ..)
   rw [retained_at ctx afterBoundary (by omega),original_components]
   change ((src.tables ++ _) ++ _)[i.val]? = src.tables[i.val]?
   rw [List.getElem?_append_left (by rw [List.length_append]; omega),List.getElem?_append_left (by omega)]
@@ -55,7 +53,7 @@ theorem spatial_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) :
 /-- The counters preserve every original post-boundary component except the metered ROM. -/
 theorem original_component_at (i : Fin 98) (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) :
     (withCumulativeResources ctx).tables[i.val]? =
-      (withSources ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? :=
+      (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? :=
   (resource_component_at ctx i.val (by omega) rom (by omega)).trans (spatial_component_at ctx i afterBoundary)
 
 private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChannel F → Prop} (same : Ensemble.SameRows keep a b)
@@ -71,33 +69,33 @@ private theorem same_operations {a b : Ensemble F SP1PublicIO} {keep : RawChanne
 evaluates its original ledger when its row arrays agree, including the fixed ROM itself. -/
 theorem spatial_original_ledger (i : Fin 98) (afterBoundary : 3 ≤ i.val) (placed generated : Table F)
     (atSlot : (assembly ctx).tables[i.val]? = some placed.component)
-    (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some generated.component)
+    (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : placed.table = generated.table)
     (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     placed.interactionsWith ch = generated.interactionsWith ch := by
   apply Table.interactionsWith_eq_of_rows _ _ _ cells
-  exact same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)) registered
+  exact same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue) registered
     ((spatial_component_at ctx i afterBoundary).symm.trans atSlot) ch keep
 
 /-- A retained original supervisor position has exactly its original symbolic sites on every
 channel other than the added readback publication. -/
 theorem original_table_operations (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98)
     (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
-    (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some c)
+    (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c)
     (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w i).component.operations.interactionsWith ch = c.operations.interactionsWith ch := by
   have size : i.val < w.tables.length := by rw [← w.same_length,withCumulativeResources_count]; omega
   have found : w.tables[i.val]? = some (originalTable ctx w i) := List.getElem?_eq_getElem size
   have who : (withCumulativeResources ctx).tables[i.val]? = some (originalTable ctx w i).component := by
     rw [← w.tables_map_component,List.getElem?_map,found,Option.map_some]
-  apply same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)) registered _ ch keep
+  apply same_operations (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue) registered _ ch keep
   exact (original_component_at ctx i later rom).symm.trans who
 
 /-- A retained original array evaluates its original signed ledger in the final data store.
 Readback publication is the sole additional channel on the original source rows. -/
 theorem original_table_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 98)
     (afterBoundary : 3 ≤ i.val) (rom : i.val ≠ 6) (generated : Table F)
-    (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some generated.component)
+    (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table)
     (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w i).interactionsWith ch = generated.interactionsWith ch := by
@@ -114,7 +112,7 @@ theorem publisher_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (id
     (ch : RawChannel F) (keep : ch ≠ WriteProbe.readbackChannel.toRaw) :
     (originalTable ctx w (publisherIndex id)).interactionsWith ch = generated.interactionsWith ch := by
   apply original_table_ledger ctx w (publisherIndex id) (publisher_position id).1 (publisher_position id).2.1 _ _ cells ch keep
-  exact (WriteSourceRegistry.original_at ctx.image ctx.source ctx.target (finish ctx) id).trans (congrArg some registered.symm)
+  exact (WriteSourceRegistry.original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue id).trans (congrArg some registered.symm)
 
 /-- All original cells before the packet window survive replacement and event counting. -/
 theorem event_original_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (block added : List (Table F))

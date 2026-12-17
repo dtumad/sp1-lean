@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 open WriteProbe WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 private abbrev ch := (HostCallChip.channel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
@@ -65,9 +64,9 @@ private theorem added_empty (b : Block) (roles : b.added.map Table.component = e
     exact of_decide_eq_true rfl
 
 private theorem packet_registered_host (ctx : InstalledAssembly.Context) :
-    ch ∈ (preprocessing ctx.image ctx.source ctx.target (last ctx)).channels := by
-  let slot := packetSlot ctx.image ctx.source ctx.target (last ctx)
-  exact (preprocessing ctx.image ctx.source ctx.target (last ctx)).tables_channels _ (slot.component_eq ▸ List.getElem_mem slot.index.isLt)
+    ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  let slot := packetSlot ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  exact (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (slot.component_eq ▸ List.getElem_mem slot.index.isLt)
     (show ch ∈ WritePacket.component.circuit.channels from List.mem_cons_self)
 
 private theorem registry_lift (seen : ch ∈ (observer ctx).channels) : ch ∈ (assembly ctx).channels :=
@@ -96,7 +95,7 @@ theorem compiled_host_call_geometry (b : Block) {original : Source → Table F} 
       (MixedHostCallTables.handlers.flatMap fun h => (MixedHostCallTables.table run routed data h).interactionsWith ch) ++ b.packet.interactionsWith ch := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let originalSupervisor := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let originalSupervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have pre := packet_registered_host ctx
   have registry : ch ∈ (observer ctx).channels := List.mem_append_left _ pre
   have spatialReg := registry_lift registry
@@ -118,6 +117,6 @@ theorem compiled_host_call_geometry (b : Block) {original : Source → Table F} 
   rw [show full.interactionsWith ch = spatial.interactionsWith ch from keep,install_ledger,
     after_packet_silent ctx ch ordered (of_decide_eq_true rfl),
     packet_values b cert.previous_roles,added_empty b cert.added_roles,List.append_nil,List.append_nil,← List.append_assoc,head]
-  rw [MixedHostCallTables.ledger run routed data hint (last ctx) ctx.header packets bank]
+  rw [MixedHostCallTables.ledger run routed data hint ctx.rebasedHintQueue ctx.header packets bank]
 
 end SP1Clean.Export.NativeShard.SpatialReads

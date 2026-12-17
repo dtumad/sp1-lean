@@ -13,7 +13,6 @@ open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects 
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (WriteEffects.positionChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- Two physical positions on every padded dispatcher and every padded grouped guest word. -/
 def writePositionSites (events : List ExecutionEvent) (packets : List WriteObservations.Packet) :=
@@ -65,7 +64,7 @@ theorem compiled_writePositions {readers : WriteAllocation.Readers} (collected :
     CheckedLedger (full.interactionsWith bus) (writePositionSites events packets) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have mem : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 9) rfl
   have kept := (writePositions_retained ctx).2.compiler_ledger routed data hint packets execution bounds prepared mem
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows

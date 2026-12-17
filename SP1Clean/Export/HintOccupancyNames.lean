@@ -53,7 +53,7 @@ private theorem verifier (n : NewName) (stem : String) (ens : Ensemble F SP1Publ
 variable (ctx : InstalledAssembly.Context)
 
 private theorem base_channels (n : NewName) : n.text ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have prior := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final n.text (ending n) (by
     simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
       HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
@@ -105,7 +105,7 @@ private theorem supervisor (image : ProgramImage) (initial target : ExecutionSna
   cases n <;> exact of_decide_eq_true rfl
 
 private theorem native_tables (n : NewName) : n.text ∉ (NativeShard.assembly ctx).tables.map (·.circuit.name) := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   rw [NativeShard.tables_eq,List.map_append,List.mem_append,not_or]
   refine ⟨?_,by cases n <;> exact of_decide_eq_true rfl⟩
   change n.text ∉ ((WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables ++

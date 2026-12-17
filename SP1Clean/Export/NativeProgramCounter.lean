@@ -18,17 +18,17 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- The complete WRITE observer slots follow the original registered providers. -/
 theorem observer_tables : (observer ctx).tables =
-    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables ++
+    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables ++
       WriteObservationAssembly.tables ctx.source ctx.target := rfl
 
 private theorem observer_preprocessing : (observer ctx).tables =
-    (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables := rfl
+    (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables := rfl
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
 
 private theorem rom_installed : (assembly ctx).tables[6]? = some (Preprocessed.component ctx.image) := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let rom := TableSlot.ofGetElem? (WriteSourceRegistry.program_at ctx.image ctx.source ctx.target final)
   let published := rom.mapIdx WriteSourceRegistry.decorate
   let seen := published.appendLeft (WriteObservationAssembly.tables ctx.source ctx.target)

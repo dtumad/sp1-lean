@@ -59,7 +59,7 @@ theorem registered (role : Role) (ram : Bool) :
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
   intro id
   let i := WriteMixedFixedResources.position id
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let base := WriteSourceRegistry.base ctx.image ctx.source ctx.target final
   let decorated := withSources ctx.image ctx.source ctx.target final
   have old := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target final id

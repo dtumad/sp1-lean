@@ -30,7 +30,7 @@ private theorem declaration_prefix (w : EnsembleWitness (observer ctx)) (inside 
   rw [Ensemble.AppendedTables.extend_heights,List.getElem?_append_left inside]
 
 private theorem decoder_from_build
-    (original : EnsembleWitness (base ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial ctx.target.host.io.hints)))
+    (original : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
     (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target) :
     (statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).heights[104]? =
       (suffix.map Table.length)[6]? := by

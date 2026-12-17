@@ -56,7 +56,7 @@ attribute [local irreducible] SpatialReads.assembly WriteSourceRegistry.base Wri
 theorem retained_component {i : Nat} (lower : 3 ≤ i) (upper : i < 98)
     (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component F)
     (registered : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
-      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints)).tables[i]? = some oldComponent) :
+      ctx.rebasedHintQueue).tables[i]? = some oldComponent) :
     (assembly ctx).tables[i]? = some (decorate ctx i oldComponent) := by
   have base := (spatial_component_at ctx ⟨i, upper⟩ lower).trans registered
   rw [decorated_at ctx (by omega), retains ctx (by omega),
@@ -75,7 +75,7 @@ theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ 
     | program => exact (other rfl).elim
     | initial b | permission b | hint b | check b | final b => cases b <;> decide
   obtain ⟨lo, hi, rom, hint, source, payload⟩ := unchanged
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have installed : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables[i]? =
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
     rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx]

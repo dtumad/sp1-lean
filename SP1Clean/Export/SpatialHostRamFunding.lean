@@ -12,7 +12,6 @@ open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard Wri
 
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (HostRamAccessChip.channel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -33,13 +32,13 @@ theorem compiled_hostRam (block added : List (Table F)) (roles extraRows) :
     CheckedLedger (full.interactionsWith bus) (WriteHostRamLedger.sites events) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let supervisor := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 41) rfl
   have retained := (hostRam_retained ctx).compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  have original : bus ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := by
-    apply (base ctx.image ctx.source ctx.target (last ctx)).tables_channels _ (List.mem_of_getElem?
-      (original_at ctx.image ctx.source ctx.target (last ctx) (.host (.word false))))
+  have original : bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.mem_of_getElem?
+      (original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host (.word false))))
     exact List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)
   have same : full.interactionsWith bus = supervisor.interactionsWith bus := retained.1.trans
     (public_original_ledger supervisor suffix prepared.registered bus original

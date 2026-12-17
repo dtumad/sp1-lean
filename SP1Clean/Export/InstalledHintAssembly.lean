@@ -36,6 +36,12 @@ structure Context where
 def Context.header (context : Context) : SP1PublicIO Fp :=
   SP1StateBoundary.ofExecution context.source context.target context.commitments
 
+/-- The outgoing tape as a fresh queue, with clock zero and the allocation
+frontier reset to the target length. The live terminal has its own clock and
+frontier. The fixed-clock verifier's public cursor retains the source frontier. -/
+abbrev Context.rebasedHintQueue (context : Context) : HostHintQueue.State Fp :=
+  SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) context.target.host.io.hints
+
 /-- Internal interpretation for the existing fixed-clock host proof. -/
 def Context.withClock (context : Context) (clock : BitVec 48) : FixedHintAssembly.Context where
   image := context.image

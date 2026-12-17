@@ -13,16 +13,15 @@ open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (exitChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem exit_observed (ctx : InstalledAssembly.Context) : bus ∈ (observer ctx).channels := by
   apply List.mem_append_left
-  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target (last ctx)).channels
+  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
   rw [channels_eq]
   apply List.mem_append_right
   apply List.mem_cons_of_mem
-  exact (base ctx.image ctx.source ctx.target (last ctx)).tables_channels _
-    (List.mem_of_getElem? (halt_at ctx.image ctx.source ctx.target (last ctx))) (by
+  exact (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _
+    (List.mem_of_getElem? (halt_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) (by
       repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
 
 /-- The public Exit protocol belongs to the 118-table statement's physical channel registry. -/
@@ -43,11 +42,11 @@ theorem fundedWitness_exit {ctx : InstalledAssembly.Context} {events : List Exec
   intro bounds
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
     execution.1.mono bounds
-  let input := WriteGeneratedByteClients.demand run routed (last ctx) data hint ctx.header packets suffix
+  let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   have limbs := ((releaseStatementExecution_iff ctx.commitments).mp execution).1.headerSpecs.1
-  let typed := WriteGeneratedByteClients.reads run routed (last ctx) data hint ctx.header packets limbs suffix prepared.byteReads
-  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target (last ctx) data input (fun i m => (typed i m).2)
-  let original := supervisorFromReads run routed (last ctx) data hint ctx.header packets input typed
+  let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets limbs suffix prepared.byteReads
+  let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i m => (typed i m).2)
+  let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   let observed := withPublicChecks (build original suffix prepared.registered)
   change CheckedLedger ((statementWitness (ctx := ctx) execution observed data).interactionsWith bus) _
   rw [statementWitness_other (ctx := ctx) execution observed data bus (exit_observed ctx) (ne_of_apply_ne RawChannel.name (by decide))]

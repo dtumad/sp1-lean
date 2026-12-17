@@ -14,7 +14,6 @@ open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (memoryChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- The complete set of positions on the original spatial memory channel. -/
 def reads (n : ℕ) : Bool := n == 0 || n == 1 || n == 57 || (sourceAt n).isSome
@@ -93,12 +92,12 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (off : reads n = fal
 end
 
 private theorem in_pre (ctx : InstalledAssembly.Context) :
-    bus ∈ (preprocessing ctx.image ctx.source ctx.target (finish ctx)).channels := by
-  have used : bus ∈ (base ctx.image ctx.source ctx.target (finish ctx)).channels := by
-    apply (base ctx.image ctx.source ctx.target (finish ctx)).tables_channels _
-      (List.mem_of_getElem? (original_at ctx.image ctx.source ctx.target (finish ctx) .refresh))
+    bus ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  have used : bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _
+      (List.mem_of_getElem? (original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue .refresh))
     repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem
-  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target (finish ctx)).channels
+  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
   rw [channels_eq]
   exact List.mem_append_right _ (List.mem_cons_of_mem _ used)
 
@@ -109,19 +108,19 @@ theorem registered (ctx : InstalledAssembly.Context) : bus ∈ (NativeShard.asse
 
 theorem verifier (ctx : InstalledAssembly.Context) (env : Environment F) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith bus env = [] := by
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   have core : bus ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels ctx.target.sail.memorySnapshot) := by
     simp [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels]
   have inObserved : bus ∈ observed.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core))
   have inPre : bus ∈ pre.channels := in_pre ctx
   rw [public_verifier_values ctx bus env inPre (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith bus env = []
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith bus env = []
   rw [HostObserved.verifier_interactions,ite_eq_right (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)),List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install observed).verifierOperations.interactionValuesWith bus env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ inObserved]
-  have quiet : bus ∉ (HostHintQueueBoundary.boundary ctx.source (finish ctx) ctx.target.host).circuit.channels := by
+  have quiet : bus ∉ (HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host).circuit.channels := by
     intro mem
     apply (show "SP1Memory" ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime)).map RawChannel.name by decide)
     exact List.mem_map_of_mem (HostHintQueueBoundary.boundary_channels_subset _ _ _ mem)

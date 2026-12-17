@@ -32,7 +32,7 @@ private theorem gap_drop (n : ℕ) (later : 3 ≤ n) :
 /-- Physical decomposition into the 98 original publishers and clients, the observer, and the immutable declaration. -/
 theorem original_components :
     (NativeShard.assembly ctx).tables =
-      ((withSources ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables ++
+      ((withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables ++
         WriteObservationAssembly.tables ctx.source ctx.target) ++ [CommitmentDeclaration.source ctx.commitments] := rfl
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
@@ -49,7 +49,7 @@ readback publisher, an observation component or the fixed declaration source. -/
 theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component F}
     (located : (OrderedGaps.assembly ctx).tables[i]? = some c) :
     (base ctx.image ctx.source ctx.target
-      (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables[i]? = some c ∨
+      ctx.rebasedHintQueue).tables[i]? = some c ∨
     (∃ id, WriteSourceRegistry.position id = i ∧ c = WriteSourceRegistry.publisher id) ∨
     c ∈ WriteObservationAssembly.tables ctx.source ctx.target ∨ c = CommitmentDeclaration.source ctx.commitments := by
   rw [ordered_retains ctx later, original_components, List.append_assoc, List.getElem?_append] at located
@@ -63,7 +63,7 @@ theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component F}
   · exact .inr (.inr (by simpa only [List.mem_append, List.mem_singleton] using List.mem_of_getElem? located))
 
 private abbrev supervisor := withSources ctx.image ctx.source ctx.target
-  (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)
+  ctx.rebasedHintQueue
 
 private abbrev publishers := OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++
   (supervisor ctx).tables.drop 3
@@ -124,7 +124,7 @@ theorem observer_cell_retained {events : List ExecutionEvent}
   | some pair =>
     obtain ⟨role, ram⟩ := pair
     have original := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target
-      (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints) (role.resource ram)
+      ctx.rebasedHintQueue (role.resource ram)
     have inside := (List.getElem?_eq_some_iff.mp original).1
     rw [SnapshotClients.positionOfRole found, base_length] at inside
     exact (Nat.not_lt_of_ge after inside).elim

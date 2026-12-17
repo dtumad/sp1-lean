@@ -113,7 +113,7 @@ theorem HintReadRows.ledger {w : EnsembleWitness (withCumulativeResources ctx)} 
     ((hintReadTables w).flatMap (·.interactionsWith ch)) =
       ([HintHandlers.readTable run data,HintHandlers.transferTable run false data,HintHandlers.transferTable run true data].flatMap
         (·.interactionsWith ch)) := by
-  let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   have handler := original_table_ledger ctx w 63 (by decide) (by decide) (HintHandlers.readTable run data)
     (WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target finish .hintRead) h.handler ch keep
   have word (last : Bool) : (originalTable ctx w (publisherIndex (.host (.word last)))).interactionsWith ch = (HintHandlers.transferTable run last data).interactionsWith ch := by

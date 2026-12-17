@@ -54,7 +54,7 @@ private theorem original_checks (ctx : InstalledAssembly.Context) (w : EnsembleW
 private theorem original_ticket (ctx : InstalledAssembly.Context) (w : EnsembleWitness (observer ctx))
     (checked : w.Constraints) : CheckedLedger (w.interactionsWith bus) 2 :=
   observer_ticket (image := ctx.image) (source := ctx.source) (target := ctx.target)
-    (final := HostHintQueueBoundary.initial ctx.target.host.io.hints) w checked
+    (final := ctx.rebasedHintQueue) w checked
 
 /-- Every constrained spatial witness pays the complete WRITE stream-end channel at
 its actual two occurrences, including on segments with no WRITE instructions. -/

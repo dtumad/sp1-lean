@@ -23,14 +23,14 @@ abbrev observer := native ctx.image ctx.source ctx.target
 
 private theorem source_fresh :
     (CommitmentDeclaration.source (p := SP1Prime) ctx.commitments).circuit.name ∉ (observer ctx).tables.map (·.circuit.name) := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   change _ ∉ ((WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables ++ tables ctx.source ctx.target).map _
   rw [List.map_append,List.mem_append,WriteSourceRegistry.names_eq]
   exact not_or.mpr ⟨FixedHintAssembly.declarationFresh ctx.image ctx.source ctx.target final ctx.commitments,of_decide_eq_true rfl⟩
 
 /-- The original registry includes the external declaration protocol before the fixed provider is appended. -/
 theorem declarations_registered : CommitmentDeclaration.channel.toRaw ∈ (observer ctx).channels := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   apply List.mem_append_left
   change _ ∈ channels ++ (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).channels
   rw [WriteSourceRegistry.channels_eq]
@@ -64,7 +64,7 @@ theorem declarationLayout : Ensemble.AppendedTables (observer ctx) (withDeclarat
 /-- Appending declarations preserves each of the nineteen observer roles at its installed index. -/
 theorem observer_component (i : ℕ) (inside : i < 19) :
     (assembly ctx).tables[98 + i]? = (WriteObservationAssembly.tables ctx.source ctx.target)[i]? := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let old := slot ctx.image ctx.source ctx.target final ⟨i, inside⟩
   have position : old.index.val = 98 + i := slot_index ctx.image ctx.source ctx.target final ⟨i, inside⟩
   rw [← position, List.getElem?_eq_getElem (show i < (WriteObservationAssembly.tables ctx.source ctx.target).length from inside)]

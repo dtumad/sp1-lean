@@ -13,14 +13,13 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness WriteObservationAssembly WriteSourceRegistry WriteProbe
 
 private abbrev F := ZMod SP1Prime
-private abbrev finish (ctx : InstalledAssembly.Context) := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-private abbrev hostCheck (ctx : InstalledAssembly.Context) := Soundness.HostHintQueueBoundary.boundary ctx.source (finish ctx) ctx.target.host
+private abbrev hostCheck (ctx : InstalledAssembly.Context) := Soundness.HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host
 private abbrev memoryCheck (ctx : InstalledAssembly.Context) := FinalMemoryChangeBoundary.closed (p := SP1Prime) ctx.source.sail.memorySnapshot ctx.target.sail.memorySnapshot
 private abbrev hostBase (ctx : InstalledAssembly.Context) : Ensemble F SP1PublicIO :=
   let reg := HostFinalMemory.source_registration (p := SP1Prime) ctx.image ctx.source ctx.target.sail.memorySnapshot
   HostHintReadLocal.ensemble ctx.image ctx.source _ _ _ (HostFinalMemory.source_unique_names ctx.image ctx.source ctx.target.sail.memorySnapshot) reg.unique reg.tables
 private abbrev memoryBase (ctx : InstalledAssembly.Context) : Ensemble F SP1PublicIO :=
-  HostFinalMemory.withReceipts ctx.image ctx.source ctx.target.sail.memorySnapshot (finish ctx) ctx.target.host _ _ _
+  HostFinalMemory.withReceipts ctx.image ctx.source ctx.target.sail.memorySnapshot ctx.rebasedHintQueue ctx.target.host _ _ _
     (HostFinalMemory.source_unique_names ctx.image ctx.source ctx.target.sail.memorySnapshot)
     (HostFinalMemory.source_registration ctx.image ctx.source ctx.target.sail.memorySnapshot)
 
@@ -54,7 +53,7 @@ def ClosedBoundaryCheck.Spec (ctx : InstalledAssembly.Context) : ClosedBoundaryC
   | .memory => True
 
 private theorem original_registered (ctx : InstalledAssembly.Context) (k : ClosedBoundaryCheck) :
-    k.channel ctx ∈ (base ctx.image ctx.source ctx.target (finish ctx)).channels := by
+    k.channel ctx ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
   cases k with
   | host => exact List.mem_append_left _ (List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _)))
   | memory => exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))
@@ -67,7 +66,7 @@ theorem ClosedBoundaryCheck.native_registered (ctx : InstalledAssembly.Context) 
 /-- Every original single-field assertion ledger is retained through the physical
 spatial projection, fixed declaration table, statement checks and WRITE observer. -/
 theorem supervisor_assertion_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
-    (ch : RawChannel F) (reg : ch ∈ (base ctx.image ctx.source ctx.target (finish ctx)).channels) (width : ch.arity = 1) :
+    (ch : RawChannel F) (reg : ch ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels) (width : ch.arity = 1) :
     (supervisor (observed (hostObserver ctx w))).interactionsWith ch = w.interactionsWith ch := by
   have observerReg : ch ∈ (observer ctx).channels := List.mem_append_left _ (List.mem_append_right _ (List.mem_cons_of_mem _ reg))
   have nativeReg : ch ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ observerReg)
@@ -114,7 +113,7 @@ private theorem memory_constraints (ctx : InstalledAssembly.Context) : (memoryCh
     FinalMemoryChangeBoundary.raw_constraints]
 
 private theorem supervisor_contract (ctx : InstalledAssembly.Context) (k : ClosedBoundaryCheck)
-    (w : EnsembleWitness (base ctx.image ctx.source ctx.target (finish ctx))) :
+    (w : EnsembleWitness (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue)) :
     let xs := w.interactionsWith (k.channel ctx)
     xs.length = k.sites ∧ (((Balance.logUp (F := F)).fits xs.length ∧ LogUpBalanced xs) ↔ k.Spec ctx) := by
   let m := HostObserved.baseWitness w
@@ -122,7 +121,7 @@ private theorem supervisor_contract (ctx : InstalledAssembly.Context) (k : Close
   let ch := k.channel ctx
   have width : ch.arity = 1 := by cases k <;> rfl
   have ne {other : RawChannel F} (wider : other.arity ≠ 1) : ch ≠ other := fun eq => wider (eq ▸ width)
-  have mReg : ch ∈ (HostFinalMemory.Installed ctx.image ctx.source ctx.target (finish ctx)).channels := by
+  have mReg : ch ∈ (HostFinalMemory.Installed ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
     cases k with
     | host => exact List.mem_append_left _ (List.mem_append_right _ (List.mem_singleton_self _))
     | memory => exact List.mem_append_right _ (List.mem_singleton_self _)

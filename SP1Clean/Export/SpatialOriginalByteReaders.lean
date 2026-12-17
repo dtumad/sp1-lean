@@ -15,7 +15,6 @@ open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSource
 
 private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- The marked program ROM emits only fetches and its scalar event count. -/
 theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
@@ -40,7 +39,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 private theorem funded_client_cells (i : Fin 98) (outside : i.val < 32 ∨ 55 ≤ i.val) :
     let run := execution.1.mono bounds
-    let client := WriteGeneratedByteClients.atIndex run routed (finish ctx) data hint ctx.header packets i outside
+    let client := WriteGeneratedByteClients.atIndex run routed ctx.rebasedHintQueue data hint ctx.header packets i outside
     ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).tables.map Table.table)[i.val]? = some client.table.table := by
   intro run client
   unfold fundedWitness
@@ -70,7 +69,7 @@ theorem compiled_original_byte_readers (block added : List (Table F)) (roles ext
     rw [rom_silent]
     exact fun _ h => False.elim (List.not_mem_nil h)
   have certified (t : Table F)
-      (registered : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some t.component)
+      (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some t.component)
       (valid : t.Constraints ∧ t.Guarantees) (cells : (ordered.tables.map Table.table)[i.val]? = some t.table) :
       WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith byte) := by
     rw [original_table_ledger ctx _ i later rom t registered (position.trans cells) byte
@@ -94,7 +93,7 @@ theorem compiled_original_byte_readers (block added : List (Table F)) (roles ext
   have after : 6 ≤ i.val := by omega
   cases selected : SnapshotClients.roleAt i.val with
   | none =>
-    let client := WriteGeneratedByteClients.atIndex run routed (finish ctx) data hint ctx.header packets i outside
+    let client := WriteGeneratedByteClients.atIndex run routed ctx.rebasedHintQueue data hint ctx.header packets i outside
     apply certified client.table client.component client.checked
     exact (OrderedGaps.retained_arrays ctx run.1 routed data hint packets initial i.val after selected).trans
       (funded_client_cells execution bounds routed data hint packets prepared i outside)

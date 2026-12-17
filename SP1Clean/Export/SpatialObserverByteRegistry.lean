@@ -15,12 +15,11 @@ open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObserva
 
 private abbrev F := ZMod SP1Prime
 private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem byte_pre (ctx : InstalledAssembly.Context) :
-    byte ∈ (preprocessing ctx.image ctx.source ctx.target (finish ctx)).channels := by
-  let seen := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target (finish ctx) 3
+    byte ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  let seen := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 3
   exact seen.tables_channels _ (span.component_eq ▸ List.getElem_mem span.index.isLt)
     (show byte ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self)
 
@@ -33,7 +32,7 @@ theorem spatial_byte_registered (ctx : InstalledAssembly.Context) : byte ∈ (as
 /-- Both resource installations and all endpoint checkers preserve the original verifier's Byte ledger. -/
 theorem spatial_verifier_byte_values (ctx : InstalledAssembly.Context) (env : Environment F) :
     (withCumulativeResources ctx).verifierOperations.interactionValuesWith byte env =
-      (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith byte env :=
+      (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith byte env :=
   public_verifier_values ctx byte env (byte_pre ctx) (ne_of_apply_ne RawChannel.name (by decide))
     (ne_of_apply_ne RawChannel.name (by decide))
 
@@ -44,7 +43,7 @@ theorem verifier_byte_reads {ctx : InstalledAssembly.Context} (w : EnsembleWitne
   intro i seen
   change i ∈ (withCumulativeResources ctx).verifierOperations.interactionValuesWith byte w.data.publicEnvironment at seen
   rw [spatial_verifier_byte_values] at seen
-  have checked := WritePublicByteDemand.supervisor_readers ctx.image ctx.source ctx.target (finish ctx) w.data
+  have checked := WritePublicByteDemand.supervisor_readers ctx.image ctx.source ctx.target ctx.rebasedHintQueue w.data
     (w.data_getPublicInput ▸ limbs) i seen
   exact ⟨checked.1,fun _ => checked.2.2⟩
 

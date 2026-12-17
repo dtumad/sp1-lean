@@ -18,7 +18,7 @@ private abbrev program := (programChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
 private theorem registered_observer {ch : RawChannel F}
-    (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).channels) :
+    (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels) :
     ch ∈ (observer ctx).channels := List.mem_append_left _ used
 
 private theorem registered_preprocessing {image : ProgramImage} {source target : ExecutionSnapshot}
@@ -40,7 +40,7 @@ theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
     (enough : i.val < (cpuCore (projectObserver (declarationsOf w))).tables.length)
     (shifted : i.val < w.tables.length) :
     ((cpuCore (projectObserver (declarationsOf w))).tables[i.val]'enough).table = (w.tables[i.val]'shifted).table := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let obs := projectObserver (declarationsOf w)
   let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
   let old := supervisor (observed obs)
@@ -67,7 +67,7 @@ Program ROM. This requires only the observer's internally funded channels. -/
 theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (c : GroundingCarrier (cpuBoundary w)) :
     c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith program).map Interaction.signedMult).sum.val := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let old := supervisor (observed w)
   have original : program ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
     core_registered old (by simp [program,LocalCore.baseEnsemble,sp1Ensemble_channels])

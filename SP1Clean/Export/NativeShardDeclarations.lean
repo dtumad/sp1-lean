@@ -11,7 +11,7 @@ variable {ctx : InstalledAssembly.Context}
 
 private theorem observer_ledger (w : EnsembleWitness (observer ctx)) :
     w.interactionsWith ch = (supervisor (observed w)).interactionsWith ch := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have reg : ch ∈ (preprocessing ctx.image ctx.source ctx.target final).channels := by
     change _ ∈ channels ++ (withSources ctx.image ctx.source ctx.target final).channels
     rw [WriteSourceRegistry.channels_eq]

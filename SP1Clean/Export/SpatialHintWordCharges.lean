@@ -57,7 +57,7 @@ theorem supervisor_cells (w : EnsembleWitness (withCumulativeResources ctx)) (i 
     let old := supervisor (observed (hostObserver ctx w))
     (old.tables[i.val]'(by rw [← old.same_length,base_length]; exact i.isLt)).table = (originalTable ctx w i).table := by
   intro old
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let obs := hostObserver ctx w
   let src := (WriteObservationAssembly.appended ctx.image ctx.source ctx.target final).project (observed obs)
   let native := projectNative ctx w

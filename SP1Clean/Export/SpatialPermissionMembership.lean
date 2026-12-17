@@ -205,7 +205,6 @@ open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Wri
 open WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
 private abbrev permission (ctx : InstalledAssembly.Context) := (ctx.image.writePermissionTable (p := SP1Prime)).channel.toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem memberScope (ctx : InstalledAssembly.Context) : RetainedLedger ctx (permission ctx) where
   original id := by
@@ -258,14 +257,14 @@ theorem compiled_permission_membership {ctx : InstalledAssembly.Context} {events
         (SpatialPermissionMembership.sites ctx.image events rows) := by
   intro bounds run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-  let w := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+  let w := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have seen : permission ctx ∈ (observer ctx).channels := List.mem_of_getElem? (i := 22) rfl
   have name : (permission ctx).name = "sp1.native.write_permission" := SpatialPermissionMembership.bus_name ctx.image
   have nonByte : permission ctx ≠ (Channels.byteChannel (p := SP1Prime)).toRaw :=
     ne_of_apply_ne RawChannel.name (by rw [name]; decide)
   have retained := (memberScope ctx).compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by rw [name]; decide)) nonByte block added roles extraRows
-  have original : permission ctx ∈ (base ctx.image ctx.source ctx.target (last ctx)).channels := List.mem_of_getElem? (i := 2) rfl
+  have original : permission ctx ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := List.mem_of_getElem? (i := 2) rfl
   have shape : full.interactionsWith (permission ctx) = w.interactionsWith (permission ctx) := retained.1.trans
     (public_original_ledger w suffix prepared.registered _ original
       (ne_of_apply_ne RawChannel.name (by rw [name]; decide)) (by rw [name]; exact of_decide_eq_true rfl)

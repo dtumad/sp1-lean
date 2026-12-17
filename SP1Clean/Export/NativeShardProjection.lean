@@ -18,7 +18,7 @@ theorem projectObserver_header (w : EnsembleWitness (withDeclarations ctx)) :
 /-- The transmitted observer rows are the lookup-free preprocessing inventory. -/
 theorem observer_lookup_free (ctx : InstalledAssembly.Context) : LookupFree (observer ctx).tables :=
   WriteObservationAssembly.preprocessing_lookupFree (image := ctx.image) (source := ctx.source) (target := ctx.target)
-    (final := SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)
+    (final := ctx.rebasedHintQueue)
 
 /-- The count of every projected channel still fits, including the one whose supply was removed. -/
 theorem projectObserver_fit (w : EnsembleWitness (withDeclarations ctx)) (fit : w.InteractionsFit .logUp) :

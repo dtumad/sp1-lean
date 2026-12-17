@@ -41,7 +41,7 @@ on the full native endpoint, including the dispatcher and the private allocation
 theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
     ((slot ctx.image ctx.source ctx.target _ k).table (observed (projectObserver (declarationsOf w)))).table =
       (w.tables[98+k.val]'(by rw [← w.same_length,table_count]; omega)).table := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let dis := slot ctx.image ctx.source ctx.target final k
   have idx : dis.index.val = 98 + k.val := slot_index ctx.image ctx.source ctx.target final k
   have obsSize := observer_length ctx

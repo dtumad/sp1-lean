@@ -44,7 +44,7 @@ theorem physical_allocation_bound (w : EnsembleWitness (withAllocationLimit ctx)
   let prior := allocationObserver ctx w
   let read := readObserver ctx prior
   let host := hostObserver ctx read
-  let old := slot ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial ctx.target.host.io.hints) 11
+  let old := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 11
   let new := boundedSealSlot ctx
   obtain ⟨ok,room,paid⟩ := allocationObserver_valid ctx w checked fit raw
   obtain ⟨okRead,roomRead,paidRead⟩ := readObserver_valid ctx prior ok room paid

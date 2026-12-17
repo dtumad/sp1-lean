@@ -18,11 +18,10 @@ open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.
 open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory WriteSourceRegistry WriteObservationAssembly OrderedMemoryGapProviders
 private abbrev F := ZMod SP1Prime
 private abbrev bus := (memoryChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 private theorem original_slot {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (i : Fin 98) (later : 3 ≤ i.val) (generated : Table F)
-    (registered : (base ctx.image ctx.source ctx.target (last ctx)).tables[i.val]? = some generated.component)
+    (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some generated.component)
     (cells : (w.tables.map Table.table)[i.val]? = some generated.table) :
     (atIndex w ⟨i.val,i.isLt.trans (by decide)⟩).interactionsWith bus = generated.interactionsWith bus := by
   let j : Fin 118 := ⟨i.val,i.isLt.trans (by decide)⟩
@@ -88,11 +87,11 @@ theorem evaluated :
       · cases ram <;> decide
       · omega
     exact original_slot w (publisherIndex id) later (tables id)
-      ((original_at ctx.image ctx.source ctx.target (last ctx) id).trans (congrArg some (WriteMixedSourceTables.sourcesForKeys_registered r routed data hint keys id).symm))
+      ((original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue id).trans (congrArg some (WriteMixedSourceTables.sourcesForKeys_registered r routed data hint keys id).symm))
       (OrderedGaps.source_arrays (ctx := ctx) execution bounds routed data hint packets prepared id)
   have halt : (atIndex w 57).interactionsWith bus = (MixedHaltPadding.table ctx.source ctx.target data).interactionsWith bus := by
     apply original_slot w (57 : Fin 98) (by decide)
-    · exact WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target (last ctx) .haltPadding
+    · exact WriteMixedControlTables.registered_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue .haltPadding
     · change (w.tables.map Table.table)[57]? = some (MixedHaltPadding.table ctx.source ctx.target data).table
       rw [show (w.tables.map Table.table)[57]? = (old.tables.map Table.table)[57]? from
         OrderedGaps.retained_arrays ctx r.1 routed data hint packets old 57 (by decide) (by decide)]

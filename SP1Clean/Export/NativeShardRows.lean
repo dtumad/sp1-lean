@@ -53,7 +53,7 @@ theorem compiled_row_constraints
     (checked : ∀ t ∈ suffix, t.Constraints) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono preset
-    let last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+    let last := ctx.rebasedHintQueue
     let original := supervisorFromReads run routed last data hint ctx.header packets reads typed
     let observer := withPublicChecks (build original suffix registered)
     let full := statementWitness (ctx := ctx) execution observer data

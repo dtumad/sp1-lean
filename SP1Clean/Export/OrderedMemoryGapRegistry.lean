@@ -30,7 +30,7 @@ def finalComponents : List (Component F) :=
 providers, decorated finalizers, and their separate order terminals. -/
 theorem boundary_prefix :
     (NativeShard.assembly ctx).tables.take 6 = originalComponents ctx.source.sail.memorySnapshot ++ finalComponents := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let base := WriteSourceRegistry.base ctx.image ctx.source ctx.target final
   let decorated := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final
   have size : base.tables.length = 98 := WriteSourceRegistry.base_length ..
@@ -71,7 +71,7 @@ private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
 
 /-- The new protocol has no verifier, table or registered channel in the old shard. -/
 theorem fresh : gap.name ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final gap.name
     (by decide) (by
       simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,

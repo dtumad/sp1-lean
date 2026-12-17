@@ -25,7 +25,7 @@ private theorem registered (ctx : InstalledAssembly.Context) (id : InstructionCh
   let i := WriteSourceRegistry.position (.ordinary id)
   have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
   have bounds : 7 ≤ i ∧ i < 32 := by change 7 ≤ 7 + _ ∧ 7 + _ < 32; omega
-  have src := WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) (.ordinary id)
+  have src := WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.ordinary id)
   have installed := Payload.retained_component ctx (i := i) (by omega) (by omega) (by omega) (by omega) _ src
   change (Payload.assembly ctx).tables[i]? = _
   rw [installed]

@@ -24,7 +24,7 @@ private theorem registered (ctx : InstalledAssembly.Context) (j : Fin 23) :
   let i := 32 + j.val
   have bounds : 32 ≤ i ∧ i < 55 := by dsimp [i]; omega
   have installed := WriteByteProviderInstallation.source_registered ctx.image ctx.source ctx.target
-    (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints) j
+    ctx.rebasedHintQueue j
   rw [Payload.retained_component ctx (i := i) (by omega) (by omega) (by omega) (by omega) _ installed]
   change some ((Payload.atPosition (32+j.val)).elim (component j) (Payload.publisher ctx)) = _
   rw [Option.isNone_iff_eq_none.mp (untouched j)]

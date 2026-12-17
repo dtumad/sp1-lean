@@ -110,7 +110,7 @@ theorem ram_records (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prio
   simp only [ordinary,List.flatMap_map]
   change (RamSources.instructions.attach.flatMap fun i => activeMessages (ramOccurrences ctx w (.ordinary i.val i.property))) = _
   rw [enum (fun id h => activeMessages (ramOccurrences ctx w (.ordinary id h))),LocalCore.activeInstructionRows]
-  rw [instruction_rows_from_sources (image := ctx.image) (source := ctx.source) (target := ctx.target) (final := HostHintQueueBoundary.initial ctx.target.host.io.hints) host]
+  rw [instruction_rows_from_sources (image := ctx.image) (source := ctx.source) (target := ctx.target) (final := ctx.rebasedHintQueue) host]
   simp only [List.filter_flatMap,List.filterMap_flatMap]
   apply List.flatMap_congr
   intro id _

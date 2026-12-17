@@ -45,7 +45,7 @@ theorem position_lt (k : Kind) : position k < 86 := by rcases k with _|_|_|_|_|_
 
 private theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
     (Payload.assembly ctx).tables[position k]? = some (component k) := by
-  let finish := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   have bounds : 55 ≤ position k ∧ position k ≠ 63 ∧ position k < 86 := by
     rcases k with _|_|_|_|_|_|(_|_) <;> decide
   have original : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target finish).tables[position k]? = some (component k) := by
