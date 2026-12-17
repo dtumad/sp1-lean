@@ -1,10 +1,14 @@
-import SP1Clean.Proofs.Completeness.MixedStateSchedule
+module
+
+public import SP1Clean.Proofs.Completeness.MixedStateSchedule
 
 /-! # StateBump carry boundaries for an eight-tick fall-through
 
 Each case uses the raw State message produced by an ordinary fall-through. The positive
 cases record the exact normalized limbs. The two overflow cases isolate the failed limb.
 -/
+
+public section
 
 namespace SP1CleanTest.MixedStateBumpEdges
 

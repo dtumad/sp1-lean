@@ -1,9 +1,13 @@
-import SP1Clean.Native.Operations.HostHintQueueTerminal
-import SP1CleanTest.Core.EnsembleExport
+module
+
+public import SP1Clean.Native.Operations.HostHintQueueTerminal
+public import SP1CleanTest.Core.EnsembleExport
 import SP1Clean.Semantics.ReleasePolicy
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Physical generation and rejection at the private hint terminal -/
+
+public section
 
 namespace SP1CleanTest.HostHintQueueTerminal
 

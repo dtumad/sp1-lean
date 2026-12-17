@@ -1,8 +1,10 @@
+module
+
 import SP1Clean.Export.NativeShardCompilation
-import SP1Clean.Export.OrderedSnapshotCompilation
+public import SP1Clean.Export.OrderedSnapshotCompilation
 import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.WriteQuietBatch
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.WriteQuietBatch
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 
 /-! # A single read-only WRITE near the sparse RAM capacity boundary
@@ -11,6 +13,8 @@ The selected descriptor ignores its result after the guest buffer is read. The g
 memory contains one nonzero byte at the ECALL instruction, so both complete endpoints
 remain small. The proof handles the large zero buffer pointwise.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseWriteCapacity
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D

@@ -1,7 +1,9 @@
-import ToClean.Air.EnsembleCheck
-import ToClean.Air.TableBuild
-import SP1Clean.Math.SP1Field
-import ToClean.Air.PublicVerifier
+module
+
+public import ToClean.Air.EnsembleCheck
+public import ToClean.Air.TableBuild
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.PublicVerifier
 import Clean.Utils.Tactics
 
 /-! # Regression checks for finite ensemble acceptance
@@ -11,15 +13,17 @@ fixed membership, public boundary balance, and occurrence counts; disabled inter
 consume capacity. These computations use the test library's existing compiler trust boundary.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.EnsembleCheck
 
 open Air.Flat Circuit
 
-def values : Channel SP1Clean.SP1Field field where
+@[expose] def values : Channel SP1Clean.SP1Field field where
   name := "values"
   Guarantees _ _ := True
 
-def allowed : StaticTable SP1Clean.SP1Field field where
+@[expose] def allowed : StaticTable SP1Clean.SP1Field field where
   name := "allowed"
   length := 2
   row index := if index.val = 0 then 7 else 9
@@ -34,7 +38,7 @@ def allowed : StaticTable SP1Clean.SP1Field field where
       · exact ⟨0, rfl⟩
       · exact ⟨1, rfl⟩
 
-def provider : GeneralFormalCircuit SP1Clean.SP1Field field unit where
+@[expose] def provider : GeneralFormalCircuit SP1Clean.SP1Field field unit where
   main value := do
     lookup allowed.toTable value
     values.push value
@@ -48,7 +52,7 @@ def provider : GeneralFormalCircuit SP1Clean.SP1Field field unit where
     circuit_proof_start [allowed, values]
     simp_all
 
-def verifier : Verifier.Program SP1Clean.SP1Field field where
+@[expose] def verifier : Verifier.Program SP1Clean.SP1Field field where
   main value := Verifier.pull values value
   Spec _ _ := True
   soundness := by intro _ _; trivial
@@ -76,14 +80,14 @@ def ensemble : Ensemble SP1Clean.SP1Field field where
     simpa [verifier, circuit_norm] using member
 
 /-- Finite meanings for the physical lookup and both sides of the public channel. -/
-def description : Air.Flat.EnsembleCheck ensemble where
+@[expose] def description : Air.Flat.EnsembleCheck ensemble where
   lookups := [FiniteLookup.ofStatic allowed]
   lookups_unique := by simp
   lookups_complete := by
     simp [ensemble, Component.lookups_eq, Component.rowOperations, provider, circuit_norm]
     rfl
 /-- Static lookups need no prover-supplied data. -/
-def data (rows : List SP1Clean.SP1Field) : ProverData SP1Clean.SP1Field :=
+@[expose] def data (rows : List SP1Clean.SP1Field) : ProverData SP1Clean.SP1Field :=
   { publicInput := #[], tables := fun _ arity => (rows.map fun value => Vector.replicate arity value).toArray }
 
 /-- Physical provider rows with the exact public input retained in the verifier. -/
@@ -93,7 +97,7 @@ def witness (publicInput : SP1Clean.SP1Field) (rows : List SP1Clean.SP1Field)
     [Table.build { circuit := provider, generation, Assumptions := (provider).Assumptions } rows (data rows) (ProverHint.empty SP1Clean.SP1Field) bounded (by trivial) rfl] publicInput rfl
 
 /-- Both allowed values accept; malformed membership and boundary inventories reject. -/
-def outcomes : List (String × Bool × Bool) :=
+@[expose] def outcomes : List (String × Bool × Bool) :=
   [("allowed-seven", true, description.checkWitness (witness 7 [7])),
    ("allowed-nine", true, description.checkWitness (witness 9 [9])),
    ("forbidden-eight", false, description.checkWitness (witness 8 [8])),
@@ -112,12 +116,12 @@ theorem accepted_statement : ensemble.Statement Balance.logUp 7 (witness 7 [7]).
 instance : Fact (Nat.Prime 3) := ⟨by decide⟩
 
 /-- A field-small channel used only to expose the strict occurrence limit. -/
-def tinyChannel : Channel (ZMod 3) field where
+@[expose] def tinyChannel : Channel (ZMod 3) field where
   name := "tiny"
   Guarantees _ _ := True
 
 /-- Disabled interactions still occupy a position in the physical ledger. -/
-def disabled : Interaction (ZMod 3) :=
+@[expose] def disabled : Interaction (ZMod 3) :=
   ⟨tinyChannel.toRaw, .push, 0, #[0], rfl⟩
 
 /-- Disabled occurrences below the characteristic are admissible. -/
@@ -154,7 +158,7 @@ theorem disabled_capacity_is_raw :
   exact Bool.false_ne_true ∘ (at_capacity.symm.trans ·)
 
 /-- The public assertion keeps its original semantic proof boundary. -/
-def assertedVerifier : GeneralFormalCircuit SP1Clean.SP1Field field unit where
+@[expose] def assertedVerifier : GeneralFormalCircuit SP1Clean.SP1Field field unit where
   main value := assertZero (value - 7)
   Spec value _ _ := value = 7
   ProverAssumptions value _ _ := value = 7
@@ -166,7 +170,7 @@ def assertedVerifier : GeneralFormalCircuit SP1Clean.SP1Field field unit where
     simp_all
 
 /-- The existing semantic assertion is installed through ordinary verifier interactions. -/
-def publicCheck : PublicVerifier SP1Clean.SP1Field field where
+@[expose] def publicCheck : PublicVerifier SP1Clean.SP1Field field where
   name := "boundary"
   circuit := assertedVerifier
   assumptions := by intros; trivial
@@ -175,15 +179,15 @@ def publicCheck : PublicVerifier SP1Clean.SP1Field field where
   interactions := by intros; rfl
 
 /-- Public checks need no physical prover table. -/
-def boundaryEnsemble : Ensemble SP1Clean.SP1Field field := publicCheck.install (.empty SP1Clean.SP1Field field)
+@[expose] def boundaryEnsemble : Ensemble SP1Clean.SP1Field field := publicCheck.install (.empty SP1Clean.SP1Field field)
 
 /-- The generated check channel is the only channel in this table-free ensemble. -/
-def boundaryDescription : Air.Flat.EnsembleCheck boundaryEnsemble where
+@[expose] def boundaryDescription : Air.Flat.EnsembleCheck boundaryEnsemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by simp [boundaryEnsemble, PublicVerifier.install, Ensemble.empty]
 /-- Public input is retained even with no prover tables. -/
-def boundaryWitness (value : SP1Clean.SP1Field) : EnsembleWitness boundaryEnsemble :=
+@[expose] def boundaryWitness (value : SP1Clean.SP1Field) : EnsembleWitness boundaryEnsemble :=
   EnsembleWitness.ofTables boundaryEnsemble [] value rfl
 
 /-- The satisfying public assertion accepts. -/

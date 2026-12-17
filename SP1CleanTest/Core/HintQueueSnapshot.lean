@@ -1,10 +1,14 @@
+module
+
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
 import SP1Clean.Proofs.Operations.HintQueueSnapshot
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.EnsembleCheck
 import ToClean.Air.TableBuild
 
 /-! # Authenticating a surviving fresh hint and the complete older suffix -/
+
+public section
 
 namespace SP1CleanTest.Core.HintQueueSnapshot
 open SP1Clean Semantics Semantics.HintQueue Circuit Air.Flat HostHintSnapshot

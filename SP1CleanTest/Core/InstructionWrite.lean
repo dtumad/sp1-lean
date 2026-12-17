@@ -1,12 +1,16 @@
-import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Semantics.ISA.InstructionDecode
-import SP1Clean.Semantics.Execution.ProgramImage
+module
+
+public import SP1Clean.Semantics.Memory.InstructionWrite
+public import SP1Clean.Semantics.ISA.InstructionDecode
+public import SP1Clean.Semantics.Execution.ProgramImage
 
 /-! # Ordinary write-policy regressions
 
 The same byte-precise policy covers SB/SH/SW/SD, signed offsets, non-store instructions and
 invalid observations. Whole-AIR same-value ROM-write rejection is tested in `Alignment/Core/LocalCore`.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.InstructionWrite
 

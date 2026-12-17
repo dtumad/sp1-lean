@@ -1,6 +1,10 @@
-import SP1Clean.Export.BootChangePorts
+module
+
+public import SP1Clean.Export.BootChangePorts
 
 /-! # Changed-word pulls on one fixed verifier layout -/
+
+public section
 
 namespace SP1CleanTest.Core.BootChangePorts
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export.BootChangePorts

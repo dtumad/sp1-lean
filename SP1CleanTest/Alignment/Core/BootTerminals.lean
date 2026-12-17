@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Export.BootPayloadTerminal
-import SP1Clean.Export.BootQueueTerminal
+public import SP1Clean.Export.BootQueueTerminal
 import SP1CleanTest.Alignment.Core.LocalAssertion
 
 /-! # Terminal counter checks on honest and forged assignments -/
+
+public section
 
 namespace SP1CleanTest.Core.BootTerminals
 open Circuit Gadgets SP1Clean SP1Clean.Export

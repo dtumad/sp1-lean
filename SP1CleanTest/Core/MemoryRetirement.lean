@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Semantics.Execution.MemoryRetirement
 
 /-! # Sparse RAM retirement at every released memory width -/
+
+public section
 
 namespace SP1CleanTest.Core.MemoryRetirement
 open SP1Clean.Semantics LeanRV64D

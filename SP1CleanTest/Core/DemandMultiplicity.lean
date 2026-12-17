@@ -1,6 +1,8 @@
-import Clean.Air.WitnessGeneration
+module
+
+public import Clean.Air.WitnessGeneration
 import Clean.Utils.Tactics
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Repeated demand with and without counted rows
 
@@ -9,15 +11,17 @@ one row. Both use Clean's generator directly, including inactive padding and emp
 These executable checks exercise scheduling, not a general witness completeness theorem.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.DemandMultiplicity
 
 open Circuit Air.Flat
 
-def values : Channel SP1Clean.SP1Field field where
+@[expose] def values : Channel SP1Clean.SP1Field field where
   name := "values"
   Guarantees _ _ := True
 
-def main (counted : Bool) (input : Var (ProvablePair field field) SP1Clean.SP1Field) : Circuit SP1Clean.SP1Field Unit := do
+@[expose] def main (counted : Bool) (input : Var (ProvablePair field field) SP1Clean.SP1Field) : Circuit SP1Clean.SP1Field Unit := do
   assertZero (.const (if counted then 0 else 1) * (input.2 * (input.2 - 1)))
   values.pushIf input.2 input.1
 
@@ -25,7 +29,7 @@ instance elaborated (counted : Bool) :
     ElaboratedCircuit SP1Clean.SP1Field (ProvablePair field field) unit (main counted) := by
   elaborate_circuit
 
-def provider (counted : Bool) (name : String) : GeneralFormalCircuit SP1Clean.SP1Field (ProvablePair field field) unit where
+@[expose] def provider (counted : Bool) (name : String) : GeneralFormalCircuit SP1Clean.SP1Field (ProvablePair field field) unit where
   name
   main := main counted
   elaborated := elaborated counted
@@ -42,7 +46,7 @@ def provider (counted : Bool) (name : String) : GeneralFormalCircuit SP1Clean.SP
       simpa only [IsBool, mul_eq_zero, sub_eq_zero] using h_assumptions
     · simp
 
-def component (counted unused : Bool) : Component SP1Clean.SP1Field where
+@[expose] def component (counted unused : Bool) : Component SP1Clean.SP1Field where
   circuit := provider counted (if unused then "unused" else "provider")
   generation := .demand {
     channel := values
@@ -51,7 +55,7 @@ def component (counted unused : Bool) : Component SP1Clean.SP1Field where
     input message := pure (.witness (.expr message), if counted then .multiplicity else 1)
   }
 
-def requests (triple : Bool) : Verifier.Program SP1Clean.SP1Field field where
+@[expose] def requests (triple : Bool) : Verifier.Program SP1Clean.SP1Field field where
   main value := do
     Verifier.pull values value
     Verifier.pull values value
@@ -59,7 +63,7 @@ def requests (triple : Bool) : Verifier.Program SP1Clean.SP1Field field where
   Spec _ _ := True
   soundness := by intro _ _; trivial
 
-def ensemble (counted triple : Bool) : Ensemble SP1Clean.SP1Field field where
+@[expose] def ensemble (counted triple : Bool) : Ensemble SP1Clean.SP1Field field where
   tables := [component counted false, component counted true]
   unique_names := by simp [component, provider]
   channels := [values.toRaw]
@@ -76,7 +80,7 @@ def ensemble (counted triple : Bool) : Ensemble SP1Clean.SP1Field field where
     cases triple <;> simp [requests, circuit_norm]
 
 /-- Inspect actual physical rows after the canonical generator has balanced and padded them. -/
-def generated (counted triple : Bool) : Except String (List SP1Clean.SP1Field) :=
+@[expose] def generated (counted triple : Bool) : Except String (List SP1Clean.SP1Field) :=
   match WitnessGeneration.generate (ensemble counted triple) 32 7 () with
   | .error error => .error (toString error)
   | .ok witness => do

@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.SparseNativeCells
 import SP1CleanTest.Alignment.Core.SparseQueueRows
 
 /-! # Declaration multiplicities from repeated public and deferred calls -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseCommitmentRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.TraceGen SP1Clean.Export LeanRV64D

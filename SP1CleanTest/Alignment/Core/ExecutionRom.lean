@@ -1,9 +1,12 @@
-import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.Semantics.Resources.ExecutionResources
+module
+
+public import SP1Clean.FormalModel.ShardPreservation
+public import SP1Clean.Semantics.Resources.ExecutionResources
 import SP1Clean.Semantics.Host.HostSnapshot
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Semantics.Sail.SailControlExecute
 import SP1Clean.Proofs.Sail.InstructionDecode
+import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # ROM and fetch on mixed semantic paths
 
@@ -13,6 +16,8 @@ ROM, including the held endpoint; every executed position has an official Sail f
 fixtures construct semantic steps without circuit rows. Native evaluation checks finite input
 and host-interpreter data, never dense Sail memory or ordinary execution.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ExecutionRom
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine

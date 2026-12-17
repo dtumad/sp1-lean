@@ -1,16 +1,18 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Proofs.Operations.WriteEffects
-import SP1Clean.Proofs.Operations.WriteQuietOpening
-import SP1Clean.Semantics.ReleasePolicy
-import SP1Clean.Proofs.Chips.HostCommitChip.Populate
-import SP1Clean.Proofs.Chips.HostHaltChip.Formal
-import SP1Clean.Proofs.Chips.HostNoopChip.Choice
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
-import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
-import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
-import SP1Clean.Native.Operations.HostCommitBoundary
+module
+
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1Clean.Proofs.Operations.WriteQuietOpening
+public import SP1Clean.Semantics.ReleasePolicy
+public import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
+public import SP1Clean.Proofs.Chips.HostNoopChip.Choice
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
+public import SP1Clean.Native.Operations.HostCommitBoundary
 import ToClean.Air.TableBuild
 
 /-! # Built-in exports of native control, commitment and hint handlers
@@ -20,6 +22,8 @@ compares active effects against released execution and retains the separate per-
 and shard-public contracts. Commitment rows have Boolean activity for padding; terminals
 and the other control handlers remain actual events.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostControlExport
 

@@ -1,3 +1,5 @@
+module
+
 import SP1CleanTest.Integration.StockPreprocessing
 import SP1CleanTest.Alignment.Core.BootExecution
 import SP1CleanTest.Alignment.Core.BootElf
@@ -44,7 +46,7 @@ private def fullKey : IO Bool := do
   return SP1CleanTest.Integration.StockPreprocessing.checkFullKey ⟨bytes.map UInt8.ofNat⟩
 
 /-- Run a named suite or case. No arguments run every regular regression. -/
-def main (args : List String) : IO UInt32 := do
+public def main (args : List String) : IO UInt32 := do
   if args == ["--full-elf-key"] then
     let ok ← fullKey
     IO.println s!"{if ok then "PASS" else "FAIL"} StockPreprocessing.full_elf_key"

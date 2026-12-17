@@ -1,5 +1,7 @@
-import SP1CleanTest.Alignment.Support.InstalledAssembly
-import Clean.Backends.Program
+module
+
+public import SP1CleanTest.Alignment.Support.InstalledAssembly
+public import Clean.Backends.Program
 
 /-! # Export of the complete installed native assembly
 
@@ -8,6 +10,8 @@ for those modes, through Clean's named hint tables and the shared sparse index. 
 completion, scheduling, AIR lowering and Rust printing. Finite comparisons do not claim general
 witness-generation completeness or correctness of lowering.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.InstalledAssemblyExport
 
@@ -116,13 +120,13 @@ def prepare (context : Context) (consumers : List Seed) : Except String Prepared
   pure ⟨data, hints, samples⟩
 
 /-- Native generation uses the same upstream scheduler and private-input schema as emitted Rust. -/
-def generate (context : Context) (prepared : Prepared) (publicInput : SP1PublicIO SP1Field)
+@[expose] def generate (context : Context) (prepared : Prepared) (publicInput : SP1PublicIO SP1Field)
     (input : fields prepared.data.size SP1Field := ⟨prepared.data, rfl⟩) :=
   WitnessGeneration.generate (proverAssembly context (fields prepared.data.size) prepared.hints) 4096 publicInput input
     |>.mapError toString
 
 /-- Built-in validated lowering, shared by inline and shared-module emission. -/
-def exportProgram (context : Context) (consumers : List Seed) : Except String (Backends.Program SP1Field) := do
+@[expose] def exportProgram (context : Context) (consumers : List Seed) : Except String (Backends.Program SP1Field) := do
   let prepared ← prepare context consumers
   Backends.lower (proverAssembly context (fields prepared.data.size) prepared.hints) 4096 |>.mapError toString
 

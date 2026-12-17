@@ -1,11 +1,15 @@
+module
+
 import SP1Clean.Proofs.Completeness.ByteDemandMembership
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Arithmetic requests outside the released Byte and Range inventories
 
 Each example satisfies the arithmetic test used before physical provider membership was
 checked. The independent native dispatcher rejects its complete four-field key.
 -/
+
+public section
 
 namespace SP1CleanTest.ByteMembership
 open SP1Clean SP1Clean.Soundness

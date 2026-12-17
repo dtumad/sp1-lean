@@ -1,8 +1,10 @@
-import Clean.Air.Balance
+module
+
+public import Clean.Air.Balance
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
-import SP1Clean.Math.SP1Field
-import SP1Clean.Math.Address
-import ToClean.Air.FiniteLookup
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.Address
+public import ToClean.Air.FiniteLookup
 
 /-! # Executing native host-circuit regressions
 
@@ -11,6 +13,8 @@ Memory and host-read guarantees are checked directly; Program messages must be t
 at the supplied address (default `2^16`). Structural-channel messages are retained for each test's ledger assertions.
 These fixture checks do not assert whole-machine balance or authentic boot-memory contents.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostChecks
 

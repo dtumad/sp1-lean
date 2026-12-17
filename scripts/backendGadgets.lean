@@ -1,3 +1,5 @@
+module
+
 import ToClean.Air.FiniteMembership
 import ToClean.Circuit.StaticTable
 import ToClean.Air.BalanceScan
@@ -301,7 +303,7 @@ private def cleanRevision : IO String := do
       return ← BackendGadgets.liftResult (package.getObjValAs? String "rev")
   throw (IO.userError "lake-manifest.json has no resolved Clean dependency")
 
-def main (args : List String) : IO UInt32 := do
+public def main (args : List String) : IO UInt32 := do
   match args with
   | [output] =>
     let revision ← cleanRevision

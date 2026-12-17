@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # A continuing ECALL at simultaneous PC and timestamp crossings -/
+
+public section
 
 namespace SP1CleanTest.Alignment.MixedSyscallEdges
 

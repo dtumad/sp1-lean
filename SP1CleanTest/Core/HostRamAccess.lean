@@ -1,15 +1,19 @@
-import Clean.Air.Balance
+module
+
+public import Clean.Air.Balance
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
 import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 
 /-! # Executed host RAM access regressions
 
 Run the actual witness program, assertions, and Byte and Memory pull guarantees. These local
 tests retain both ledgers; they do not assert whole-ensemble balance or host-call authorization.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostRamAccess
 

@@ -1,3 +1,5 @@
+module
+
 import SP1CleanTest.Core.Keccak
 import SP1CleanTest.Core.KeccakExport
 import SP1CleanTest.Core.EnsembleExport
@@ -567,4 +569,4 @@ private def exportEnsembleFixture : IO Unit := do
   IO.println "EXPORTED ensemble Rust and Lean reference cases"
 
 /-- Run the same built-in exporter and checked native references as a Lake executable. -/
-def main : IO Unit := exportEnsembleFixture
+public def main : IO Unit := exportEnsembleFixture

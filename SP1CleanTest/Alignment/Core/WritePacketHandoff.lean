@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import SP1Clean.Proofs.Operations.WriteProbeLedger
 import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
 import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.EnsembleCheck
 import ToClean.Air.TableBuild
 
@@ -13,6 +15,8 @@ Use the production instruction builder, the verifier-fixed source register, the 
 packet component. The checks read the actual generated rows and apply Clean's count-bounded
 LogUp check to each of the four handoff channels, including unused fixed-source occurrences.
 -/
+
+public section
 
 namespace SP1CleanTest.WritePacketHandoff
 

@@ -1,9 +1,13 @@
+module
+
 import SP1Clean.Export.BootSnapshotCells
-import SP1Clean.Export.BootWordCells
+public import SP1Clean.Export.BootWordCells
 import SP1CleanTest.Alignment.Core.LocalAssertion
 import ToClean.Air.EnsembleCheck
 
 /-! # Word boundaries, physical order and compact key collisions -/
+
+public section
 
 namespace SP1CleanTest.Core.BootHintWords
 open Circuit Air.Flat Gadgets SP1Clean SP1Clean.Semantics.HintQueue SP1Clean.Export

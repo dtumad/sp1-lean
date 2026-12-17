@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Export.SparseSpatialCells
 import SP1CleanTest.Alignment.Core.SparseObservedRows
 
@@ -7,6 +9,8 @@ Three WRITEs read the same untouched guest word. The spatial replacement generat
 opening per call and a power-of-two padded height. The final paid tables are retallied at the
 public verifier and all physical rows for Byte, the event count and both shared resource buses.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseSpatialCells
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export

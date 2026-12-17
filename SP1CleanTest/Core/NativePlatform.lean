@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Execution.SourceExecution
+module
+
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Semantics.Sail.SailFetch
 
 /-! # The native platform fixes four-byte instruction alignment
@@ -7,6 +9,8 @@ The generated Sail model supports C/Zca. Finite source validation must therefore
 source with `misa.C = 1`, even when all committed instructions are full-width and `misa.M = 1`.
 This platform condition applies to empty/stopped boundaries as well as active segments.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.NativePlatform
 

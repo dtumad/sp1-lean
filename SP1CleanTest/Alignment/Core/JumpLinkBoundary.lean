@@ -1,11 +1,13 @@
-import SP1Clean.Semantics.Execution.ExecutionBoot
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import SP1Clean.Semantics.Execution.ExecutionBoot
+public import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Semantics.Sail.SailControlExecute
 import SP1Clean.Semantics.Sail.SailControlFrame
 import SP1Clean.Proofs.Sail.InstructionDecode
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import SP1Clean.Proofs.Chips.JalrChip.Formal
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
+public import SP1Clean.Math.SP1Field
 
 /-! # Enabled jump links at the last instruction slot
 
@@ -14,6 +16,8 @@ retires both `jal x1,0` and `jalr x1,x0,0`. Each execution satisfies the broader
 with complete snapshots and numerical resource limits. On either native chip the enabled link addition
 requires `2^48`, while the three-limb link constraint enforces a value strictly below `2^48`.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.JumpLinkBoundary
 open SP1Clean SP1Clean.Machine SP1Clean.Semantics LeanRV64D LeanRV64D.Functions Circuit

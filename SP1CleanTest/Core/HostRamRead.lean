@@ -1,13 +1,18 @@
+module
+
 import SP1Clean.Proofs.Chips.HostRamReadChip.Ledger
-import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
+public import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
+import SP1Clean.Semantics.ISA.Decode
 
 /-! # Host-buffer read regressions
 
 Run compiled provider rows against a WRITE span's requested cells. Physical Memory accesses
 remain unique. Authenticating the span through an installed host-call table remains separate.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostRamRead
 

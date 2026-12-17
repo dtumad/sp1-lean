@@ -1,4 +1,6 @@
-import SP1CleanTest.Alignment.Support.InstalledAssembly
+module
+
+public import SP1CleanTest.Alignment.Support.InstalledAssembly
 import SP1Clean.Semantics.Transition.AccessSchedule
 
 /-! # Shared finite memory-boundary inputs
@@ -8,6 +10,8 @@ values, and the production target constructors select the canonical change inven
 only constructs consumer inputs; Clean owns all witness generation and provider scheduling.
 -/
 
+public section
+
 namespace SP1CleanTest.Alignment.InstalledAssembly
 
 open SP1Clean.Export.InstalledAssembly
@@ -15,7 +19,7 @@ open SP1Clean.Export.InstalledAssembly
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
 /-- Close every touched register/RAM location, in address order, with target receipt checks. -/
-def memorySeeds (context : Context) (frontier : AccessFrontier) (touched : List MemLoc) :
+@[expose] def memorySeeds (context : Context) (frontier : AccessFrontier) (touched : List MemLoc) :
     Except String (List Seed) := do
   let registers := ((touched.filterMap fun loc => match loc with
     | .reg index => some index.toNat | .ram _ => none).mergeSort (· ≤ ·)).eraseDups

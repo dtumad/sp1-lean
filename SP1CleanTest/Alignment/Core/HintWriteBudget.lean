@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialHostResourceSoundness
+module
+
+public import SP1Clean.Export.SpatialHostResourceSoundness
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Padded HINT_READ public write ceilings at zero and nonmultiples of eight
@@ -7,6 +9,8 @@ The first genuine call transfers an empty hint. The other transfers eight suppli
 bytes and the mandatory final word. Raw spatial acceptance for the given endpoints
 therefore requires at least eight or sixteen public bytes respectively, at any heights.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.HintWriteBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine FormalModel.Shard

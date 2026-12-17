@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Circuits.Channels.BusMessages
 import SP1Clean.Circuits.Types.BitwiseChip
 import SP1Clean.Circuits.Types.LtChip
@@ -7,6 +9,8 @@ import Clean.Utils.Tactics
 /-! Regression proofs for Clean's vector evaluation normal form at SP1 message boundaries.
 Opaque input vectors stay whole, constructed vectors evaluate inward, and computed outputs
 retain the elementwise statements used by witness readback proofs. -/
+
+public section
 
 namespace SP1CleanTest.VectorEvaluation
 

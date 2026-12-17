@@ -1,8 +1,11 @@
-import SP1Clean.Proofs.Operations.WriteProbeLedger
+module
+
+public import SP1Clean.Proofs.Operations.WriteProbeLedger
 import SP1Clean.Proofs.Operations.WriteQuietOpening
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
-import Clean.Air.WitnessGeneration
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
+public import Clean.Air.WitnessGeneration
+import ToClean.Circuit.EmittedInteraction
 
 /-! # Native WRITE read-only observer regressions
 
@@ -10,6 +13,8 @@ Evaluate generated witness cells and the actual flattened assertions. Compare bo
 messages with an independently fixed version supply and host request. The arithmetic row alone
 cannot identify an upstream value; changing both value columns still fails the private ledger.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WriteProbe
 

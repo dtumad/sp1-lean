@@ -1,5 +1,7 @@
+module
+
 import SP1CleanTest.Alignment.Core.LocalAssertion
-import SP1Clean.Export.BootRamTarget
+public import SP1Clean.Export.BootRamTarget
 import ToClean.Air.EnsembleCheck
 
 /-! # Independent checks on the public RAM provider
@@ -8,6 +10,8 @@ One nonzero byte in an otherwise empty image creates three real intervals,
 one occupied padding row and one spare slot. The tests isolate what is
 authenticated by the lane checks, the shape circuit and the edge ledger.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.BootRamTarget
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export

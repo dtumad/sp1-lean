@@ -1,16 +1,20 @@
+module
+
 import SP1Clean.Proofs.Completeness.HintSnapshotTables
 import SP1Clean.Native.Operations.HintAllocationSeal
-import SP1Clean.Native.Operations.HintQueueSource
+public import SP1Clean.Native.Operations.HintQueueSource
 import SP1Clean.Native.Operations.HintQueueWordSource
 import ToClean.Circuit.VerifierInteractions
-import Clean.Air.WitnessGeneration
-import SP1CleanTest.Core.ComponentExport
+public import Clean.Air.WitnessGeneration
+public import SP1CleanTest.Core.ComponentExport
 
 /-! # Executing the outgoing queue reader and its two immutable providers
 
 Clean schedules the genuine source, word reader and seal from their own generation modes.
 The source snapshot can contain discarded nodes that no longer occur in the public target.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HintSnapshotGeneration
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue HostHintQueue HostHintSnapshot

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.InstalledInstructionTables
+module
+
+public import SP1Clean.Proofs.Completeness.InstalledInstructionTables
 
 /-! # The fourth row produced by the installed DivRem scheduler
 
@@ -6,6 +8,8 @@ Three successive unsigned divides exercise the first nontrivial demand-padding b
 The regression runs the registered row generators, decodes committed inputs from the full
 physical rows, and inspects the actual receipt emitted by the fourth row.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.InstalledDivRemPadding
 open SP1Clean SP1Clean.TraceGen SP1Clean.Soundness Circuit Air.Flat WitnessGeneration

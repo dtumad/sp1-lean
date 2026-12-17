@@ -1,19 +1,21 @@
+module
+
 import SP1Clean.FormalModel.TraceGen.Events
-import SP1Clean.Semantics.Execution.ProgramCommitment
-import SP1Clean.Semantics.Execution.EventExecution
-import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Semantics.Execution.ConfiguredState
-import SP1Clean.Semantics.Sail.GuestProgram
-import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Semantics.ISA.Opcode
-import SP1Clean.Soundness.RowView
-import SP1Clean.Soundness.RowEffectDefs
+public import SP1Clean.Semantics.Execution.ProgramCommitment
+public import SP1Clean.Semantics.Execution.EventExecution
+public import SP1Clean.Semantics.Memory.InstructionWrite
+public import SP1Clean.Semantics.Execution.ConfiguredState
+public import SP1Clean.Semantics.Sail.GuestProgram
+public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.Opcode
+public import SP1Clean.Soundness.RowView
+public import SP1Clean.Soundness.RowEffectDefs
 import SP1Clean.Soundness.TypedState
 
-import SP1Clean.Semantics.Execution.EventExecution
+public import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Proofs.Sail.Advance
 import SP1Clean.Semantics.Sail.SailDecode
-import SP1CleanTest.TraceGenTests.Conformance
+public import SP1CleanTest.TraceGenTests.Conformance
 import SP1CleanTest.Core.StaticMembership
 import ToClean.Air.TableEvaluation
 
@@ -24,6 +26,8 @@ self-jump invariant giving code-memory compatibility along every reachable step,
 official-Sail step from that state. Its projection belongs to the supported 25-chip profile.
 The legacy program-data codec below is a fixture input, not the canonical ensemble data.
 -/
+
+public section
 
 open LeanRV64D
 open LeanRV64D.Functions
@@ -46,7 +50,7 @@ the matching singleton keys. -/
 
 /-- Legacy fixture encoding: one ROM row (`JAL x0, 0` at `0x10000`), entry point
 `0x10000`, genesis clock `(0, 1)`, no data image. -/
-def anchorData : ProverData (ZMod SP1Prime) where
+@[expose] def anchorData : ProverData (ZMod SP1Prime) where
   publicInput := #[]
   tables := fun key n =>
     match key, n with
@@ -56,7 +60,7 @@ def anchorData : ProverData (ZMod SP1Prime) where
     | _, _ => #[]
 
 /-- The semantic guest program decoded from the fixture input. -/
-def anchorProgram : GuestProgram := Commit.progOf anchorData
+@[expose] def anchorProgram : GuestProgram := Commit.progOf anchorData
 
 /-- The public State boundary: **initial = final** (clk `(0, 1)`, pc `(0, 1, 0)` = `0x10000` at
 both ends), in the split-limb field order `clk_0_16, clk_16_24, clk_24_32, clk_32_48, pc0, pc1,
@@ -137,13 +141,13 @@ multiplicity), then the `rangeCheck n` subcircuits' local bit-decomposition cell
 order. -/
 
 /-- A zero-row table, with the component's fixed-column obligation checked explicitly. -/
-noncomputable def anchorMem : Std.ExtHashMap ℕ (BitVec 8) :=
+@[expose] noncomputable def anchorMem : Std.ExtHashMap ℕ (BitVec 8) :=
   (((((configuredState (65536#64)).mem.insert 65536 (0x6F : BitVec 8)).insert
     65537 (0x00 : BitVec 8)).insert 65538 (0x00 : BitVec 8)).insert 65539 (0x00 : BitVec 8))
 
 /-- The concrete initial state: every register initialized, pc pinned to the self-jump, machine
 mode, SP1 PMA region, and the instruction bytes in memory. -/
-noncomputable def anchorState : SailState :=
+@[expose] noncomputable def anchorState : SailState :=
   { configuredState (65536#64) with mem := anchorMem }
 
 theorem anchorMem_65536 : anchorMem.get? 65536 = some (0x6F : BitVec 8) := by
@@ -250,11 +254,11 @@ theorem anchorState_romLoaded : RomLoaded anchorProgram anchorState := by
 /-! ## The JAL row view -/
 
 /-- A zeroed register-access block (gated off on the J-type row; never read by `advance`). -/
-def zeroAccess : Circuits.Types.RegisterAccessCols (ZMod SP1Prime) := ⟨#v[0, 0, 0, 0], ⟨0, 0⟩⟩
+@[expose] def zeroAccess : Circuits.Types.RegisterAccessCols (ZMod SP1Prime) := ⟨#v[0, 0, 0, 0], ⟨0, 0⟩⟩
 
 /-- The row view of the committed self-jump: opcode JAL, destination `x0`, immediate `op_b = 0`,
 current and next pc both `0x10000`, no commit effect. -/
-def jalView : Trace.RowView (ZMod SP1Prime) where
+@[expose] def jalView : Trace.RowView (ZMod SP1Prime) where
   state := { clk_high := 0, clk_16_24 := 0, clk_0_16 := 1, pc := #v[0, 1, 0] }
   next_pc := #v[0, 1, 0]
   adapter :=
@@ -296,7 +300,7 @@ theorem jalView_decodedInROM :
   · rfl
 
 /-- The persistent step invariant: pc at the self-jump, ROM loaded, configuration intact. -/
-def AnchorInv (s : SailState) : Prop :=
+@[expose] def AnchorInv (s : SailState) : Prop :=
   s.regs.get? Register.PC = some (65536#64) ∧ RomLoaded anchorProgram s ∧ SailConfigured s
 
 theorem anchorInv_base : AnchorInv anchorState :=
@@ -352,7 +356,7 @@ theorem anchorInv_step {s next : SailState} (inv : AnchorInv s) (step : SailStep
 /-! ## The official-Sail self-jump step -/
 
 /-- The deterministic target of the proved official-Sail self-jump. -/
-noncomputable def activeTarget : SailState := Classical.choose anchorStep
+@[expose] noncomputable def activeTarget : SailState := Classical.choose anchorStep
 
 theorem activeTarget_step : SailStep anchorState activeTarget :=
   (Classical.choose_spec anchorStep).1

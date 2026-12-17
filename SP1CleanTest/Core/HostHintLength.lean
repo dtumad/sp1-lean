@@ -1,9 +1,12 @@
+module
+
 import SP1CleanTest.Core.HintSourceExport
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Bridge
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Populate
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Bridge
 import SP1Clean.Proofs.Chips.HostHintLengthChip.Ledger
+import SP1Clean.Native.Chips.HostCallChip.Defs
 
 /-! # Current-head HINT_LEN, source authentication, and instruction handoff
 
@@ -12,6 +15,8 @@ HostCall, node, and queue-state ledgers against explicit fixture endpoints; the 
 Memory/Program/State channels remain external. These are component integration regressions,
 not a claim that the handler is installed in the full local-core ensemble.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostHintLength
 

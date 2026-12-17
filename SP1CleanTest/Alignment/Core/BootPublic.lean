@@ -1,5 +1,7 @@
-import BootTables
-import SP1CleanTest.Alignment.Core.BootElf
+module
+
+public import BootTables
+public import SP1CleanTest.Alignment.Core.BootElf
 
 /-! # One public table system for both ELF paths
 
@@ -9,12 +11,14 @@ including a fabricated vector. It uses only the public file and the
 capacities from the executable regression.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.BootElf
 open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel SP1Clean.Export
 open SP1Clean.Export.BootExecution SP1Clean.Export.BootTables
 
 /-- The smaller policy is the same for either input to HINT_READ. -/
-def policy : Packed.Policy := fun _ => layout
+@[expose] def policy : Packed.Policy := fun _ => layout
 
 theorem budget : claim.limits.LE InstalledAssembly.fixedProviderPreset := by
   unfold ResourceLimits.LE

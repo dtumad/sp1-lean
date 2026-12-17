@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.SparseHintPeakRows
-import SP1CleanTest.Alignment.Core.SparseObservedRows
+public import SP1CleanTest.Alignment.Core.SparseObservedRows
 
 /-! # Executing the live HINT peak compiler on a complete mixed tape
 
@@ -7,6 +9,8 @@ A direct WRITE prepends two bytes after an empty hint was consumed. The followin
 prepends a one-byte hint, a nine-byte hint and an empty hint in allocation order. Each
 immutable pointer receives the count and byte length of its entire suffix.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseHintPeakRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.HintNodeOccupancy

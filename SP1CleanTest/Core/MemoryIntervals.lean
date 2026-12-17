@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Semantics.Memory.PatchIntervals
 import SP1Clean.Semantics.Memory.WordIntervals
 import SP1Clean.Semantics.Memory.SailMemory
 
 /-! # Sparse memory lookup and Sail-map regressions -/
+
+public section
 
 namespace SP1CleanTest.Core.MemoryIntervals
 

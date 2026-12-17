@@ -1,11 +1,15 @@
-import SP1Clean.Proofs.Completeness.WriteCountedHints
-import Clean.Air.WitnessGeneration
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCountedHints
+public import Clean.Air.WitnessGeneration
 
 /-! # Counted WRITE demand regressions
 
 Exercise the registered read and supply generators against their real prepared hint tables.
 The same read is requested twice and two disjoint intervals share an address.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WriteCounted
 

@@ -1,10 +1,15 @@
-import SP1Clean.FormalModel.ShardRelease
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Export.NativeReadBudget
-import SP1Clean.Proofs.Operations.CumulativeBudget
-import SP1Clean.Export.NativeCumulativeSoundness
+public import SP1Clean.Proofs.Operations.CumulativeBudget
+public import SP1Clean.Export.NativeCumulativeSoundness
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # A one-byte stdout write distinguishes independent public read limits -/
+
+public section
 
 namespace SP1CleanTest.Alignment.ReadBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D

@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.FormalModel.Contracts.StockPublicOutput
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Released SDK public-output regressions
 
@@ -7,6 +9,8 @@ Expected bytes are from the pinned Rust `SP1PublicValues::{hash, blake3_hash}` o
 whose byte at offset `i` is `i % 251`. Cases straddle compression blocks, chunks and both
 balanced and left-heavy BLAKE3 trees.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.StockPublicOutput
 

@@ -1,18 +1,23 @@
-import SP1Clean.Proofs.Chips.MemoryFinalizeChip
-import SP1Clean.Math.SP1Field
-import Clean.Air.WitnessGeneration
+module
+
+public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
+public import SP1Clean.Math.SP1Field
+public import Clean.Air.WitnessGeneration
 
 /-! Final-memory routing uses addresses, so simultaneous host RAM writes remain distinct. -/
+
+public section
+
 namespace SP1CleanTest.Core.MemoryDemand
 
 open SP1Clean Air.Flat.WitnessGeneration
 
-def first : MemoryFinalizeChip.Inputs SP1Field :=
+@[expose] def first : MemoryFinalizeChip.Inputs SP1Field :=
   ⟨3, 17, 12288, 0, 4096, #v[1, 2, 3, 4], 1⟩
-def second : MemoryFinalizeChip.Inputs SP1Field :=
+@[expose] def second : MemoryFinalizeChip.Inputs SP1Field :=
   ⟨3, 17, 12288, 0, 8192, #v[5, 6, 7, 8], 1⟩
 
-def accepts (record : Channels.MemoryMsg SP1Field) : Except String Bool := do
+@[expose] def accepts (record : Channels.MemoryMsg SP1Field) : Except String Bool := do
   let prepared ← Witgen.HintIndex.prepare (Input := MemoryFinalizeChip.Inputs)
     [(17592186056704, first), (35184372101120, second)]
   let name := (MemoryFinalizeChip.circuit (p := SP1Prime)).name

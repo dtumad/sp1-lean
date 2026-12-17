@@ -1,6 +1,8 @@
-import SP1CleanTest.Core.ComponentExport
-import ToClean.Air.MessageIndex
-import SP1CleanTest.Core.EnsembleCheck
+module
+
+public import SP1CleanTest.Core.ComponentExport
+public import ToClean.Air.MessageIndex
+public import SP1CleanTest.Core.EnsembleCheck
 
 /-! # Built-in Rust export of fixed membership and a public boundary
 
@@ -9,13 +11,15 @@ Rust rendering and witness scheduling. The finite checker independently checks t
 physical rows and the separate public verifier; generation is not a completeness theorem.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.EnsembleExport
 
 open Air.Flat Circuit
 open EnsembleCheck (SP1Clean.SP1Field values verifier)
 
 /-- A fixed allowed value, its request count and a constrained generated square. -/
-def provider : GeneralFormalCircuit SP1Clean.SP1Field fieldPair field where
+@[expose] def provider : GeneralFormalCircuit SP1Clean.SP1Field fieldPair field where
   name := "allowed"
   main input := do
     let square ← witness (.expr (input.1 * input.1) : Witgen.FExpr SP1Clean.SP1Field)
@@ -33,7 +37,7 @@ def provider : GeneralFormalCircuit SP1Clean.SP1Field fieldPair field where
     simp_all
 
 /-- The value is verifier-fixed and the count belongs to upstream preallocation. -/
-def component : Component SP1Clean.SP1Field where
+@[expose] def component : Component SP1Clean.SP1Field where
   circuit := provider
   generation := .preallocated {
     channel := values
@@ -44,7 +48,7 @@ def component : Component SP1Clean.SP1Field where
   }
 
 /-- One physical provider with the original separate public pull. -/
-def ensemble : Ensemble SP1Clean.SP1Field field where
+@[expose] def ensemble : Ensemble SP1Clean.SP1Field field where
   tables := [component]
   unique_names := by simp
   channels := [values.toRaw]
@@ -62,21 +66,21 @@ def ensemble : Ensemble SP1Clean.SP1Field field where
       Verifier.Program.operations, circuit_norm] using member
 
 /-- Independent raw acceptance includes all occurrences, including the unused fixed row. -/
-def description : Air.Flat.EnsembleCheck ensemble where
+@[expose] def description : Air.Flat.EnsembleCheck ensemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
     simp [ensemble, component, Component.lookups_eq, Component.rowOperations, provider, circuit_norm]
 /-- Use Clean's scheduler with no external prover input or custom witness evaluator. -/
-def generate (value : SP1Clean.SP1Field) : Except String (EnsembleWitness ensemble) :=
+@[expose] def generate (value : SP1Clean.SP1Field) : Except String (EnsembleWitness ensemble) :=
   WitnessGeneration.generate ensemble 8 value () |>.mapError toString
 
 /-- The entire output is rendered by Clean's built-in exporter. -/
-def rust : Except String String :=
+@[expose] def rust : Except String String :=
   Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture ensemble) 8
 
 /-- Check generation against raw constraints and the full ledger. -/
-def accepts (value : SP1Clean.SP1Field) : Bool :=
+@[expose] def accepts (value : SP1Clean.SP1Field) : Bool :=
   match generate value with
   | .ok witness => description.checkWitness witness
   | .error _ => false

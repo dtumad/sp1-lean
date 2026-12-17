@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Semantics.Execution.CheckEventTape
 
 /-! # Mixed-tape checks on unordered host observations -/
+
+public section
 
 namespace SP1CleanTest.Core.EventTape
 open SP1Clean.Machine SP1Clean.Semantics.EventTape

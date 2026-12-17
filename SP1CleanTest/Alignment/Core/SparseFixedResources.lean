@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.SparseFixedBlock
 import SP1CleanTest.Core.SparseTape
 
 /-! # Physical fixed resources for a mixed HINT_READ, load, store and control tape -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseFixedResources
 open Circuit Air.Flat SP1Clean SP1Clean.TraceGen SP1CleanTest.Core.SparseTape

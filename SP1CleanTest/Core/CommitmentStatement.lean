@@ -1,12 +1,16 @@
+module
+
 import SP1Clean.Semantics.Execution.CommitmentStatement
 import SP1Clean.Semantics.Host.HostExecution
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Declaration consistency is distinct from execution and coverage
 
 These cases exercise the immutable statement meaning, including repeated declarations,
 partial coverage, flags and conflicting writes that the operational host still executes.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.CommitmentStatement
 

@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.SparseOriginalSupervisor
 import SP1CleanTest.Core.SparseTape
 
 /-! # Executing the complete original supervisor on nonempty and empty local segments -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseOriginalSupervisor
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1CleanTest.Core.SparseTape

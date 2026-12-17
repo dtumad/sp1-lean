@@ -1,7 +1,10 @@
+module
+
 import SP1Clean.Semantics.Sail.SailInstructionFrame
-import SP1Clean.Semantics.Execution.SourceExecution
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Proofs.Sail.Advance
 import SP1Clean.Proofs.Sail.InstructionDecode
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Independent memory preservation regressions
 
@@ -10,6 +13,8 @@ common independent frame theorem then preserves protected bytes without a circui
 split anchors exercise the real misaligned splitter; policy anchors reject a protected last byte
 and same-value ROM stores. Native evaluation is confined to finite source data and permissions.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.MemoryFrame
 open SP1Clean SP1Clean.Semantics

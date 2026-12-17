@@ -1,36 +1,38 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import SP1Clean.Proofs.Chips.AddiChip.Formal
-import SP1Clean.Proofs.Chips.AddwChip.Formal
-import SP1Clean.Proofs.Chips.AluX0Chip.Formal
-import SP1Clean.Proofs.Chips.BitwiseChip.Complete
-import SP1Clean.Proofs.Chips.BranchChip.Formal
-import SP1Clean.Proofs.Chips.DivRemChip.Formal
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Proofs.Chips.AddChip.Formal
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
+public import SP1Clean.Proofs.Chips.AddiChip.Formal
+public import SP1Clean.Proofs.Chips.AddwChip.Formal
+public import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+public import SP1Clean.Proofs.Chips.BitwiseChip.Complete
+public import SP1Clean.Proofs.Chips.BranchChip.Formal
+public import SP1Clean.Proofs.Chips.DivRemChip.Formal
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import SP1Clean.Proofs.Chips.JalrChip.Formal
-import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
 import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
-import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
-import SP1Clean.Proofs.Chips.LoadWordChip.Formal
-import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
-import SP1Clean.Proofs.Chips.LtChip.Complete
-import SP1Clean.Proofs.Chips.MulChip.Formal
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
-import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
-import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
-import SP1Clean.Proofs.Chips.StoreWordChip.Formal
-import SP1Clean.Proofs.Chips.SubChip.Formal
-import SP1Clean.Proofs.Chips.SubwChip.Formal
-import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import SP1Clean.Circuits.Types.CPUState
-import SP1Clean.Circuits.Types.MemoryAccess
-import SP1CleanTest.TraceGenTests.EventPopulate
+public import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+public import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+public import SP1Clean.Proofs.Chips.LtChip.Complete
+public import SP1Clean.Proofs.Chips.MulChip.Formal
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+public import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+public import SP1Clean.Proofs.Chips.SubChip.Formal
+public import SP1Clean.Proofs.Chips.SubwChip.Formal
+public import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import SP1Clean.Circuits.Types.CPUState
+public import SP1Clean.Circuits.Types.MemoryAccess
+public import SP1CleanTest.TraceGenTests.EventPopulate
 
 /-! # Real-row satisfiability anchors: every chip constraint system has an `is_real = 1` model
 
@@ -81,6 +83,8 @@ Operand non-degeneracy is stated per theorem. Where cheap, a companion theorem a
 Spec-level result computed by the row (e.g. the Lt compare bit on a true and a false comparison).
 -/
 
+public section
+
 namespace SP1Clean.NonVacuityRealTests
 
 open SP1Clean
@@ -91,7 +95,7 @@ open SP1Clean.TraceGenTests
 /-- The chip circuit's complete operation list — `main` applied to the positional input variables,
 elaborated at offset `inputs.length` (inputs first, local witnesses after), exactly as in the
 trace-generation layer (`TraceGenerator.lean`). -/
-def chipOperations (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
+@[expose] def chipOperations (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
     (main : Var Input (ZMod SP1Prime) → Circuit (ZMod SP1Prime) (Var Output (ZMod SP1Prime)))
     (inputs : List (ZMod SP1Prime)) : Operations (ZMod SP1Prime) :=
   ((main (varFromOffset Input 0)).operations inputs.length)
@@ -99,7 +103,7 @@ def chipOperations (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [Pr
 /-- The concrete row environment: the input columns positionally (indices `< inputs.length`),
 then the witness values produced by `main`'s **own** witness closures in emission order
 (`Circuit.proverEnvironment`, threading earlier witnesses into later closures). -/
-def chipEnvironment (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
+@[expose] def chipEnvironment (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
     (main : Var Input (ZMod SP1Prime) → Circuit (ZMod SP1Prime) (Var Output (ZMod SP1Prime)))
     (inputs : List (ZMod SP1Prime))
     (hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _) : Environment (ZMod SP1Prime) :=
@@ -107,7 +111,7 @@ def chipEnvironment (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [P
 
 /-- The evaluated output struct of the chip on the concrete row — the chip's own row layout,
 used by the companion Spec-level result checks. -/
-def chipOutput (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
+@[expose] def chipOutput (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [ProvableType Output]
     (main : Var Input (ZMod SP1Prime) → Circuit (ZMod SP1Prime) (Var Output (ZMod SP1Prime)))
     (inputs : List (ZMod SP1Prime))
     (hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _) : Output (ZMod SP1Prime) :=
@@ -116,7 +120,7 @@ def chipOutput (Input : TypeMap) [ProvableType Input] {Output : TypeMap} [Provab
 
 /-- Executable whole-circuit constraint check: no static lookups, and every `assertZero`
 expression of the flattened operation list (subcircuits included) evaluates to zero. -/
-def constraintsCheck (env : Environment (ZMod SP1Prime)) (ops : Operations (ZMod SP1Prime)) :
+@[expose] def constraintsCheck (env : Environment (ZMod SP1Prime)) (ops : Operations (ZMod SP1Prime)) :
     Bool :=
   (FlatOperation.lookups ops.toFlat).isEmpty &&
     (FlatOperation.constraints ops.toFlat).all fun e => decide (Expression.eval env e = 0)
@@ -144,14 +148,14 @@ theorem aluTypeEventInputs_is_real (e : AluTypeEventRec) :
 /-! ## Struct-building helpers (for chips without an `EventPopulate` input builder) -/
 
 /-- A u64 value as its four canonical u16 limbs, as a field `Word`. -/
-def u64Word (x : ℕ) : Word (ZMod SP1Prime) :=
+@[expose] def u64Word (x : ℕ) : Word (ZMod SP1Prime) :=
   #v[((x % 65536 : ℕ) : ZMod SP1Prime), (((x >>> 16) % 65536 : ℕ) : ZMod SP1Prime),
      (((x >>> 32) % 65536 : ℕ) : ZMod SP1Prime), (((x >>> 48) % 65536 : ℕ) : ZMod SP1Prime)]
 
 /-- One register-access column block from the record's value and previous/current access
 timestamps — the same formulas as `EventPopulate.registerAccessPopulate` (mirroring
 `RegisterAccessTimestamp::populate_timestamp`). -/
-def accessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (ZMod SP1Prime) :=
+@[expose] def accessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (ZMod SP1Prime) :=
   let prevLow : ℕ := if prevTs >>> 24 = currTs >>> 24 then prevTs % 16777216 else 0
   { prev_value := u64Word value
     access_timestamp :=
@@ -159,7 +163,7 @@ def accessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (
         diff_low_limb := (((currTs % 16777216 - prevLow - 1) % 65536 : ℕ) : ZMod SP1Prime) } }
 
 /-- The `CPUState` block from a canonical clk/pc (mirroring `CPUState::populate`). -/
-def cpuState (clk pc : ℕ) : Circuits.Types.CPUState (ZMod SP1Prime) :=
+@[expose] def cpuState (clk pc : ℕ) : Circuits.Types.CPUState (ZMod SP1Prime) :=
   { clk_high := ((clk >>> 24 : ℕ) : ZMod SP1Prime)
     clk_16_24 := (((clk >>> 16) % 256 : ℕ) : ZMod SP1Prime)
     clk_0_16 := ((clk % 65536 : ℕ) : ZMod SP1Prime)
@@ -168,7 +172,7 @@ def cpuState (clk pc : ℕ) : Circuits.Types.CPUState (ZMod SP1Prime) :=
 
 /-- Flatten a chip `Inputs` struct to its input-column list (`ProvableType` flattening order —
 the same order `varFromOffset` reads them back). -/
-def inputColumns {Input : TypeMap} [ProvableType Input] (s : Input (ZMod SP1Prime)) :
+@[expose] def inputColumns {Input : TypeMap} [ProvableType Input] (s : Input (ZMod SP1Prime)) :
     List (ZMod SP1Prime) := (toElements s).toList
 
 /-! ## Lt (SLT/SLTU — the EF-relevance flagship)
@@ -180,13 +184,13 @@ The gadget internals (u16 compare flags, sign-bit columns, the compare bit) are 
 chip's own `LtOperationSigned.populate` witness closure — not hand-coded. -/
 
 /-- SLT with a TRUE comparison: `rs1 = 5 < rs2 = 7` (signed), so `rd` receives `1`. -/
-def ltSltTrueEvent : TraceGen.ALUTypeEvent :=
+@[expose] def ltSltTrueEvent : TraceGen.ALUTypeEvent :=
   { clk := 9, pc := 4096, opcode := 9, b := 5, c := 7,
     opA := 7, opB := 5, opC := 6, immC := 0,
     prevTsA := 0, prevA := 0, prevTsB := 0, prevTsC := 0 }
 
 /-- SLT with a FALSE comparison: `rs1 = 7 ≥ rs2 = 5` (signed), so `rd` receives `0`. -/
-def ltSltFalseEvent : TraceGen.ALUTypeEvent :=
+@[expose] def ltSltFalseEvent : TraceGen.ALUTypeEvent :=
   { clk := 9, pc := 4096, opcode := 9, b := 7, c := 5,
     opA := 7, opB := 5, opC := 6, immC := 0,
     prevTsA := 0, prevA := 0, prevTsB := 0, prevTsC := 0 }
@@ -221,13 +225,13 @@ theorem lt_slt_false_bit :
 
 /-- AND row: `rs1 = 0x00FF`, `rs2 = 0x0F0F`, so `rd` receives `0x000F`. Register-variant, same
 state/timestamp discipline as the Lt seed. -/
-def bitwiseAndEvent : TraceGen.ALUTypeEvent :=
+@[expose] def bitwiseAndEvent : TraceGen.ALUTypeEvent :=
   { clk := 9, pc := 4096, opcode := 5, b := 0x00FF, c := 0x0F0F,
     opA := 7, opB := 5, opC := 6, immC := 0,
     prevTsA := 0, prevA := 0, prevTsB := 0, prevTsC := 0 }
 
 /-- XOR row: `rs1 = 0x00FF`, `rs2 = 0x0F0F`, so `rd` receives `0x0FF0`. -/
-def bitwiseXorEvent : TraceGen.ALUTypeEvent :=
+@[expose] def bitwiseXorEvent : TraceGen.ALUTypeEvent :=
   { bitwiseAndEvent with opcode := 3 }
 
 /-- **`BitwiseChip` is satisfiable on a real AND row**: the full constraint system holds on the
@@ -250,7 +254,7 @@ theorem bitwise_xor_real_row_satisfiable :
 
 /-- LUI row: `x7 := 0x12345000` (`is_auipc = 0`, `op_b_imm` the already-shifted U-immediate),
 write access clock `13` against previous timestamp `0`. -/
-def utypeLuiInputs : UTypeChip.Inputs (ZMod SP1Prime) :=
+@[expose] def utypeLuiInputs : UTypeChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -260,7 +264,7 @@ def utypeLuiInputs : UTypeChip.Inputs (ZMod SP1Prime) :=
 
 /-- AUIPC row: `x7 := pc + 0x1000 = 0x2000` at `pc = 0x1000` (`is_auipc = 1`, the witnessed
 addend is the pc word). -/
-def utypeAuipcInputs : UTypeChip.Inputs (ZMod SP1Prime) :=
+@[expose] def utypeAuipcInputs : UTypeChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -287,7 +291,7 @@ theorem utype_auipc_real_row_satisfiable :
 
 /-- JALR row: `x7 := pc + 4 = 0x1004`, jump to `rs1 + imm = 0x2000 + 0x10 = 0x2010` (aligned,
 `lsb = 0`), with `rs1 = x5 = 0x2000`. -/
-def jalrInputs : JalrChip.Inputs (ZMod SP1Prime) :=
+@[expose] def jalrInputs : JalrChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -311,7 +315,7 @@ RAM word `0x1111222233334444` at the 8-byte-aligned address; RAM previously touc
 
 /-- The RAM-access column block for the shared load/store row: previous value
 `0x1111222233334444`, previously accessed at `(0, 0)`, current access at `clk_low = 9`. -/
-def ramAccess : Circuits.Types.MemoryAccessCols (ZMod SP1Prime) :=
+@[expose] def ramAccess : Circuits.Types.MemoryAccessCols (ZMod SP1Prime) :=
   { prev_value := u64Word 0x1111222233334444
     access_timestamp :=
       { prev_high := 0, prev_low := 0, compare_low := 1, diff_low_limb := 9,
@@ -320,7 +324,7 @@ def ramAccess : Circuits.Types.MemoryAccessCols (ZMod SP1Prime) :=
 /-- LW row: `x7 := signExtend32(mem[0x12004])` — base `x5 = 0x12000`, imm `4`, so `offset_bit = 1`
 selects the high 32-bit half `[0x2222, 0x1111]` of the RAM word (loaded value `0x11112222`,
 `msb = 0`). -/
-def loadWordInputs : LoadWordChip.Inputs (ZMod SP1Prime) :=
+@[expose] def loadWordInputs : LoadWordChip.Inputs (ZMod SP1Prime) :=
   { is_lw := 1, is_lwu := 0
     state := cpuState 9 4096
     adapter :=
@@ -342,7 +346,7 @@ theorem loadword_real_row_satisfiable :
 
 /-- LB row: `x7 := signExtend8(mem[0x12005])` — offset bits `[1,0,1]` select limb 2 (`0x2222`)
 and its high byte (`0x22`; `msb = 0`, loaded value `0x22`). -/
-def loadByteInputs : LoadByteChip.Inputs (ZMod SP1Prime) :=
+@[expose] def loadByteInputs : LoadByteChip.Inputs (ZMod SP1Prime) :=
   { is_lb := 1, is_lbu := 0
     state := cpuState 9 4096
     adapter :=
@@ -365,7 +369,7 @@ theorem loadbyte_real_row_satisfiable :
 
 /-- LH row: `x7 := signExtend16(mem[0x12006])` — offset bits `[1,1]` (address bits 1/2) select
 limb 3 (`0x1111`; `msb = 0`). -/
-def loadHalfInputs : LoadHalfChip.Inputs (ZMod SP1Prime) :=
+@[expose] def loadHalfInputs : LoadHalfChip.Inputs (ZMod SP1Prime) :=
   { is_lh := 1, is_lhu := 0
     state := cpuState 9 4096
     adapter :=
@@ -385,7 +389,7 @@ theorem loadhalf_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- LD row: `x7 := mem[0x12000] = 0x1111222233334444` (8-byte aligned, imm `0`). -/
-def loadDoubleInputs : LoadDoubleChip.Inputs (ZMod SP1Prime) :=
+@[expose] def loadDoubleInputs : LoadDoubleChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -405,7 +409,7 @@ theorem loaddouble_real_row_satisfiable :
 /-- LoadX0 row: `lw x0, 4(x5)` — a real load discarded into `x0` (`op_a_0 = 1`, the x0 read is
 the zero word; the chip asserts the destination IS x0). The memory read itself is non-degenerate
 (the same RAM word as the other loads). -/
-def loadX0Inputs : LoadX0Chip.Inputs (ZMod SP1Prime) :=
+@[expose] def loadX0Inputs : LoadX0Chip.Inputs (ZMod SP1Prime) :=
   { is_lb := 0, is_lbu := 0, is_lh := 0, is_lhu := 0, is_lw := 1, is_lwu := 0, is_ld := 0
     state := cpuState 9 4096
     adapter :=
@@ -424,7 +428,7 @@ theorem loadx0_real_row_satisfiable :
 /-! ## Addi -/
 
 /-- ADDI row: `x7 := x5 + 23 = 123` with `x5 = 100`. -/
-def addiInputs : AddiChip.Inputs (ZMod SP1Prime) :=
+@[expose] def addiInputs : AddiChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -442,12 +446,12 @@ theorem addi_real_row_satisfiable :
 
 /-- DIVU row: `x7 := 100 / 7 = 14` (remainder `2`, divisor nonzero). R-type register row with the
 standard state/timestamp discipline. -/
-def divRemDivuEvent : AluEventRec :=
+@[expose] def divRemDivuEvent : AluEventRec :=
   { clk := 9, pc := 4096, a := 14, b := 100, c := 7, opA := 7, opB := 5, opC := 6,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
 /-- DIVU is selected by seven zero selector inputs. -/
-def divRemDivuInputs : List (ZMod SP1Prime) :=
+@[expose] def divRemDivuInputs : List (ZMod SP1Prime) :=
   rTypeEventInputs divRemDivuEvent ++ [0, 0, 0, 0, 0, 0, 0]
 
 /-- **`DivRemChip` is satisfiable on a real DIVU row**: the full constraint system holds on
@@ -461,13 +465,13 @@ theorem divrem_divu_real_row_satisfiable :
 /-! ## ShiftLeft / ShiftRight -/
 
 /-- SLL row: `x7 := 0x1234 <<< 8 = 0x123400` (register shift amount `x6 = 8`). -/
-def shiftLeftEvent : AluTypeEventRec :=
+@[expose] def shiftLeftEvent : AluTypeEventRec :=
   { clk := 9, pc := 4096, a := 0x123400, b := 0x1234, c := 8, opA := 7, opB := 5, opC := 6,
     immC := 0, tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0,
     tsC := 11, prevTsC := 0 }
 
 /-- SLL inputs: state and adapter cells, followed by the two opcode selectors. -/
-def shiftLeftInputs : List (ZMod SP1Prime) :=
+@[expose] def shiftLeftInputs : List (ZMod SP1Prime) :=
   (aluTypeEventInputs shiftLeftEvent).drop 1 ++ [1, 0]
 
 /-- **`ShiftLeftChip` is satisfiable on a real SLL row**: the full constraint system holds on
@@ -480,13 +484,13 @@ theorem shiftleft_sll_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- SRL row: `x7 := 0x1234 >>> 4 = 0x123` (register shift amount `x6 = 4`). -/
-def shiftRightEvent : AluTypeEventRec :=
+@[expose] def shiftRightEvent : AluTypeEventRec :=
   { clk := 9, pc := 4096, a := 0x123, b := 0x1234, c := 4, opA := 7, opB := 5, opC := 6,
     immC := 0, tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0,
     tsC := 11, prevTsC := 0 }
 
 /-- Physical SRL input row, with four explicit opcode selectors. -/
-def shiftRightInputs : List (ZMod SP1Prime) :=
+@[expose] def shiftRightInputs : List (ZMod SP1Prime) :=
   (aluTypeEventInputs shiftRightEvent).drop 1 ++ [1, 0, 0, 0]
 
 /-- **`ShiftRightChip` is satisfiable on a real SRL row**: the full constraint system holds on
@@ -501,7 +505,7 @@ theorem shiftright_srl_real_row_satisfiable :
 /-! ## Add / Sub / Addw / Subw (fixed-witness R-type / ALU-type rows, no hint) -/
 
 /-- ADD row: `x7 := x5 + x6 = 100 + 23 = 123`. -/
-def addEvent : AluEventRec :=
+@[expose] def addEvent : AluEventRec :=
   { clk := 9, pc := 4096, a := 123, b := 100, c := 23, opA := 7, opB := 5, opC := 6,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
@@ -513,7 +517,7 @@ theorem add_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- SUB row: `x7 := x5 - x6 = 123 - 23 = 100`. -/
-def subEvent : AluEventRec :=
+@[expose] def subEvent : AluEventRec :=
   { clk := 9, pc := 4096, a := 100, b := 123, c := 23, opA := 7, opB := 5, opC := 6,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
@@ -525,7 +529,7 @@ theorem sub_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- ADDW row (ALU-type, register): `x7 := (x5 + x6)ʷ = 100 + 23 = 123`. -/
-def addwEvent : AluTypeEventRec :=
+@[expose] def addwEvent : AluTypeEventRec :=
   { clk := 9, pc := 4096, a := 123, b := 100, c := 23, opA := 7, opB := 5, opC := 6, immC := 0,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
@@ -537,7 +541,7 @@ theorem addw_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- SUBW row: `x7 := (x5 - x6)ʷ = 123 - 23 = 100`. -/
-def subwEvent : AluEventRec :=
+@[expose] def subwEvent : AluEventRec :=
   { clk := 9, pc := 4096, a := 100, b := 123, c := 23, opA := 7, opB := 5, opC := 6,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
@@ -551,12 +555,12 @@ theorem subw_real_row_satisfiable :
 /-! ## Mul -/
 
 /-- MUL row: `x7 := x5 * x6 = 7 * 6 = 42`. -/
-def mulEvent : AluEventRec :=
+@[expose] def mulEvent : AluEventRec :=
   { clk := 9, pc := 4096, a := 42, b := 7, c := 6, opA := 7, opB := 5, opC := 6,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
 /-- Reader inputs followed by the five explicit selectors for MUL. -/
-def mulInputs : List (ZMod SP1Prime) :=
+@[expose] def mulInputs : List (ZMod SP1Prime) :=
   (rTypeEventInputs mulEvent).drop 1 ++ [1, 0, 0, 0, 0]
 
 /-- **`MulChip` is satisfiable on a real MUL row**: the full constraint system holds on
@@ -570,7 +574,7 @@ theorem mul_real_row_satisfiable :
 
 /-- BEQ (taken) row: `beq x5, x6, +0x100` with `x5 = x6 = 42` (equal, nonzero operands; the
 branch is taken, `next_pc = 0x1100`). The branch adapter reads rs1 on the `op_a` slot. -/
-def branchBeqInputs : BranchChip.Inputs (ZMod SP1Prime) :=
+@[expose] def branchBeqInputs : BranchChip.Inputs (ZMod SP1Prime) :=
   { state := cpuState 9 4096
     adapter :=
       { op_a := 5, op_a_memory := accessCols 42 0 13, op_a_0 := 0,
@@ -587,7 +591,7 @@ theorem branch_beq_taken_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- JAL row: `jal x7, +0x100` at `pc = 0x1000` (link `x7 := 0x1004`, jump to `0x1100`). -/
-def jalInputs : JalChip.Inputs (ZMod SP1Prime) :=
+@[expose] def jalInputs : JalChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -610,7 +614,7 @@ word per the chip's selection gates. -/
 
 /-- SW row: `sw x7, 4(x5)` with `x7 = 0xAABBCCDD` — `offset_bit = 1` replaces the high 32-bit
 half: new RAM word `0xAABBCCDD33334444`. -/
-def storeWordInputs : StoreWordChip.Inputs (ZMod SP1Prime) :=
+@[expose] def storeWordInputs : StoreWordChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -630,7 +634,7 @@ theorem storeword_real_row_satisfiable :
 
 /-- SH row: `sh x7, 6(x5)` with `x7 = 0xCCDD` — offset bits `[1,1]` replace limb 3: new RAM word
 `0xCCDD222233334444`. -/
-def storeHalfInputs : StoreHalfChip.Inputs (ZMod SP1Prime) :=
+@[expose] def storeHalfInputs : StoreHalfChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -650,7 +654,7 @@ theorem storehalf_real_row_satisfiable :
 
 /-- SB row: `sb x7, 5(x5)` with `x7 = 0xEE` — offset bits `[1,0,1]` replace the high byte of
 limb 2 (`0x2222 → 0xEE22`, `increment = 0xCC00`): new RAM word `0x1111EE2233334444`. -/
-def storeByteInputs : StoreByteChip.Inputs (ZMod SP1Prime) :=
+@[expose] def storeByteInputs : StoreByteChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -673,7 +677,7 @@ theorem storebyte_real_row_satisfiable :
   constraintsHold_of_check (by native_decide)
 
 /-- SD row: `sd x7, 0(x5)` with `x7 = 0xAABBCCDD11223344` (the whole RAM word replaced). -/
-def storeDoubleInputs : StoreDoubleChip.Inputs (ZMod SP1Prime) :=
+@[expose] def storeDoubleInputs : StoreDoubleChip.Inputs (ZMod SP1Prime) :=
   { is_real := 1
     state := cpuState 9 4096
     adapter :=
@@ -694,7 +698,7 @@ theorem storedouble_real_row_satisfiable :
 
 /-- AluX0 row: `add x0, x5, x6` — a real ALU op discarded into `x0` (`op_a_0 = 1`, asserted; the
 x0 read is the zero word) with non-degenerate sources `x5 = 100`, `x6 = 23` (opcode `0` = ADD). -/
-def aluX0Inputs : AluX0Chip.Inputs (ZMod SP1Prime) :=
+@[expose] def aluX0Inputs : AluX0Chip.Inputs (ZMod SP1Prime) :=
   { state := cpuState 9 4096
     adapter :=
       { op_a := 0, op_a_memory := accessCols 0 0 13, op_a_0 := 1,

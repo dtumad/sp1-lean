@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Semantics.Execution.ControlSnapshot
 
 /-! # Finite control-transfer replay -/
+
+public section
 
 namespace SP1CleanTest.Core.ControlSnapshot
 open SP1Clean.Semantics LeanRV64D

@@ -1,6 +1,10 @@
-import SP1Clean.Export.PrivateHintSource
+module
+
+public import SP1Clean.Export.PrivateHintSource
 
 /-! # Private queue and weighted publication regressions -/
+
+public section
 
 namespace SP1CleanTest.PrivateHintSource
 open SP1Clean SP1Clean.Semantics SP1Clean.Semantics.HintQueue SP1Clean.HostHintQueue

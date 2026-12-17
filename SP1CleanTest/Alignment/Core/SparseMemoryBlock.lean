@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.SparseMemoryBlock
-import SP1CleanTest.Core.SparseTape
+public import SP1CleanTest.Core.SparseTape
 
 /-! # The original RAM publishers and finalizers on a mixed sparse tape -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseMemoryBlock
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Soundness SP1CleanTest.Core.SparseTape

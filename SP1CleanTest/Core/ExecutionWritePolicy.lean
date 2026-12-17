@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Shard
+module
+
+public import SP1Clean.FormalModel.Shard
 import SP1Clean.Semantics.Execution.Boot
 import SP1Clean.Proofs.Sail.InstructionDecode
 
@@ -8,6 +10,8 @@ The source is valid, and SW would write exactly the instruction word already pre
 Every nonempty execution beginning with that ordinary event is rejected by the native contract,
 even under an unrestricted resource profile. Empty identities remain admissible.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ExecutionWritePolicy
 

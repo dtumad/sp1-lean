@@ -1,12 +1,16 @@
+module
+
 import SP1Clean.Semantics.Resources.ResourceLimits
-import SP1Clean.Semantics.Host.HostExecution
-import SP1Clean.Semantics.Memory.MemorySpan
+public import SP1Clean.Semantics.Host.HostExecution
+public import SP1Clean.Semantics.Memory.MemorySpan
 
 /-! # Range consumers at boundary and cell-cover edges
 
 These use a non-SP1 range to check that the host interpreter and span arithmetic consume the
 shared data. They do not claim that an arbitrary range is realized by the pinned Sail platform.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ResourceLayout
 open SP1Clean.Semantics

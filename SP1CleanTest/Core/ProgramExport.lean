@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import SP1CleanTest.Core.ComponentExport
-import ToClean.Air.SlotChannelScan
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import SP1CleanTest.Core.ComponentExport
+public import ToClean.Air.SlotChannelScan
 import ToClean.Air.MessageIndex
-import ToClean.Circuit.VerifierInteractions
+public import ToClean.Circuit.VerifierInteractions
 
 /-! # Program preprocessing and count export
 
@@ -11,6 +13,8 @@ instructions and an empty inventory exercise unused rows, repeated requests and 
 padding. Rust compares them with SP1's independent preprocessing, AIR and count generation.
 The same built-in scheduler also handles a sparse, unordered ROM with colliding low PC limbs.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ProgramExport
 
@@ -21,17 +25,17 @@ open ComponentExport (SP1Field)
 abbrev Requests (n : ℕ) := ProvableVector ProgramMsg n
 
 /-- ADDI x1,x2,7; ADD x1,x2,x3; ECALL. The last instruction is unused in the count fixture. -/
-def image : ProgramImage := ⟨[(65536, 0x00710093), (65540, 0x003100b3), (65544, 0x73)], 65536, []⟩
+@[expose] def image : ProgramImage := ⟨[(65536, 0x00710093), (65540, 0x003100b3), (65544, 0x73)], 65536, []⟩
 
 /-- No decoded instruction is available to serve a request. -/
-def emptyImage : ProgramImage := ⟨[], 65536, []⟩
+@[expose] def emptyImage : ProgramImage := ⟨[], 65536, []⟩
 
 /-- Sparse addresses retain source order and use all three PC limbs. -/
-def sparseImage : ProgramImage :=
+@[expose] def sparseImage : ProgramImage :=
   ⟨[(0x200040004, 0x00710093), (0x10004, 0x003100b3), (0x10000000c, 0x73)], 0x200040004, []⟩
 
 /-- Public requests contribute one Program pull each. -/
-def verifier (n : ℕ) : Verifier.Program SP1Field (Requests n) where
+@[expose] def verifier (n : ℕ) : Verifier.Program SP1Field (Requests n) where
   Spec _ _ := True
   soundness := by intros; trivial
   main requests := Verifier.ofInteractions
@@ -42,7 +46,7 @@ def verifier (n : ℕ) : Verifier.Program SP1Field (Requests n) where
       simp [circuit_norm, ChannelInteraction.Requirements])
 
 /-- Close the Program channel with the production fixed provider. -/
-def ensemble (rom : ProgramImage) (n : ℕ) : Ensemble SP1Field (Requests n) where
+@[expose] def ensemble (rom : ProgramImage) (n : ℕ) : Ensemble SP1Field (Requests n) where
   tables := [FixedProgramProvider.Preprocessed.component rom]
   unique_names := by simp
   channels := [programChannel.toRaw]
@@ -63,7 +67,7 @@ def ensemble (rom : ProgramImage) (n : ℕ) : Ensemble SP1Field (Requests n) whe
     exact List.mem_singleton.mpr rfl
 
 /-- Raw acceptance covers every constraint and Program occurrence. -/
-def description (rom : ProgramImage) (n : ℕ) : EnsembleCheck (ensemble rom n) where
+@[expose] def description (rom : ProgramImage) (n : ℕ) : EnsembleCheck (ensemble rom n) where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
@@ -72,19 +76,19 @@ def description (rom : ProgramImage) (n : ℕ) : EnsembleCheck (ensemble rom n) 
     simp [FixedProgramProvider.Preprocessed.component_lookups]
 
 /-- Use Clean's unmodified preallocation and demand scheduling. -/
-def generate (rom : ProgramImage) {n : ℕ} (requests : Requests n SP1Field) :
+@[expose] def generate (rom : ProgramImage) {n : ℕ} (requests : Requests n SP1Field) :
     Except String (EnsembleWitness (ensemble rom n)) :=
   WitnessGeneration.generate (ensemble rom n) 8 requests ()
     |>.mapError toString
 
 /-- Two repeated ADDI fetches and one ADD fetch leave ECALL unused. -/
-def requests : Requests 3 SP1Field :=
+@[expose] def requests : Requests 3 SP1Field :=
   let first := FixedProgramProvider.Preprocessed.message (p := SP1Prime) image 0
   let second := FixedProgramProvider.Preprocessed.message (p := SP1Prime) image 1
   #v[first, first, second]
 
 /-- Requests are independent of physical ROM order and repeat the high-address ECALL. -/
-def sparseRequests : Requests 4 SP1Field :=
+@[expose] def sparseRequests : Requests 4 SP1Field :=
   let first := FixedProgramProvider.Preprocessed.message (p := SP1Prime) sparseImage 0
   let second := FixedProgramProvider.Preprocessed.message (p := SP1Prime) sparseImage 1
   let third := FixedProgramProvider.Preprocessed.message (p := SP1Prime) sparseImage 2
@@ -172,7 +176,7 @@ private def slotScanChecks : Bool := Id.run do
 example : slotScanChecks = true := by native_decide
 
 /-- Active, unused and empty providers all use the built-in Rust emitter. -/
-def rustExports : List (String × Except String String) :=
+@[expose] def rustExports : List (String × Except String String) :=
   [("program_fixed.rs", Backends.Plonky3.Print.ensembleToRust
       (ComponentExport.fixture (ensemble image 3)) 8),
    ("program_unused.rs", Backends.Plonky3.Print.ensembleToRust

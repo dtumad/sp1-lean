@@ -1,7 +1,11 @@
+module
+
 import ToClean.Air.PackedRows
 import ToClean.Air.EnsembleCheck
 
 /-! # Ordered compaction and the characteristic bound -/
+
+public section
 
 namespace SP1CleanTest.Core.PackedRows
 open Circuit Air.Flat

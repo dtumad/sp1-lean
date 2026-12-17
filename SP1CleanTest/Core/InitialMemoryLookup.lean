@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.InitialMemoryLookup
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+module
+
+public import SP1Clean.Native.Operations.InitialMemoryLookup
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 
 /-! # Initial-memory AIR regressions
 
@@ -8,6 +10,8 @@ These checks run the circuit's witness program and evaluate its actual flattened
 membership pulls. Interaction balance belongs to the ensemble tests. The negative cases distinguish
 fixed-row authentication from address containment: either can fail while the other still holds.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.InitialMemoryLookup
 
@@ -21,7 +25,7 @@ private def memory : ByteMemory := ⟨[(7, 42), (0, 13), (7, 9), (15, 255)]⟩
 #assert_exportable (circuit (p := SP1Clean.SP1Prime) memory 16 (by norm_num))
 
 /-- Evaluate flattened assertions and concrete initial-memory membership; balance is checked separately. -/
-def localConstraints (memory : ByteMemory) (limit : ℕ) (env : Environment SP1Field)
+@[expose] def localConstraints (memory : ByteMemory) (limit : ℕ) (env : Environment SP1Field)
     (operations : List (FlatOperation SP1Field)) : Bool :=
   operations.all fun operation =>
     match operation with

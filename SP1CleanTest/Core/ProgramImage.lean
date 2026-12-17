@@ -1,6 +1,10 @@
-import SP1Clean.Semantics.Execution.Boot
+module
+
+public import SP1Clean.Semantics.Execution.Boot
 
 /-! # Finite program-image validation regressions -/
+
+public section
 
 namespace SP1CleanTest.Core.ProgramImage
 

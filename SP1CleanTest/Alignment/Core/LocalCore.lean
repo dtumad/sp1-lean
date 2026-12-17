@@ -1,15 +1,17 @@
+module
+
 import SP1Clean.Soundness.LocalCoreTransport
 import SP1Clean.Soundness.WalkTimeline
 import SP1Clean.Soundness.ProtectedLocalCore
 import SP1Clean.Soundness.ProtectedOrdinaryReceipt
 import SP1Clean.Soundness.HostHintQueueBoundary
-import SP1Clean.Native.Operations.CommitmentStatement
+public import SP1Clean.Native.Operations.CommitmentStatement
 import SP1Clean.Proofs.Chips.HostCommitChip.Populate
-import SP1Clean.Semantics.Host.HostSnapshot
-import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1CleanTest.Alignment.Support.LocalCoreFixture
-import ToClean.Air.FiniteLookup
-import Clean.Circuit.WitnessExport
+public import SP1Clean.Semantics.Host.HostSnapshot
+public import SP1Clean.Semantics.Memory.InstructionWrite
+public import SP1CleanTest.Alignment.Support.LocalCoreFixture
+public import ToClean.Air.FiniteLookup
+public import Clean.Circuit.WitnessExport
 
 /-! # Complete local-assembly constraint and ledger regression
 
@@ -23,6 +25,8 @@ exercise the grounding interfaces; stopped-source rows are rejected while identi
 This is AIR conformance, not an execution theorem. The whole-assembly checks are listed in `checks`
 and run compiled by `lake exe sp1Checks`.
 -/
+
+public section
 
 -- Local bank and memory preservation checks; complete public-statement binding is
 -- tested by the installed commitment export fixtures.
@@ -726,11 +730,11 @@ def addFixture : ProgramImage × ExecutionSnapshot × SP1PublicIO SP1Field × Li
   (image, source, publicInput, baseRows)
 
 /-- Execute actual row programs and fixed lookups, allowing an extension's additional fixed tables. -/
-def evaluateComponent (image : ProgramImage) (source : ExecutionSnapshot) (component : Component SP1Field)
+@[expose] def evaluateComponent (image : ProgramImage) (source : ExecutionSnapshot) (component : Component SP1Field)
     (inputs : List SP1Field) (extraLookups : List (FiniteLookup SP1Field)) : Bool × Ledger :=
   evaluate image source component inputs extraLookups
 
 /-- Construct real Byte/Range providers at their stable local-assembly positions. -/
-def provideBytes := byteProvider
+@[expose] def provideBytes := byteProvider
 
 end SP1CleanTest.Core.LocalCore

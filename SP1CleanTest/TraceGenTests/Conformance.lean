@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Math.Word
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Shared scaffolding for the circuit-as-trace-generator layer (`TraceGenTests/`).
 
@@ -12,6 +14,8 @@ The chips are field-generic over `ZMod p`; the anchors run at SP1's **concrete f
 (KoalaBear), where SP1's prover actually runs, so this file discharges the chips' `Fact`
 assumptions once at that prime. The generic generators stay axiom-clean. -/
 
+public section
+
 namespace SP1Clean.TraceGenTests
 
 open SP1Clean
@@ -20,6 +24,6 @@ open SP1Clean
 `Model.SP1Field`. -/
 
 /-- Cast a single ℕ (a canonical field value) into SP1's field. -/
-def toField (n : ℕ) : ZMod SP1Prime := (n : ZMod SP1Prime)
+@[expose] def toField (n : ℕ) : ZMod SP1Prime := (n : ZMod SP1Prime)
 
 end SP1Clean.TraceGenTests

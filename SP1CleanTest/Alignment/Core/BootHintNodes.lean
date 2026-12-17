@@ -1,8 +1,12 @@
-import SP1Clean.Export.BootHintPorts
+module
+
+public import SP1Clean.Export.BootHintPorts
 import SP1CleanTest.Alignment.Core.LocalAssertion
 import ToClean.Air.EnsembleCheck
 
 /-! # Empty hints, marker collisions, padding and address overflow -/
+
+public section
 
 namespace SP1CleanTest.Core.BootHintNodes
 open Air.Flat Circuit Gadgets SP1Clean SP1Clean.Export BootHintSpans

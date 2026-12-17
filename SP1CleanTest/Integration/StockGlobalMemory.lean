@@ -1,12 +1,16 @@
-import SP1Clean.Export.ElfBoot
-import SP1Clean.Export.ShardCoreRecords
-import SP1CleanTest.Integration.StockExecutionChain
+module
+
+public import SP1Clean.Export.ElfBoot
+public import SP1Clean.Export.ShardCoreRecords
+public import SP1CleanTest.Integration.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
 
 The guest writes 90 to 0x123400 and loads it into x3 before declaring its digests.
 The same Rust events arrive in one packed proof record or in five separate records.
 -/
+
+public section
 
 namespace SP1CleanTest.Integration.StockGlobalMemory
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export SP1Clean.FormalModel.StockMemoryLedger
@@ -17,7 +21,7 @@ open SP1CleanTest.Integration.StockExecutionChain (guestImage)
 open SP1Clean.FormalModel.StockGlobalSum in
 /-- The starting point collides in the first or third incomplete addition. Two encoded
 identities take all six steps and return the encoded identity. -/
-def checkExceptional (_ : Unit) : Bool :=
+@[expose] def checkExceptional (_ : Unit) : Bool :=
   (checkedAdd start offset).isNone && (checkedAdd offset start).isNone &&
     checkedAdd offset offset == some offset
 
@@ -162,7 +166,7 @@ def checkElf (_ : Unit) : Bool := (do
 
 /-- Compare both ELF classes with the released loader, including partial chunks, shared
 pages, untrusted code and a note after an unrelated padded note. -/
-def checkElfLoader (_ : Unit) : Bool := (do
+@[expose] def checkElfLoader (_ : Unit) : Bool := (do
   let cases ← (← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
   for c in cases do
     let file : ByteArray := ⟨(← c.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩

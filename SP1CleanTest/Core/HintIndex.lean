@@ -1,21 +1,26 @@
-import ToClean.Air.HintIndex
+module
+
+public import ToClean.Air.HintIndex
 import SP1Clean.Native.Operations.CumulativeTables
 import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.HaltChip.Formal
-import Clean.Air.WitnessGeneration
+public import Clean.Air.WitnessGeneration
+import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
 
 /-! Private-index regressions: high keys, zero keys, missing keys, and duplicate rejection. -/
+
+public section
 
 namespace SP1CleanTest.Core.HintIndex
 
 open Air.Flat.WitnessGeneration
 
-def entries : List (UInt64 × Vector SP1Field 2) :=
+@[expose] def entries : List (UInt64 × Vector SP1Field 2) :=
   [(0, #v[7, 11]), (1, #v[13, 17]), (256, #v[19, 23]),
    (281474976710655, #v[29, 31]), (18446744073709551615, #v[37, 41])]
 
-def check : Except String Bool := do
+@[expose] def check : Except String Bool := do
   let prepared ← Witgen.HintIndex.prepare (Input := fields 2) entries
   let hint : ProverHint SP1Field := readNamedRows [
     ("values.index", .ofRows (prepared.index.map (·.toArray)) 1),
@@ -31,7 +36,7 @@ example : (Witgen.HintIndex.prepare (F := SP1Field) (Input := fields 2)
     [(0, #v[1, 2]), (0, #v[3, 4])]).isOk = false := by native_decide
 
 /-- Equal clocks with different word indices and equal indices at different clocks stay distinct. -/
-def checkTuples : Except String Bool := do
+@[expose] def checkTuples : Except String Bool := do
   let entries : List (List UInt64 × Vector SP1Field 2) :=
     [([16777217, 0], #v[7, 11]), ([16777217, 281474976710655], #v[13, 17]),
      ([281474976710655, 0], #v[19, 23]), ([18446744073709551615, 18446744073709551615], #v[29, 31])]

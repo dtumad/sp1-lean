@@ -1,8 +1,11 @@
-import SP1Clean.Proofs.Completeness.Providers
+module
+
+public import SP1Clean.Proofs.Completeness.Providers
 import SP1Clean.Proofs.Completeness.Ledger
 import SP1Clean.Machine.Ledger.BalanceBridge
 import ToClean.Air.TableEvaluation
-import SP1CleanTest.TraceGenTests.Conformance
+public import SP1CleanTest.TraceGenTests.Conformance
+import SP1Clean.Native.Operations.AddressOperation
 
 /-! # Provider multiplicity witness-generation regressions
 
@@ -21,6 +24,8 @@ unconstrained input arrays. `native_decide` is confined to this test library and
 finite evaluated interaction lists. This battery does not select the source-backed preprocessing
 demand inventory used by exact transport; that remains an explicit integration input and contract.
 -/
+
+public section
 
 namespace SP1Clean.Audit.ProviderMultiplicity
 
@@ -46,21 +51,21 @@ private theorem table_interactionsWith_eq_interactions {t : Table (ZMod SP1Prime
 
 
 /-- Initialize the tested provider's canonical input entry from its actual rows. -/
-def data (component : Component (ZMod SP1Prime)) (inputs : List (component.Input (ZMod SP1Prime))) :
+@[expose] def data (component : Component (ZMod SP1Prime)) (inputs : List (component.Input (ZMod SP1Prime))) :
     ProverData (ZMod SP1Prime) := component.inputData inputs (.empty _)
 
 /-- None of the provider witnesses below consults a prover hint. -/
-def hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _
+@[expose] def hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _
 
 /-! ## Byte padding and aggregation -/
 
-def bytePadding : TraceGen.ByteEntry := ⟨17, 34, 0⟩
-def byteAggregate : TraceGen.ByteEntry := ⟨17, 34, 7⟩
+@[expose] def bytePadding : TraceGen.ByteEntry := ⟨17, 34, 0⟩
+@[expose] def byteAggregate : TraceGen.ByteEntry := ⟨17, 34, 7⟩
 
-def bytePaddingTable : Table (ZMod SP1Prime) :=
+@[expose] def bytePaddingTable : Table (ZMod SP1Prime) :=
   Table.build ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [bytePadding]) (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [bytePadding])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
-def byteAggregateTable : Table (ZMod SP1Prime) :=
+@[expose] def byteAggregateTable : Table (ZMod SP1Prime) :=
   Table.build ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [byteAggregate]) (data ByteChip.U8Range.component (ByteChip.PairInputs.traceInputs [byteAggregate])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
 theorem bytePaddingTable_constraints : bytePaddingTable.Constraints := by
@@ -91,12 +96,12 @@ theorem byteAggregateTable_preservesMultiplicity :
 /-! ### Aggregate count through the machine balance dialect -/
 
 /-- The exact Byte row shared by the aggregate provider and its seven unit consumers. -/
-def byteAggregateMessage : ByteRow (ZMod SP1Prime) := ⟨3, 0, 17, 34⟩
+@[expose] def byteAggregateMessage : ByteRow (ZMod SP1Prime) := ⟨3, 0, 17, 34⟩
 
 /-- One aggregate `+7` provider interaction and seven matching unit pulls.  The provider interaction
 is the one produced by `Table.build`, so this tests the integration seam rather than a parallel
 hand-written positive access. -/
-def byteAggregateLedger : List (Interaction (ZMod SP1Prime)) :=
+@[expose] def byteAggregateLedger : List (Interaction (ZMod SP1Prime)) :=
   (byteAggregateTable.interactions) ++
     List.replicate 7 (Channels.byteChannel.pulledIfValue 1 byteAggregateMessage)
 
@@ -171,10 +176,10 @@ theorem byteAggregateLedger_balancedInteractions :
 
 /-! ## Range and Program aggregation -/
 
-def rangeAggregate : TraceGen.RangeEntry := ⟨123, 9⟩
-def rangeWidth8 : RangeChip.Width := ⟨8, by norm_num⟩
+@[expose] def rangeAggregate : TraceGen.RangeEntry := ⟨123, 9⟩
+@[expose] def rangeWidth8 : RangeChip.Width := ⟨8, by norm_num⟩
 
-def rangeAggregateTable : Table (ZMod SP1Prime) :=
+@[expose] def rangeAggregateTable : Table (ZMod SP1Prime) :=
   Table.build (RangeChip.componentFor rangeWidth8)
     (RangeChip.traceInputs [rangeAggregate]) (data (RangeChip.componentFor rangeWidth8) (RangeChip.traceInputs [rangeAggregate])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
@@ -191,10 +196,10 @@ theorem rangeAggregateTable_preservesMultiplicity :
     (rangeAggregateTable.interactions).map (fun i => i.mult) = [9] := by
   native_decide
 
-def programAggregate : TraceGen.RomEntry :=
+@[expose] def programAggregate : TraceGen.RomEntry :=
   ⟨0x10000, 13, 1, 2, 3, 0, 0, 0, 11⟩
 
-def programAggregateTable : Table (ZMod SP1Prime) :=
+@[expose] def programAggregateTable : Table (ZMod SP1Prime) :=
   Table.build ProgramProviderChip.component
     (ProgramProviderChip.traceInputs [programAggregate]) (data ProgramProviderChip.component (ProgramProviderChip.traceInputs [programAggregate])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
@@ -212,14 +217,14 @@ theorem programAggregateTable_preservesMultiplicity :
 
 /-! ## Memory's two boolean branches -/
 
-def memoryInactive : TraceGen.MemRecordEntry := ⟨0x1234, 0x55, 0, false⟩
-def memoryActive : TraceGen.MemRecordEntry := ⟨0x1234, 0x55, 0, true⟩
+@[expose] def memoryInactive : TraceGen.MemRecordEntry := ⟨0x1234, 0x55, 0, false⟩
+@[expose] def memoryActive : TraceGen.MemRecordEntry := ⟨0x1234, 0x55, 0, true⟩
 
-def memoryInitTable : Table (ZMod SP1Prime) :=
+@[expose] def memoryInitTable : Table (ZMod SP1Prime) :=
   Table.build MemoryProviderChip.component
     (MemoryProviderChip.traceInputs [memoryInactive, memoryActive]) (data MemoryProviderChip.component (MemoryProviderChip.traceInputs [memoryInactive, memoryActive])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 
-def memoryFinalizeTable : Table (ZMod SP1Prime) :=
+@[expose] def memoryFinalizeTable : Table (ZMod SP1Prime) :=
   Table.build MemoryFinalizeChip.component
     (MemoryFinalizeChip.traceInputs [memoryInactive, memoryActive]) (data MemoryFinalizeChip.component (MemoryFinalizeChip.traceInputs [memoryInactive, memoryActive])) hint (by decide) (by trivial) (Component.inputData_consistent _ _ _)
 

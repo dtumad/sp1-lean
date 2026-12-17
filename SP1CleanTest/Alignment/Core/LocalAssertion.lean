@@ -1,12 +1,16 @@
-import Clean.Circuit
+module
+
+public import Clean.Circuit
 
 /-! # Exercise a local Clean assertion with its generated witnesses -/
+
+public section
 
 namespace SP1CleanTest.Core
 open Circuit
 
 /-- Refuse any nonlocal operation, including a hidden lookup or interaction. -/
-def checkLocal {F : Type} [FiniteField F] {I : TypeMap} [ProvableType I]
+@[expose] def checkLocal {F : Type} [FiniteField F] {I : TypeMap} [ProvableType I]
     (a : FormalAssertion F I) (x : I F) : Bool :=
   let program := a.main (varFromOffset I 0)
   let env := (program.proverEnvironment (.empty _) (ProverHint.empty F) (toElements x).toList).toEnvironment

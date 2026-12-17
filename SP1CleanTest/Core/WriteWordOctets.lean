@@ -1,12 +1,16 @@
-import SP1Clean.Proofs.Operations.WriteEffects
-import SP1CleanTest.Core.ComponentExport
-import Clean.Circuit.WitnessExport
+module
+
+public import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1CleanTest.Core.ComponentExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Executable native WRITE decoder
 
 Run the exported witness recipe on four distinguishable little-endian limb pairs and on
 a limb just outside the admissible range. Check the generated local assertions directly.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WriteWordOctets
 open Circuit SP1Clean

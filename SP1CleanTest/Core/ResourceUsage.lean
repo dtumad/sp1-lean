@@ -1,9 +1,13 @@
-import SP1Clean.Semantics.Resources.ResourceUsage
-import SP1Clean.Semantics.Resources.HintQueueOccupancy
-import SP1Clean.Semantics.Execution.ExecutionEncoding
-import SP1Clean.Semantics.Memory.MemorySupport
+module
+
+public import SP1Clean.Semantics.Resources.ResourceUsage
+public import SP1Clean.Semantics.Resources.HintQueueOccupancy
+public import SP1Clean.Semantics.Execution.ExecutionEncoding
+public import SP1Clean.Semantics.Memory.MemorySupport
 
 /-! # Resource edges independent of witness construction -/
+
+public section
 
 namespace SP1CleanTest.Core.ResourceUsage
 open SP1Clean.Semantics LeanRV64D

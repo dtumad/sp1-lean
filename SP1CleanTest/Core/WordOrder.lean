@@ -1,12 +1,16 @@
-import SP1Clean.Native.Operations.WordOrder
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+module
+
+public import SP1Clean.Native.Operations.WordOrder
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 
 /-! # Native unsigned ordering witnesses
 
 Check equal endpoints and every carry boundary in both directions with the actual
 local witness programs. The last boundary exercises the fourth word limb.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WordOrder
 open Circuit SP1Clean

@@ -1,7 +1,9 @@
-import SP1Clean.Export.ShardExecutionChain
-import SP1Clean.Export.BoundaryPayloadSchedule
-import SP1Clean.Export.BoundaryPayloadTape
-import SP1CleanTest.Alignment.Core.SparseObservedRows
+module
+
+public import SP1Clean.Export.ShardExecutionChain
+public import SP1Clean.Export.BoundaryPayloadSchedule
+public import SP1Clean.Export.BoundaryPayloadTape
+public import SP1CleanTest.Alignment.Core.SparseObservedRows
 
 /-! # End-to-end execution labels and complete signed payload rows
 
@@ -9,6 +11,8 @@ The mixed shard pops an empty hint, allocates two bytes directly, consumes a hoo
 and writes the same two bytes to stdout. Its zero-valued RAM transfer and host debit share
 one retirement. An empty shard preserves the original carried memory and host state.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 open Circuit Air.Flat SP1Clean SP1Clean.Machine SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.BoundaryPayload
@@ -46,7 +50,7 @@ example : checkCase [] [0,0,0,0,1] [] 0 [.ordinary] = true := by native_decide
 
 /-- Split through the hint and WRITE traffic, checking every shard's compiler output and complete
 boundary. The first cut and the last two cuts exercise identity shards at both ends of the tape. -/
-def checkPartition (_ : Unit) : Bool := Id.run do
+@[expose] def checkPartition (_ : Unit) : Bool := Id.run do
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   let cuts := [0,3,6,100,0]

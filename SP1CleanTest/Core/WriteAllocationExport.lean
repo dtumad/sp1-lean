@@ -1,10 +1,12 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationBatch
 import SP1Clean.Proofs.Completeness.WriteAllocationWordTables
-import SP1Clean.Proofs.Completeness.Providers
+public import SP1Clean.Proofs.Completeness.Providers
 import SP1Clean.Native.Operations.WriteStreamSource
-import SP1CleanTest.Core.ComponentExport
+public import SP1CleanTest.Core.ComponentExport
 import ToClean.Circuit.VerifierInteractions
-import Clean.Air.WitnessGeneration
+public import Clean.Air.WitnessGeneration
 
 /-! # Production WRITE allocation tables under Clean's built-in scheduler
 
@@ -13,6 +15,8 @@ buffers. The boundary requests every immutable node and padded word independentl
 private candidate rows. Public hook metadata and aligned returned blocks use their real fixed
 providers. Only the initial and final queue states span the complete sequence.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WriteAllocationExport
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue WriteAllocation WriteEffects

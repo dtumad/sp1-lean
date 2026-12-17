@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.SparseNativeCells
-import SP1CleanTest.Alignment.Core.SparseQueueRows
+public import SP1CleanTest.Alignment.Core.SparseQueueRows
 
 /-! # Executing the complete observed supervisor on a mixed WRITE shard
 
@@ -8,6 +10,8 @@ The hook returns an empty hint, a nine-byte hint and a final one-byte hint. Insp
 physical stream-block messages checks both occupied lanes of the longer hint and the
 reverse allocation order. The original supervisor's Byte providers pay the full observer.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseObservedRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.WriteEffects

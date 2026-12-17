@@ -1,7 +1,11 @@
+module
+
 import ToClean.Examples.Counter
-import Clean.Circuit.WitnessExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Clean witness export checks for the counter example -/
+
+public section
 
 open Air.Flat.CounterExample
 

@@ -1,3 +1,4 @@
+import SP1Clean.Math.SP1Field
 import SP1CleanTest.Alignment.Examples.LoadByteStatic
 
 /-! Executable costs and regressions for the dedicated-provider LoadByte comparison. -/
@@ -9,14 +10,14 @@ open SP1Clean.Soundness.LoadByteStatic
 namespace SP1Clean.LoadByteStaticRunner
 
 /-- Syntax-derived polynomial degree bound; no cancellation or backend lowering is assumed. -/
-def degreeBound : Expression F → ℕ
+def degreeBound : Expression SP1Field → ℕ
   | .var _ => 1
   | .const _ => 0
   | .add a b => max (degreeBound a) (degreeBound b)
   | .mul a b => degreeBound a + degreeBound b
 
 /-- Costs are evaluated on actual programs and built rows, including disabled interactions. -/
-def costs (tables : List (Table F)) : Json :=
+def costs (tables : List (Table SP1Field)) : Json :=
   let rows := tables.flatMap fun table => table.table.map fun row => (table.component, row)
   let constraints := rows.flatMap fun (component, _) => component.operations.constraints
   let lookups := rows.flatMap fun (component, _) => component.operations.lookups

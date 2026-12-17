@@ -1,9 +1,11 @@
-import SP1Clean.Soundness.FinalMemoryReceipts
+module
+
+public import SP1Clean.Soundness.FinalMemoryReceipts
 import SP1CleanTest.Core.StaticMembership
 import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Native.Operations.FinalRegisterValue
-import SP1Clean.Native.Operations.FinalRamValue
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Operations.FinalRegisterValue
+public import SP1Clean.Native.Operations.FinalRamValue
+public import SP1Clean.Math.SP1Field
 
 /-! # Physical finalizer receipt installation
 
@@ -12,6 +14,8 @@ installs receipts on the same arrays and reads Clean's canonical interaction led
 two receipt balances are claimed here; execution Memory balance and target-check Byte closure
 belong to the enclosing machine.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.FinalMemoryReceipts
 

@@ -1,11 +1,15 @@
-import SP1CleanTest.Alignment.Support.InstalledAssemblyExport
-import SP1CleanTest.Core.ComponentExport
+module
+
+public import SP1CleanTest.Alignment.Support.InstalledAssemblyExport
+public import SP1CleanTest.Core.ComponentExport
 
 /-! # Shared native reference encoding for installed export fixtures
 
 This serializes the existing witness and checker results; Clean still owns generation,
 constraints, interactions and Rust emission. Retain empty tables and zero occurrences.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.InstalledAssemblyReference
 
@@ -14,7 +18,7 @@ open Lean
 open SP1CleanTest.Core.ComponentExport (interactionReference physicalReference)
 
 /-- Run the native scheduler and authenticated checker before recording the expected result. -/
-def installedCase (context : SP1Clean.Export.InstalledAssembly.Context)
+@[expose] def installedCase (context : SP1Clean.Export.InstalledAssembly.Context)
     (prepared : SP1CleanTest.Alignment.InstalledAssemblyExport.Prepared)
     (name : String) (publicInput : SP1Clean.SP1PublicIO (ZMod SP1Clean.SP1Prime))
     (privateInput : fields prepared.data.size
@@ -38,7 +42,7 @@ def installedCase (context : SP1Clean.Export.InstalledAssembly.Context)
     pure (Json.mkObj (fields ++ [("witness", physicalReference witness)]))
 
 /-- Physical table positions and fixed-column dimensions. -/
-def installedInventory (context : SP1Clean.Export.InstalledAssembly.Context) : Json :=
+@[expose] def installedInventory (context : SP1Clean.Export.InstalledAssembly.Context) : Json :=
   toJson ((SP1Clean.Export.InstalledAssembly.assembly context).tables.map fun component =>
     Json.mkObj [("name", toJson component.circuit.name), ("width", toJson component.width),
       ("fixedColumns", toJson (component.generation.cells.1.toList.zipIdx.filterMap

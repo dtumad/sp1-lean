@@ -1,7 +1,9 @@
-import SP1Clean.Math.SP1Field
+module
+
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
 import SP1Clean.Proofs.Chips.AddiChip.Formal
 import SP1Clean.Proofs.Chips.AddwChip.Formal
 import SP1Clean.Proofs.Chips.AluX0Chip.Formal
@@ -28,7 +30,7 @@ import SP1Clean.Proofs.Chips.StoreWordChip.Formal
 import SP1Clean.Proofs.Chips.SubChip.Formal
 import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import Clean.Circuit.WitnessExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Witness-generator exportability
 
@@ -52,6 +54,8 @@ of them at once.
 
 These are `#eval`-backed commands rather than proofs, so they contribute no axioms — but they do run
 compiled code, which is why they live in the test library. -/
+
+public section
 
 namespace SP1Clean.ExportableTests
 

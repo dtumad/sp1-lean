@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Proofs.Completeness.SparseInstructionTables
 import SP1CleanTest.Core.SparseTape
 
 /-! # Executing the 26 installed instruction-table generators on the heterogeneous tape -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseInstructionTables
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Soundness SP1CleanTest.Core.SparseTape

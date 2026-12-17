@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
-import SP1Clean.Proofs.Completeness.WriteGroupRows
-import SP1Clean.Math.SP1Field
-import Clean.Circuit.WitnessExport
+module
+
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
+public import SP1Clean.Proofs.Completeness.WriteGroupRows
+public import SP1Clean.Math.SP1Field
+public import Clean.Circuit.WitnessExport
 import ToClean.Air.EnsembleCheck
 
 /-! # Generated AIR and signed-coverage regressions for WRITE buffers
@@ -9,6 +11,8 @@ import ToClean.Air.EnsembleCheck
 Exercise the actual guarded circuit rows and compare their private interactions against
 the original ECALL header and an independent released aligned-word packet.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.WriteBuffer
 open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat

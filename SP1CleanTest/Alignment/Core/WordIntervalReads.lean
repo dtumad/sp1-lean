@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Proofs.Completeness.QuietWordIntervals
 
 /-! # Exact source reads for clipped and repeated guest buffers -/
+
+public section
 
 namespace SP1CleanTest.Alignment.WordIntervalReads
 

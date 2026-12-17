@@ -1,3 +1,5 @@
+module
+
 import SP1Clean.Semantics.Host.HostIO
 
 /-! # Executable regressions for the native host I/O contract
@@ -5,6 +7,8 @@ import SP1Clean.Semantics.Host.HostIO
 These exercise observable bytes and rejected calls, including SP1's final-word behavior at the
 eight-byte boundary. They do not substitute for syscall AIR grounding or Rust conformance.
 -/
+
+public section
 
 namespace SP1CleanTest.Core
 

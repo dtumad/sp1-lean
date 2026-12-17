@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Proofs.Completeness.WriteDestination
 
 /-! # Adjacent WRITE calls sharing one public destination block -/
+
+public section
 
 namespace SP1CleanTest.WriteDestination
 

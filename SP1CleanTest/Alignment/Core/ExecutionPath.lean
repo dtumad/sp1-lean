@@ -1,9 +1,12 @@
-import SP1Clean.Semantics.Execution.ExecutionReplay
+module
+
+public import SP1Clean.Semantics.Execution.ExecutionReplay
 import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Semantics.Execution.SailBookkeeping
-import SP1Clean.Semantics.Host.QueueReplay
-import SP1Clean.Math.SP1Field
-import SP1CleanTest.Alignment.Support.AnchorShard
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+public import SP1Clean.Semantics.Host.QueueReplay
+public import SP1Clean.Math.SP1Field
+public import SP1CleanTest.Alignment.Support.AnchorShard
+import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native local-path and terminal-boundary regressions
 
@@ -11,6 +14,8 @@ Two committed ECALLs execute ENTER followed by HALT from a non-boot clock, prese
 incoming host state and RAM. Each call is a separate semantic shard, and their joined path is the
 same two-step execution. These test the semantic interface, not an AIR witness.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ExecutionPath
 

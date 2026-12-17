@@ -1,5 +1,7 @@
-import Clean.Backends.Plonky3.Print
-import SP1Clean.Math.SP1Field
+module
+
+public import Clean.Backends.Plonky3.Print
+public import SP1Clean.Math.SP1Field
 
 /-! # Shared component-local export fixtures
 
@@ -9,13 +11,15 @@ isolated row balances its external channels. Ensemble fixtures use the complete 
 lowering and scheduler separately.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.ComponentExport
 
 open Air.Flat SP1Clean
 
 /-- Row-only fixtures never ask the scheduler to create a row. Their inputs are supplied directly
 by the comparison harness before calling upstream witness completion. -/
-def component {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+@[expose] def component {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit SP1Field Input Output)
     (padding : Array SP1Field := Array.replicate (size Input) 0) : Component SP1Field where
   circuit
@@ -31,7 +35,7 @@ def component {Input Output : TypeMap} [ProvableType Input] [ProvableType Output
 
 /-- These exported test ensembles make no public semantic claim. Their complete production
 circuits and registries are retained; native witness and Rust comparisons are executable tests. -/
-def fixture {PublicIO : TypeMap} [ProvableType PublicIO]
+@[expose] def fixture {PublicIO : TypeMap} [ProvableType PublicIO]
     (ensemble : Ensemble SP1Field PublicIO) : FormalEnsemble SP1Field PublicIO .logUp where
   ensemble
   Spec _ := True
@@ -40,7 +44,7 @@ def fixture {PublicIO : TypeMap} [ProvableType PublicIO]
 /-- Lower a production row with upstream code and print a component-comparison program.
 The disabled demand mode contains no fixed or count cells; full ensemble generation is tested
 through `ensembleToRust` elsewhere. -/
-def exportRust {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+@[expose] def exportRust {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit SP1Field Input Output)
     (padding : Array SP1Field := Array.replicate (size Input) 0) : Except String String := do
   let row := component circuit padding
@@ -59,7 +63,7 @@ def exportRust {Input Output : TypeMap} [ProvableType Input] [ProvableType Outpu
 open Lean
 
 /-- Literal channel, payload and multiplicity, including zero occurrences. -/
-def interactionReference (interaction : Interaction (ZMod SP1Clean.SP1Prime)) : Json :=
+@[expose] def interactionReference (interaction : Interaction (ZMod SP1Clean.SP1Prime)) : Json :=
   Json.mkObj [
     ("channel", toJson interaction.channel.name),
     ("message", toJson (interaction.msg.map (·.val))),
@@ -67,7 +71,7 @@ def interactionReference (interaction : Interaction (ZMod SP1Clean.SP1Prime)) : 
     ("direction", toJson (if interaction.direction == .pull then "pull" else "push"))]
 
 /-- Every table and physical interaction, in its original order. -/
-def physicalReference {PublicIO : TypeMap} [ProvableType PublicIO]
+@[expose] def physicalReference {PublicIO : TypeMap} [ProvableType PublicIO]
     {ensemble : Air.Flat.Ensemble (ZMod SP1Clean.SP1Prime) PublicIO}
     (witness : Air.Flat.EnsembleWitness ensemble) : Json :=
   Json.mkObj [

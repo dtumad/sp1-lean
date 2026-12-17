@@ -1,8 +1,12 @@
+module
+
 import SP1CleanTest.Alignment.Core.LocalAssertion
-import SP1Clean.Export.BootChangeCheck
+public import SP1Clean.Export.BootChangeCheck
 import ToClean.Air.EnsembleCheck
 
 /-! # Clean witnesses and evaluated channels for a four-slot boot opening -/
+
+public section
 
 namespace SP1CleanTest.Core.BootChangeCheck
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export

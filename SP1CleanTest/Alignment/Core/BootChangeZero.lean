@@ -1,7 +1,11 @@
+module
+
 import SP1CleanTest.Alignment.Core.LocalAssertion
-import SP1Clean.Export.BootChangeZero
+public import SP1Clean.Export.BootChangeZero
 
 /-! # Arithmetic checks for the boot memory x0 assertion -/
+
+public section
 
 namespace SP1CleanTest.Core.BootChangeZero
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export.BootChangeZero

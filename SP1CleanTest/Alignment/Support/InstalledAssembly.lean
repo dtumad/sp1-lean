@@ -1,13 +1,17 @@
-import SP1Clean.Export.InstalledAssembly
-import SP1Clean.Proofs.Completeness.OrdinaryObservationHistory
+module
+
+public import SP1Clean.Export.InstalledAssembly
+public import SP1Clean.Proofs.Completeness.OrdinaryObservationHistory
 import ToClean.Air.ChannelRegistry
-import ToClean.Air.TableBuild
-import SP1CleanTest.Core.StaticMembership
+public import ToClean.Air.TableBuild
+public import SP1CleanTest.Core.StaticMembership
 
 /-! # Finite comparison inputs for the installed SP1 assembly
 
 These helpers supply component inputs for the released-SP1 comparison fixtures.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.InstalledAssembly
 
@@ -15,7 +19,7 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Ex
 
 /-- Finish an ordinary fixture step with the Sail bookkeeping observed by the shard verifier.
 The fixture supplies the instruction's computed register writes and successor PC. -/
-def retiredSnapshot (source : SailSnapshot) (registers : SailRegisterFile.Map) (nextPC : BitVec 64) :
+@[expose] def retiredSnapshot (source : SailSnapshot) (registers : SailRegisterFile.Map) (nextPC : BitVec 64) :
     SailSnapshot :=
   let enabled := retirementEnabled source.skeleton
   let counter := (source.registers.get? .minstret).getD 0
@@ -34,18 +38,18 @@ structure Seed where
   cells : List SP1Field
 
 /-- Construct a consumer seed from its physical position and input cells. -/
-def Seed.ofCells (table : ℕ) (cells : List SP1Field) : Seed := ⟨table, cells⟩
+@[expose] def Seed.ofCells (table : ℕ) (cells : List SP1Field) : Seed := ⟨table, cells⟩
 
 /-- Decode only after validating the seed's exact input width. -/
-def Seed.input (seed : Seed) (component : Component SP1Field) : component.Input SP1Field :=
+@[expose] def Seed.input (seed : Seed) (component : Component SP1Field) : component.Input SP1Field :=
   fromElements (Vector.ofFn fun index => seed.cells[index.val]?.getD 0)
 
 /-- Finite fixture construction uses the same component interface as native witnesses. -/
-def Seed.build (seed : Seed) (component : Component SP1Field) (data : ProverData SP1Field) : Array SP1Field :=
+@[expose] def Seed.build (seed : Seed) (component : Component SP1Field) (data : ProverData SP1Field) : Array SP1Field :=
   component.buildRow (seed.input component) data (ProverHint.empty SP1Field)
 
 /-- No seed may name an absent/fixed table or silently truncate an input row. -/
-def seedValid (tables : List (Component SP1Field)) (seed : Seed) : Bool :=
+@[expose] def seedValid (tables : List (Component SP1Field)) (seed : Seed) : Bool :=
   match tables[seed.table]? with
   | none => false
   | some component => StaticMembership.acceptsSeed component && seed.cells.length == component.rowOffset
@@ -53,7 +57,7 @@ def seedValid (tables : List (Component SP1Field)) (seed : Seed) : Bool :=
 /-- Recover the active receipts from the physical instruction rows, then build the ordered
 observation inputs. Each active hint handler publishes its own clock on the queue channel.
 The private terminal uses the last such clock, or zero for an untouched queue. -/
-def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List Seed × ℕ) := do
+@[expose] def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List Seed × ℕ) := do
   let tables := (assembly context).tables
   let observationNames := (Soundness.OrdinaryObservation.tables (p := SP1Prime)).map (·.circuit.name)
   let receiptName := (InstructionReceipt.channel (p := SP1Prime)).name
@@ -90,12 +94,12 @@ def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List 
   return (seeds ++ active ++ [⟨terminal, (toElements (SP1Clean.OrdinaryObservation.terminalInput previous)).toList⟩], hintClock)
 
 /-- One complete register/RAM message, with canonical address and value limbs. -/
-def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg SP1Field :=
+@[expose] def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg SP1Field :=
   let key := Address.ofNat (p := SP1Prime) address
   ⟨0, clock, key[0], key[1], key[2], Semantics.bitVecToWord value⟩
 
 /-- Ordered source/final register records and exact target checks shared by host fixtures. -/
-def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List Seed :=
+@[expose] def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List Seed :=
   (registers.foldl (fun (acc : ℕ × List Seed) (address, clock) =>
     let index := BitVec.ofNat 5 address
     let record := memoryRecord address clock (context.target.sail.memorySnapshot.read (.reg index))
@@ -109,7 +113,7 @@ def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List See
 
 /-- An empty segment still closes both ordered inventories, both banks and public Exit.
 Positions are resolved from actual component names and validated before generation. -/
-def emptyConsumers (context : Context) : List Seed :=
+@[expose] def emptyConsumers (context : Context) : List Seed :=
   let tables := (assembly context).tables
   let final := OrderedMemoryEnsemble.endKey (p := SP1Prime)
   let ordered := toElements (OrderedBoundaryEnd.populate (Vector.replicate 4 0) final) |>.toList

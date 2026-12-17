@@ -1,8 +1,12 @@
-import SP1Clean.Export.FixedRamCapacity
-import SP1Clean.Soundness.Shard.Contract
+module
+
+public import SP1Clean.Export.FixedRamCapacity
+public import SP1Clean.Soundness.Shard.Contract
 import SP1CleanTest.Alignment.Core.LargeRamIdentity
 
 /-! # Fixed RAM provider heights for constant and alternating native release identities -/
+
+public section
 
 namespace SP1CleanTest.FixedRamCapacity
 open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel.Shard SP1Clean.Export.InstalledAssembly

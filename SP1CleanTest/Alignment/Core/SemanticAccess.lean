@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.SemanticAccess
+module
+
+public import SP1Clean.Proofs.Completeness.SemanticAccess
 import SP1Clean.Semantics.Execution.ConfiguredState
 import SP1Clean.Proofs.Sail.InstructionDecode
 
@@ -8,6 +10,8 @@ These finite projection fixtures exercise aliases and `x0` across a refresh boun
 the extractor/scheduler, not a second execution relation; the existing active Sail/JAL anchor
 separately consumes the universal compiler-totality theorem.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.SemanticAccess
 open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen LeanRV64D
