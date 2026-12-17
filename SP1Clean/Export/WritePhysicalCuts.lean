@@ -19,9 +19,7 @@ open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore Ti
 open TraceGen (MemoryHistoryAccess)
 open TraceGen.MemoryHistoryAccess (ofRecords heldAt)
 
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
-
-private theorem first_le_sources (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
+private theorem first_le_sources (first last : MemoryMsg SP1Field) (path : List (MemoryRecordChain.Pair SP1Prime)) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) :
     ∀ e ∈ path, MemoryMsg.timeNat first ≤ MemoryMsg.timeNat e.1 := by
   induction path generalizing first with
@@ -34,7 +32,7 @@ private theorem first_le_sources (first last : MemoryMsg SP1Field) (path : List 
     · exact (strict head (List.mem_cons_self ..)).le.trans
         (ih _ rest (fun other h => strict other (List.mem_cons_of_mem _ h)) e inside)
 
-private theorem heldAt_start (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
+private theorem heldAt_start (first last : MemoryMsg SP1Field) (path : List (MemoryRecordChain.Pair SP1Prime)) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (time : ℕ) (early : time ≤ MemoryMsg.timeNat first) :
     heldAt first.value.toBitVec64 time (path.map ofRecords) = first.value.toBitVec64 := by
   cases path with
@@ -43,8 +41,8 @@ private theorem heldAt_start (first last : MemoryMsg SP1Field) (path : List Pair
     have earlier := early.trans_lt (walk.1 ▸ strict e (List.mem_cons_self ..))
     simpa only [List.map_cons, heldAt, ofRecords] using ite_eq_left (α := BitVec 64) earlier
 
-private theorem heldAt_edge (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
-    (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (edge : Pair) (inside : edge ∈ path)
+private theorem heldAt_edge (first last : MemoryMsg SP1Field) (path : List (MemoryRecordChain.Pair SP1Prime)) (walk : Multiset.Walk.IsWalk id first last path)
+    (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (edge : MemoryRecordChain.Pair SP1Prime) (inside : edge ∈ path)
     (time : ℕ) (after : MemoryMsg.timeNat edge.1 ≤ time) (before : time ≤ MemoryMsg.timeNat edge.2)
     (exactTime : time = MemoryMsg.timeNat edge.2 → edge.2.value = edge.1.value) :
     heldAt first.value.toBitVec64 time (path.map ofRecords) = edge.1.value.toBitVec64 := by
@@ -64,7 +62,7 @@ private theorem heldAt_edge (first last : MemoryMsg SP1Field) (path : List Pair)
       rw [ite_eq_right (by omega)]
       exact ih _ tail later remaining
 
-private theorem heldAt_suffix (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
+private theorem heldAt_suffix (first last : MemoryMsg SP1Field) (path : List (MemoryRecordChain.Pair SP1Prime)) (walk : Multiset.Walk.IsWalk id first last path)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2) (time : ℕ) (after : MemoryMsg.timeNat last ≤ time) :
     heldAt first.value.toBitVec64 time (path.map ofRecords) = last.value.toBitVec64 := by
   induction path generalizing first with
@@ -90,7 +88,7 @@ theorem paired_predecessor (data : ProverData SP1Field) (cpu : List (ExecutionRo
     (words : List (HintReadCoverage.Row (p := SP1Prime))) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned (cpu.map (ExecutionRow.facts data)))
     (access : ∀ row ∈ words, HostRamTouches.AccessFacts (HintReadCoverage.rowInput row).ram)
-    (refresh : List Pair) {event : ExecutionRow SP1Prime} (member : event ∈ cpu)
+    (refresh : List (MemoryRecordChain.Pair SP1Prime)) {event : ExecutionRow SP1Prime} (member : event ∈ cpu)
     {prior : MemoryMsg SP1Field} {time : ℕ} (pulled : (prior, time) ∈ (eventFacts data words event).memPulls) :
     let entries := MemoryRecordChain.pairs aligned ((cpu.flatMap (wordsAt data words)).map touch) refresh
     let clock := StateMsg.timeNat (event.edge data).1
@@ -147,19 +145,19 @@ theorem head_at_unique (rows : List (MemoryMsg SP1Field)) (unique : (rows.map Me
 /-- The word at every queried clock is obtained from the same chronological replay
 at the location, starting from the realized Sail source. A location with no physical
 records has no authenticated query. -/
-def CutHistory (entries : List Pair) (initial final : Option (MemoryMsg SP1Field)) (content : Option (BitVec 64))
+@[expose] def CutHistory (entries : List (MemoryRecordChain.Pair SP1Prime)) (initial final : Option (MemoryMsg SP1Field)) (content : Option (BitVec 64))
     (query : ℕ → Word SP1Field → Prop) : Prop :=
   (initial = none ∧ final = none ∧ entries = [] ∧ ∀ time value, ¬query time value) ∨
     ∃ first last path, initial = some first ∧ final = some last ∧ content = some first.value.toBitVec64 ∧
       path.Perm entries ∧ Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
       ∀ time value, query time value → heldAt first.value.toBitVec64 time (path.map ofRecords) = value.toBitVec64
 
-private def HasProvider (entries : List Pair) (final : Option (MemoryMsg SP1Field)) (time : ℕ) (value : Word SP1Field) :=
+private def HasProvider (entries : List (MemoryRecordChain.Pair SP1Prime)) (final : Option (MemoryMsg SP1Field)) (time : ℕ) (value : Word SP1Field) :=
   (∃ e ∈ entries, e.1.value = value ∧ MemoryMsg.timeNat e.1 ≤ time ∧ time ≤ MemoryMsg.timeNat e.2 ∧
     (time = MemoryMsg.timeNat e.2 → e.2.value = e.1.value)) ∨
   ∃ last, final = some last ∧ last.value = value ∧ MemoryMsg.timeNat last ≤ time
 
-private theorem replay_of_chain {entries : List Pair} {initial final : Option (MemoryMsg SP1Field)} {content : Option (BitVec 64)}
+private theorem replay_of_chain {entries : List (MemoryRecordChain.Pair SP1Prime)} {initial final : Option (MemoryMsg SP1Field)} {content : Option (BitVec 64)}
     {query : ℕ → Word SP1Field → Prop} (history : MemoryRecordChain.History entries initial final)
     (authentic : ∀ first, initial = some first → content = some first.value.toBitVec64)
     (provider : ∀ time value, query time value → HasProvider entries final time value) : CutHistory entries initial final content query := by
@@ -218,12 +216,12 @@ theorem physical_cut_values (valid : image.Valid) (witness : EnsembleWitness (Ho
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -236,7 +234,7 @@ theorem physical_cut_values (valid : image.Valid) (witness : EnsembleWitness (Ho
   have hostChecked := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked))
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ hostChecked
   have membership (ch) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) : core.BalancedChannel ch := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith ch)
     rw [core_membership_ledger witness ch member]
     exact boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member))
   have finalOrder : (hostWitness witness).BalancedChannel (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw := by

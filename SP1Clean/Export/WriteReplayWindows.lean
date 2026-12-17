@@ -9,15 +9,14 @@ public section
 namespace SP1Clean.Export.WriteObservationAssembly
 open Semantics Soundness Channels
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 
-private theorem held_before (xs : List Pair) (seed : BitVec 64) (t : Nat)
+private theorem held_before (xs : List (MemoryRecordChain.Pair SP1Prime)) (seed : BitVec 64) (t : Nat)
     (early : ∀ e ∈ xs, t < MemoryMsg.timeNat e.2) : heldAt seed t (xs.map ofRecords) = seed := by
   cases xs with
   | nil => rfl
   | cons e xs => exact ite_eq_left (early e List.mem_cons_self)
 
-private theorem later_of_head {e : Pair} {xs : List Pair} (ordered : ((e :: xs).map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·)) :
+private theorem later_of_head {e : MemoryRecordChain.Pair SP1Prime} {xs : List (MemoryRecordChain.Pair SP1Prime)} (ordered : ((e :: xs).map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·)) :
     ∀ f ∈ xs, MemoryMsg.timeNat e.2 < MemoryMsg.timeNat f.2 := by
   intro f m
   exact (List.pairwise_cons.mp ordered).1 _ (List.mem_map_of_mem m)
@@ -25,7 +24,7 @@ private theorem later_of_head {e : Pair} {xs : List Pair} (ordered : ((e :: xs).
 /-- A linked chronological Memory path cannot change the held word between two clocks if
 every physical edge in that half-open interval preserves its value. The inclusive upper
 bound permits read-backs at the exact incoming clock of the next CPU row. -/
-theorem memory_window_stable {xs : List Pair} {first last : MemoryMsg SP1Field}
+theorem memory_window_stable {xs : List (MemoryRecordChain.Pair SP1Prime)} {first last : MemoryMsg SP1Field}
     (walk : Multiset.Walk.IsWalk id first last xs) (ordered : (xs.map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·))
     {lo hi : Nat} (within : lo ≤ hi)
     (preserved : ∀ e ∈ xs, lo < MemoryMsg.timeNat e.2 → MemoryMsg.timeNat e.2 ≤ hi → e.2.value = e.1.value) :
@@ -48,9 +47,9 @@ theorem memory_window_stable {xs : List Pair} {first last : MemoryMsg SP1Field}
     · rw [ite_eq_right opened,rest]
 
 /-- At an actual edge's push clock the selected word is its physical pushed word. -/
-theorem memory_window_push {xs : List Pair} (seed : BitVec 64)
+theorem memory_window_push {xs : List (MemoryRecordChain.Pair SP1Prime)} (seed : BitVec 64)
     (ordered : (xs.map fun q => MemoryMsg.timeNat q.2).Pairwise (· < ·))
-    {edge : Pair} (inside : edge ∈ xs) :
+    {edge : MemoryRecordChain.Pair SP1Prime} (inside : edge ∈ xs) :
     heldAt seed (MemoryMsg.timeNat edge.2) (xs.map ofRecords) = edge.2.value.toBitVec64 := by
   induction xs generalizing seed with
   | nil => cases inside

@@ -35,14 +35,14 @@ theorem words_partition (witness : EnsembleWitness (HostObserved.ensemble image 
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (data : ProverData SP1Field) (cpu : List (ExecutionRow SP1Prime))
-    (exhaustive : cpu.Perm (LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))) :
+    (exhaustive : cpu.Perm (LocalCore.executionRows (HostObserved.coreWitness witness))) :
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view
       (HostHintReadLocal.wordTables (hostWitness witness))
     (cpu.flatMap (wordsAt data words)).Perm words := by
   intro words
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   apply words_partition_of_owned data words cpu (cpu_clocks core physical ordering data cpu exhaustive)
@@ -64,9 +64,9 @@ theorem execution_memory_balance (witness : EnsembleWitness (HostObserved.ensemb
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (loc : MemLoc) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let rows := sourceExecutionRows (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
     Multiset.filter (fun msg => MemoryMsg.locOf msg = loc)
         (↑((SnapshotMemoryEnsemble.inventory source.sail.memorySnapshot).records (LocalCore.sourceWitness core)) : Multiset _) +
@@ -93,12 +93,12 @@ theorem execution_memory_frontier (witness : EnsembleWitness (HostObserved.ensem
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) (loc : MemLoc) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let rows := sourceExecutionRows (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
     optMS (LocalCore.memoryInitialFrontier core loc) + pushesAt rows loc +
         Multiset.filter (fun msg => MemoryMsg.locOf msg = loc) (↑((LocalCore.memoryRefreshes core).map Prod.snd) : Multiset _) =

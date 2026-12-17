@@ -28,12 +28,12 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))

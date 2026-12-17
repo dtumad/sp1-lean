@@ -20,7 +20,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 
 /-- The original instruction fetch ledger is untouched by the CPU and host projections. -/
 theorem core_program_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
-    (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw =
+    (HostObserved.coreWitness witness).interactionsWith programChannel.toRaw =
       witness.interactionsWith programChannel.toRaw :=
   (HostLocalCore.localWitness_program (hostWitness witness) (HostHintReadLocal.source_program_silent source)).trans
     (host_core_ledger witness _ (by simp [LocalCore.baseEnsemble, sp1Ensemble_channels]))
@@ -28,7 +28,7 @@ theorem core_program_ledger (witness : EnsembleWitness (HostObserved.ensemble im
 /-- The two fixed source tables retain the complete address and word membership ledgers. -/
 theorem core_membership_ledger (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     (ch : RawChannel SP1Field) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) :
-    (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch = witness.interactionsWith ch :=
+    (HostObserved.coreWitness witness).interactionsWith ch = witness.interactionsWith ch :=
   (HostLocalCore.localWitness_membership (hostWitness witness) ch member
     (HostHintReadLocal.source_boundary_silent source ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member)))).trans
     (host_core_ledger witness ch (by
@@ -88,11 +88,11 @@ theorem consumed_clock_bounds (valid : image.Valid) (witness : EnsembleWitness (
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (membership : ∀ channel ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot, witness.BalancedChannel channel)
     (loc : MemLoc) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let rows := sourceExecutionRows (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
     ∀ msg ∈ Multiset.filter (fun m => MemoryMsg.locOf m = loc) (↑(FinalMemoryEnsemble.records (LocalCore.finalWitness core)) : Multiset _) +
         pullsAt rows loc + Multiset.filter (fun m => MemoryMsg.locOf m = loc) (↑((LocalCore.memoryRefreshes core).map Prod.fst) : Multiset _),
@@ -102,10 +102,10 @@ theorem consumed_clock_bounds (valid : image.Valid) (witness : EnsembleWitness (
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have fetch : core.BalancedChannel programChannel.toRaw := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith programChannel.toRaw)
     rwa [core_program_ledger witness]
   have fixed (ch) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) : core.BalancedChannel ch := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith ch)
     rw [core_membership_ledger witness ch member]
     exact membership ch member
   exact consumed_of_balance valid core boundary.data _ physical ordering fetch fixed (word_access witness checked bytes) loc
@@ -153,11 +153,11 @@ theorem live_records_bounded (valid : image.Valid) (witness : EnsembleWitness (H
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (membership : ∀ channel ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot, witness.BalancedChannel channel)
     : ∀ record ∈ Counted.live (records (raw witness)), Counted.Bounded record := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
   let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _

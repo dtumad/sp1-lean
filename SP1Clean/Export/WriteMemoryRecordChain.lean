@@ -95,12 +95,12 @@ theorem physical_record_chains (valid : image.Valid) (witness : EnsembleWitness 
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -113,7 +113,7 @@ theorem physical_record_chains (valid : image.Valid) (witness : EnsembleWitness 
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have fetch : core.BalancedChannel programChannel.toRaw := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith programChannel.toRaw)
     rwa [core_program_ledger witness]
   exact record_chains valid core physical ordering fetch boundary.data words (word_access witness checked bytes)
     (execution_memory_frontier witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory boundaries)

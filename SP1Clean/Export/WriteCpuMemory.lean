@@ -17,7 +17,7 @@ abbrev cpuBoundary (w : EnsembleWitness (assembly image source target final)) :=
 
 /-- The original instruction and system tables with their actual row arrays. -/
 abbrev cpuCore (w : EnsembleWitness (assembly image source target final)) :=
-  HostFinalMemory.coreWitness (HostObserved.baseWitness (supervisor (observed w)))
+  HostObserved.coreWitness (supervisor (observed w))
 
 /-- Complete original HINT_READ word occurrences in the two physical transfer tables. -/
 @[expose] noncomputable def cpuWords (w : EnsembleWitness (assembly image source target final)) :=

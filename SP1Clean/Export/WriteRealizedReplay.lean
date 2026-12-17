@@ -10,7 +10,6 @@ public section
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore WriteSourceRegistry WriteEffects
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The original histories for every bus location, as ordered predecessor/successor pairs. -/
@@ -30,7 +29,7 @@ abbrev MemoryPaths := MemLoc → List (MemoryRecordChain.Pair SP1Prime)
 
 /-- A complete per-location trace is either physically absent or is a strictly ordered walk
 between the original frontiers, starting at the realized Sail word. -/
-def FrontierPath (path : List Pair) (initial final : Option (MemoryMsg SP1Field)) (content : Option (BitVec 64)) : Prop :=
+@[expose] def FrontierPath (path : List (MemoryRecordChain.Pair SP1Prime)) (initial final : Option (MemoryMsg SP1Field)) (content : Option (BitVec 64)) : Prop :=
   (initial = none ∧ final = none ∧ path = []) ∨ ∃ first last, initial = some first ∧ final = some last ∧
     content = some first.value.toBitVec64 ∧ Multiset.Walk.IsWalk id first last path ∧ (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·)
 
@@ -38,14 +37,14 @@ def FrontierPath (path : List Pair) (initial final : Option (MemoryMsg SP1Field)
 and serve every physical read from their shared, source-authenticated contents. -/
 @[expose] def RealizedMemoryReplay (w : EnsembleWitness (assembly image source target final)) (paths : MemoryPaths) : Prop :=
   let old := supervisor (observed w)
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness old)
+  let core := HostObserved.coreWitness old
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness old)
   ∃ aligned, List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows core).map (ExecutionRow.facts boundary.data)) ∧
     ∀ loc, (paths loc).Perm (MemoryRecordChain.atLocation loc (replayEntries w aligned)) ∧
       FrontierPath (paths loc) (LocalCore.memoryInitialFrontier core loc) (LocalCore.memoryFinalFrontier core loc) (locContent source.sail.realize loc) ∧
       ∀ clock value, QueryAt (WriteSourceRegistry.raw old) loc clock value → paths.wordAt source loc clock = some value.toBitVec64
 
-private theorem select_path {entries : List Pair} {initial final : Option (MemoryMsg SP1Field)} {content : Option (BitVec 64)}
+private theorem select_path {entries : List (MemoryRecordChain.Pair SP1Prime)} {initial final : Option (MemoryMsg SP1Field)} {content : Option (BitVec 64)}
     {query : Nat → Word SP1Field → Prop} (history : CutHistory entries initial final content query) :
     ∃ path, path.Perm entries ∧ FrontierPath path initial final content ∧
       ∀ clock value, query clock value → content.map (fun seed => heldAt seed clock (path.map ofRecords)) = some value.toBitVec64 := by

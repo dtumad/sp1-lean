@@ -17,10 +17,9 @@ namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
-private theorem first_later (first last : MemoryMsg SP1Field) (path : List Pair) (walk : Multiset.Walk.IsWalk id first last path)
+private theorem first_later (first last : MemoryMsg SP1Field) (path : List (MemoryRecordChain.Pair SP1Prime)) (walk : Multiset.Walk.IsWalk id first last path)
     (clock : ℕ) (after : MemoryMsg.timeNat first ≤ clock) :
     (∃ e ∈ path, MemoryMsg.timeNat e.1 ≤ clock ∧ clock < MemoryMsg.timeNat e.2) ∨ MemoryMsg.timeNat last ≤ clock := by
   induction path generalizing first with
@@ -56,7 +55,7 @@ private theorem cpu_phase (core : EnsembleWitness (LocalCore.ensemble (p := SP1P
 
 private theorem cpu_receipt (w : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : w.Constraints)
     (data : ProverData SP1Field) (cut : ℕ) (phase : activeClockPhase cut)
-    {event : ExecutionRow SP1Prime} (member : event ∈ LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness w)))
+    {event : ExecutionRow SP1Prime} (member : event ∈ LocalCore.executionRows (HostObserved.coreWitness w))
     (ownerPhase : activeClockPhase (StateMsg.timeNat (event.edge data).1))
     (t : Touch SP1Prime) (valid : TouchOK (StateMsg.timeNat (event.edge data).1) t.1 t.2)
     (window : MemoryMsg.timeNat t.1.1 ≤ cut ∧ cut < MemoryMsg.timeNat t.2)
@@ -67,12 +66,12 @@ private theorem cpu_receipt (w : EnsembleWitness (HostObserved.ensemble image so
   exact ⟨event_predecessor w checked member data member', valid.loc_eq.symm, window.1, upper_of_window phase ownerPhase window.2 valid.push_hi⟩
 
 private theorem edge_receipt (w : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : w.Constraints)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness w)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness w))
     (data : ProverData SP1Field) (aligned : List (RowFacts SP1Prime))
-    (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows (HostFinalMemory.coreWitness (HostObserved.baseWitness w))).map (ExecutionRow.facts data)))
+    (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows (HostObserved.coreWitness w)).map (ExecutionRow.facts data)))
     (bytes : ∀ last, (raw w (.host (.word last))).ChannelGuarantees byteChannel.toRaw) (cut : ℕ) (phase : activeClockPhase cut)
-    (edge : Pair) (window : MemoryMsg.timeNat edge.1 ≤ cut ∧ cut < MemoryMsg.timeNat edge.2) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness w)
+    (edge : MemoryRecordChain.Pair SP1Prime) (window : MemoryMsg.timeNat edge.1 ≤ cut ∧ cut < MemoryMsg.timeNat edge.2) :
+    let core := HostObserved.coreWitness w
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness w))
     edge ∈ MemoryRecordChain.pairs aligned ((cpu.flatMap (wordsAt data words)).map touch) (LocalCore.memoryRefreshes core) →
@@ -118,12 +117,12 @@ theorem physical_coverage_at_cuts (valid : image.Valid) (witness : EnsembleWitne
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -138,7 +137,7 @@ theorem physical_coverage_at_cuts (valid : image.Valid) (witness : EnsembleWitne
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have membership (ch) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) : core.BalancedChannel ch := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith ch)
     rw [core_membership_ledger witness ch member]
     exact boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member))
   obtain ⟨aligned, paired, all⟩ := physical_cut_values valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program boundaries

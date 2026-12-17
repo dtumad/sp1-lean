@@ -28,6 +28,13 @@ private def atEffect (row : RowFacts p) (loc : MemLoc) (msg : MemoryMsg (ZMod p)
 def effectPush? (loc : MemLoc) (row : RowFacts p) : Option (MemoryMsg (ZMod p)) :=
   row.memPushes.find? (atEffect row loc)
 
+/-- No effect was selected exactly when every push at the requested address has
+a different clock. This uses the physical row, including repeated pushes. -/
+theorem effectPush?_eq_none {loc : MemLoc} {row : RowFacts p} :
+    effectPush? loc row = none ↔ ∀ msg ∈ row.memPushes, MemoryMsg.locOf msg = loc →
+      MemoryMsg.timeNat msg ≠ StateMsg.timeNat row.statePull + writeOffset loc := by
+  simp only [effectPush?, List.find?_eq_none, atEffect, decide_eq_true_eq, not_and]
+
 /-- A version boundary carries the original typed message, its address, and its real SP1 clock. -/
 theorem effectPush?_some {loc : MemLoc} {row : RowFacts p} {msg : MemoryMsg (ZMod p)}
     (found : effectPush? loc row = some msg) : msg ∈ row.memPushes ∧ MemoryMsg.locOf msg = loc ∧

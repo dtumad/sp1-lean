@@ -65,13 +65,13 @@ theorem live_words_canonical (valid : image.Valid) (witness : EnsembleWitness (H
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
     ∀ record ∈ Counted.live (records (raw witness)), Word.isU64 record.value := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
   let cpu := LocalCore.executionRows core
   let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -79,12 +79,12 @@ theorem live_words_canonical (valid : image.Valid) (witness : EnsembleWitness (H
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have membership (ch) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) : core.BalancedChannel ch := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith ch)
     rw [core_membership_ledger witness ch member]
     exact boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member))
   obtain ⟨aligned, paired, histories⟩ := physical_record_chains valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program boundaries
   have fetch : core.BalancedChannel programChannel.toRaw := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith programChannel.toRaw)
     rwa [core_program_ledger witness]
   have bounded := consumed_clock_bounds valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program
     (fun ch present => boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ present)))

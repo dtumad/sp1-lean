@@ -13,7 +13,6 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
 open WriteObservationHistory (effectPush? carry wordAt)
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}
 
@@ -31,7 +30,7 @@ private theorem effect_index (timeline : Timeline) {j n : Nat} (loc : MemLoc)
     omega
 
 private theorem changed_at (replay : RealizedMemoryReplay w paths) (h : ReplayInputs w)
-    (c : GroundingCarrier (cpuBoundary w)) (i : Fin c.ordered.length) (loc : MemLoc) {e : Pair}
+    (c : GroundingCarrier (cpuBoundary w)) (i : Fin c.ordered.length) (loc : MemLoc) {e : MemoryRecordChain.Pair SP1Prime}
     (present : e ∈ paths loc) (changed : e.2.value ≠ e.1.value)
     (lo : c.timeline.start i.val < MemoryMsg.timeNat e.2) (hi : MemoryMsg.timeNat e.2 ≤ c.timeline.start (i.val+1)) :
     MemoryMsg.locOf e.2 = loc ∧ e.2 ∈ (eventFacts (cpuBoundary w).data (cpuWords w) c.ordered[i.val]).memPushes ∧
@@ -45,13 +44,7 @@ private theorem changed_at (replay : RealizedMemoryReplay w paths) (h : ReplayIn
   obtain rfl := effect_index c.timeline loc (time ▸ lo) (time ▸ hi)
   exact ⟨key,eq ▸ emitted,time⟩
 
-private theorem absent_effect {row : RowFacts SP1Prime} {loc : MemLoc} (absent : effectPush? loc row = none)
-    {msg : MemoryMsg SP1Field} (inside : msg ∈ row.memPushes) (key : MemoryMsg.locOf msg = loc)
-    (time : MemoryMsg.timeNat msg = StateMsg.timeNat row.statePull + writeOffset loc) : False := by
-  apply List.find?_eq_none.mp absent msg inside
-  exact decide_eq_true ⟨key,time⟩
-
-private theorem held_initial {xs : List Pair} {first last : MemoryMsg SP1Field} (walk : Multiset.Walk.IsWalk id first last xs)
+private theorem held_initial {xs : List (MemoryRecordChain.Pair SP1Prime)} {first last : MemoryMsg SP1Field} (walk : Multiset.Walk.IsWalk id first last xs)
     {t : Nat} (fixed : ∀ e ∈ xs, MemoryMsg.timeNat e.2 ≤ t → e.2.value = e.1.value) :
     heldAt first.value.toBitVec64 t (xs.map ofRecords) = first.value.toBitVec64 := by
   induction xs generalizing first with
@@ -99,11 +92,11 @@ private theorem slot_word (replay : RealizedMemoryReplay w paths) (h : ReplayInp
   obtain ⟨_,_,all⟩ := locHist
   cases effect : effectPush? loc row with
   | none =>
-    have fixed {e : Pair} (m : e ∈ paths loc) (lo : c.timeline.start i.val < MemoryMsg.timeNat e.2)
+    have fixed {e : MemoryRecordChain.Pair SP1Prime} (m : e ∈ paths loc) (lo : c.timeline.start i.val < MemoryMsg.timeNat e.2)
         (hi : MemoryMsg.timeNat e.2 ≤ c.timeline.start (i.val+1)) : e.2.value = e.1.value := by
       by_contra change
       obtain ⟨key,emitted,time⟩ := changed_at replay h c i loc m change lo hi
-      exact absent_effect effect emitted key (clock ▸ time)
+      exact WriteObservationHistory.effectPush?_eq_none.mp effect _ emitted key (clock ▸ time)
     rcases (all loc).2.1 with ⟨_,_,empty⟩ | ⟨first,last,_,_,seed,walk,ordered⟩
     · simp only [MemoryPaths.wordAt,empty,List.map_nil,heldAt]
     · rw [MemoryPaths.wordAt,MemoryPaths.wordAt,seed,Option.map_some,Option.map_some]
