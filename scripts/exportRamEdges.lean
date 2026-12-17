@@ -1,13 +1,13 @@
 import BootR1CS
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
 
 /-! Export the same adjacent-byte verifier for both branches of the private-hint boot guest.
 Expected change bits come from original Sail endpoint bytes. A compact native RAM image
 exercises complete interval membership with empty and occupied private word slots. -/
 
-open Lean Backends.Circom SP1Clean Semantics Export.PrivateRamByte SP1CleanTest.Core.BootExecution
+open Lean Clean Backends.Circom SP1Clean Semantics Export.PrivateRamByte SP1CleanTest.Core.BootExecution
 
 private abbrev Fp := ZMod SP1Prime
 private abbrev EdgeCase := String × Bool × EdgeInput 8 Fp
@@ -559,7 +559,8 @@ private def checkTableOpenings : IO Unit := do
         ("forged-beq",replaceFamily honest branch forged,false,false)] do
       let some x := Export.BootTableRelease.input? claim ramCapacity 32 3 tableCapacity source
         | throw (IO.userError s!"{label} exceeds the fixture capacity")
-      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops (toElements (M := FullGuest) x).toArray
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops
+        (toElements (M := FullGuest) x).toArray (numPrvInputs := size FullGuest)
         | throw (IO.userError s!"could not construct {label} witness")
       let privateCells := z.extract 1 z.size
       if length : privateCells.size = system.signals - 1 then
@@ -580,12 +581,12 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
   let n := size idx
   let ops := (a.main (varFromOffset idx 0)).operations n
   let names := (List.range n).map fun i => s!"v{i}"
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 n names [] ops 1)
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime n names [] ops 1 (numPrvInputs := n))
   IO.FS.createDirAll (dir / "inputs")
   IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
   if emitWasm then
-    let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
+    let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1 (numPrvInputs := n))
     IO.FS.writeBinFile (dir / "circuit.wasm") wasm
   writeJson (dir / "layout.json") (Json.mkObj [("inputNames",toJson names),("publicInputNames",Json.arr #[])])
   let mut cases := #[]
@@ -593,7 +594,7 @@ private def exportCases (dir : System.FilePath) (idx : TypeMap) [ProvableType id
     let some rows := samples hint | throw (IO.userError s!"could not construct guest samples for input {hint.toNat}")
     for (name,accepted,input) in rows do
       let data := (toElements (M := idx) input).toArray
-      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat data
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat data (numPrvInputs := n)
         | throw (IO.userError s!"could not generate intermediate signals for {name}")
       writeJson (dir / "inputs" / s!"{name}.json") (Json.mkObj (names.zip (data.toList.map fun f => toJson (toString f.val))))
       writeJson (dir / "witnesses" / s!"{name}.json") (toJson (z.map fun f => toString f.val))

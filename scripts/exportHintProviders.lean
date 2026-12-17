@@ -1,11 +1,11 @@
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
 
 /-! Export all three private hint providers on one circuit, including the original physical
 publications from both complete executions of the branching guest. -/
 
-open Lean Circuit Air.Flat Backends.Circom SP1Clean Semantics Semantics.HintQueue HostHintQueue PrivateSource
+open Lean Clean Circuit Air.Flat Backends.Circom SP1Clean Semantics Semantics.HintQueue HostHintQueue PrivateSource
 private abbrev Fp := ZMod SP1Prime
 private abbrev nodes := 3
 private abbrev bytes := 8
@@ -82,8 +82,8 @@ private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : Li
   let names := (List.range w).map fun i => s!"field{i}"
   let assertion := Providers.bootCircuit capacity ps limit
   let ops := (assertion.main (varFromOffset Input 0)).operations w
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 w names [] ops 1)
-  let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1)
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime w names [] ops 1 (numPrvInputs := w))
+  let wasm ← IO.ofExcept (compileModule SP1Prime w names [] ops 1 (numPrvInputs := w))
   IO.FS.createDirAll (dir / "inputs")
   IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
@@ -93,7 +93,7 @@ private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : Li
     unless decide (assertion.Spec x) == accepted do throw (IO.userError s!"unexpected native verdict for {label}")
     let fields := (toElements (M := Input) x).toArray
     writeJson (dir / "inputs" / s!"{label}.json") (Json.mkObj (names.zip (fields.toList.map fun f => toJson (toString f.val))))
-    let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat fields
+    let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat fields (numPrvInputs := w)
       | throw (IO.userError s!"invalid intermediate in {label}")
     writeJson (dir / "witnesses" / s!"{label}.json") (toJson (z.map fun f => toString f.val))
   writeJson (dir / "cases.json") (toJson (examples.map fun (label,_,ok) => Json.mkObj [("id",toJson label),("accepted",toJson ok)]))

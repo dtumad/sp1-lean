@@ -1,10 +1,10 @@
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 
 /-! Export an active BEQ with public source and target State messages and a private
 physical instruction row. The interpreter supplies the public endpoints independently. -/
 
-open Lean Backends.Circom SP1Clean SP1CleanTest.Core.BootExecution
+open Lean Clean Backends.Circom SP1Clean SP1CleanTest.Core.BootExecution
 
 private def publicNames : List String :=
   ["source", "target"].flatMap fun endpoint =>
@@ -14,8 +14,8 @@ private def artifacts (r : BranchRow) (names : List String) : Except String (Str
   let some program := r.transition? | throw "could not wire the BEQ State channel"
   let width := publicNames.length + r.component.width
   let ops := program.operations width
-  return (← compileR1CSWithPrivateInputs SP1Prime publicNames.length r.component.width names [] ops 1,
-    ← compileModule SP1Prime width names [] ops 1)
+  return (← compileR1CS SP1Prime width names [] ops 1 (numPrvInputs := r.component.width),
+    ← compileModule SP1Prime width names [] ops 1 (numPrvInputs := r.component.width))
 
 private def writeJson (path : System.FilePath) (value : Json) : IO Unit :=
   IO.FS.writeFile path (value.pretty ++ "\n")

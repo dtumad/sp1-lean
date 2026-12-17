@@ -1,12 +1,12 @@
 import SP1CleanTest.Alignment.Core.BootExecution
 import ToClean.Air.TableSlots
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 
 /-! Export a verifier-owned branch and optional ADDI at their common successor PC.
 Both the activity bit and final clock live in the private part of the assignment.
 -/
 
-open Lean Backends.Circom Air.Flat SP1Clean Semantics FormalModel Soundness
+open Lean Clean Backends.Circom Air.Flat SP1Clean Semantics FormalModel Soundness
 open SP1CleanTest.Core.BootExecution
 private abbrev Fp := ZMod SP1Prime
 
@@ -42,7 +42,7 @@ private def stateCells (s : ExecutionSnapshot) : Array Fp :=
 
 /-- Find the row by its actual State pull in the original complete table, independently
 of the fixture's circuit and the order of active rows in the native shard. -/
-private def findRow? (tables : List (Table Fp)) (c : Component Fp) (state : Array Fp) : Option (Array Fp) :=
+private def findRow? (tables : List (Air.Flat.Table Fp)) (c : Component Fp) (state : Array Fp) : Option (Array Fp) :=
   match tables.find? (·.component.circuit.name == c.circuit.name) with
   | none => none
   | some t =>
@@ -88,9 +88,9 @@ def main (args : List String) : IO UInt32 := do
   -- Setup precedes execution and takes no witness.
   let some program := program? | throw (IO.userError "invalid public State wiring")
   let ops := program.operations names.length
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime publicNames.length
-    (names.length - publicNames.length) names [] ops 1)
-  let wasm ← IO.ofExcept (compileModule SP1Prime names.length names [] ops 1)
+  let privateCount := names.length - publicNames.length
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime names.length names [] ops 1 (numPrvInputs := privateCount))
+  let wasm ← IO.ofExcept (compileModule SP1Prime names.length names [] ops 1 (numPrvInputs := privateCount))
   let some jump := sample? 0 | throw (IO.userError "missing taken path")
   let some fall := sample? 1 | throw (IO.userError "missing fall-through path")
   let some real := fall.addiRow | throw (IO.userError "missing ADDI row")

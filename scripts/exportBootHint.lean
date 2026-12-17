@@ -1,12 +1,12 @@
 import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.PrivateHintRead
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 
 /-! Run the private HINT_READ assertion on paired syscall headers and final-word rows from complete boot witnesses.
 Setup sees only the bounds, the row variant and the public address layout. -/
 
-open Lean Backends.Circom Air.Flat SP1Clean Semantics FormalModel HostHintQueue
+open Lean Clean Backends.Circom Air.Flat SP1Clean Semantics FormalModel HostHintQueue
 open SP1CleanTest.Core.BootExecution
 private abbrev Fp := ZMod SP1Prime
 private abbrev nodes := 2
@@ -34,7 +34,7 @@ private def guest (length : Nat) (publicHints : List Bytes) : BootClaim :=
   {claim with image.rom := claim.image.rom.set 1 (claim.image.entry + 4, arg), publicInputs.hints := publicHints}
 
 private def activeRow? (Payload : TypeMap) [ProvableType Payload] (name : String)
-    (tables : List (Table Fp)) : Option (Array Fp) :=
+    (tables : List (Air.Flat.Table Fp)) : Option (Array Fp) :=
   match tables.find? (·.component.circuit.name == name) with
   | none => none
   | some t => t.table.find? fun a => (valueFromOffset (ProvablePair Payload field) 0 (.fromArray a t.data)).2 == 1
@@ -66,9 +66,9 @@ def main (args : List String) : IO UInt32 := do
   unless W == names.length && chip.operations.lookups.isEmpty && headerChip.operations.lookups.isEmpty do throw (IO.userError "wrong physical layout")
   let a := Export.PrivateHintRead.finalCall nodes bytes
   let ops := (a.main (varFromOffset (fields W) 0)).operations W
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime publicNames.length
-    (W - publicNames.length) names [] ops 1)
-  let wasm ← IO.ofExcept (compileModule SP1Prime W names [] ops 1)
+  let privateCount := W - publicNames.length
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime W names [] ops 1 (numPrvInputs := privateCount))
+  let wasm ← IO.ofExcept (compileModule SP1Prime W names [] ops 1 (numPrvInputs := privateCount))
   let some zero := sample? 1 [] [[0]] | throw (IO.userError "missing zero HINT_READ")
   let some one := sample? 1 [] [[1]] | throw (IO.userError "missing nonzero HINT_READ")
   let some unread := sample? 1 [[1]] [[7,8]] | throw (IO.userError "missing public prefix and unread suffix")

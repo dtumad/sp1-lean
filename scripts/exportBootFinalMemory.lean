@@ -1,12 +1,12 @@
 import SP1CleanTest.Alignment.Core.BootExecution
-import ToClean.Backends.Circom.PrivateInputs
+import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
 
 /-! Export one final-memory assertion for both branches of the boot guest.
 The public image fixes the source ROM. The private input includes both complete
 physical finalizer blocks with their occupancy flags and the eight change slots. -/
 
-open Lean Backends.Circom Air.Flat SP1Clean Export SP1CleanTest.Core.BootExecution
+open Lean Clean Backends.Circom Air.Flat SP1Clean Export SP1CleanTest.Core.BootExecution
 
 private abbrev Fp := ZMod SP1Prime
 
@@ -33,8 +33,8 @@ def main (args : List String) : IO UInt32 := do
     | throw (IO.userError "invalid native finalizer layout")
   let ops := (a.main (varFromOffset input 0)).operations n
   let names := (List.range n).map fun i => s!"v{i}"
-  let r1cs ← IO.ofExcept (compileR1CSWithPrivateInputs SP1Prime 0 n names [] ops 1)
-  let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1)
+  let r1cs ← IO.ofExcept (compileR1CS SP1Prime n names [] ops 1 (numPrvInputs := n))
+  let wasm ← IO.ofExcept (compileModule SP1Prime n names [] ops 1 (numPrvInputs := n))
   IO.FS.createDirAll (dir / "inputs")
   IO.FS.createDirAll (dir / "witnesses")
   IO.FS.writeFile (dir / "circuit.r1cs.json") (r1cs ++ "\n")
@@ -48,7 +48,8 @@ def main (args : List String) : IO UInt32 := do
       let fields := (toElements (M := FinalMemoryChange.Opening 8) c.opening).toArray ++ c.cells
       unless fields.size == n do throw (IO.userError s!"incorrect field count in {id}")
       writeJson (dir / "inputs" / s!"{id}.json") (Json.mkObj (names.zip (fields.toList.map fun f => toJson (toString f.val))))
-      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat fields | throw (IO.userError s!"invalid intermediate in {id}")
+      let some z := ProductWitness.assertionAssignment? SP1Prime 1 ops.toFlat fields (numPrvInputs := n)
+        | throw (IO.userError s!"invalid intermediate in {id}")
       writeJson (dir / "witnesses" / s!"{id}.json") (toJson (z.map (fun f => toString f.val)))
       cases := cases.push (Json.mkObj [("id",toJson id),("accepted",toJson c.accepted)])
   writeJson (dir / "cases.json") (.arr cases)

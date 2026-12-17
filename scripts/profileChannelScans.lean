@@ -3,18 +3,19 @@ import ToClean.Air.SlotChannelScan
 import Clean.Backends.Circom.R1CS
 
 /-! Compile one standalone challenge scan for every channel capacity of the branching guest.
-Pass 0 or 1 to select the private hint (default 0). This measures the channel
+Pass 0 or 1 to select the private hint (default 0). This measures the emitted O0 channel
 equations before wiring the source chip expressions into them. -/
 
-open Air.Flat Backends.Circom SP1Clean SP1CleanTest.Core.BootExecution
+open Clean Air.Flat Backends.Circom SP1Clean SP1CleanTest.Core.BootExecution
 
 private def compileSize (arity slots : Nat) : Except String (Nat × Nat) := do
   let input := LogUpCircuit.Fingerprint.ScanInput arity slots
   let n := size input
   let wires := varFromOffset (F := ZMod SP1Prime) input 0
   let ops := ((LogUpCircuit.Fingerprint.circuit arity slots).main wires).operations n
-  let (rows, signals) ← processOps (VarMap.init n 1 SP1Prime) ops.toFlat {nextSignal := n + 1}
-  return (rows.length, signals)
+  let plan ← prepareCircuitPlan "profileChannelScans" SP1Prime n [] [] ops 1
+  let cc ← compileConstraintsFromPlan plan
+  return (cc.constraints.length, cc.nVars)
 
 def main (args : List String) : IO Unit := do
   let hint : BitVec 8 ← match args with
