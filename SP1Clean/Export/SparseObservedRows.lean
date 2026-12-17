@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Export.SparseObserverByte
 public import SP1Clean.Export.WriteJointObservation
-import SP1Clean.FormalModel.ShardHeader
+public import SP1Clean.FormalModel.ShardHeader
 
 /-! # Executable original supervisor and all nineteen native observation tables
 

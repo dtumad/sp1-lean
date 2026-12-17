@@ -74,7 +74,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
     apply Eq.trans _ first
     exact congrArg List.length (OrderedMemoryGapProviders.interactions s .ram Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))
-  have finalWidth : (WriteSourceRegistry.publisher (.finalizer true)).channelWidth Channels.byteChannel.toRaw = 9 := by
+  have finalWidth : (WriteSourceRegistry.publisher (p := SP1Prime) (.finalizer true)).channelWidth Channels.byteChannel.toRaw = 9 := by
     apply Eq.trans _ final
     exact congrArg List.length (WriteProbe.final_original_interactions true Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))

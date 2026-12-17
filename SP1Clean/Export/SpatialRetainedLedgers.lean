@@ -59,7 +59,7 @@ private theorem SnapshotLedgerScope.boundary (scope : SnapshotLedgerScope ctx ch
         exact scope.original id
       · exact scope.finals c terminal)
   have gapRoles : (gapTables s ts data fits opens).map Table.component =
-      OrderedGaps.gapComponents s := rfl
+      OrderedGaps.gapComponents s := gapTables_components s ts data fits opens
   have gaps := empty_of_components gapRoles (ch := ch) (by
     intro c used seen
     obtain ⟨id,_,rfl⟩ := List.mem_map.mp used
@@ -102,7 +102,7 @@ theorem event_prior (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     event.interactionsWith ch = ordered.interactionsWith ch := by
   intro spatial event
-  have present : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registered)
+  have present : ch ∈ (assembly ctx).channels := channel_of_native ctx registered
   have retired := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch present
   have same := retain_ledger ctx ordered block added roles extraRows ch
     ((empty_of_components (original_packet_window ctx ordered) packets).trans (empty_of_components roles packets).symm)
@@ -124,7 +124,7 @@ theorem RetainedLedger.compiled (scope : RetainedLedger ctx ch) (registered : ch
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
     full.interactionsWith ch = w.interactionsWith ch := by
   intro ordered spatial event full
-  have registry : ch ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registered)
+  have registry : ch ∈ (assembly ctx).channels := channel_of_native ctx registered
   have counted := CumulativeInstallation.compile_prior (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes ch (List.mem_cons_of_mem _ registry)
   refine (counted.trans (event_prior ctx ordered block added roles extraRows ch registered scope.packet scope.added)).trans ?_
   exact scope.toSnapshotLedgerScope.ordered run routed data hint packets w
