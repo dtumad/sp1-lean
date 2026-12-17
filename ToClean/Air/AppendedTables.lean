@@ -91,17 +91,19 @@ theorem ledger (w : EnsembleWitness whole) (ch : RawChannel F) :
     ((layout.project w).verifierInteractionsWith ch ++ (layout.project w).tables.flatMap (·.interactionsWith ch)) ++ _
   rw [verified, List.append_assoc, prefixLedger, ← List.flatMap_append, List.take_append_drop]
 
+/-- Component-level silence suffices for any physical realization of that inventory. -/
+theorem silent_ledger {rows : List (Table F)} (same : rows.map (·.component) = extra)
+    (ch : RawChannel F) (silent : ∀ c ∈ extra, ch ∉ c.circuit.channels) :
+    rows.flatMap (·.interactionsWith ch) = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro t member
+  exact t.interactionsWith_nil_of_channel_not_mem (silent t.component (same ▸ List.mem_map_of_mem member))
+
 /-- An appended block silent on an original protocol leaves the complete ledger intact. -/
 theorem ledger_of_silent (w : EnsembleWitness whole) (ch : RawChannel F)
     (silent : ∀ c ∈ extra, ch ∉ c.circuit.channels) :
     w.interactionsWith ch = (layout.project w).interactionsWith ch := by
-  have absent : (w.tables.drop base.tables.length).flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t member
-    apply t.interactionsWith_nil_of_channel_not_mem
-    apply silent t.component
-    rw [← layout.suffix_components w]
-    exact List.mem_map_of_mem member
+  have absent := silent_ledger (layout.suffix_components w) ch silent
   rw [layout.ledger, absent, List.append_nil]
 
 /-- The contiguous part of an appended inventory containing all its contributions to a
@@ -112,15 +114,10 @@ theorem ledger_window (w : EnsembleWitness whole) (ch : RawChannel F) (start cou
     w.interactionsWith ch = (layout.project w).interactionsWith ch ++
       (((w.tables.drop base.tables.length).drop start).take count).flatMap (·.interactionsWith ch) := by
   let suffix := w.tables.drop base.tables.length
-  have empty (rows : List (Table F)) (components : List (Component F)) (same : rows.map (·.component) = components)
-      (silent : ∀ c ∈ components, ch ∉ c.circuit.channels) : rows.flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t member
-    exact t.interactionsWith_nil_of_channel_not_mem (silent t.component (same ▸ List.mem_map_of_mem member))
   have components : suffix.map (·.component) = extra := layout.suffix_components w
-  have pre := empty (suffix.take start) (extra.take start) (by rw [List.map_take, components]) before
-  have post := empty ((suffix.drop start).drop count) (extra.drop (start + count))
-    (by rw [List.drop_drop, List.map_drop, components]) after
+  have pre := silent_ledger (rows := suffix.take start) (by rw [List.map_take, components]) ch before
+  have post := silent_ledger (rows := (suffix.drop start).drop count)
+    (by rw [List.drop_drop, List.map_drop, components]) ch after
   rw [layout.ledger]
   apply congrArg (List.append _)
   change suffix.flatMap _ = _

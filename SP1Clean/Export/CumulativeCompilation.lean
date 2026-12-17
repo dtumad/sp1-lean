@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Export.CumulativeSoundness
 public import SP1Clean.Proofs.Completeness.CumulativeTables
+import ToClean.Air.TableLedgerSlices
 import ToClean.Circuit.SubcircuitProjection
 
 /-! # Building the complete shared read installation from its original native witness
@@ -42,7 +43,14 @@ private theorem suffix_components (limit : ℕ) : (suffix base slot w limit).map
 inventory to a single committed prover-data store. -/
 @[expose] def compile (limit : ℕ) : EnsembleWitness (assembly base slot #v[limit] (by decide)) :=
   (appended base slot #v[limit] (by decide)).extend ((retained base slot).symm.transport w)
-    (suffix base slot w limit) (suffix_components base slot w limit)
+    (suffix base slot w limit) (by exact suffix_components base slot w limit)
+
+/-- Every old channel keeps its ordered interaction list from any table index onward. -/
+theorem compile_tail (limit : ℕ) (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) (start : ℕ) :
+    ((compile base slot w limit).tables.drop start).flatMap (·.interactionsWith ch) =
+      (w.tables.drop start).flatMap (·.interactionsWith ch) := by
+  exact (appended base slot #v[limit] (by decide)).extend_drop_of_silent (retained base slot).symm w
+    (suffix base slot w limit) (suffix_components base slot w limit) ch prior (suffix_silent base ch prior) start
 
 theorem compile_header (limit : ℕ) : (compile base slot w limit).publicInput = w.publicInput := rfl
 
@@ -67,15 +75,8 @@ theorem compile_ledger (limit : ℕ) (ch : RawChannel (ZMod p)) :
 
 theorem compile_prior (limit : ℕ) (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     (compile base slot w limit).interactionsWith ch = w.interactionsWith ch := by
-  rw [compile_ledger,(retained base slot).symm.ledger w ch old]
-  have silent : (suffix base slot w limit).flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t member
-    apply t.interactionsWith_nil_of_channel_not_mem
-    apply suffix_silent base ch old t.component
-    rw [← suffix_components base slot w limit]
-    exact List.mem_map_of_mem member
-  rw [silent,List.append_nil]
+  exact (appended base slot #v[limit] (by decide)).extend_ledger_of_silent (retained base slot).symm w
+    (suffix base slot w limit) (suffix_components base slot w limit) ch old (suffix_silent base ch old)
 
 /-- The checked local addition and terminal obligations hold on every actual suffix row. -/
 theorem suffix_valid (limit : ℕ) (width : activeReads (readSource base slot w) < 2^48)

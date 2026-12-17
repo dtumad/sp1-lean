@@ -3,6 +3,7 @@ module
 public import ToClean.Air.EnsembleRelabel
 public import ToClean.Air.AppendedBuild
 public import ToClean.Air.TableEvaluation
+import SP1ToMathlib.ListFilterMap
 
 /-! # Per-table ledger preservation for canonical installations
 
@@ -48,5 +49,31 @@ theorem Ensemble.AppendedTables.extend_tableLedgers {a b : Ensemble F Public} {e
     (layout.extend w suffix registered).tables.map (·.interactionsWith ch) =
       w.tables.map (·.interactionsWith ch) ++ suffix.map (·.interactionsWith ch) := by
   rw [Ensemble.AppendedTables.extend,EnsembleWitness.ofTables_tables,withDerivedData_tableLedgers,List.map_append]
+
+namespace Ensemble.AppendedTables
+
+variable {keep : RawChannel F → Prop} {a b c : Ensemble F Public} {extra : List (Component F)}
+  (layout : Ensemble.AppendedTables a c extra) (same : Ensemble.SameRows keep a b)
+  (w : EnsembleWitness b) (suffix : List (Table F)) (registered : suffix.map (·.component) = extra)
+  (ch : RawChannel F) (kept : keep ch) (silent : ∀ t ∈ extra, ch ∉ t.circuit.channels)
+
+include kept silent
+
+/-- Decorating old tables and appending silent ones preserves the complete ledger,
+including verifier interactions. -/
+theorem extend_ledger_of_silent :
+    (layout.extend (same.transport w) suffix registered).interactionsWith ch = w.interactionsWith ch := by
+  rw [extend_ledger, same.ledger w ch kept, silent_ledger registered ch silent, List.append_nil]
+
+/-- The per-table list survives from any physical position, even inside or beyond the new suffix. -/
+theorem extend_drop_of_silent (start : ℕ) :
+    ((layout.extend (same.transport w) suffix registered).tables.drop start).flatMap (·.interactionsWith ch) =
+      (w.tables.drop start).flatMap (·.interactionsWith ch) := by
+  refine List.flatMap_drop_eq_of_map_eq_append (Table.interactionsWith · ch) start
+    (later := suffix.map (fun t : Table F => t.interactionsWith ch)) ?_ ?_
+  · rw [extend_tableLedgers, same.tableLedgers w ch kept]
+  · exact silent_ledger registered ch silent
+
+end Ensemble.AppendedTables
 
 end Air.Flat

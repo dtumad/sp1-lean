@@ -37,7 +37,7 @@ private theorem fresh :
     unique_channel_names := List.nodup_cons.mpr ⟨(by
       change (names base).totals ∉ (names base).charges :: base.channels.map (·.name)
       simpa only [List.mem_cons,not_or] using And.intro (fresh base).2.2.2.2 (fresh base).2.2.1),
-      List.nodup_cons.mpr ⟨(fresh base).1,base.unique_channel_names⟩⟩
+      List.nodup_cons.mpr ⟨by exact (fresh base).1, base.unique_channel_names⟩⟩
     verifier_channels := fun _ m => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (base.verifier_channels m))
     tables_channels := fun t m _ used => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (base.tables_channels t m used)) }
 

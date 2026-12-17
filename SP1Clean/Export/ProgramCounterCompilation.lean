@@ -3,6 +3,7 @@ module
 public import SP1Clean.Export.ProgramCounterProjection
 public import SP1Clean.Math.SP1Field
 import ToClean.Air.TableEvaluation
+import ToClean.Air.TableLedgerSlices
 import ToClean.Circuit.SubcircuitProjection
 public import ToClean.Air.WeightedCounterTable
 
@@ -107,6 +108,14 @@ def compile (limit : ℕ) : EnsembleWitness (assembly base image slot limit) :=
   (appended base image slot limit).extend (marked base image slot w)
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data] (budget_registered base image slot w limit)
 
+/-- Every old channel keeps its ordered interaction list from any table index onward. -/
+theorem compile_tail (limit : ℕ) (ch : RawChannel SP1Field) (prior : ch ∈ base.channels) (start : ℕ) :
+    ((compile base image slot w limit).tables.drop start).flatMap (·.interactionsWith ch) =
+      (w.tables.drop start).flatMap (·.interactionsWith ch) := by
+  exact (appended base image slot limit).extend_drop_of_silent (decoration base image slot).symm w
+    [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data]
+    (budget_registered base image slot w limit) ch prior (suffix_silent base limit ch prior) start
+
 /-- The event-counter attachment reuses the original public input. -/
 theorem compile_publicInput (limit : ℕ) : (compile base image slot w limit).publicInput = w.publicInput := by
   rw [compile,Ensemble.AppendedTables.extend_publicInput,marked,Ensemble.SameRows.publicInput]
@@ -141,15 +150,9 @@ theorem own_ledger (limit : ℕ) :
 /-- Every old signed ledger survives on these same compiled rows. -/
 theorem prior_ledger (limit : ℕ) (ch : RawChannel SP1Field) (reg : ch ∈ base.channels) :
     (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch := by
-  rw [compiler_ledger,show (marked base image slot w).interactionsWith ch = _ from
-    (decoration base image slot).symm.ledger w ch reg]
-  rw [Table.interactionsWith_nil_of_channel_not_mem, List.append_nil]
-  change ch ∉ [WeightedCounter.channel SP1Field (name base)]
-  intro used
-  have same := List.mem_singleton.mp used
-  have existing : name base ∈ base.channels.map (·.name) := by
-    exact List.mem_map_of_mem (f := RawChannel.name) (same ▸ reg)
-  exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ existing)
+  exact (appended base image slot limit).extend_ledger_of_silent (decoration base image slot).symm w
+    [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data]
+    (budget_registered base image slot w limit) ch reg (suffix_silent base limit ch reg)
 
 /-- The bounded counter and its ROM decoration preserve a lookup-free package. -/
 theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :

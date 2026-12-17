@@ -27,7 +27,7 @@ private theorem channel_fresh : name base ∉ base.channels.map (·.name) :=
   fun old => VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ old)
 
 /-- The accounting ROM replaces the old slot while all original channels remain registered. -/
-abbrev recorded := decorated base image slot (name base) (channel_fresh base)
+abbrev recorded := decorated base image slot (name base) (by exact channel_fresh base)
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 < p)] in
 private theorem distinct (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
@@ -66,6 +66,15 @@ theorem project_rows {limit : ℕ} (w : EnsembleWitness (assembly base image slo
       (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base image slot limit).prefix_length; rw [← (decoration base image slot).length]; exact i.isLt)).table := by
   exact (decoration base image slot).project_rows (appended base image slot limit) w i
 
+omit [Fact (2 ^ 17 < p)] in
+/-- The single added table uses only the fresh event-counter channel. -/
+theorem suffix_silent (limit : ℕ) (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
+    ∀ c ∈ [WeightedCounter.component (name base) limit], ch ∉ c.circuit.channels := by
+  intro c mem
+  obtain rfl := List.mem_singleton.mp mem
+  change ch ∉ [WeightedCounter.channel (ZMod p) (name base)]
+  simpa only [List.mem_singleton] using distinct base ch prior
+
 /-- Every previously registered channel retains its complete signed ledger. -/
 theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit))
     (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
@@ -73,11 +82,7 @@ theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image s
   unfold project
   rw [(decoration base image slot).ledger _ ch prior]
   symm
-  apply (appended base image slot limit).ledger_of_silent
-  intro c mem
-  obtain rfl := List.mem_singleton.mp mem
-  change ch ∉ [WeightedCounter.channel (ZMod p) (name base)]
-  simpa only [List.mem_singleton] using distinct base ch prior
+  exact (appended base image slot limit).ledger_of_silent w ch (suffix_silent base limit ch prior)
 
 /-- The recovered rows pass the original checks when those checks use only locally
 constrained AIR expressions, as the native shard does. -/
