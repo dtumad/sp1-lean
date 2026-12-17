@@ -37,7 +37,7 @@ open LeanRV64D
     s.isInitialized ↔ ∀ reg : Register, reg ∈ s.regs := Iff.rfl
 
 /-- `insert` preserves `isInitialized`: adding a register keeps every register present. -/
-@[aesop safe apply, simp]
+@[aesop safe apply]
 lemma SailState.isInitialized_insert (s : SailState) (hs : s.isInitialized)
     (reg : Register) (v : RegisterType reg) :
     SailState.isInitialized { s with regs := s.regs.insert reg v } := by

@@ -129,7 +129,6 @@ lemma run_writeReg :
   (runSail (LeanRV64D.writeReg reg v)) s =
     .ok PUnit.unit { s with regs := s.regs.insert reg v} := rfl
 
-@[simp]
 lemma run_writeReg_bind (mx : Unit → SailM α) :
   (runSail (LeanRV64D.writeReg reg v >>= mx)) s =
     (runSail (mx ())) {s with regs := s.regs.insert reg v} := by aesop
@@ -165,14 +164,12 @@ lemma run_readReg_bind_of_isInitialized {α : Type}
   simp only [runSail_bind, run_readReg_of_isInitialized s reg hs]
 
 
-@[simp]
 lemma run_readReg_insert_of_ne (s : SailState) (h : reg ≠ reg') :
   (runSail (PreSail.readReg reg')) { s with regs := s.regs.insert reg v} =
     match s.regs.get? reg' with
     | some w => .ok w { s with regs := s.regs.insert reg v }
     | none => .error .Unreachable { s with regs := s.regs.insert reg v } := by aesop
 
-@[simp]
 lemma run_readReg_insert_self (s : SailState) :
   (runSail (PreSail.readReg reg)) { s with regs := s.regs.insert reg v } =
     .ok v { s with regs := s.regs.insert reg v } := by aesop

@@ -69,16 +69,14 @@ end Nat
     simpa [beq_iff_eq, hx'] using h x'
   · split_ifs <;> aesop
 
-@[simp] lemma Std.ExtDHashMap.insert_inj {α β}
+lemma Std.ExtDHashMap.insert_inj {α β}
     [BEq α] [LawfulBEq α]
     [Hashable α] [LawfulHashable α]
     (m : Std.ExtDHashMap α β)
     (x : α) (y y' : β x) :
     m.insert x y = m.insert x y' ↔ y = y' := by
-  simp [Std.ExtDHashMap.ext_get?_iff, Std.ExtDHashMap.get?_insert]
-  refine ⟨fun h => ?_, fun h k => ?_⟩
-  · simpa using h x
-  · split_ifs <;> simp [h]
+  rw [Std.ExtDHashMap.insert_inj']
+  exact ⟨And.left, fun h => ⟨h, fun _ _ => rfl⟩⟩
 
 instance Fin.noZeroDivisors_of_prime (p : ℕ)
     [hp : Fact (Nat.Prime (p + 1))] : NoZeroDivisors (Fin (p + 1)) :=
@@ -92,7 +90,7 @@ instance Fin.noZeroDivisors_of_prime (p : ℕ)
   simp [Std.ExtDHashMap.get?_insert]
   by_cases h : a = a' <;> simp [h]
 
-@[simp] theorem Std.ExtDHashMap.insert_insert_comm {α : Type*} {β : α → Type*}
+theorem Std.ExtDHashMap.insert_insert_comm {α : Type*} {β : α → Type*}
     [BEq α] [Hashable α] [LawfulBEq α]
     (m : Std.ExtDHashMap α β) (a a' : α) (b : β a) (b' : β a') (h : a ≠ a') :
     (m.insert a b).insert a' b' = (m.insert a' b').insert a b := by
