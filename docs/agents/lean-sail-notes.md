@@ -32,7 +32,7 @@ of this arithmetic compiler.
 
 The [machine example](../machine-tables.md) is a narrow compatibility check for flat
 ensembles, the compiler and the table verifier. For the
-[Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/5555f218821b9c0555d63a8710a03141282a87de),
+[Clean namespace change](https://github.com/Verified-zkEVM/clean/tree/d9efede6f4ea7aaba52806ee2f90d7b46a1f28d5),
 keep `Verifier` at the root. Qualify circuit operations as `Clean.Operations`, the
 constant constructor as `Clean.const`, witness contexts as `Clean.Ctx` and the affected
 evaluation lemmas under `ProvableType.Clean`. The counter has no dependency on RISC-V

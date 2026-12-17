@@ -11,7 +11,7 @@ rev = "51a35e417c2ebbace76e4fff746d3f521bf1f812"
 [[require]]
 name = "Clean"
 git = "https://github.com/Verified-zkEVM/clean"
-rev = "5555f218821b9c0555d63a8710a03141282a87de"
+rev = "d9efede6f4ea7aaba52806ee2f90d7b46a1f28d5"
 
 [[lean_lib]]
 name = "CleanArkLib"
