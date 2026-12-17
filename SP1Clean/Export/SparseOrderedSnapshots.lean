@@ -147,7 +147,7 @@ private theorem success : ((observedRows execution preset).ordered? ctx events).
   exact Option.isSome_iff_exists.mpr ⟨_,computed execution preset route read⟩
 
 /-- The actual ordered gap, finalizer and endpoint payloads. -/
-@[expose] def orderedInputs : OrderedInputs := ((observedRows execution preset).ordered? ctx events).get (success execution preset)
+@[expose] def orderedInputs : OrderedInputs := ((observedRows execution preset).ordered? ctx events).get (by exact success execution preset)
 
 private theorem orderedInputs_eq {mixed : List MixedCompiledRow}
     (route : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
@@ -172,7 +172,7 @@ private theorem registered (role : SnapshotClients.Role) (ram : Bool) :
   rw [orderedInputs_eq execution preset route read]
   apply SnapshotClients.table_component
 
-attribute [local irreducible] orderedInputs nativeWitness SnapshotClients.installTables OrderedGaps.install
+attribute [local irreducible] orderedInputs nativeWitness OrderedGaps.install
 
 /-- Install both endpoint roles and the leading six rows from precomputed components. -/
 @[expose] def OrderedInputs.install (ctx : InstalledAssembly.Context) (input : OrderedInputs)

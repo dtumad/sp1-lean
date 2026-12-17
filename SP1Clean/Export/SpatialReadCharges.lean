@@ -5,7 +5,7 @@ public import SP1Clean.Export.NativeShardSourceCells
 public import SP1Clean.Export.SpatialCumulativeResources
 public import SP1Clean.Export.SpatialReadBlock
 public import SP1Clean.Export.OrderedSnapshotCompilation
-import SP1Clean.Export.OrderedSnapshotSources
+import SP1Clean.Export.SpatialRetainedObserverRows
 
 /-! # Cumulative read charges from the compiled spatial dispatcher
 
@@ -96,7 +96,7 @@ private theorem charges_from_rows (w : EnsembleWitness (withEventCounter ctx))
     exact cost.trans_lt (work ▸ limit.trans_lt limitWidth)
   have active : (WitnessGeneration.guardedRows (F := SP1Field) (inputs entries).dispatches).filter (fun r => decide (r.2 = 1)) =
       (inputs entries).dispatches.map (fun r => (r,1)) := by
-    simp [WitnessGeneration.guardedRows,List.filter_map,Function.comp_def]
+    simp [WitnessGeneration.guardedRows_eq,List.filter_map,Function.comp_def]
   have reads : activeReads (CumulativeInstallation.readSource _ (dispatchSlot ctx) w) =
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes := by
     rw [← CumulativeInstallation.sum_stamps,CumulativeInstallation.stamps,source,active]
@@ -150,9 +150,9 @@ theorem installed_observer_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)
     List.getElem?_append_left (by omega)]
   exact install_retained ctx w b.previous b.added roles added i inside (.inr afterPacket)
 
-attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly ProgramCounterInstallation.compile
-  install OrderedGaps.withSnapshots fundedWitness NativeShard.assembly withDeclarations withFundedDeclarations
-  WriteSourceRegistry.base WriteObservationAssembly.build WriteObservationAssembly.preprocessing
+attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly install OrderedGaps.withSnapshots
+  fundedWitness NativeShard.assembly withDeclarations withFundedDeclarations WriteSourceRegistry.base
+  WriteObservationAssembly.build WriteObservationAssembly.preprocessing
 
 /-- Every generated observer array beyond the packet prefix survives the snapshot,
 packet and event-counter installations at its original physical position. -/

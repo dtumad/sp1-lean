@@ -132,7 +132,8 @@ theorem compiled_event_rows
   obtain ⟨header,checked⟩ := fundedWitness_rows (ctx := ctx) execution allowed routed data hint packets prepared
   have within := fundedWitness_events execution allowed routed data hint packets prepared
   let prior := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) old ctx.limits.events
-  refine ⟨compile,header,ProgramCounterInstallation.compile_constraints _ _ _ old _ (endpoint_lookup_free ctx) checked within,?_,?_,
+  refine ⟨compile,(ProgramCounterInstallation.compile_publicInput _ _ _ old _).trans header,
+    ProgramCounterInstallation.compile_constraints _ _ _ old _ (endpoint_lookup_free ctx) checked within,?_,?_,
     ProgramCounterInstallation.compile_counter_balance _ _ _ old _⟩
   · exact Eq.mpr (congrArg LogUpBalanced (prior _ (byte_in_assembly (ctx := ctx))))
       (fundedWitness_byte (ctx := ctx) execution allowed routed data hint packets prepared).1

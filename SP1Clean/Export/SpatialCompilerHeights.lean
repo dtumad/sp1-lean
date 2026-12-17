@@ -111,8 +111,8 @@ private theorem placed_heights (w : EnsembleWitness (OrderedGaps.assembly ctx)) 
       List.getElem?_append_left (by omega),show back = _ from rfl,List.getElem?_drop]
     exact hd
 
-attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly install OrderedGaps.withSnapshots
+  fundedWitness
 
 /-- All five physical heights on the same event-counted witness, using the authentic
 decoder in the observation suffix and the word table in the replacement packet block. -/
