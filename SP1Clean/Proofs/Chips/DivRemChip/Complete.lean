@@ -5,21 +5,14 @@ public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 import SP1Clean.FormalModel.TraceGen.Readers
 public import SP1Clean.Proofs.Chips.DivRemChip.Formal
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 
-/-! # DivRem trace construction
+/-! # DivRem instruction inputs
 
-Each event supplies its seven opcode selectors as circuit inputs. The circuit derives DIVU
-as their complement; `selectorFlags_toDivRemInputs` proves that all eight flags agree with
-the event's opcode when the event routes to this chip. Their sum is an identity, while their
-binary values remain part of the prover contract.
-
-Padding uses SP1's "0 divided by 1" DIVU template: zero supplied selectors, a divisor read of
-one, and zero activity. The table theorems cover both real events and this padding, including
-the ungated arithmetic constraints and channel guarantees. No external hint supplies selectors.
+The event supplies seven selectors and the circuit derives DIVU as their complement.
+`selectorFlags_toDivRemInputs` connects all eight selectors to the opcode. An inactive
+row uses DIVU with dividend zero and divisor one, satisfying the ungated arithmetic
+checks even on padding.
 -/
 
 public section
@@ -154,8 +147,7 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
 /-- The padding input satisfies the same contract, including its ungated arithmetic template. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (DivRemChip.paddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := zeroWord_isU64 (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hflags : selectorFlags (DivRemChip.paddingInputs (p := p)).selectors =
       #v[0, 1, 0, 0, 0, 0, 0, 0] := selectorFlags_zero
@@ -169,76 +161,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
       | exact fun _ => ⟨rfl, rfl, trivial⟩
       | simp
 
-/-! ## The built table -/
-
-/-- Real event inputs followed by SP1's DIVU padding template. -/
-@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map RTypeEvent.toDivRemInputs ++ List.replicate padding DivRemChip.paddingInputs
-
-/-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
-contract provided every event is a divide/remainder instruction. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List RTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.IsDivRem) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid DivRem table.** Every `assertZero` of the whole flattened chip
-circuit — the two `MulOperation` products and their glue, the overflow and divide-by-zero
-comparisons, the remainder range check, the seven sign bits, the carry chain, the chip's own
-assert tail, the reader glue — evaluates to zero on every built row, and no static lookup is left
-unchecked. -/
-theorem traceTable_constraints (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.IsDivRem)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-      data (ProverHint.empty _) bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.IsDivRem)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-      data (ProverHint.empty _) bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-        data (ProverHint.empty _) bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data (ProverHint.empty _)) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.DivRemChip
-
-namespace SP1Clean.DivRemChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .divRem) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .divRem) (ProverAssumptions (p := p)) where
   active := RTypeEvent.toDivRemInputs
   padding := DivRemChip.paddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.DivRemChip

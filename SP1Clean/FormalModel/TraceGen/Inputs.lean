@@ -197,7 +197,7 @@ lemma memoryAccessCols_diff_high_limb (value prevTs currTs : ℕ) :
       = ((memDiffOf prevTs currTs / 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 /-- The all-zero RAM access block of a padding row. -/
-def zeroMemoryAccessCols : Circuits.Types.MemoryAccessCols (ZMod p) where
+@[expose] def zeroMemoryAccessCols : Circuits.Types.MemoryAccessCols (ZMod p) where
   prev_value := #v[0, 0, 0, 0]
   access_timestamp :=
     { prev_high := 0, prev_low := 0, compare_low := 0, diff_low_limb := 0, diff_high_limb := 0 }
@@ -433,6 +433,10 @@ SP1 pads every chip's trace to a power-of-two height with **zero** rows
 (`RowMajorMatrix::pad_to_height`); the AIR gates every semantic constraint on `is_real`, so a zero
 row carries almost no obligation. It is a separate builder rather than an event, because a padding
 row corresponds to no execution step. -/
+
+/-- The register and RAM blocks of every padding row use this word. -/
+theorem zeroWord_isU64 [NeZero p] : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
+  Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
 
 /-- The all-zero register-access block of a padding row. -/
 @[expose] def zeroAccessCols : Circuits.Types.RegisterAccessCols (ZMod p) where

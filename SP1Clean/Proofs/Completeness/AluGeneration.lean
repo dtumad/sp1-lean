@@ -1,5 +1,6 @@
 module
 
+public import ToClean.Air.TableBuild
 public import SP1Clean.Semantics.Execution.SailStep
 public import SP1Clean.Proofs.Completeness.InstructionEventOperands
 public import SP1Clean.Proofs.Chips.AddChip.Complete
@@ -240,28 +241,28 @@ include pc pres rd in
 /-- The ADD table meets its constraints and channel guarantees under the supplied table data. -/
 theorem addTable (s : SailState) (n : ℕ) (start : P s) (padding : ℕ)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : (AddChip.traceInputs (p := p) (rows decode s n) padding).length ≤ UInt64.size)
+    (bounded : ((AddChip.compiler (p := p)).inputs (rows decode s n) padding).length ≤ UInt64.size)
     (consistent : data.tables (AddChip.circuit (p := p)).name (size AddChip.Inputs) =
-      ((AddChip.traceInputs (rows decode s n) padding).map toElements).toArray) :
-    let table := Table.build (AddChip.component (p := p)) (AddChip.traceInputs (rows decode s n) padding)
+      (((AddChip.compiler (p := p)).inputs (rows decode s n) padding).map toElements).toArray) :
+    let table := Table.build (AddChip.component (p := p)) ((AddChip.compiler (p := p)).inputs (rows decode s n) padding)
       data hint bounded (by trivial) consistent
     table.Constraints ∧ table.Guarantees := by
   have valid := rows_wellFormed pc pres rd s n start
-  exact ⟨AddChip.traceTable_constraints _ _ _ _ valid bounded consistent,
-    AddChip.traceTable_guarantees _ _ _ _ valid bounded consistent⟩
+  exact Table.build_valid AddChip.component _ data hint bounded _ consistent
+    ((AddChip.compiler (p := p)).inputs_valid valid data hint)
 
 include pc pres rd in
 /-- The SUB table accepts the same observations under its own exact capacity and data checks. -/
 theorem subTable (s : SailState) (n : ℕ) (start : P s) (padding : ℕ)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (bounded : (SubChip.traceInputs (p := p) (rows decode s n) padding).length ≤ UInt64.size)
+    (bounded : ((SubChip.compiler (p := p)).inputs (rows decode s n) padding).length ≤ UInt64.size)
     (consistent : data.tables (SubChip.circuit (p := p)).name (size SubChip.Inputs) =
-      ((SubChip.traceInputs (rows decode s n) padding).map toElements).toArray) :
-    let table := Table.build (SubChip.component (p := p)) (SubChip.traceInputs (rows decode s n) padding)
+      (((SubChip.compiler (p := p)).inputs (rows decode s n) padding).map toElements).toArray) :
+    let table := Table.build (SubChip.component (p := p)) ((SubChip.compiler (p := p)).inputs (rows decode s n) padding)
       data hint bounded (by trivial) consistent
     table.Constraints ∧ table.Guarantees := by
   have valid := rows_wellFormed pc pres rd s n start
-  exact ⟨SubChip.traceTable_constraints _ _ _ _ valid bounded consistent,
-    SubChip.traceTable_guarantees _ _ _ _ valid bounded consistent⟩
+  exact Table.build_valid SubChip.component _ data hint bounded _ consistent
+    ((SubChip.compiler (p := p)).inputs_valid valid data hint)
 
 end SP1Clean.TraceGen.AluPrefix

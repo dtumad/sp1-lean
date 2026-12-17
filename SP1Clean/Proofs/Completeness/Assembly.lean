@@ -4,31 +4,7 @@ import SP1Clean.Soundness.EnsembleChannels
 import SP1Clean.Soundness.EnsembleLookups
 import SP1Clean.FormalModel.TraceGen.Bump
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Witgen
-import SP1Clean.Proofs.Chips.AddChip.Complete
-import SP1Clean.Proofs.Chips.AddiChip.Complete
-import SP1Clean.Proofs.Chips.AddwChip.Complete
-import SP1Clean.Proofs.Chips.SubChip.Complete
-import SP1Clean.Proofs.Chips.SubwChip.Complete
-import SP1Clean.Proofs.Chips.BitwiseChip.Complete
-import SP1Clean.Proofs.Chips.LtChip.Complete
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Complete
-import SP1Clean.Proofs.Chips.ShiftRightChip.Complete
-import SP1Clean.Proofs.Chips.JalChip.Complete
-import SP1Clean.Proofs.Chips.JalrChip.Complete
-import SP1Clean.Proofs.Chips.BranchChip.Complete
-import SP1Clean.Proofs.Chips.UTypeChip.Complete
-import SP1Clean.Proofs.Chips.LoadByteChip.Complete
-import SP1Clean.Proofs.Chips.LoadHalfChip.Complete
-import SP1Clean.Proofs.Chips.LoadWordChip.Complete
-import SP1Clean.Proofs.Chips.LoadDoubleChip.Complete
-import SP1Clean.Proofs.Chips.LoadX0Chip.Complete
-import SP1Clean.Proofs.Chips.StoreByteChip.Complete
-import SP1Clean.Proofs.Chips.StoreHalfChip.Complete
-import SP1Clean.Proofs.Chips.StoreWordChip.Complete
-import SP1Clean.Proofs.Chips.StoreDoubleChip.Complete
-import SP1Clean.Proofs.Chips.MulChip.Complete
-import SP1Clean.Proofs.Chips.DivRemChip.Complete
-import SP1Clean.Proofs.Chips.AluX0Chip.Complete
+import SP1Clean.Circuits
 import ToClean.Air.EnsembleBuild
 
 /-! # Assembling a shard's physical AIR witness
@@ -100,6 +76,36 @@ open SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
+/-- The instruction registry fixes the circuit and its event type together.
+Each chip proves the active and padding contracts against its own circuit. -/
+@[reducible] def instructionCompiler : (id : InstructionChipId) →
+    InstructionCompiler id.Valid (supportedChipFor (p := p) id).table.circuit.ProverAssumptions
+  | .add => AddChip.compiler
+  | .addi => AddiChip.compiler
+  | .addw => AddwChip.compiler
+  | .sub => SubChip.compiler
+  | .subw => SubwChip.compiler
+  | .bitwise => BitwiseChip.compiler
+  | .lt => LtChip.compiler
+  | .shiftLeft => ShiftLeftChip.compiler
+  | .shiftRight => ShiftRightChip.compiler
+  | .jal => JalChip.compiler
+  | .jalr => JalrChip.compiler
+  | .branch => BranchChip.compiler
+  | .uType => UTypeChip.compiler
+  | .loadByte => LoadByteChip.compiler
+  | .loadHalf => LoadHalfChip.compiler
+  | .loadWord => LoadWordChip.compiler
+  | .loadDouble => LoadDoubleChip.compiler
+  | .loadX0 => LoadX0Chip.compiler
+  | .storeByte => StoreByteChip.compiler
+  | .storeHalf => StoreHalfChip.compiler
+  | .storeWord => StoreWordChip.compiler
+  | .storeDouble => StoreDoubleChip.compiler
+  | .mul => MulChip.compiler
+  | .divRem => DivRemChip.compiler
+  | .aluX0 => AluX0Chip.compiler
+
 /-! ## The generated trace -/
 
 /-- Semantic events and provider occurrences routed by the ensemble's two registries.
@@ -125,7 +131,7 @@ variable (trace : SupportedCoreTraceWitness p)
 /--
 **A generated trace is well-formed** when every event or occurrence it emits satisfies the side
 condition selected by the same registry identity — the exact premise of that table's
-`traceTable_constraints` theorem.
+input compiler.
 
 Nothing here is a range fact about a *witnessed* cell: those are the circuits' own business, and
 witness generation supplies them. What a generator owes is that the semantic content it routed to
@@ -143,110 +149,13 @@ structure WellFormed : Prop where
 def publicValues : SP1PublicIO (ZMod p) := trace.boundary
 
 /-- Semantic input rows indexed by the same registry that owns each physical circuit. -/
-def instructionInputsFor : (id : InstructionChipId) → List ((supportedChipFor (p := p) id).table.Input (ZMod p))
-  | .add => AddChip.traceInputs (trace.instructionEvents .add) 0
-  | .addi => AddiChip.traceInputs (trace.instructionEvents .addi) 0
-  | .addw => AddwChip.traceInputs (trace.instructionEvents .addw) 0
-  | .sub => SubChip.traceInputs (trace.instructionEvents .sub) 0
-  | .subw => SubwChip.traceInputs (trace.instructionEvents .subw) 0
-  | .bitwise => BitwiseChip.traceInputs (trace.instructionEvents .bitwise) 0
-  | .lt => LtChip.traceInputs (trace.instructionEvents .lt) 0
-  | .shiftLeft => ShiftLeftChip.traceInputs (trace.instructionEvents .shiftLeft) 0
-  | .shiftRight => ShiftRightChip.traceInputs (trace.instructionEvents .shiftRight) 0
-  | .jal => JalChip.traceInputs (trace.instructionEvents .jal) 0
-  | .jalr => JalrChip.traceInputs (trace.instructionEvents .jalr) 0
-  | .branch => BranchChip.traceInputs (trace.instructionEvents .branch) 0
-  | .uType => UTypeChip.traceInputs (trace.instructionEvents .uType) 0
-  | .loadByte => LoadByteChip.traceInputs (trace.instructionEvents .loadByte)
-  | .loadHalf => LoadHalfChip.traceInputs (trace.instructionEvents .loadHalf)
-  | .loadWord => LoadWordChip.traceInputs (trace.instructionEvents .loadWord)
-  | .loadDouble => LoadDoubleChip.traceInputs (trace.instructionEvents .loadDouble)
-  | .loadX0 => LoadX0Chip.traceInputs (trace.instructionEvents .loadX0)
-  | .storeByte => StoreByteChip.traceInputs (trace.instructionEvents .storeByte)
-  | .storeHalf => StoreHalfChip.traceInputs (trace.instructionEvents .storeHalf)
-  | .storeWord => StoreWordChip.traceInputs (trace.instructionEvents .storeWord)
-  | .storeDouble => StoreDoubleChip.traceInputs (trace.instructionEvents .storeDouble)
-  | .mul => MulChip.traceInputs (trace.instructionEvents .mul) 0
-  | .divRem => DivRemChip.traceInputs (trace.instructionEvents .divRem) 0
-  | .aluX0 => AluX0Chip.traceInputs (trace.instructionEvents .aluX0) 0
+def instructionInputsFor (id : InstructionChipId) : List ((supportedChipFor (p := p) id).table.Input (ZMod p)) :=
+  (instructionCompiler (p := p) id).activeInputs (trace.instructionEvents id)
 
 /-- An instruction bucket contributes exactly one physical input per semantic event. -/
 theorem instructionInputsFor_length (id : InstructionChipId) :
-    (trace.instructionInputsFor id).length = (trace.instructionEvents id).length := by
-  cases id with
-  | add =>
-      change (AddChip.traceInputs (p := p) (trace.instructionEvents .add) 0).length = _
-      simp only [AddChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | addi =>
-      change (AddiChip.traceInputs (p := p) (trace.instructionEvents .addi) 0).length = _
-      simp only [AddiChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | addw =>
-      change (AddwChip.traceInputs (p := p) (trace.instructionEvents .addw) 0).length = _
-      simp only [AddwChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | sub =>
-      change (SubChip.traceInputs (p := p) (trace.instructionEvents .sub) 0).length = _
-      simp only [SubChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | subw =>
-      change (SubwChip.traceInputs (p := p) (trace.instructionEvents .subw) 0).length = _
-      simp only [SubwChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | bitwise =>
-      change (BitwiseChip.traceInputs (p := p) (trace.instructionEvents .bitwise) 0).length = _
-      simp only [BitwiseChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | lt =>
-      change (LtChip.traceInputs (p := p) (trace.instructionEvents .lt) 0).length = _
-      simp only [LtChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | shiftLeft =>
-      change (ShiftLeftChip.traceInputs (p := p) (trace.instructionEvents .shiftLeft) 0).length = _
-      simp only [ShiftLeftChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | shiftRight =>
-      change (ShiftRightChip.traceInputs (p := p) (trace.instructionEvents .shiftRight) 0).length = _
-      simp only [ShiftRightChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | jal =>
-      change (JalChip.traceInputs (p := p) (trace.instructionEvents .jal) 0).length = _
-      simp only [JalChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | jalr =>
-      change (JalrChip.traceInputs (p := p) (trace.instructionEvents .jalr) 0).length = _
-      simp only [JalrChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | branch =>
-      change (BranchChip.traceInputs (p := p) (trace.instructionEvents .branch) 0).length = _
-      simp only [BranchChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | uType =>
-      change (UTypeChip.traceInputs (p := p) (trace.instructionEvents .uType) 0).length = _
-      simp only [UTypeChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | loadByte => exact List.length_map ..
-  | loadHalf => exact List.length_map ..
-  | loadWord => exact List.length_map ..
-  | loadDouble => exact List.length_map ..
-  | loadX0 => exact List.length_map ..
-  | storeByte => exact List.length_map ..
-  | storeHalf => exact List.length_map ..
-  | storeWord => exact List.length_map ..
-  | storeDouble => exact List.length_map ..
-  | mul =>
-      change (MulChip.traceInputs (p := p) (trace.instructionEvents .mul) 0).length = _
-      simp only [MulChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | divRem =>
-      change (DivRemChip.traceInputs (p := p) (trace.instructionEvents .divRem) 0).length = _
-      simp only [DivRemChip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
-  | aluX0 =>
-      change (AluX0Chip.traceInputs (p := p) (trace.instructionEvents .aluX0) 0).length = _
-      simp only [AluX0Chip.traceInputs, List.length_append, List.length_replicate, Nat.add_zero]
-      exact List.length_map ..
+    (trace.instructionInputsFor id).length = (trace.instructionEvents id).length :=
+  (instructionCompiler (p := p) id).activeInputs_length _
 
 /-- Input representability follows from the exact semantic occurrence bound. -/
 theorem instructionInputsFor_capacity (id : InstructionChipId) :
@@ -284,86 +193,16 @@ supported-machine registry. -/
 @[simp] theorem instructionTableFor_component (id : InstructionChipId) :
     (trace.instructionTableFor id).component = (supportedChipFor (p := p) id).table := rfl
 
-/-- Pointwise instruction-table completeness.  This is the sole proof that dispatches on all
-twenty-five instruction identities; list-level assembly below only reasons through `List.map`. -/
+/-- All instruction tables are generated by the same builder from their own event buckets. -/
+theorem instructionTableFor_valid (wf : trace.WellFormed) (id : InstructionChipId) :
+    (trace.instructionTableFor id).Constraints ∧ (trace.instructionTableFor id).Guarantees :=
+  Table.build_valid _ _ _ _ _ _ _
+    ((instructionCompiler (p := p) id).activeInputs_valid (wf.instruction id) _ _)
+
+/-- Constraint completeness at generation data, before the inventory derives shared data. -/
 theorem instructionTableFor_constraints (wf : trace.WellFormed) (id : InstructionChipId) :
-    (trace.instructionTableFor id).Constraints := by
-  cases id with
-  | add =>
-    exact AddChip.traceTable_constraints _ _ _ _ (wf.instruction .add)
-      (trace.instructionInputsFor_capacity .add) (trace.instructionDataFor_consistent .add)
-  | addi =>
-    exact AddiChip.traceTable_constraints _ _ _ _ (wf.instruction .addi)
-      (trace.instructionInputsFor_capacity .addi) (trace.instructionDataFor_consistent .addi)
-  | addw =>
-    exact AddwChip.traceTable_constraints _ _ _ _ (wf.instruction .addw)
-      (trace.instructionInputsFor_capacity .addw) (trace.instructionDataFor_consistent .addw)
-  | sub =>
-    exact SubChip.traceTable_constraints _ _ _ _ (wf.instruction .sub)
-      (trace.instructionInputsFor_capacity .sub) (trace.instructionDataFor_consistent .sub)
-  | subw =>
-    exact SubwChip.traceTable_constraints _ _ _ _ (wf.instruction .subw)
-      (trace.instructionInputsFor_capacity .subw) (trace.instructionDataFor_consistent .subw)
-  | bitwise =>
-    exact BitwiseChip.traceTable_constraints _ _ _ (wf.instruction .bitwise)
-      (trace.instructionInputsFor_capacity .bitwise) (trace.instructionDataFor_consistent .bitwise)
-  | lt =>
-    exact LtChip.traceTable_constraints _ _ _ (wf.instruction .lt)
-      (trace.instructionInputsFor_capacity .lt) (trace.instructionDataFor_consistent .lt)
-  | shiftLeft =>
-    exact ShiftLeftChip.traceTable_constraints _ _ _ (wf.instruction .shiftLeft)
-      (trace.instructionInputsFor_capacity .shiftLeft) (trace.instructionDataFor_consistent .shiftLeft)
-  | shiftRight =>
-    exact ShiftRightChip.traceTable_constraints _ _ _ (wf.instruction .shiftRight)
-      (trace.instructionInputsFor_capacity .shiftRight) (trace.instructionDataFor_consistent .shiftRight)
-  | jal =>
-    exact JalChip.traceTable_constraints _ _ _ _ (wf.instruction .jal)
-      (trace.instructionInputsFor_capacity .jal) (trace.instructionDataFor_consistent .jal)
-  | jalr =>
-    exact JalrChip.traceTable_constraints _ _ _ _ (wf.instruction .jalr)
-      (trace.instructionInputsFor_capacity .jalr) (trace.instructionDataFor_consistent .jalr)
-  | branch =>
-    exact BranchChip.traceTable_constraints _ _ _ (wf.instruction .branch)
-      (trace.instructionInputsFor_capacity .branch) (trace.instructionDataFor_consistent .branch)
-  | uType =>
-    exact UTypeChip.traceTable_constraints _ _ _ _ (wf.instruction .uType)
-      (trace.instructionInputsFor_capacity .uType) (trace.instructionDataFor_consistent .uType)
-  | loadByte =>
-    exact LoadByteChip.traceTable_constraints _ _ _ (wf.instruction .loadByte)
-      (trace.instructionInputsFor_capacity .loadByte) (trace.instructionDataFor_consistent .loadByte)
-  | loadHalf =>
-    exact LoadHalfChip.traceTable_constraints _ _ _ (wf.instruction .loadHalf)
-      (trace.instructionInputsFor_capacity .loadHalf) (trace.instructionDataFor_consistent .loadHalf)
-  | loadWord =>
-    exact LoadWordChip.traceTable_constraints _ _ _ (wf.instruction .loadWord)
-      (trace.instructionInputsFor_capacity .loadWord) (trace.instructionDataFor_consistent .loadWord)
-  | loadDouble =>
-    exact LoadDoubleChip.traceTable_constraints _ _ _ (wf.instruction .loadDouble)
-      (trace.instructionInputsFor_capacity .loadDouble) (trace.instructionDataFor_consistent .loadDouble)
-  | loadX0 =>
-    exact LoadX0Chip.traceTable_constraints _ _ _ (wf.instruction .loadX0)
-      (trace.instructionInputsFor_capacity .loadX0) (trace.instructionDataFor_consistent .loadX0)
-  | storeByte =>
-    exact StoreByteChip.traceTable_constraints _ _ _ (wf.instruction .storeByte)
-      (trace.instructionInputsFor_capacity .storeByte) (trace.instructionDataFor_consistent .storeByte)
-  | storeHalf =>
-    exact StoreHalfChip.traceTable_constraints _ _ _ (wf.instruction .storeHalf)
-      (trace.instructionInputsFor_capacity .storeHalf) (trace.instructionDataFor_consistent .storeHalf)
-  | storeWord =>
-    exact StoreWordChip.traceTable_constraints _ _ _ (wf.instruction .storeWord)
-      (trace.instructionInputsFor_capacity .storeWord) (trace.instructionDataFor_consistent .storeWord)
-  | storeDouble =>
-    exact StoreDoubleChip.traceTable_constraints _ _ _ (wf.instruction .storeDouble)
-      (trace.instructionInputsFor_capacity .storeDouble) (trace.instructionDataFor_consistent .storeDouble)
-  | mul =>
-    exact MulChip.traceTable_constraints _ _ _ (wf.instruction .mul)
-      (trace.instructionInputsFor_capacity .mul) (trace.instructionDataFor_consistent .mul)
-  | divRem =>
-    exact DivRemChip.traceTable_constraints _ _ _ (wf.instruction .divRem)
-      (trace.instructionInputsFor_capacity .divRem) (trace.instructionDataFor_consistent .divRem)
-  | aluX0 =>
-    exact AluX0Chip.traceTable_constraints _ _ _ _ (wf.instruction .aluX0)
-      (trace.instructionInputsFor_capacity .aluX0) (trace.instructionDataFor_consistent .aluX0)
+    (trace.instructionTableFor id).Constraints :=
+  (trace.instructionTableFor_valid wf id).1
 
 /-- The completeness registry projects to the soundness registry component for component. -/
 theorem instructionTables_map_component :

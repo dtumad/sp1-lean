@@ -1,25 +1,15 @@
 module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Proofs.Chips.MemoryPadding
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Memory
 public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
-public import SP1Clean.Native.Operations.AddressOperation
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
-public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+import SP1Clean.Proofs.Chips.MemoryPadding
 
-/-! # `SP1Clean.StoreHalfChip` — from trace events to a valid AIR table
+/-! # StoreHalf instruction inputs
 
-`SH` through the trace-generation chain (see `StoreWordChip/Complete.lean` for the store family's
-programme, the `op_a`-is-a-read discipline, and the padding-contract note).
-
-The only thing new against StoreWord is the width of the merge. A half-word store overwrites one of
-the RAM cell's **four** u16 limbs, so the row commits two offset bits (address bits 1 and 2) and the
-four read-modify-write gates carry a two-factor coefficient each. That is the family's shared
-`storeLimb` / `storeLimb_cases` (`FormalModel/TraceGen/Memory.lean`) — the byte store overwrites the
-same limb with the same two bits — so the whole merge is one citation and a uniform four-way split.
+SH replaces one of four 16-bit limbs. Address bits 1 and 2 select the limb.
+`storeLimb_cases` establishes each branch of the read-modify-write equations.
 -/
 
 public section
@@ -142,67 +132,21 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
       | ⟨h0, h1, -, -, -, -, hs⟩ | ⟨h0, h1, -, -, -, -, hs⟩ <;>
       rw [h0, h1] <;> linear_combination hs
 
-/-! ## The built table -/
-
-/-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toStoreHalfInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 2) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real trace builds a valid StoreHalf table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 2)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees**. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 2)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.StoreHalfChip
-
-namespace SP1Clean.StoreHalfChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeHalf) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .storeHalf) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toStoreHalfInputs
-  padding := (0 : StoreHalfChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_real := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0]
+      store_value := #v[0, 0, 0, 0] }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm
     memory_padding
 
 end SP1Clean.StoreHalfChip

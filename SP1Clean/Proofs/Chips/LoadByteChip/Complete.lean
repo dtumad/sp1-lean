@@ -1,27 +1,16 @@
 module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Proofs.Chips.MemoryPadding
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Memory
 public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
-public import SP1Clean.Native.Operations.AddressOperation
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
-public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+import SP1Clean.Proofs.Chips.MemoryPadding
 
-/-! # `SP1Clean.LoadByteChip` — from trace events to a valid AIR table
+/-! # LoadByte instruction inputs
 
-`LB` / `LBU` through the trace-generation chain (see `LoadWordChip/Complete.lean` for the
-memory-family programme note). A byte load reuses the family's u16
-limb selection (`memLimb_cases`) and then splits the selected limb with address bit 0, so the row
-commits three offset bits, the limb, its low byte, the selected byte, and the sign bit — all of
-them *input* columns, all of them built here.
-
-The signedness contract follows the AIR's two branches exactly: on `LB`, the MSB byte lookup ties
-`msb` to the selected byte's high bit; on `LBU`, the zero-extension gate forces `msb = 0` and does
-not claim that this zero is the byte's high bit. Thus unsigned loads of bytes `≥ 128` are ordinary
-complete rows. `highBitLbuEvent` below is the concrete `0xff` regression for that case.
+Address bits select a 16-bit limb and one of its bytes. LB commits the selected
+byte's sign bit. LBU sets `msb` to zero even when that byte has its high bit set.
+`highBitLbuEvent` checks this case with `0xff`.
 -/
 
 public section
@@ -283,70 +272,25 @@ theorem highBitLbuEvent_proverAssumptions (data : ProverData (ZMod p))
     ProverAssumptions (highBitLbuEvent.toLoadByteInputs (p := p)) data hint :=
   proverAssumptions_of_event highBitLbuEvent_wellFormed (Or.inr rfl) data hint
 
-/-! ## The built table -/
-
-/-- The rows a trace builds: one input row per `LB`/`LBU` event. -/
-@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toLoadByteInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormed ∧ (e.opcode = 29 ∨ e.opcode = 32))
-    (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real `LB`/`LBU` trace builds a valid LoadByte table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed ∧ (e.opcode = 29 ∨ e.opcode = 32))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees**. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed ∧ (e.opcode = 29 ∨ e.opcode = 32))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.LoadByteChip
-
-namespace SP1Clean.LoadByteChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadByte) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .loadByte) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toLoadByteInputs
-  padding := (0 : LoadByteChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_lb := 0
+      is_lbu := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0, 0]
+      selected_limb := 0
+      selected_limb_low_byte := 0
+      selected_byte := 0
+      msb := 0 }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm isReal highByte
     memory_padding
 
 end SP1Clean.LoadByteChip

@@ -386,21 +386,27 @@ theorem build_inputs (evaluation : ProverData F) :
 /-- Generation records the environment used by the row witnesses. -/
 @[simp] theorem build_data : (build c inputs data hint bounded fixed consistent).data = data := rfl
 
+/-- The same honest row generation proves both the assertions and the channel guarantees. -/
+theorem build_valid
+    (h_prover : ∀ input ∈ inputs, c.circuit.ProverAssumptions input data hint) :
+    (build c inputs data hint bounded fixed consistent).Constraints ∧
+      (build c inputs data hint bounded fixed consistent).Guarantees := by
+  simp only [Constraints, Guarantees, ← forall_and]
+  intro row member
+  obtain ⟨input, h_input, rfl⟩ := List.mem_map.mp member
+  exact c.buildRow_constraintsHold input data hint (h_prover input h_input)
+
 /-- Honest constant-hint witnesses satisfy the physical constraints at the generation data. -/
 theorem build_constraints
     (h_prover : ∀ input ∈ inputs, c.circuit.ProverAssumptions input data hint) :
-    (build c inputs data hint bounded fixed consistent).Constraints := by
-  intro row member
-  obtain ⟨input, h_input, rfl⟩ := List.mem_map.mp member
-  exact (c.buildRow_constraintsHold input data hint (h_prover input h_input)).1
+    (build c inputs data hint bounded fixed consistent).Constraints :=
+  (build_valid c inputs data hint bounded fixed consistent h_prover).1
 
 /-- Honest constant-hint witnesses satisfy the channel guarantees at the generation data. -/
 theorem build_guarantees
     (h_prover : ∀ input ∈ inputs, c.circuit.ProverAssumptions input data hint) :
-    (build c inputs data hint bounded fixed consistent).Guarantees := by
-  intro row member
-  obtain ⟨input, h_input, rfl⟩ := List.mem_map.mp member
-  exact (c.buildRow_constraintsHold input data hint (h_prover input h_input)).2
+    (build c inputs data hint bounded fixed consistent).Guarantees :=
+  (build_valid c inputs data hint bounded fixed consistent h_prover).2
 
 /-- The literal per-channel ledger at the table's consistent evaluation data. -/
 theorem build_interactions (channel : RawChannel F) :

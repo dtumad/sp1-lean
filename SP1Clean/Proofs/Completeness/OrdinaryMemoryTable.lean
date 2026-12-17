@@ -76,7 +76,7 @@ theorem table_side (id : InstructionChipId) (events : List id.Event) (post : Boo
       if post then posted id r t.data else opened r t.data) := by
   intro t
   rw [typedTableInteractionsWith_eq_flatMap t t.data, side_flatMap]
-  simp only [t, InstalledInstructionTables.table, Table.build_component, Table.build_data, Table.build_table, InstalledInstructionTables.inputs,
+  simp only [t, InstalledInstructionTables.table, Table.build_component, Table.build_data, Table.build_table, InstalledInstructionTables.inputs_eq,
     List.map_append, List.map_replicate, List.flatMap_append, List.flatMap_map, Function.comp_apply]
   generalize (installed id).inputData _ data = generation
   have pad : ∀ n, (List.replicate n ((installed id).buildRow (InstalledInstructionTables.paddingInput id) generation hint)).flatMap

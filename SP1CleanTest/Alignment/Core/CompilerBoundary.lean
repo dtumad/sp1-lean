@@ -1,3 +1,4 @@
+import ToClean.Air.TableBuild
 import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.BranchChip.Complete
 import SP1Clean.Proofs.Chips.JalChip.Complete
@@ -169,7 +170,7 @@ theorem branch_selected_overflow_invalid :
 /-- Clean builds a constrained and channel-valid table for both 48-bit-edge branch directions. -/
 theorem edgeBranch_table_valid :
     let events := [untakenEvent, takenEvent]
-    let inputs := BranchChip.traceInputs (p := SP1Prime) events 0
+    let inputs := (BranchChip.compiler (p := SP1Prime)).activeInputs events
     let data : ProverData (ZMod SP1Prime) := (BranchChip.component (p := SP1Prime)).inputData inputs (.empty _)
     let table := Air.Flat.Table.build (BranchChip.component (p := SP1Prime)) inputs data (ProverHint.empty _) (by decide)
       (by trivial) ((BranchChip.component (p := SP1Prime)).inputData_consistent _ _)
@@ -180,8 +181,8 @@ theorem edgeBranch_table_valid :
     · exact untakenBranch_selected_valid.2.2
     · obtain rfl := List.mem_singleton.mp later
       exact takenBranch_selected_valid.2.2
-  exact ⟨BranchChip.traceTable_constraints (p := SP1Prime) _ 0 _ valid (by decide) _,
-    BranchChip.traceTable_guarantees (p := SP1Prime) _ 0 _ valid (by decide) _⟩
+  exact Air.Flat.Table.build_valid _ _ _ _ _ _ _
+    ((BranchChip.compiler (p := SP1Prime)).activeInputs_valid valid _ _)
 
 /-- Official Sail also executes that untaken branch: no target-address check is imposed on the
 candidate that the instruction does not select. -/

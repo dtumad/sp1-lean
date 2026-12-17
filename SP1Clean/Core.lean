@@ -1,5 +1,7 @@
 module
 
+public import SP1Clean.Semantics
+public import SP1Clean.Circuits
 public import SP1Clean.Native.Witgen.StateDemand
 public import SP1Clean.Circuits.Types.BranchChip
 public import SP1Clean.Semantics.Specs.Chips.Branch

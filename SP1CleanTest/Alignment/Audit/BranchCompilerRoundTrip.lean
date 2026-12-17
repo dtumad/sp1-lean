@@ -1,3 +1,4 @@
+import ToClean.Air.TableBuild
 import SP1Clean.Proofs.Completeness.SemanticAccess
 import SP1Clean.Proofs.Chips.BranchChip.Complete
 import SP1Clean.Alignment.Chips.BranchChip.Bridge
@@ -125,7 +126,7 @@ theorem event_target : event.imm = 4092 ∧ event.branchTaken = true ∧ event.b
 
 /-- Local row generation needs no external provider table data. -/
 def data : ProverData (ZMod SP1Prime) :=
-  BranchChip.component.inputData (BranchChip.traceInputs [event] 0) (.empty _)
+  BranchChip.component.inputData ((BranchChip.compiler (p := SP1Prime)).activeInputs [event]) (.empty _)
 
 /-- The actual circuit witness generated from the identical compiled event. -/
 def row : Array (ZMod SP1Prime) :=
@@ -146,13 +147,14 @@ theorem row_target : sndPcOf (SP1Clean.Soundness.stateAccess rowView) = 69628#64
 
 /-- One circuit-built Branch table, with the compiled event and no padding. -/
 def table : Table (ZMod SP1Prime) :=
-  Table.build BranchChip.component (BranchChip.traceInputs [event] 0) data (ProverHint.empty _) (by decide) (by trivial)
+  Table.build BranchChip.component ((BranchChip.compiler (p := SP1Prime)).activeInputs [event]) data (ProverHint.empty _) (by decide) (by trivial)
     (BranchChip.component.inputData_consistent _ _)
 
 /-- Completeness checks the real local table. It does not assert ensemble channel balance. -/
 theorem table_constraints : table.Constraints :=
-  BranchChip.traceTable_constraints [event] 0 data (by simpa using event_valid) (by decide)
-    (BranchChip.component.inputData_consistent _ _)
+  Table.build_constraints BranchChip.component _ data (.empty _) _ _ _
+    ((BranchChip.compiler (p := SP1Prime)).activeInputs_valid (events := [event])
+      (by simpa using event_valid) data (.empty _))
 
 /-- The accepted table contains exactly the generated non-padding row. -/
 theorem table_one_real_row : table.table = [row] ∧

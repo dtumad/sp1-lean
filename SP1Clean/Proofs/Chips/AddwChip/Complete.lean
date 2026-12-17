@@ -4,30 +4,13 @@ public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Readers
 public import SP1Clean.Proofs.Chips.AddwChip.Formal
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.AddwChip` — from trace events to a valid AIR table (the ALU-type template)
+/-! # Addw instruction inputs
 
-The first chip of the **ALU-type** family through the trace-generation chain (see
-`AddChip/Complete.lean` for the programme note). `Addw` reads `Circuits.Types.ALUTypeReader`: the
-immediate-capable ALU adapter, whose `op_c` slot is a committed four-limb word *plus* an access
-block, with the committed `imm_c` flag selecting which of the two forms the row is in.
-
-What changes from the R-type template:
-
-- the `op_c` access block is `TraceGen.aluTypeOpCCols`, which **branches** on `immC`; and
-- the reader's `op_c` guarantee is gated by `is_real - imm_c` rather than by `is_real`.
-
-Neither reaches the shared lemmas: `registerAccessCols_spec_opC` takes its `is_real` argument
-arbitrarily, so the changed gate costs nothing, and the branch is resolved once by
-`aluTypeOpCCols_of_reg`.
-
-**Both ALU row forms.** `AddwChip.ProverAssumptions` now carries the exact two-form invariant:
-`imm_c = 0` for register ADDW, or `is_real = 1 ∧ imm_c = 1` for ADDIW. The shared builder proves
-the immediate-copy gates and the row-dependent op_c timestamp contract once, so this table theorem
-covers both dispatches without an external `immC = 0` cap. -/
+The ALU adapter accepts both register ADDW and immediate ADDIW. The event's
+`immC` flag selects the `op_c` access. The reader proof covers the register clock and
+the immediate copy under their respective gates.
+-/
 
 public section
 
@@ -88,8 +71,7 @@ vacuous — including the `op_c` reader gate, which on a zero row is `0 - 0`. Wh
 two operand `isU64`s and the two zero flags. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (addwPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := zeroWord_isU64 (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   refine ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl rfl, rfl, Or.inl rfl,
     by simp [addwPaddingInputs, zeroALUTypeReaderCols],
@@ -99,75 +81,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
   have h0 : (0 : ZMod p) = 1 := by rw [← sub_zero (0 : ZMod p)]; exact hr
   exact absurd h0 hne
 
-/-! ## The built table -/
-
-/-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-@[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ALUTypeEvent.toAddwInputs ++ List.replicate padding addwPaddingInputs
-
-/-- Every row of a built trace — ADDW, ADDIW, or padding — satisfies the chip's honest-prover
-contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ALUTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormed) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he) data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid Addw table.** Every `assertZero` of the whole flattened chip
-circuit evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.AddwChip
-
-namespace SP1Clean.AddwChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .addw) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .addw) (ProverAssumptions (p := p)) where
   active := ALUTypeEvent.toAddwInputs
   padding := addwPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  active_valid _ valid := proverAssumptions_of_event valid
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.AddwChip

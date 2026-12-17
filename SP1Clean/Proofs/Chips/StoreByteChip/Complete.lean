@@ -1,36 +1,16 @@
 module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Proofs.Chips.MemoryPadding
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Memory
 public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-public import SP1Clean.Native.Operations.AddressOperation
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
-public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+import SP1Clean.Proofs.Chips.MemoryPadding
 
-/-! # `SP1Clean.StoreByteChip` — from trace events to a valid AIR table
+/-! # StoreByte instruction inputs
 
-`SB` through the trace-generation chain (see `StoreWordChip/Complete.lean` for the store family's
-programme, the `op_a`-is-a-read discipline, and the padding-contract note).
-
-The widest row of the family, and the only store with no alignment requirement — `SB` may target
-any of the eight bytes of the RAM cell, so the row commits all three low address bits. Two things
-are new against `StoreHalf`:
-
-* **The byte split.** SP1 does not put a byte column on the memory bus; it splits the *selected u16
-  limb* and the *stored register limb* into byte pairs with two inline `ByteOpcode.U8Range` pulls,
-  and the row commits both low bytes. The builder commits the residues, so both `< 256` facts and
-  both `· 256⁻¹` high-byte facts are computations, not demands on the trace (`highByte_eq`).
-* **The increment.** Rather than a second four-way mux, the AIR adds a *signed delta* to the
-  selected limb: `reg_lo - mem_lo` when address bit 0 selects the low byte, `256 · (reg_lo -
-  mem_hi)` when it selects the high one. The builder therefore commits the delta as the difference
-  of the merged limb and the old limb, which is what makes both branches of the identity hold.
-
-Everything else is the shared sub-word substrate: the same `memLimbIndex` limb the loads read, the
-same `storeLimb` merge, and the same `storeLimb_cases` four-way split serving both the `mem_limb`
-selection gates and the read-modify-write gates.
+SB may update any byte of the memory cell. The row splits the selected memory
+limb and the low register limb into byte pairs. It commits the signed difference
+between the merged limb and the old limb, scaled by 256 for a high-byte update.
 -/
 
 public section
@@ -304,68 +284,25 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination hs
         | linear_combination hs + hml
 
-/-! ## The built table -/
-
-/-- The event rows, before ensemble-level zero padding (see `StoreWordChip/Complete.lean`). -/
-@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toStoreByteInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormedStore) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he) data hint
-
-/-- **A real trace builds a valid StoreByte table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — including the two inline byte-bus pulls,
-whose payloads are the committed byte splits. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.StoreByteChip
-
-namespace SP1Clean.StoreByteChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .storeByte) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toStoreByteInputs
-  padding := (0 : StoreByteChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  padding :=
+    { is_real := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0, 0]
+      mem_limb := 0
+      mem_limb_low_byte := 0
+      register_low_byte := 0
+      increment := 0
+      store_value := #v[0, 0, 0, 0] }
+  active_valid _ valid := proverAssumptions_of_event valid
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm regHigh memHigh
     memory_padding
 
 end SP1Clean.StoreByteChip

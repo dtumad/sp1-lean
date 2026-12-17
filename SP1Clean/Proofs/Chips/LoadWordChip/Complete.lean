@@ -1,46 +1,17 @@
 module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.Proofs.Chips.MemoryPadding
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Memory
 public import SP1Clean.Proofs.Chips.LoadWordChip.Formal
-public import SP1Clean.Native.Operations.AddressOperation
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
-public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+import SP1Clean.Proofs.Chips.MemoryPadding
 
-/-! # `SP1Clean.LoadWordChip` — from trace events to a valid AIR table (the memory template)
+/-! # LoadWord instruction inputs
 
-The first chip of the **memory** family through the trace-generation chain (see
-`AddChip/Complete.lean` for the programme note). `LoadWord` reads the same `Circuits.Types.ITypeReader`
-adapter as `Addi`, so its register half is `iTypeReader_spec` verbatim; everything else is new, and
-splits into three pieces.
-
-1. **The RAM access.** `memoryAccess_spec` (`FormalModel/TraceGen/Memory.lean`) discharges the
-   whole `Readers.MemoryAccess.Spec` from three event facts.
-2. **The address.** `AddressOperation`'s four conjuncts — fits in 48 bits, above the reserved page,
-   4-byte aligned, and `4 · offset_bit = addr mod 8` — come from `addr_eq` (the gadget's `ℕ` sum is
-   the event's own `addr`) together with `MemoryEvent.WellFormed` and the row's `Aligned 4`.
-3. **The sub-word selection.** The chip commits `offset_bit`, `selected_word` and `msb` as *input*
-   columns, so the builder computes them: `offset_bit` is bit 2 of the address, `selected_word` the
-   32-bit half it selects out of the RAM cell, and `msb` that half's top bit on an `LW` row (zero on
-   `LWU`, which zero-extends). The four selection gates then hold by `rfl` in the selected branch
-   and by `mul_zero` in the other.
-
-## Padding contract status
-
-SP1 pads a chip's trace to a power-of-two height with literal zero bytes
-(`load_word.rs`: `core::ptr::write_bytes(buffer[padding_start..], 0, padding_size)`), and the
-chip's AIR is satisfied on such a row — the reserved-page inverse gate is
-`inv · (value[1] + value[2]) = is_real`, which a zero row satisfies with `inv = 0`.
-
-The honest-prover contract now matches that gate: only a real row owes
-`2 ^ 16 ≤ (op_b_val + op_c_imm) mod 2^48`; the shared
-`AddressOperation.assumptions_zero` theorem exhibits the zero case for that address subcontract.
-The event mapper below supplies the active prefix. At the pinned native prime,
-`TraceGen.InstalledInstructionTables` proves the complete memory-chip padding contracts and
-constructs all nine registered memory tables at their scheduler heights.
+The memory event and four-byte alignment determine which 32-bit half of the
+64-bit cell to load. The row commits the offset, selected word and sign bit for LW.
+LWU sets the sign bit to zero. The inactive row uses a zero address because the
+reserved-page check applies only to active rows.
 -/
 
 public section
@@ -248,72 +219,23 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     · rw [ite_eq_left ⟨hop, hb⟩, ite_eq_left hb]
     · rw [ite_eq_right (by tauto), ite_eq_right hb]
 
-/-! ## The built table -/
-
-/-- The event rows preceding the installed demand-padding suffix. -/
-@[expose] def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toLoadWordInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 4) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real trace builds a valid LoadWord table.** Every `assertZero` of the whole flattened chip
-circuit — the address gadget's carry chain and metadata gates, the memory primitive's timestamp
-comparison, the MSB gadget, the two readers, the register write, and the chip's own selection and
-selector gates — evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 4)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.Aligned 4)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.LoadWordChip
-
-namespace SP1Clean.LoadWordChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadWord) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .loadWord) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toLoadWordInputs
-  padding := (0 : LoadWordChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_lw := 0
+      is_lwu := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := 0
+      selected_word := #v[0, 0]
+      msb := 0 }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm isReal U16MSBOperation.Spec
     memory_padding
 
 end SP1Clean.LoadWordChip

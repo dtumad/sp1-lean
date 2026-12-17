@@ -4,18 +4,12 @@ public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Readers
 public import SP1Clean.Proofs.Chips.MulChip.Formal
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
 
-/-! # Mul trace construction
+/-! # Mul instruction inputs
 
-Each event supplies its five opcode selectors as circuit inputs. Their sum is the row's
-activity, matching SP1's physical layout. `mulFlags_opcode_eq` identifies the instruction,
-and `mulFlags_spec` proves the selector contract for all five multiply variants.
-
-Padding supplies zero operands and selectors. Both real and padding rows use the ordinary
-table builder; witness generation needs no external hints. Events writing `x0` route to AluX0.
+The event supplies five selectors whose sum gives the row's activity.
+`mulFlags_opcode_eq` identifies the operation and `mulFlags_spec` checks the
+selectors. Writes to `x0` route to the separate AluX0 family.
 -/
 
 public section
@@ -109,8 +103,7 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
 /-- The zero input satisfies the contract, including its ungated operand bounds. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (mulPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := zeroWord_isU64 (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (mulPaddingInputs (p := p)).is_real = 0 := by simp [mulPaddingInputs]
   simp only [ProverAssumptions, hreal]
@@ -119,74 +112,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne,
     fun hr => absurd hr hne⟩
 
-/-! ## The built table -/
-
-/-- Real event inputs followed by all-zero padding inputs. -/
-@[expose] def traceInputs (events : List RTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map RTypeEvent.toMulInputs ++ List.replicate padding mulPaddingInputs
-
-/-- Every event or padding input satisfies the chip's prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List RTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.IsMul) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid Mul table.** Every `assertZero` of the whole flattened chip
-circuit — the 45-cell schoolbook multiplication block, the flag gates, the result-placement
-selector, the reader glue — evaluates to zero on every built row, and no static lookup is left
-unchecked. -/
-theorem traceTable_constraints (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.IsMul)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-      data (ProverHint.empty _) bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (h : ∀ e ∈ events, e.WellFormed ∧ e.IsMul)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-      data (ProverHint.empty _) bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List RTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-        data (ProverHint.empty _) bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data (ProverHint.empty _)) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.MulChip
-
-namespace SP1Clean.MulChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .mul) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .mul) (ProverAssumptions (p := p)) where
   active := RTypeEvent.toMulInputs
   padding := mulPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.MulChip

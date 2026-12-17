@@ -4,34 +4,12 @@ public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Readers
 public import SP1Clean.Proofs.Chips.AluX0Chip.Formal
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.AluX0Chip` — from trace events to a valid AIR table
+/-! # AluX0 instruction inputs
 
-The `rd = x0` form of every ALU instruction through the trace-generation chain (see
-`AddChip/Complete.lean` for the programme note). `AluX0` reads `Circuits.Types.ALUTypeReader` — the same
-block `Addw`/`Bitwise`/`Lt`/the shifts read — but through the **immutable** adapter: `op_a` is a
-discarded source read, not a destination write, because RISC-V throws the result away.
-
-Two things are new here, and both are the routing condition.
-
-1. **The event class is the inverted one.** `ALUTypeEvent.WellFormed` demands `rd ≠ x0`; that is the
-   condition which sends an ALU event to `Add`/`Addw`/`Bitwise`/… in the first place. An `AluX0`
-   event is exactly the complement, so it needs its own predicate — `ALUTypeEvent.WellFormedX0`,
-   which asserts `rd = x0` and, in its place, the fact that makes the immutable adapter's four
-   `op_a_0 · prev_value_i = 0` gates hold: **`x0` reads as zero**. This is the third instance of the
-   pattern `MemoryEvent.WellFormedX0` and `MemoryEvent.WellFormedStore` already record — a shared
-   record's `opA ≠ 0` conjunct is a *routing* fact, never a structural one.
-2. **One chip, every ALU opcode.** `AluX0` commits a single dynamic `opcode` column instead of a
-   flag per variant, and range-checks it with an LTU byte pull against `Opcode::LB = 29`, the first
-   non-ALU discriminant. So `WellFormedX0` carries `opcode < 29` — the other half of the routing
-   condition, and the only conjunct of this chip's contract that is not shared reader machinery.
-
-Nothing else is new: five of the six `ProverAssumptions` bullets are one citation each, and the
-sixth is the built `opcode` column's cast. The chip witnesses **no** cells at all (`Witgen.lean`),
-so the built row is literally its input.
+`ALUTypeEvent.WellFormedX0` routes ALU results discarded at `x0`. The immutable
+adapter checks that `x0` reads as zero. A single committed opcode below 29 selects
+the ALU operation.
 -/
 
 public section
@@ -112,75 +90,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
       zeroCPUStateCols, Readers.CPUState.Spec, Readers.ALUTypeReaderImmutable.Spec,
       Readers.RegisterAccessCols.Spec, Readers.RegisterAccessTimestamp.Spec]
 
-/-! ## The built table -/
-
-/-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-@[expose] def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ALUTypeEvent.toAluX0Inputs ++ List.replicate padding aluX0PaddingInputs
-
-/-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
-contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ALUTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormedX0) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he) data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid AluX0 table.** Every `assertZero` of the whole flattened chip
-circuit evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedX0)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedX0)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.AluX0Chip
-
-namespace SP1Clean.AluX0Chip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .aluX0) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .aluX0) (ProverAssumptions (p := p)) where
   active := ALUTypeEvent.toAluX0Inputs
   padding := aluX0PaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid data hint
+  active_valid _ valid := proverAssumptions_of_event valid
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.AluX0Chip

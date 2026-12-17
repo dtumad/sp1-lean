@@ -4,17 +4,14 @@ public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
 public import SP1Clean.FormalModel.TraceGen.Arith
 public import SP1Clean.Proofs.Chips.BranchChip.Formal
-public import Clean.Circuit.Theorems
-public import Clean.Circuit.Subcircuit
-public import ToClean.Air.TableBuild
 import Mathlib.Tactic.IntervalCases
 import SP1Clean.Proofs.Chips.BranchChip.Populate
 
-/-! # Branch event and table construction
+/-! # Branch instruction inputs
 
-Event opcodes supply the six committed selectors. Clean generates the comparison, branch
-bit and next PC without per-row hints. `WellFormedBranch` permits reading `x0`; `BranchTargets`
-bounds and aligns the selected target.
+The event opcode determines the six committed selectors. Clean computes the
+comparison, branch bit and next PC. `WellFormedBranch` permits reading `x0` and
+`BranchTargets` bounds and aligns the selected target.
 -/
 
 public section
@@ -241,8 +238,7 @@ omit [Fact (2 ^ 24 < p)] in
 Both high-limb obligations are gated off. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (branchPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := zeroWord_isU64 (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (branchPaddingInputs (p := p)).is_real = 0 := by simp [branchPaddingInputs]
   simp only [ProverAssumptions, hreal]
@@ -257,71 +253,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     left
     fin_cases i <;> rfl
 
-/-! ## The built table -/
-
-/-- Real event inputs followed by zero padding inputs. -/
-@[expose] def traceInputs (events : List ITypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ITypeEvent.toBranchInputs ++ List.replicate padding branchPaddingInputs
-
-/-- Each event or padding row satisfies the prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ITypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2.1 (h e he).2.2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- Clean's ordinary table builder satisfies every constraint. -/
-theorem traceTable_constraints (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      (ProverHint.empty _) bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The built table satisfies its channel guarantees. -/
-theorem traceTable_guarantees (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedBranch ∧ e.IsBranch ∧ e.BranchTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      (ProverHint.empty _) bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The table interaction list, preserving row order and multiplicities. -/
-theorem traceTable_interactionsWith (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-        data (ProverHint.empty _) bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data (ProverHint.empty _)) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.BranchChip
-
-namespace SP1Clean.BranchChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[expose, reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .branch) (ProverAssumptions (p := p)) where
   active := ITypeEvent.toBranchInputs
   padding := branchPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2.1 valid.2.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2.1 valid.2.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.BranchChip

@@ -123,7 +123,7 @@ theorem table_sum (id : InstructionChipId) (events : List id.Event)
     | succ n ih => rw [List.replicate_succ,List.flatMap_cons,balanceOf_append,zero,ih,add_zero]
   rw [InstalledInstructionTables.table,Table.build_interactions]
   change balanceOf ((InstalledInstructionTables.inputs id events).flatMap pulls) msg = _
-  rw [InstalledInstructionTables.inputs,List.flatMap_append,balanceOf_append,padding,add_zero,List.flatMap_map]
+  rw [InstalledInstructionTables.inputs_eq,List.flatMap_append,balanceOf_append,padding,add_zero,List.flatMap_map]
   exact congrArg (fun xs => balanceOf xs msg) (List.flatMap_congr (fun e he => built_active id e (valid e he) d d hint))
 
 end SP1Clean.TraceGen.StorePermissionRows
