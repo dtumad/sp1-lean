@@ -1,10 +1,8 @@
 module
 
-import SP1ToMathlib.ListFilterMap
 import SP1Clean.Export.SpatialReadLedgerRegistry
 public import SP1Clean.Export.SpatialReadCharges
 public import SP1Clean.Export.CumulativeCompilation
-import ToClean.Air.TableLedgerSlices
 
 /-! # Byte ledgers after installing the spatial resource counters
 
@@ -26,9 +24,7 @@ private theorem byte_pre (ctx : InstalledAssembly.Context) :
 
 /-- Byte remains a registered original channel on the spatial layout. -/
 theorem spatial_byte_registered (ctx : InstalledAssembly.Context) : Channels.byteChannel.toRaw ∈ (assembly ctx).channels := by
-  have old : Channels.byteChannel.toRaw ∈ (NativeShard.assembly ctx).channels :=
-    List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ (byte_pre ctx)))
-  exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old)
+  exact channel_of_native ctx (channel_of_preprocessing ctx (byte_pre ctx))
 
 /-- Both resource installations and all endpoint checkers preserve the original verifier's Byte ledger. -/
 theorem spatial_verifier_byte_values (ctx : InstalledAssembly.Context) (env : Environment SP1Field) :
@@ -59,29 +55,7 @@ theorem resource_byte_tail (ctx : InstalledAssembly.Context) (w : EnsembleWitnes
   intro event full
   have old := spatial_byte_registered ctx
   have prior : Channels.byteChannel.toRaw ∈ (withEventCounter ctx).channels := List.mem_cons_of_mem _ old
-  trans (event.tables.drop start).flatMap (·.interactionsWith Channels.byteChannel.toRaw)
-  · apply List.flatMap_drop_eq_of_map_eq_append (Table.interactionsWith · Channels.byteChannel.toRaw) start
-    · dsimp only [full,CumulativeInstallation.compile]
-      rw [Ensemble.AppendedTables.extend_tableLedgers,(CumulativeInstallation.retained _ _).symm.tableLedgers _ Channels.byteChannel.toRaw prior]
-    · change (CumulativeInstallation.suffix _ _ event _).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = []
-      apply List.flatMap_eq_nil_iff.mpr
-      intro t used
-      apply t.interactionsWith_nil_of_channel_not_mem
-      apply CumulativeInstallation.suffix_silent _ Channels.byteChannel.toRaw prior t.component
-      exact List.mem_map_of_mem (f := Table.component) used
-  · apply List.flatMap_drop_eq_of_map_eq_append (Table.interactionsWith · Channels.byteChannel.toRaw) start
-    · dsimp only [event,ProgramCounterInstallation.compile]
-      rw [Ensemble.AppendedTables.extend_tableLedgers]
-      change ((ProgramCounterInstallation.decoration _ _ _).symm.transport w).tables.map _ ++ _ = _
-      rw [(ProgramCounterInstallation.decoration _ _ _).symm.tableLedgers _ Channels.byteChannel.toRaw old]
-    · change (WeightedCounter.table _ _ _ _).interactionsWith Channels.byteChannel.toRaw ++ [] = []
-      rw [List.append_nil]
-      apply Table.interactionsWith_nil_of_channel_not_mem
-      change Channels.byteChannel.toRaw ∉ [WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx))]
-      intro used
-      have eq := List.mem_singleton.mp used
-      have already : ProgramCounterInstallation.name (assembly ctx) ∈ (assembly ctx).channels.map (·.name) :=
-        List.mem_map_of_mem (f := RawChannel.name) (eq ▸ old)
-      exact VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ already)
+  exact (CumulativeInstallation.compile_tail _ (dispatchSlot ctx) event ctx.limits.readBytes _ prior start).trans
+    (ProgramCounterInstallation.compile_tail _ _ (programSlot ctx) w ctx.limits.events _ old start)
 
 end SP1Clean.Export.NativeShard.SpatialReads

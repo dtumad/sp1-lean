@@ -21,17 +21,19 @@ variable (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed
 
 private abbrev batch := WriteBuffer.packetRows (p := SP1Prime) events packets
 private noncomputable abbrev stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
-private noncomputable abbrev boundary := terminals ctx.source.sail.memorySnapshot (stream ctx events mixed)
-    (registerRequests (!(batch events packets).isEmpty)) data hint
 
 /-- The bounded clipped openings derived from the true word ranges of each WRITE. -/
 noncomputable def openingInputs :=
+  let rows := terminals ctx.source.sail.memorySnapshot (stream ctx events mixed)
+    (registerRequests (!(batch events packets).isEmpty)) data hint
   QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells (stream ctx events mixed))
-    ((boundary ctx events mixed packets data hint).map Terminal.key).toArray (batch events packets)
+    (rows.map Terminal.key).toArray (batch events packets)
 
 /-- One occurrence per padded register final key, RAM final key, terminal, and opening. -/
-@[expose] noncomputable def gapSites : ℕ := gapCost (boundary ctx events mixed packets data hint)
-  (openingInputs ctx events mixed packets data hint).length
+@[expose] noncomputable def gapSites : ℕ :=
+  let rows := terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed)
+    (registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)) data hint
+  gapCost rows (openingInputs ctx events mixed packets data hint).length
 
 /-- The installed opening table has precisely these genuine, generated rows. -/
 @[expose] def Block.FromOpenings (b : Block) : Prop :=

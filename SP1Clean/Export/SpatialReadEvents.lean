@@ -19,13 +19,14 @@ public section
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly Channels
-private abbrev counter (ctx : InstalledAssembly.Context) := WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx))
 
 /-- The complete public event ledger on this witness fits at the actual fixed ROM height,
 and the counter's last physical occurrence debits the genuine event tape length. -/
 structure EventLedger (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (w : EnsembleWitness (withEventCounter ctx)) : Prop where
-  checked : CheckedLedger (w.interactionsWith (counter ctx)) (FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image + 1)
-  debit : (w.interactionsWith (counter ctx)).getLast? =
+  checked : CheckedLedger
+    (w.interactionsWith (WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx))))
+    (FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image + 1)
+  debit : (w.interactionsWith (WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx)))).getLast? =
     some (WeightedCounter.occurrence (ProgramCounterInstallation.name (assembly ctx)) .pull (events.length : SP1Field))
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -35,8 +36,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
-attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly install
+  OrderedGaps.withSnapshots fundedWitness
 
 /-- The same spatial witness counts every original event in the ROM and pays the entire counter channel. -/
 theorem event_ledger (block extraRows : List (Table SP1Field)) (roles added) :
@@ -65,8 +66,10 @@ theorem event_ledger (block extraRows : List (Table SP1Field)) (roles added) :
     rw [ProgramCounterInstallation.weights_eq] at old
     rw [show weights = _ from ProgramCounterInstallation.weights_eq (assembly ctx) ctx.image final spatial,same,old]
   have ledger := ProgramCounterInstallation.own_ledger (assembly ctx) ctx.image final spatial ctx.limits.events
-  change full.interactionsWith (counter ctx) = weights.map _ ++ [_] at ledger
-  have count : (full.interactionsWith (counter ctx)).length = FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image + 1 := by
+  let counter := WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx))
+  change full.interactionsWith counter = weights.map _ ++ [_] at ledger
+  have count : (full.interactionsWith counter).length =
+      FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image + 1 := by
     rw [ledger,List.length_append,List.length_map,show weights.length = _ from ProgramCounterInstallation.weights_length ..]
     rfl
   have boundary : ctx.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
