@@ -43,21 +43,18 @@ private theorem length (id : InstructionChipId)
     2 ≤ ((OrdinarySources.layout id).memory r n).length := by
   cases id <;> exact of_decide_eq_true rfl
 
-private def ordinary (id : InstructionChipId) (ram : id ∈ instructions) :
-    Receipt.Projection SP1Field (original (.ordinary id ram)).Input HostRamAccessChip.Message where
-  gate r n :=
-    let bus := (OrdinarySources.layout id).memory r n
-    (bus[0]'(by dsimp only [bus]; have := length id r n; omega)).mult
-  message r n :=
-    let bus := (OrdinarySources.layout id).memory r n
-    let clock := (OrdinarySources.layout id).incoming r
-    let prior := (bus[0]'(by dsimp only [bus]; have := length id r n; omega)).msg
-    let posted := (bus[1]'(by dsimp only [bus]; have := length id r n; omega)).msg
-    ⟨clock.clk_high,clock.clk_low,prior.addr0,prior.addr1,prior.addr2,prior.value,posted.value⟩
-
 /-- One projected receipt for the sole RAM port at this component. -/
-def projection : (f : Family) → Receipt.Projection SP1Field (original f).Input HostRamAccessChip.Message
-  | .ordinary id ram => ordinary id ram
+@[expose] def projection : (f : Family) → Receipt.Projection SP1Field (original f).Input HostRamAccessChip.Message
+  | .ordinary id _ => {
+      gate r n :=
+        let bus := (OrdinarySources.layout id).memory r n
+        (bus[0]'(by dsimp only [bus]; have := length id r n; omega)).mult
+      message r n :=
+        let bus := (OrdinarySources.layout id).memory r n
+        let clock := (OrdinarySources.layout id).incoming r
+        let prior := (bus[0]'(by dsimp only [bus]; have := length id r n; omega)).msg
+        let posted := (bus[1]'(by dsimp only [bus]; have := length id r n; omega)).msg
+        ⟨clock.clk_high,clock.clk_low,prior.addr0,prior.addr1,prior.addr2,prior.value,posted.value⟩ }
   | .hint _ => ⟨fun r _ => r.2,fun r _ => r.1.ram.message⟩
 
 /-- Each source adds one signed occurrence with its actual activity bit. -/

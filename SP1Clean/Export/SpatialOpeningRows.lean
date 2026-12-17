@@ -19,15 +19,13 @@ open WriteProbe WriteProbe.SparseBoundary
 variable (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
     (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
-private abbrev batch := WriteBuffer.packetRows (p := SP1Prime) events packets
-private noncomputable abbrev stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
-
 /-- The bounded clipped openings derived from the true word ranges of each WRITE. -/
-noncomputable def openingInputs :=
-  let rows := terminals ctx.source.sail.memorySnapshot (stream ctx events mixed)
-    (registerRequests (!(batch events packets).isEmpty)) data hint
-  QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells (stream ctx events mixed))
-    (rows.map Terminal.key).toArray (batch events packets)
+@[expose] noncomputable def openingInputs :=
+  let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
+  let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
+  let rows := terminals ctx.source.sail.memorySnapshot stream (registerRequests (!batch.isEmpty)) data hint
+  QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells stream)
+    (rows.map Terminal.key).toArray batch
 
 /-- One occurrence per padded register final key, RAM final key, terminal, and opening. -/
 @[expose] noncomputable def gapSites : ℕ :=
@@ -50,7 +48,7 @@ theorem source_gap_funded
     let ch := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
     CheckedLedger (w.interactionsWith ch ++ b.opening.interactionsWith ch) (gapSites ctx events mixed packets data hint) := by
   intro w ch
-  let keys := registerRequests (!(batch events packets).isEmpty)
+  let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let base := SnapshotClients.install ctx run routed data hint keys initial
   obtain ⟨h,_,_,size,paid,fits,matched⟩ := OrderedGaps.compiled ctx base run routed collected data hint
   obtain ⟨_,placed⟩ := origin
