@@ -76,8 +76,16 @@ private theorem table_ledger_at (w : EnsembleWitness (withSources image source t
 
 private theorem indexOrder (n : ℕ) (size : n = 98) :
     ((List.finRange n).filterMap (fun i => sourceAt i.val)).Perm sources := by
-  subst n
-  decide
+  have unique : ((List.finRange n).filterMap (fun i => sourceAt i.val)).Nodup := by
+    apply List.Nodup.filterMap _ (List.nodup_finRange _)
+    intro i j id hi hj
+    exact Fin.ext ((position_of_sourceAt hi).symm.trans (position_of_sourceAt hj))
+  apply (List.perm_ext_iff_of_nodup unique sources_nodup).mpr
+  intro id
+  refine ⟨fun _ => sources_complete _, fun registered => ?_⟩
+  have fits : ∀ i ∈ sources.map position, i < 98 := by decide
+  have bound : position id < n := by rw [size]; exact fits _ (List.mem_map_of_mem registered)
+  exact List.mem_filterMap.mpr ⟨⟨position id, bound⟩, List.mem_finRange _, sourceAt_position id⟩
 
 /-- Enumerate the complete 98-slot publisher prefix in the canonical source order.
 A slot with no source contributes an empty ledger. -/

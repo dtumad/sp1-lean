@@ -63,6 +63,10 @@ variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : Hos
 /-- The supervisor carrying the original host and memory protocols at an arbitrary target cursor. -/
 @[expose] def base := HostObserved.ensemble (p := SP1Prime) image source target final
 
+/-- The residual table layout after the six boundary tables. Residual index `i`
+corresponds to supervisor index `6 + i` throughout the WRITE construction. -/
+abbrev supervisorTail := (base image source target final).tables.drop 6
+
 private abbrev initial := HostFinalMemory.Installed (p := SP1Prime) image source target final
 
 private theorem base_tables : (base image source target final).tables =
@@ -162,7 +166,7 @@ theorem retained_core_at (i : ℕ) (hi : i < 61) (outsideInstructions : i < 7 �
     List.getElem?_append_left (by rw [HostFinalMemory.prefix_length]; omega),
     HostFinalMemory.beforeChecks, List.getElem?_eq_getElem (by rw [HostLocalCore.tables_length]; omega),
     List.getElem?_eq_getElem (by rw [LocalCore.tables_length]; exact hi)]
-  exact congrArg some (HostLocalCore.retained_component image source _ ⟨i, hi⟩ (by omega) syscall)
+  exact congrArg some (HostLocalCore.retained_component image source _ ⟨i, hi⟩ (by dsimp only; omega) syscall)
 
 private theorem prefix_core_slot (i : ℕ) (inside : i < 7) (reg : i ≠ 3) (ram : i ≠ 4) :
     (base image source target final).tables[i]? = (LocalCore.tables (p := SP1Prime) image source)[i]? :=
@@ -229,13 +233,12 @@ theorem original_at (id : Source) :
 @[expose] def sourceAt (index : ℕ) : Option Source := sources.find? (fun id => position id == index)
 
 theorem sourceAt_position (id : Source) : sourceAt (position id) = some id := by
-  cases id with
-  | ordinary id => cases id <;> decide
-  | host family => cases family with
-    | ecall => decide
-    | word last => cases last <;> decide
-  | refresh => decide
-  | finalizer ram => cases ram <;> decide
+  unfold sourceAt
+  cases found : sources.find? (fun candidate => position candidate == position id) with
+  | none => exact False.elim (List.find?_eq_none.mp found id (sources_complete id) (beq_self_eq_true _))
+  | some picked =>
+    exact congrArg some (List.inj_on_of_nodup_map distinct (sources_complete picked) (sources_complete id)
+      (eq_of_beq (List.find?_some (p := fun candidate => position candidate == position id) found)))
 
 /-- Selection recovers the unique physical table index of its source. -/
 theorem position_of_sourceAt {index : ℕ} {id : Source} (found : sourceAt index = some id) :
