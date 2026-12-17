@@ -55,15 +55,16 @@ theorem all_inputs (source target : ExecutionSnapshot) (data evaluation : Prover
   Table.build_inputs HaltPaddingChip.component (inputs source target) _ (.empty _) (by unfold inputs; split <;> decide) (by trivial)
     (HaltPaddingChip.component.inputData_consistent _ data) evaluation
 
-private def output (r : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=
+/-- Both physical Exit gates in row order, including the zero-weight gate. -/
+@[expose] def exitOutput (r : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=
   [exitChannel.pushedIfValue r.is_real (HaltChip.exitMessage r),exitChannel.pushedIfValue (1-r.is_real) ⟨0⟩]
 
 private theorem emitted (env : Environment SP1Field) : HaltPaddingChip.component.operations.interactionValuesWith exitChannel.toRaw env =
-    output (HaltPaddingChip.component.rowInput env) := by
+    exitOutput (HaltPaddingChip.component.rowInput env) := by
   rw [Operations.interactionValuesWith,HaltPaddingChip.interactions,Component.interactionsWith_eq]
   change List.map (AbstractInteraction.eval env) (((HaltChip.main (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs SP1Field)).operations (size HaltChip.Inputs)).interactionsWith exitChannel.toRaw) = _
   rw [HaltChip.interactionsWith_exit_eq]
-  simp only [output,List.map_cons,List.map_nil,Channel.eval_pushedIf]
+  simp only [exitOutput,List.map_cons,List.map_nil,Channel.eval_pushedIf]
   change _ = [exitChannel.pushedIfValue (valueFromOffset HaltChip.Inputs 0 env).is_real (HaltChip.exitMessage (valueFromOffset HaltChip.Inputs 0 env)),exitChannel.pushedIfValue (1-(valueFromOffset HaltChip.Inputs 0 env).is_real) ⟨0⟩]
   rw [← eval_varFromOffset_valueFromOffset HaltChip.Inputs]
   simp only [HaltChip.exitMessage,HaltChip.exitMsg,HaltChip.exitPaddingMsg,circuit_norm]
@@ -74,11 +75,11 @@ theorem ledger (source target : ExecutionSnapshot) (data : ProverData SP1Field) 
     (table source target data).interactionsWith exitChannel.toRaw =
       if (SP1StateBoundary.haltCode source target).isNone then
         [exitChannel.pushedIfValue 0 ⟨0⟩,exitChannel.pushedIfValue 1 ⟨0⟩] else [] := by
-  trans (inputs source target).flatMap output
-  · exact Table.ofInputs_ledger HaltPaddingChip.component (inputs source target) data _ _ _ output emitted
+  trans (inputs source target).flatMap exitOutput
+  · exact Table.ofInputs_ledger HaltPaddingChip.component (inputs source target) data _ _ _ exitOutput emitted
   unfold inputs
   cases SP1StateBoundary.haltCode source target
-  · simp [output,HaltChip.paddingInputs,HaltChip.exitMessage]
+  · simp [exitOutput,HaltChip.paddingInputs,HaltChip.exitMessage]
   · rfl
 
 private def fetch (row : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=

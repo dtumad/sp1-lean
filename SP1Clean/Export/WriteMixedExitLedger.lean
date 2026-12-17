@@ -15,41 +15,38 @@ namespace SP1Clean.Export.WriteMixedExitLedger
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
-private abbrev core (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :=
-  HostFinalMemory.coreWitness (HostObserved.baseWitness w)
-
-private def haltSlot (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) :
+/-- The legacy checkpoint row belongs to the registered padding component. -/
+@[expose] def haltSlot (image : ProgramImage) (source target : ExecutionSnapshot)
+    (finish : HostHintQueue.State SP1Field) :
     TableSlot (base image source target finish).tables (HaltPaddingChip.component (p := SP1Prime)) :=
-  TableSlot.ofGetElem? (halt_at image source target finish)
+  TableSlot.ofGetElem? (WriteMixedControlTables.registered_at image source target finish .haltPadding)
 
 attribute [local irreducible] HostObserved.ensemble HostObserved.baseWitness LocalCore.ensemble
 
 private theorem halt_rows (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (LocalCore.systemTable (core w) 2).table = ((haltSlot image source target finish).table w).table := by
+    (LocalCore.systemTable (HostObserved.coreWitness w) 2).table = ((haltSlot image source target finish).table w).table := by
   let hw := hostWitness w
   let middle := HostFinalMemory.baseWitness (HostObserved.baseWitness w)
-  have first := HostLocalCore.localWitness_table hw ⟨57,by decide⟩ (by decide)
+  have first := HostLocalCore.localWitness_table hw ⟨WriteMixedControlTables.position .haltPadding, by decide⟩ (by decide)
   have arrays := (HostHintQueueBoundary.projected_rows middle).trans ((HostFinalMemory.baseWitness_rows (HostObserved.baseWitness w)).trans (HostObserved.baseWitness_rows w))
   have total := w.same_length.symm.trans (base_length image source target finish)
-  have last := List.getElem_of_eq arrays (i := 57) (by rw [arrays,List.length_map,total]; decide)
+  have last := List.getElem_of_eq arrays (i := WriteMixedControlTables.position .haltPadding)
+    (by rw [arrays, List.length_map, total]; decide)
   simp only [List.getElem_map] at last
   exact first.trans last
 
-private def haltOutput (r : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=
-  [exitChannel.pushedIfValue r.is_real (HaltChip.exitMessage r),exitChannel.pushedIfValue (1-r.is_real) ⟨0⟩]
-
 private theorem core_ledger (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (core w).interactionsWith exitChannel.toRaw = w.interactionsWith exitChannel.toRaw :=
+    (HostObserved.coreWitness w).interactionsWith exitChannel.toRaw = w.interactionsWith exitChannel.toRaw :=
   (HostHintReadCPU.local_exit_interactions (HostFinalMemory.baseWitness (HostObserved.baseWitness w))).trans
     (host_core_ledger w exitChannel.toRaw (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
 
 private theorem core_header (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (core w).publicInput = w.publicInput := by
-  rw [core,HostFinalMemory.coreWitness,HostLocalCore.localWitness_publicInput,HostHintQueueBoundary.projected_publicInput,
+    (HostObserved.coreWitness w).publicInput = w.publicInput := by
+  rw [HostObserved.coreWitness,HostFinalMemory.coreWitness,HostLocalCore.localWitness_publicInput,HostHintQueueBoundary.projected_publicInput,
     HostFinalMemory.baseWitness_publicInput,HostObserved.baseWitness_publicInput]
 
 private theorem core_calls (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (LocalCore.systemTable (core w) 3).table =
+    (LocalCore.systemTable (HostObserved.coreWitness w) 3).table =
       (raw w (.host .ecall)).table.map (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) :=
   (HostLocalCore.hostCallTable_originalRows (hostWitness w)).trans
     (congrArg (List.map (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width)) (ecall_rows w))
@@ -57,25 +54,25 @@ private theorem core_calls (w : EnsembleWitness (HostObserved.ensemble image sou
 private theorem halt_data (old fresh : ProverData SP1Field) (cells : Array SP1Field) : haltRow old cells = haltRow fresh cells := rfl
 
 private theorem producer_values (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (LocalCore.exitProducers (core w)).map (fun entry => exitChannel.pushedIfValue entry.1 entry.2) =
-      ((haltSlot image source target finish).table w).table.flatMap (fun cells => haltOutput (haltRow w.data cells)) ++
+    (LocalCore.exitProducers (HostObserved.coreWitness w)).map (fun entry => exitChannel.pushedIfValue entry.1 entry.2) =
+      ((haltSlot image source target finish).table w).table.flatMap (fun cells => MixedHaltPadding.exitOutput (haltRow w.data cells)) ++
       (raw w (.host .ecall)).table.map (fun cells => MixedExitDemand.emit (HostCallLedger.input (Environment.fromArray cells w.data))) := by
   rw [LocalCore.exitProducers,List.map_append,halt_rows w,core_calls w,List.map_flatMap,List.map_map,List.map_map]
   simp only [List.map_cons,List.map_nil]
   apply congrArg₂ List.append
   · apply List.flatMap_congr
     intro cells _
-    rw [halt_data (core w).data w.data cells]
+    rw [halt_data (HostObserved.coreWitness w).data w.data cells]
     rfl
   · apply List.map_congr_left
     intro cells _
-    exact congrArg MixedExitDemand.emit (HostCallProjection.input_prefix cells w.data (core w).data)
+    exact congrArg MixedExitDemand.emit (HostCallProjection.input_prefix cells w.data (HostObserved.coreWitness w).data)
 
 /-- The entire original supervisor contributes one header pull, both physical legacy HALT
 gates at slot 57 and the true ECALL HALT gate at slot 58. -/
 theorem supervisor (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
     w.interactionsWith exitChannel.toRaw = [exitChannel.pulledValue ⟨w.publicInput.exit_code⟩] ++
-      ((haltSlot image source target finish).table w).table.flatMap (fun cells => haltOutput (haltRow w.data cells)) ++
+      ((haltSlot image source target finish).table w).table.flatMap (fun cells => MixedHaltPadding.exitOutput (haltRow w.data cells)) ++
       (raw w (.host .ecall)).table.map (fun cells => MixedExitDemand.emit (HostCallLedger.input (Environment.fromArray cells w.data))) := by
   rw [← core_ledger w,LocalCore.exit_interactions,core_header,producer_values,List.append_assoc]
 
@@ -88,8 +85,10 @@ variable {events : List ExecutionEvent}
     (header : SP1PublicIO SP1Field) (remaining : WriteMixedControlTables.Remaining image source target finish)
     (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target)
 
-private def ledger (source target : ExecutionSnapshot) (rows : List MixedCompiledRow) (header : SP1PublicIO SP1Field) : List (Interaction SP1Field) :=
-  [exitChannel.pulledValue ⟨header.exit_code⟩] ++ (MixedHaltPadding.inputs source target).flatMap haltOutput ++
+/-- The ordered header pull, optional padding gates and all physical syscall gates. -/
+@[expose] def ledger (source target : ExecutionSnapshot) (rows : List MixedCompiledRow)
+    (header : SP1PublicIO SP1Field) : List (Interaction SP1Field) :=
+  [exitChannel.pulledValue ⟨header.exit_code⟩] ++ (MixedHaltPadding.inputs source target).flatMap MixedHaltPadding.exitOutput ++
     (MixedSyscallTable.inputs rows).map MixedExitDemand.emit
 
 /-- Exact ordered physical Exit ledger on the full public assembly, at any supplied header. -/
@@ -100,7 +99,7 @@ theorem generated :
     (withPublicChecks (build w suffix registered)).interactionsWith exitChannel.toRaw = ledger source target rows header := by
   intro fixed host w
   have original : exitChannel.toRaw ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
-    (List.mem_of_getElem? (halt_at image source target finish)) (by
+    (List.mem_of_getElem? (haltSlot image source target finish).lookup) (by
       repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
   rw [public_original_ledger w suffix registered exitChannel.toRaw original (by apply ne_of_apply_ne RawChannel.name; decide) (of_decide_eq_true rfl) (by decide)]
   have full := supervisor (image := image) (source := source) (target := target) (finish := finish) w
@@ -127,17 +126,17 @@ theorem generated :
 
 private theorem ledger_count : (ledger source target rows header).length = occurrences source target rows := by
   have heights := MixedSyscallTable.input_height rows
-  have legacy : ((MixedHaltPadding.inputs source target).flatMap haltOutput).length = 2 * (MixedHaltPadding.inputs source target).length := by
+  have legacy : ((MixedHaltPadding.inputs source target).flatMap MixedHaltPadding.exitOutput).length = 2 * (MixedHaltPadding.inputs source target).length := by
     unfold MixedHaltPadding.inputs
     split <;> rfl
   simp only [ledger,occurrences,List.length_append,List.length_cons,List.length_nil,List.length_map,legacy,heights]
 
 private theorem halt_signed (source target : ExecutionSnapshot) (msg : Array SP1Field) :
-    balanceOf ((MixedHaltPadding.inputs source target).flatMap haltOutput) msg =
+    balanceOf ((MixedHaltPadding.inputs source target).flatMap MixedHaltPadding.exitOutput) msg =
       balanceOf ((MixedHaltPadding.inputs source target).map (fun _ => MixedExitDemand.push 0)) msg := by
   unfold MixedHaltPadding.inputs
   split
-  · simp only [List.flatMap_cons,List.flatMap_nil,List.append_nil,List.map_cons,List.map_nil,haltOutput,
+  · simp only [List.flatMap_cons,List.flatMap_nil,List.append_nil,List.map_cons,List.map_nil,MixedHaltPadding.exitOutput,
       show (HaltChip.paddingInputs (p := SP1Prime)).is_real = 0 from rfl,sub_zero,balanceOf_cons]
     simp [Interaction.signedMult,Channel.pushedIfValue,MixedExitDemand.push,HaltChip.exitMessage,HaltChip.paddingInputs,Channel.pushedValue,balanceOf]
     split
