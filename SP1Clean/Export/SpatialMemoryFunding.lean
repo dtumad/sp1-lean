@@ -54,11 +54,10 @@ private theorem source_before (ram : Bool) :
   let reads := WriteBuffer.packetRows (p := SP1Prime) events packets
   let opens := QuietOpening.inputs ctx.source.sail.memory (QuietWordIntervals.touchedCells tape) (ts.map Terminal.key).toArray reads
   let fit := terminal_count_fit ram s tape keys (MixedMemoryHistory.canonical r.1 routed) data hint
-  let original := MixedPhysicalMemory.initial r routed keys data hint ram
   let funded := fundedInitial s ram ts data fit (openingEdges opens)
   let i : Fin 118 := if ram then 1 else 0
   have placed : (OrderedGaps.assembly ctx).tables[i.val]? = some funded.component := by
-    rw [OrderedGaps.boundary_layout]
+    rw [OrderedGaps.boundary_layout, show funded.component = _ from fundedInitial_component s ram ts data fit (openingEdges opens)]
     cases ram <;> rfl
   have cells : (w.tables.map Table.table)[i.val]? = some funded.table := by
     unfold w OrderedGaps.withSnapshots
@@ -70,9 +69,8 @@ private theorem source_before (ram : Bool) :
     rw [← w.tables_map_component,List.getElem?_map,present,Option.map_some] at placed
     exact Option.some.inj placed
   refine (Table.interactionsWith_eq_of_rows (atIndex w i) funded memoryChannel.toRaw (Option.some.inj cells) (congrArg (fun c : Component SP1Field => c.operations.interactionsWith memoryChannel.toRaw) who)).trans ?_
-  cases ram
-  · exact fundedTable_preserves s .registers original rfl (openingEdges opens) memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide))
-  · exact fundedTable_preserves s .ram original rfl (openingEdges opens) memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide))
+  exact fundedInitial_preserves s ram ts data fit (openingEdges opens) memoryChannel.toRaw
+    (ne_of_apply_ne RawChannel.name (by decide))
 
 /-- Every physically installed Memory interaction occurs in the independently generated, signed ledger. -/
 theorem evaluated :

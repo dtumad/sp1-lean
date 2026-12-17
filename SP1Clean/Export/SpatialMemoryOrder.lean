@@ -182,7 +182,7 @@ private theorem funded_initial (s : MemorySnapshot) (ram : Bool) (ts : List (Ter
     (data : ProverData SP1Field) (fit) (reads : List (Word SP1Field × Word SP1Field)) (k : MemoryOrder) :
     (fundedInitial s ram ts data fit reads).interactionsWith k.channel =
       (initialTable s ram ts data fit).interactionsWith k.channel := by
-  apply fundedTable_preserves
+  apply fundedInitial_preserves
   exact ne_of_apply_ne RawChannel.name (by cases k <;> decide)
 
 private theorem published_final (ram : Bool) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fit)
@@ -209,7 +209,7 @@ private theorem source_ledger (s : MemorySnapshot) (ts : List (Terminal SP1Field
         (terminalTable SnapshotMemoryEnsemble.channelName (by decide) ts data).interactionsWith k.channel) := by
   have terminal : (fundedTerminal s ts data (openingEdges opens)).interactionsWith k.channel =
       (terminalTable SnapshotMemoryEnsemble.channelName (by decide) ts data).interactionsWith k.channel :=
-    fundedTable_preserves _ .terminal _ rfl _ k.channel (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
+    fundedTerminal_preserves s ts data (openingEdges opens) k.channel (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
   simp only [gapTables,List.flatMap_cons,List.flatMap_nil,List.append_nil,funded_initial,terminal]
 
 private theorem source_silent (s : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
@@ -304,7 +304,7 @@ theorem compiled (ctx : InstalledAssembly.Context) {events : List ExecutionEvent
     CheckedLedger (event.interactionsWith k.channel) (sites ctx events mixed packets data hint) := by
   intro ordered spatial event
   have registry := native_registered ctx k
-  have reg : k.channel ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registry)
+  have reg : k.channel ∈ (assembly ctx).channels := channel_of_native ctx registry
   have read := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events k.channel reg
   have empty {cs : List (Component SP1Field)} {ts : List (Table SP1Field)} (located : ts.map Table.component = cs)
       (off : cs.all (quiet k) = true) : ts.flatMap (·.interactionsWith k.channel) = [] :=

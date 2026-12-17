@@ -62,9 +62,11 @@ private theorem physical (closing ram : Bool) :
         unfold ordered OrderedGaps.withSnapshots
         rw [OrderedGaps.install_arrays]
         cases ram <;> rfl
-      have keep := TableSlot.interactionsWith_generated ordered (readerLocation ctx false ram) t (by cases ram <;> rfl) cells ch
+      have keep := TableSlot.interactionsWith_generated ordered (readerLocation ctx false ram) t (by
+        rw [show t.component = _ from fundedInitial_component s ram ts data (fit ram) (openingEdges opens)]
+        cases ram <;> rfl) cells ch
       apply keep.trans
-      apply fundedTable_preserves
+      apply fundedInitial_preserves
       apply ne_of_apply_ne RawChannel.name
       change (channel ctx false ram).name ≠ _
       rw [channel_name]

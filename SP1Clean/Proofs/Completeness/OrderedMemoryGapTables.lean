@@ -20,7 +20,8 @@ open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
-private def sourceId : Bool → SnapshotMemoryEnsemble.TableId
+/-- Physical source component selected by the RAM flag. -/
+@[expose] def sourceId : Bool → SnapshotMemoryEnsemble.TableId
   | false => .registers
   | true => .ram
 
@@ -35,6 +36,36 @@ def fundedInitial (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod
 def fundedTerminal (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
     (data : ProverData (ZMod p)) (reads : List (Edge (ZMod p))) : Table (ZMod p) :=
   fundedTable s .terminal (terminalTable SnapshotMemoryEnsemble.channelName (by decide) rows data) rfl reads
+
+theorem fundedInitial_component (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p))
+    (fit : WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
+    (reads : List (Edge (ZMod p))) :
+    (fundedInitial s ram rows data fit reads).component = OrderedMemoryGapProviders.component s (sourceId ram) := by
+  apply fundedTable_component
+
+theorem fundedTerminal_component (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (reads : List (Edge (ZMod p))) :
+    (fundedTerminal s rows data reads).component = OrderedMemoryGapProviders.component s .terminal := by
+  apply fundedTable_component
+
+/-- Funding the gap witnesses preserves the full ordered initializer ledger on every other channel. -/
+theorem fundedInitial_preserves (s : MemorySnapshot) (ram : Bool) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p))
+    (fit : WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
+    (reads : List (Edge (ZMod p)))
+    (ch : RawChannel (ZMod p)) (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
+    (fundedInitial s ram rows data fit reads).interactionsWith ch = (initialTable s ram rows data fit).interactionsWith ch := by
+  apply fundedTable_preserves
+  exact different
+
+theorem fundedTerminal_preserves (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
+    (data : ProverData (ZMod p)) (reads : List (Edge (ZMod p)))
+    (ch : RawChannel (ZMod p)) (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
+    (fundedTerminal s rows data reads).interactionsWith ch =
+      (terminalTable SnapshotMemoryEnsemble.channelName (by decide) rows data).interactionsWith ch := by
+  apply fundedTable_preserves
+  exact different
 
 /-- A single gap request per physical active opening. Repeated endpoint pairs are retained. -/
 @[expose] def openingEdges (openings : List (QuietOpening.Inputs (ZMod p))) :
@@ -54,8 +85,7 @@ theorem gapTables_components (s : MemorySnapshot) (rows : List (Terminal (ZMod p
     (openings : List (QuietOpening.Inputs (ZMod p))) :
     (gapTables s rows data fits openings).map Table.component =
       (SnapshotMemoryEnsemble.inventory (p := p) s).tableIds.map (OrderedMemoryGapProviders.component (p := p) s) := by
-  simp only [gapTables, List.map_cons, List.map_nil, fundedInitial, fundedTerminal, fundedTable_component]
-  erw [fundedTable_component]
+  simp only [gapTables, List.map_cons, List.map_nil, fundedInitial_component, fundedTerminal_component]
   rfl
 
 /-- Widening the two initialized memories adds no rows. The terminal still occupies one row. -/
