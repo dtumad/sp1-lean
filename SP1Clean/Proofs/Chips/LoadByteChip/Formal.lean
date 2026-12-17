@@ -473,12 +473,9 @@ theorem interactionsWith_memory_eq (input : Var Inputs (ZMod p)) (offset : ℕ) 
     ⟨memoryChannel.toRaw, (exposedMemoryInteractions input offset).map ChannelInteraction.toRaw⟩
     (by simp [circuit, expose])
 
-/-- The row contains no Clean lookup operations; cross-table checks use channels. -/
-theorem lookups_empty :
-    ((LoadByteChip.circuit (p := p)).instantiate.operations 0).lookups = [] := by
-  simp only [circuit_norm, witnessAny, GeneralFormalCircuit.toSubcircuit,
-    GeneralFormalCircuit.toWithHint, GeneralFormalCircuit.WithHint.toSubcircuit,
-    Operations.toNested_toFlat]
+/-- The ordinary row has no fixed lookups at any offset. Its byte checks use channels. -/
+theorem main_lookups (input : Var Inputs (ZMod p)) (offset : ℕ) :
+    ((main input).operations offset).lookups = [] := by
   simp [LoadByteChip.main, Readers.CPUState.circuit,
     Readers.CPUState.main, AddressOperation.circuit, AddressOperation.main,
     AddrAddOperation.circuit, AddrAddOperation.main,
@@ -488,6 +485,13 @@ theorem lookups_empty :
     Readers.RegisterAccessCols.circuit, Readers.RegisterAccessCols.main,
     Readers.RegisterAccessTimestamp.circuit,
     Readers.RegisterAccessTimestamp.main, Gadgets.Equality.main, circuit_norm]
+
+/-- The row contains no Clean lookup operations; cross-table checks use channels. -/
+theorem lookups_empty :
+    ((LoadByteChip.circuit (p := p)).instantiate.operations 0).lookups = [] := by
+  simp only [circuit_norm, witnessAny, GeneralFormalCircuit.toSubcircuit,
+    GeneralFormalCircuit.toWithHint, GeneralFormalCircuit.WithHint.toSubcircuit,
+    Operations.toNested_toFlat, main_lookups]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
