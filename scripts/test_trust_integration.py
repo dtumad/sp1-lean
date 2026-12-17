@@ -17,6 +17,54 @@ import tempfile
 import check_trust as trust
 
 
+def check_capstone_safety(root, env):
+    """Exercise the production traversal on a module-mode import with unrelated namespace."""
+    fixture = root / "BootR1CS" / "SafetyFixture.lean"
+    fixture.parent.mkdir()
+    fixture.write_text("""module
+public import Lean
+
+namespace ContractFixture
+private opaque base : Nat := 0
+private def descend : Nat → Nat
+  | 0 => base
+  | n + 1 => descend n
+public def throughPrivate (n : Nat) := descend n
+private partial def uncheckedRec : Nat → Nat
+  | 0 => 0
+  | n + 1 => uncheckedRec n
+public def throughPartial (n : Nat) := uncheckedRec n
+public unsafe def unchecked (n : Nat) := n
+end ContractFixture
+""")
+    subprocess.run(["lean", "-R", str(root), "-o", str(fixture.with_suffix(".olean")), str(fixture)],
+                   env=env, text=True, capture_output=True, check=True)
+    # Keep the exact audit implementation and output handling. Only the imports and roots differ.
+    audit = Path(__file__).with_name("capstoneContract.lean").read_text()
+    traversal = audit[audit.index("def moduleOf (env : Environment)"):]
+    for name, rejected in (("throughPrivate", None), ("unchecked", "unchecked"),
+                           ("throughPartial", "uncheckedRec")):
+        probe = root / f"{name}.lean"
+        probe.write_text("import Lean\nimport BootR1CS.SafetyFixture\n"
+                         "namespace CapstoneContractAudit\nopen Lean\n"
+                         f"def roots : Array Name := #[``ContractFixture.{name}]\n" + traversal)
+        output = probe.with_suffix(".json")
+        run = subprocess.run(["lean", "-R", str(root), str(probe)], capture_output=True, text=True,
+                             env={**env, "CAPSTONE_SURFACE_OUT": str(output)})
+        diagnostics = run.stdout + run.stderr
+        if rejected:
+            assert run.returncode != 0 and not output.exists(), diagnostics
+            assert "unsafe or partial declaration in capstone closure" in diagnostics, diagnostics
+            assert f"ContractFixture.{rejected} (BootR1CS.SafetyFixture)" in diagnostics, diagnostics
+        else:
+            assert run.returncode == 0 and not diagnostics.strip(), diagnostics
+            rows = json.loads(output.read_text())["declarations"]
+            for dep in ("descend", "base"):
+                assert any(row["local"] and row["module"] == "BootR1CS.SafetyFixture"
+                           and row["name"].endswith(f".ContractFixture.{dep}")
+                           and row["bodyFingerprint"] is not None for row in rows), dep
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--scope", choices=["main", "arklib"], default="main")
@@ -138,6 +186,8 @@ end ModuleTrustFixture
         missing = subprocess.run(["lean", "--run", str(scanner), "--root", "TrustFixtures.Missing"],
                                  env=env, text=True, capture_output=True)
         assert missing.returncode != 0
+        if scope == "main":
+            check_capstone_safety(root, env)
     print("PASS: compiled trust fixtures (private/transitive/type/mutual/native/coverage/module)")
 
 
