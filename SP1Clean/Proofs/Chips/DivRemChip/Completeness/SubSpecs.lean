@@ -18,7 +18,7 @@ namespace SP1Clean.DivRemChip.SubSpecs
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
+variable {p : ℕ}
 
 lemma eqWord_size_eq : size (Circuits.Types.IsEqualWordOperation) = 11 := rfl
 
@@ -27,11 +27,9 @@ def eqWordWitnessElements (wit : Circuits.Types.IsEqualWordOperation (ZMod p)) :
     Vector (ZMod p) 11 :=
   Vector.cast eqWord_size_eq (ProvableType.toElements wit)
 
-set_option linter.unusedSectionVars false in
 lemma eqWordWitnessElements_eq (wit : Circuits.Types.IsEqualWordOperation (ZMod p)) :
     eqWordWitnessElements wit = Vector.cast eqWord_size_eq (ProvableType.toElements wit) := rfl
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 lemma eqWordWitnessElements_get (wit : Circuits.Types.IsEqualWordOperation (ZMod p)) (i : Fin 11) :
     (eqWordWitnessElements wit).get i =
       (ProvableType.toElements wit)[i.val]'(by
@@ -49,18 +47,15 @@ type. -/
 def isZeroWitnessElements (wit : Circuits.Types.IsZeroWordOperation (ZMod p)) : Vector (ZMod p) 11 :=
   Vector.cast isZero_size_eq (ProvableType.toElements wit)
 
-set_option linter.unusedSectionVars false in
 lemma isZeroWitnessElements_eq (wit : Circuits.Types.IsZeroWordOperation (ZMod p)) :
     isZeroWitnessElements wit = Vector.cast isZero_size_eq (ProvableType.toElements wit) := rfl
 
-omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 lemma isZeroWitnessElements_get (wit : Circuits.Types.IsZeroWordOperation (ZMod p)) (i : Fin 11) :
     (isZeroWitnessElements wit).get i =
       (ProvableType.toElements wit)[i.val]'(by
         simpa only [isZero_size_eq] using i.isLt) := by
   rfl
 
-set_option linter.unusedSectionVars false in
 /-- The generated `MulOperation` component spelling, exposed as a syntactic rewrite. -/
 lemma mul_toComponents (cols : Circuits.Types.MulOperation (ZMod p)) :
     toComponents cols =
@@ -80,13 +75,11 @@ def mulWitnessElements (cols : Circuits.Types.MulOperation (ZMod p)) : Vector (Z
   Vector.cast mul_combinedSize_eq
     (ProvableStruct.componentsToElements (components Circuits.Types.MulOperation) (toComponents cols))
 
-set_option linter.unusedSectionVars false in
 lemma mulWitnessElements_eq (cols : Circuits.Types.MulOperation (ZMod p)) :
     mulWitnessElements cols = Vector.cast mul_size_eq (ProvableType.toElements cols) := by
   simp only [mulWitnessElements, ProvableType.toElements, ProvableStruct.structToElements_eq,
     Vector.cast_cast]
 
-set_option linter.unusedSectionVars false in
 lemma mulWitnessElements_get (cols : Circuits.Types.MulOperation (ZMod p)) (i : Fin 45) :
     (mulWitnessElements cols).get i =
       (ProvableType.toElements cols)[i.val]'(by
@@ -107,7 +100,6 @@ def mulTailElements (cols : Circuits.Types.MulOperation (ZMod p)) : Vector (ZMod
 def mulFlatElements (cols : Circuits.Types.MulOperation (ZMod p)) : Vector (ZMod p) 45 :=
   cols.carry ++ (cols.product ++ mulTailElements cols)
 
-set_option linter.unusedSectionVars false in
 lemma mulWitnessElements_eq_flat (cols : Circuits.Types.MulOperation (ZMod p)) :
     mulWitnessElements cols = mulFlatElements cols := by
   simp only [mulWitnessElements, mulFlatElements, mulTailElements, mul_toComponents,
@@ -129,7 +121,6 @@ lemma mulProduct_witnessElements (cols : Circuits.Types.MulOperation (ZMod p)) (
   exact append16_get_right cols.carry (cols.product ++ mulTailElements cols) i |>.trans
     (append16_get_left cols.product (mulTailElements cols) i)
 
-set_option linter.unusedSectionVars false in
 /-- Project all sixteen product cells from a complete forty-five-cell witness pin.  The proof is
 kept abstract in this small module so a parent chip never elaborates `Eq.trans` over a concrete,
 large Mul populate term. -/
@@ -141,7 +132,6 @@ lemma mulProduct_pins (get : ℕ → ZMod p) (off : ℕ)
   have hi := (h ⟨16 + i.val, by omega⟩).trans (mulProduct_witnessElements cols i)
   simpa only [Nat.add_assoc] using hi
 
-set_option linter.unusedSectionVars false in
 /-- A witnessed column struct equals a `populate` value when, cell by cell, the struct's
 `toElements` reads back the env value `env.get (off + i)` (`hcell`) and that env value is the
 `populate` struct's `i`-th element (`hpop`). The `ext_iff` reduction shared by all sub-circuit
@@ -153,7 +143,6 @@ lemma cols_eq_of_pins {α : TypeMap} [ProvableType α]
     cols = wit :=
   (ProvableType.ext_iff cols wit).mpr fun i hi => (hcell i hi).trans (hpop ⟨i, hi⟩)
 
-set_option linter.unusedSectionVars false in
 /-- Equality form of the `IsEqualWordOperation` witness bridge. This is the reusable core of
 `subSpec_eqWord`: a complete eleven-cell pin identifies the nested column struct independently of
 which semantic contract consumes it. -/
@@ -170,7 +159,6 @@ theorem eqWord_cols_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
   simp only [eqWordWitnessElements_eq, Vector.get_eq_getElem, Vector.getElem_cast] at h
   exact h
 
-set_option linter.unusedSectionVars false in
 /-- Equality form of the `IsZeroWordOperation` witness bridge. -/
 theorem isZero_cols_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
     (cols wit : Circuits.Types.IsZeroWordOperation (ZMod p))
@@ -185,69 +173,6 @@ theorem isZero_cols_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
   simp only [isZeroWitnessElements_eq, Vector.get_eq_getElem, Vector.getElem_cast] at h
   exact h
 
-set_option linter.unusedSectionVars false in
-/-- The evaluated eleven-cell `varFromOffset` block is the pinned `IsEqualWordOperation` value.
-This packages the standard `fromElements` readback spelling so large chip proofs never have to
-unify a concrete nested struct against `cols_eq_of_pins`. -/
-theorem eval_eqWordBlock_eq (env : Environment (ZMod p)) (off : ℕ)
-    (wit : Circuits.Types.IsEqualWordOperation (ZMod p))
-    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (eqWordWitnessElements wit).get i) :
-    (ProvableType.fromElements
-      (Vector.map (fun x => Expression.eval env x)
-        (Vector.mapRange 11 fun i => var { index := off + i })) :
-      Circuits.Types.IsEqualWordOperation (ZMod p)) = wit := by
-  refine eqWord_cols_eq_of_pins env off _ wit ?_ hpop
-  intro i hi
-  simp only [ProvableType.toElements_fromElements,
-    Vector.getElem_mapRange, circuit_norm]
-
-set_option linter.unusedSectionVars false in
-/-- The evaluated eleven-cell `varFromOffset` block is the pinned `IsZeroWordOperation` value. -/
-theorem eval_isZeroBlock_eq (env : Environment (ZMod p)) (off : ℕ)
-    (wit : Circuits.Types.IsZeroWordOperation (ZMod p))
-    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (isZeroWitnessElements wit).get i) :
-    (ProvableType.fromElements
-      (Vector.map (fun x => Expression.eval env x)
-        (Vector.mapRange 11 fun i => var { index := off + i })) :
-      Circuits.Types.IsZeroWordOperation (ZMod p)) = wit := by
-  refine isZero_cols_eq_of_pins env off _ wit ?_ hpop
-  intro i hi
-  simp only [ProvableType.toElements_fromElements,
-    Vector.getElem_mapRange, circuit_norm]
-
-set_option linter.unusedSectionVars false in
-/-- Exact evaluator spelling of the block produced by `populatedRowAt`.  Keeping both the outer
-`fromElements` and the inner `fields 11` `varFromOffset` folded avoids asking rewriting to
-reconstruct either hidden eleven-cell size equality. -/
-theorem eval_eqWordFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
-    (wit : Circuits.Types.IsEqualWordOperation (ZMod p))
-    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (eqWordWitnessElements wit).get i) :
-    Eval.eval env
-      (ProvableType.fromElements
-        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
-        Circuits.Types.IsEqualWordOperation (Expression (ZMod p))) = wit := by
-  rw [ProvableType.eval_fromElements]
-  refine eqWord_cols_eq_of_pins env off _ wit ?_ hpop
-  intro i hi
-  simp only [ProvableType.toElements_fromElements,
-    Vector.getElem_mapRange, circuit_norm]
-
-set_option linter.unusedSectionVars false in
-/-- Exact `IsZeroWordOperation` spelling of `eval_eqWordFieldsBlock_eq`. -/
-theorem eval_isZeroFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
-    (wit : Circuits.Types.IsZeroWordOperation (ZMod p))
-    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (isZeroWitnessElements wit).get i) :
-    Eval.eval env
-      (ProvableType.fromElements
-        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
-        Circuits.Types.IsZeroWordOperation (Expression (ZMod p))) = wit := by
-  rw [ProvableType.eval_fromElements]
-  refine isZero_cols_eq_of_pins env off _ wit ?_ hpop
-  intro i hi
-  simp only [ProvableType.toElements_fromElements,
-    Vector.getElem_mapRange, circuit_norm]
-
-set_option linter.unusedSectionVars false in
 /-- A complete forty-five-cell pin identifies an abstract evaluated `MulOperation` block.  The
 block deliberately remains an argument: putting `Eval.eval (varFromOffset MulOperation ...)` in
 this theorem's type asks `whnf` to normalize the generated nested struct before the proof starts. -/
@@ -264,7 +189,66 @@ theorem mul_cols_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
   simp only [mulWitnessElements_eq, Vector.get_eq_getElem, Vector.getElem_cast] at h
   exact h
 
-set_option linter.unusedSectionVars false in
+variable [Fact p.Prime]
+
+/-- The evaluated eleven-cell `varFromOffset` block is the pinned `IsEqualWordOperation` value.
+This packages the standard `fromElements` readback spelling so large chip proofs never have to
+unify a concrete nested struct against `cols_eq_of_pins`. -/
+theorem eval_eqWordBlock_eq (env : Environment (ZMod p)) (off : ℕ)
+    (wit : Circuits.Types.IsEqualWordOperation (ZMod p))
+    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (eqWordWitnessElements wit).get i) :
+    (ProvableType.fromElements
+      (Vector.map (fun x => Expression.eval env x)
+        (Vector.mapRange 11 fun i => var { index := off + i })) :
+      Circuits.Types.IsEqualWordOperation (ZMod p)) = wit := by
+  refine eqWord_cols_eq_of_pins env off _ wit ?_ hpop
+  intro i hi
+  simp only [ProvableType.toElements_fromElements,
+    Vector.getElem_mapRange, circuit_norm]
+
+/-- The evaluated eleven-cell `varFromOffset` block is the pinned `IsZeroWordOperation` value. -/
+theorem eval_isZeroBlock_eq (env : Environment (ZMod p)) (off : ℕ)
+    (wit : Circuits.Types.IsZeroWordOperation (ZMod p))
+    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (isZeroWitnessElements wit).get i) :
+    (ProvableType.fromElements
+      (Vector.map (fun x => Expression.eval env x)
+        (Vector.mapRange 11 fun i => var { index := off + i })) :
+      Circuits.Types.IsZeroWordOperation (ZMod p)) = wit := by
+  refine isZero_cols_eq_of_pins env off _ wit ?_ hpop
+  intro i hi
+  simp only [ProvableType.toElements_fromElements,
+    Vector.getElem_mapRange, circuit_norm]
+
+/-- Exact evaluator spelling of the block produced by `populatedRowAt`.  Keeping both the outer
+`fromElements` and the inner `fields 11` `varFromOffset` folded avoids asking rewriting to
+reconstruct either hidden eleven-cell size equality. -/
+theorem eval_eqWordFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
+    (wit : Circuits.Types.IsEqualWordOperation (ZMod p))
+    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (eqWordWitnessElements wit).get i) :
+    Eval.eval env
+      (ProvableType.fromElements
+        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
+        Circuits.Types.IsEqualWordOperation (Expression (ZMod p))) = wit := by
+  rw [ProvableType.eval_fromElements]
+  refine eqWord_cols_eq_of_pins env off _ wit ?_ hpop
+  intro i hi
+  simp only [ProvableType.toElements_fromElements,
+    Vector.getElem_mapRange, circuit_norm]
+
+/-- Exact `IsZeroWordOperation` spelling of `eval_eqWordFieldsBlock_eq`. -/
+theorem eval_isZeroFieldsBlock_eq (env : Environment (ZMod p)) (off : ℕ)
+    (wit : Circuits.Types.IsZeroWordOperation (ZMod p))
+    (hpop : ∀ i : Fin 11, env.get (off + ↑i) = (isZeroWitnessElements wit).get i) :
+    Eval.eval env
+      (ProvableType.fromElements
+        (ProvableType.varFromOffset (F := ZMod p) (fields 11) off) :
+        Circuits.Types.IsZeroWordOperation (Expression (ZMod p))) = wit := by
+  rw [ProvableType.eval_fromElements]
+  refine isZero_cols_eq_of_pins env off _ wit ?_ hpop
+  intro i hi
+  simp only [ProvableType.toElements_fromElements,
+    Vector.getElem_mapRange, circuit_norm]
+
 /-- Discharge one `IsEqualWordOperation` sub-circuit `Spec` obligation. Covers all four `is_overflow`
 cases (full-word `eqb`/`eqc` and low-half `eqb2`/`eqc2`); the gate/branch selection and choice of
 `spec_zero`/`spec_populate`/`spec_populate_offGate` stay at the call site (they produce `hSpec`). -/
@@ -281,7 +265,6 @@ theorem subSpec_eqWord (env : Environment (ZMod p)) (off : ℕ)
   rw [eqWord_cols_eq_of_pins env off cols wit hcell hpop]
   exact hSpec
 
-set_option linter.unusedSectionVars false in
 /-- Discharge the `is_c_0` `IsZeroWordOperation` sub-circuit `Spec` obligation. -/
 theorem subSpec_isZero (env : Environment (ZMod p)) (off : ℕ)
     (a : Word (ZMod p)) (is_real : ZMod p)
