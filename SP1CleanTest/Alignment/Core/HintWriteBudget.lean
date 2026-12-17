@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.SpatialHostResourceSoundness
+meta import SP1Clean.Semantics.Execution.ClockDeterminacy
 public import SP1Clean.Export.SpatialHostResourceSoundness
 import SP1Clean.Semantics.Execution.ClockDeterminacy
 
@@ -16,9 +18,9 @@ namespace SP1CleanTest.Alignment.HintWriteBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine FormalModel.Shard
 open SP1Clean.Export LeanRV64D
 
-private def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
 private def payload (empty : Bool) : Bytes := if empty then [] else [1,2,3,4,5,6,7,8]
-private def source (empty : Bool) : ExecutionSnapshot where
+def source (empty : Bool) : ExecutionSnapshot where
   sail := {
     registers := (((configuredState 65536).regs.insert .x5 241).insert .x10 70000).insert .x11 (BitVec.ofNat 64 (payload empty).length)
     memory := ⟨[(65536, 0x73)]⟩ }
@@ -27,7 +29,7 @@ private def source (empty : Bool) : ExecutionSnapshot where
 private def execution (empty : Bool) : HostExecution :=
   ⟨.hintRead, 70000, BitVec.ofNat 64 (payload empty).length, 241,
     ⟨{ (source empty).host with io.hints := [] }, some ⟨70000, hintWriteBytes (payload empty)⟩⟩⟩
-private def target (empty : Bool) : ExecutionSnapshot :=
+def target (empty : Bool) : ExecutionSnapshot :=
   ⟨(execution empty).applySnapshot (source empty).sail 65536,(execution empty).effect.state,(source empty).clock + 264⟩
 private def event (empty : Bool) : ExecutionEvent := .syscall ((execution empty).toEvent (source empty).clock 65536)
 

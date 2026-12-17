@@ -26,7 +26,7 @@ private theorem seal_registered : (assembly ctx).tables[109]? = some (Seal.compo
 
 /-- The in-place singleton holding the committed outgoing queue state. -/
 @[expose] def sealSlot : TableSlot (assembly ctx).tables (Seal.component ctx.target.host.io.hints) :=
-  TableSlot.ofGetElem? (seal_registered ctx)
+  TableSlot.ofGetElem? (i := 109) (by exact seal_registered ctx)
 
 /-- The outgoing queue component specialized to the public allocation limit. -/
 abbrev allocationSeal := Seal.Allocations.component (p := SP1Prime) ctx.target.host.io.hints (allocationLimit ctx)

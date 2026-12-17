@@ -91,7 +91,7 @@ theorem project_balance (w : EnsembleWitness (assembly base slot limits fits)) {
   exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
 
 /-- The original dispatcher slot after adding the read-charge publication. -/
-def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
+@[expose] def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
   slot.setSelf _
 
 /-- Marking the dispatcher preserves all other physical roles at their original indices. -/

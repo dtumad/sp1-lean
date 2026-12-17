@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
+public import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 
 /-! # One spatial accumulator for read bytes and padded guest writes
 
@@ -41,7 +41,8 @@ private theorem hint_registered : (base ctx).tables[63]? = some HostHintReadChip
   rfl
 
 /-- The previous HINT handler occupies the original slot after spatial and event installation. -/
-@[expose] def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component := TableSlot.ofGetElem? (hint_registered ctx)
+@[expose] def hintSlot : TableSlot (base ctx).tables HostHintReadChip.component :=
+  TableSlot.ofGetElem? (i := 63) (by exact hint_registered ctx)
 
 /-- The original HINT_READ handler slot after the dispatcher decoration. -/
 @[expose] def prefixHint : TableSlot (readPrefix ctx).tables HostHintReadChip.component :=
@@ -58,15 +59,15 @@ private theorem hint_channels (ens : Ensemble SP1Field SP1PublicIO) (slot : Tabl
 attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard.assembly
 
 /-- Install the existing guarded source's charge without changing any owned table rows. -/
-private def markHint (ens : Ensemble SP1Field SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
+@[expose] def markHint (ens : Ensemble SP1Field SP1PublicIO) (slot : TableSlot ens.tables HostHintReadChip.component)
     (charge : (chargeChannel (names ctx)).toRaw ∈ ens.channels) : Ensemble SP1Field SP1PublicIO :=
-  ens.replaceComponent slot (HintSource.component (names ctx)) rfl (hint_channels ctx ens slot charge)
+  ens.replaceComponent slot (HintSource.component (names ctx)) rfl (by exact hint_channels ctx ens slot charge)
 
 /-- All 121 original tables, with the two source receipts installed in their original places. -/
-def sources : Ensemble SP1Field SP1PublicIO := markHint ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self)
+@[expose] def sources : Ensemble SP1Field SP1PublicIO := markHint ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self)
 
 /-- The public 123-table spatial assembly with both resource ceilings fixed in one terminal registry. -/
-def assembly : Ensemble SP1Field SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   let whole := CumulativeInstallation.assembly (base ctx) (dispatchSlot ctx) (limits ctx) (by decide)
   let slot := (prefixHint ctx).appendLeft (CumulativeInstallation.extra (base ctx) (limits ctx) (by decide))
   markHint ctx whole slot (List.mem_cons_of_mem _ List.mem_cons_self)
@@ -90,8 +91,9 @@ theorem table_count : (assembly ctx).tables.length = 123 := by
 @[expose] def retainedSourceSlot {c : Component SP1Field} (old : TableSlot (base ctx).tables c)
     (hint : old.index.val ≠ (hintSlot ctx).index.val) (dispatch : old.index.val ≠ (dispatchSlot ctx).index.val) :
     TableSlot (sources ctx).tables c :=
-  let read := CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) old dispatch.symm
-  read.setOther (prefixHint ctx).index.val (HintSource.component (names ctx)) hint.symm
+  TableSlot.ofGetElem? (i := old.index.val) (by
+    let read := CumulativeInstallation.markedOther (base ctx) (dispatchSlot ctx) old dispatch.symm
+    exact (read.setOther (prefixHint ctx).index.val (HintSource.component (names ctx)) hint.symm).lookup)
 
 /-- The two charge publishers are the only replacements in the event-counted registry. -/
 theorem retains_event {i : ℕ} (inside : i < 121) (hint : i ≠ 63) (dispatch : i ≠ 106) :
