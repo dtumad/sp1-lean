@@ -1,5 +1,6 @@
 module
 
+import ToClean.Circuit.SubcircuitProjection
 import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Specs.Chips.ShiftLeft
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
@@ -222,78 +223,14 @@ activity-gated byte-range pulls. Soundness covers arbitrary satisfying assignmen
   let witnesses ← witnessPrefix input
   postWitness input witnesses
 
-omit [Fact (2 ^ 17 < p)] in
-private theorem subcircuitMem_bind_left {F α β} [FiniteField F]
-    {subOffset : ℕ} {sub : Subcircuit F subOffset}
-    (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : ⟨subOffset, sub⟩ ∈ (left.operations offset).subcircuits) :
-    ⟨subOffset, sub⟩ ∈ ((left >>= right).operations offset).subcircuits := by
-  rw [Circuit.bind_operations_eq, Operations.subcircuits_append, List.mem_append]
-  exact Or.inl mem
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem subcircuitMem_bind_right {F α β} [FiniteField F]
-    {subOffset : ℕ} {sub : Subcircuit F subOffset}
-    (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : ⟨subOffset, sub⟩ ∈
-      ((right (left.output offset)).operations (offset + left.localLength offset)).subcircuits) :
-    ⟨subOffset, sub⟩ ∈ ((left >>= right).operations offset).subcircuits := by
-  rw [Circuit.bind_operations_eq, Operations.subcircuits_append, List.mem_append]
-  exact Or.inr mem
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem subcircuitMem_bind_right_zero {F α β} [FiniteField F]
-    {subOffset : ℕ} {sub : Subcircuit F subOffset}
-    (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (hlen : left.localLength offset = 0)
-    (mem : ⟨subOffset, sub⟩ ∈
-      ((right (left.output offset)).operations offset).subcircuits) :
-    ⟨subOffset, sub⟩ ∈ ((left >>= right).operations offset).subcircuits := by
-  rw [Circuit.bind_operations_eq, Operations.subcircuits_append, List.mem_append]
-  exact Or.inr (by simpa only [hlen, Nat.add_zero] using mem)
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem constraintMem_bind_left {F α β} [FiniteField F]
-    {e : Expression F} (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : e ∈ (left.operations offset).constraints) :
-    e ∈ ((left >>= right).operations offset).constraints := by
-  rw [Circuit.bind_operations_eq, Operations.constraints_append, List.mem_append]
-  exact Or.inl mem
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem constraintMem_bind_right {F α β} [FiniteField F]
-    {e : Expression F} (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
-    (mem : e ∈
-      ((right (left.output offset)).operations
-        (offset + left.localLength offset)).constraints) :
-    e ∈ ((left >>= right).operations offset).constraints := by
-  rw [Circuit.bind_operations_eq, Operations.constraints_append, List.mem_append]
-  exact Or.inr mem
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityAssertionConstraint_mem
-    (x y : Expression (ZMod p)) (offset : ℕ) :
-    x - y ∈ ((x === y).operations offset).constraints := by
-  simpa only [HasAssertEq.assert_eq, Expression.assertEquals,
-    assertion, subcircuitWithAssertion, Circuit.operations, Operations.constraints_subcircuit,
-    Operations.constraints_nil, List.append_nil, FormalAssertion.toSubcircuit,
-    Operations.toNested_toFlat, Operations.constraints_toFlat,
-    Gadgets.Equality.circuit] using Gadgets.Equality.sub_mem_constraints x y offset
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem equalityAssertionLocalLength_eq
-    (x y : Expression (ZMod p)) (offset : ℕ) :
-    (x === y).localLength offset = 0 := by
-  simp only [circuit_norm]
-
 private theorem aluReader_mem_postWitness (input : Var Inputs (ZMod p))
     (witnesses : WitnessVars (ZMod p)) (offset : ℕ) :
     ⟨offset, Readers.ALUTypeReader.circuit.toSubcircuit offset
       (postWitnessReaderInput input witnesses)⟩ ∈
         ((postWitness input witnesses).operations offset).subcircuits := by
   unfold postWitness
-  apply subcircuitMem_bind_right
-  apply subcircuitMem_bind_left
+  apply mem_subcircuits_bind_right
+  apply mem_subcircuits_bind_left
   simp only [subcircuitWithAssertion, Circuit.operations,
     Operations.subcircuits_subcircuit, Operations.subcircuits_nil, List.mem_singleton,
     circuit_norm, Nat.add_zero]
@@ -319,30 +256,6 @@ private theorem postWitnessReaderInput_witnessPrefixOutput
     postWitnessReaderInput input ((witnessPrefix input).output offset) =
       aluReaderInput input offset := by
   rfl
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem constraints_formalAssertion
-    {Input : TypeMap} [ProvableType Input]
-    (circuit : FormalAssertion (ZMod p) Input) (offset : ℕ)
-    (input : Var Input (ZMod p)) :
-    FlatOperation.constraints
-        (circuit.toSubcircuit offset input).ops.toFlat =
-      ((circuit.main input).operations offset).constraints := by
-  simp only [FormalAssertion.toSubcircuit]
-  rw [Operations.toNested_toFlat, Operations.constraints_toFlat]
-
-omit [Fact (2 ^ 17 < p)] in
-private theorem constraints_generalFormalCircuit
-    {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit (ZMod p) Input Output)
-    (offset : ℕ) (input : Var Input (ZMod p)) :
-    FlatOperation.constraints
-        (circuit.toSubcircuit offset input).ops.toFlat =
-      ((circuit.main input).operations offset).constraints := by
-  simp only [GeneralFormalCircuit.toSubcircuit,
-    GeneralFormalCircuit.toWithHint,
-    GeneralFormalCircuit.WithHint.toSubcircuit]
-  rw [Operations.toNested_toFlat, Operations.constraints_toFlat]
 
 private theorem postWitness_constraints_decompose
     (env : Environment (ZMod p)) (input : Var Inputs (ZMod p))
@@ -378,7 +291,6 @@ private theorem postWitness_constraints_decompose
                 offset).constraints)) := by
   simp only [postWitness, circuit_norm, List.map_append,
     List.forall_append, List.forall_cons,
-    constraints_formalAssertion, constraints_generalFormalCircuit,
     U16MSBOperation.circuit, Readers.ALUTypeReader.circuit,
     Readers.RegisterWrite.circuit, Readers.RegisterWrite.main,
     ShiftLeftCore.circuit]
@@ -401,9 +313,9 @@ theorem interactionsWith_main_decompose (input : Var Inputs (ZMod p)) (offset : 
       ((postWitness input ((witnessPrefix input).output offset)).operations
         (offset + 31)).interactionsWith channel := by
   unfold main
-  rw [Circuit.bind_operations_eq, Operations.interactionsWith_append]
+  rw [Circuit.bind_interactionsWith_eq]
   simp only [cpuCircuitLocalLength_eq, Nat.add_zero]
-  rw [Circuit.bind_operations_eq, Operations.interactionsWith_append]
+  rw [Circuit.bind_interactionsWith_eq]
   have witnessInteractions :
       ((witnessPrefix input).operations offset).interactionsWith channel = [] := by
     unfold witnessPrefix Circuit.operations
@@ -793,8 +705,8 @@ theorem aluReader_mem_subcircuits (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ⟨offset + 31, Readers.ALUTypeReader.circuit.toSubcircuit (offset + 31)
       (aluReaderInput input offset)⟩ ∈ ((main input).operations offset).subcircuits := by
   unfold main
-  apply subcircuitMem_bind_right
-  apply subcircuitMem_bind_right
+  apply mem_subcircuits_bind_right
+  apply mem_subcircuits_bind_right
   simpa only [cpuCircuitLocalLength_eq, witnessPrefixLocalLength_eq,
     postWitnessReaderInput_witnessPrefixOutput, Nat.add_zero] using
     aluReader_mem_postWitness input ((witnessPrefix input).output offset) (offset + 31)
@@ -804,9 +716,9 @@ private theorem sllBool_mem_postWitness
     input.isSll * (input.isSll - 1) - 0 ∈
       ((postWitness input witnesses).operations offset).constraints := by
   unfold postWitness
-  iterate 4 apply constraintMem_bind_right
-  apply constraintMem_bind_left
-  exact equalityAssertionConstraint_mem
+  iterate 4 apply mem_constraints_bind_right
+  apply mem_constraints_bind_left
+  exact Gadgets.Equality.sub_mem_assertion_constraints
     (input.isSll * (input.isSll - 1))
     (0 : Expression (ZMod p)) _
 
@@ -815,9 +727,9 @@ private theorem sllwBool_mem_postWitness
     input.isSllw * (input.isSllw - 1) - 0 ∈
       ((postWitness input witnesses).operations offset).constraints := by
   unfold postWitness
-  iterate 5 apply constraintMem_bind_right
-  apply constraintMem_bind_left
-  exact equalityAssertionConstraint_mem
+  iterate 5 apply mem_constraints_bind_right
+  apply mem_constraints_bind_left
+  exact Gadgets.Equality.sub_mem_assertion_constraints
     (input.isSllw * (input.isSllw - 1))
     (0 : Expression (ZMod p)) _
 
@@ -827,10 +739,8 @@ private theorem core_mem_postWitness
       ((postWitness input witnesses).output offset)⟩ ∈
       ((postWitness input witnesses).operations offset).subcircuits := by
   unfold postWitness
-  iterate 4 apply subcircuitMem_bind_right
-  apply subcircuitMem_bind_right_zero (hlen := equalityAssertionLocalLength_eq _ _ _)
-  apply subcircuitMem_bind_right_zero (hlen := equalityAssertionLocalLength_eq _ _ _)
-  apply subcircuitMem_bind_left
+  iterate 6 apply mem_subcircuits_bind_right
+  apply mem_subcircuits_bind_left
   simp only [assertion, Circuit.operations, Operations.subcircuits_subcircuit,
     Operations.subcircuits_nil, List.mem_singleton, circuit_norm, Nat.add_zero]
 
@@ -864,9 +774,9 @@ private theorem constraints_main_bind_decompose
       ((postWitness input ((witnessPrefix input).output offset)).operations
         (offset + 31)).constraints := by
   unfold main
-  rw [Circuit.bind_operations_eq, Operations.constraints_append]
+  rw [Circuit.bind_constraints_eq]
   simp only [cpuCircuitLocalLength_eq, Nat.add_zero]
-  rw [Circuit.bind_operations_eq, Operations.constraints_append]
+  rw [Circuit.bind_constraints_eq]
   have witnessConstraints :
       ((witnessPrefix input).operations offset).constraints = [] := by
     unfold witnessPrefix Circuit.operations
@@ -924,7 +834,7 @@ theorem constraints_decompose
   simp only [List.map_append, List.forall_append,
     Circuit.operations, subcircuitWithAssertion,
     Operations.constraints_subcircuit, Operations.constraints_nil,
-    List.append_nil, constraints_generalFormalCircuit]
+    List.append_nil, GeneralFormalCircuit.toSubcircuit_constraints]
   rw [postWitness_constraints_decompose]
   rw [postWitnessReaderInput_witnessPrefixOutput]
   simp only [witnessPrefix, Circuit.output, aluReaderInput,
@@ -938,8 +848,8 @@ theorem sllBool_mem_constraints (input : Var Inputs (ZMod p)) (offset : ℕ) :
     input.isSll * (input.isSll - 1) - 0 ∈
       ((main input).operations offset).constraints := by
   unfold main
-  apply constraintMem_bind_right
-  apply constraintMem_bind_right
+  apply mem_constraints_bind_right
+  apply mem_constraints_bind_right
   simpa only [cpuCircuitLocalLength_eq, witnessPrefixLocalLength_eq,
     Nat.add_zero] using
     sllBool_mem_postWitness input ((witnessPrefix input).output offset) (offset + 31)
@@ -949,8 +859,8 @@ theorem sllwBool_mem_constraints (input : Var Inputs (ZMod p)) (offset : ℕ) :
     input.isSllw * (input.isSllw - 1) - 0 ∈
       ((main input).operations offset).constraints := by
   unfold main
-  apply constraintMem_bind_right
-  apply constraintMem_bind_right
+  apply mem_constraints_bind_right
+  apply mem_constraints_bind_right
   simpa only [cpuCircuitLocalLength_eq, witnessPrefixLocalLength_eq,
     Nat.add_zero] using
     sllwBool_mem_postWitness input ((witnessPrefix input).output offset) (offset + 31)
@@ -962,8 +872,8 @@ theorem core_mem_subcircuits (input : Var Inputs (ZMod p)) (offset : ℕ) :
         (coreInput input offset)⟩ ∈
       ((main input).operations offset).subcircuits := by
   unfold main
-  apply subcircuitMem_bind_right
-  apply subcircuitMem_bind_right
+  apply mem_subcircuits_bind_right
+  apply mem_subcircuits_bind_right
   simpa only [cpuCircuitLocalLength_eq, witnessPrefixLocalLength_eq,
     coreInput, Nat.add_zero] using
     core_mem_postWitness input ((witnessPrefix input).output offset) (offset + 31)

@@ -10,6 +10,8 @@ assertion, lookup, and full flat-operation equalities are missing. These compani
 ordinary, hint-bearing, and assertion subcircuits, letting a component extension preserve
 the original algebra without unfolding a proof-bearing subcircuit inside its consumer. They are
 intended for the same upstream module and require no application-specific assumptions.
+Bind projections retain the exact witness offset and list order. Their membership lemmas let a
+consumer select one assertion or subcircuit while leaving the rest of the circuit folded.
 Flattening and loop projections compose these lists. Channel exposures compose over list append.
 -/
 
@@ -17,6 +19,63 @@ Flattening and loop projections compose these lists. Channel exposures compose o
 
 variable {F : Type} [FiniteField F]
 variable {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+
+namespace Circuit
+
+variable {α β : Type}
+
+/-- The continuation contributes its constraints at the first free witness offset. -/
+theorem bind_constraints_eq (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ) :
+    ((left >>= right).operations offset).constraints =
+      (left.operations offset).constraints ++
+      ((right (left.output offset)).operations (offset + left.localLength offset)).constraints := by
+  rw [bind_operations_eq, Operations.constraints_append]
+
+/-- Bind preserves the ordered subcircuit occurrences with their exact starting offsets. -/
+theorem bind_subcircuits_eq (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ) :
+    ((left >>= right).operations offset).subcircuits =
+      (left.operations offset).subcircuits ++
+      ((right (left.output offset)).operations (offset + left.localLength offset)).subcircuits := by
+  rw [bind_operations_eq, Operations.subcircuits_append]
+
+/-- Channel filtering preserves the order of the two circuits' interactions. -/
+theorem bind_interactionsWith_eq (left : Circuit F α) (right : α → Circuit F β) (offset : ℕ)
+    (channel : RawChannel F) :
+    ((left >>= right).operations offset).interactionsWith channel =
+      (left.operations offset).interactionsWith channel ++
+      ((right (left.output offset)).operations (offset + left.localLength offset)).interactionsWith channel := by
+  rw [bind_operations_eq, Operations.interactionsWith_append]
+
+variable {left : Circuit F α} {right : α → Circuit F β} {offset : ℕ}
+variable {e : Expression F} {s : (n : ℕ) ×' Subcircuit F n}
+
+/-- Keep a constraint from the prefix of a bind. -/
+theorem mem_constraints_bind_left (h : e ∈ (left.operations offset).constraints) :
+    e ∈ ((left >>= right).operations offset).constraints := by
+  rw [bind_constraints_eq]
+  exact List.mem_append_left _ h
+
+/-- Keep a constraint from the continuation of a bind. -/
+theorem mem_constraints_bind_right
+    (h : e ∈ ((right (left.output offset)).operations (offset + left.localLength offset)).constraints) :
+    e ∈ ((left >>= right).operations offset).constraints := by
+  rw [bind_constraints_eq]
+  exact List.mem_append_right _ h
+
+/-- Keep a subcircuit occurrence from the prefix of a bind. -/
+theorem mem_subcircuits_bind_left (h : s ∈ (left.operations offset).subcircuits) :
+    s ∈ ((left >>= right).operations offset).subcircuits := by
+  rw [bind_subcircuits_eq]
+  exact List.mem_append_left _ h
+
+/-- Keep a subcircuit occurrence from the continuation of a bind. -/
+theorem mem_subcircuits_bind_right
+    (h : s ∈ ((right (left.output offset)).operations (offset + left.localLength offset)).subcircuits) :
+    s ∈ ((left >>= right).operations offset).subcircuits := by
+  rw [bind_subcircuits_eq]
+  exact List.mem_append_right _ h
+
+end Circuit
 
 /-- Exposing two lists of channels requires the exact interaction list for each exposure. -/
 theorem Operations.exposedChannelsLawful_append (ops : Operations F) (xs ys : List (ExposedChannel F)) :

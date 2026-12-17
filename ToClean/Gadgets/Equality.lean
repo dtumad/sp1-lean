@@ -2,6 +2,7 @@ module
 
 public import Clean.Gadgets.Equality
 public import ToClean.Circuit.ComputableWitnesses
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Constraints and computability of equality assertions
 
@@ -21,6 +22,14 @@ namespace Gadgets.Equality
 theorem sub_mem_constraints {F : Type} [FiniteField F] (x y : Expression F) (offset : ℕ) :
     x - y ∈ ((main (M := field) (x, y)).operations offset).constraints := by
   simp [main, Circuit.forEach.operations_eq, circuit_norm]
+
+/-- The scalar `===` assertion retains the difference across its subcircuit boundary. -/
+theorem sub_mem_assertion_constraints {F : Type} [FiniteField F] (x y : Expression F) (offset : ℕ) :
+    x - y ∈ ((x === y).operations offset).constraints := by
+  simpa only [HasAssertEq.assert_eq, Expression.assertEquals, assertion,
+    Circuit.operations, Operations.constraints_subcircuit,
+    Operations.constraints_nil, List.append_nil, FormalAssertion.toSubcircuit_constraints,
+    circuit] using sub_mem_constraints x y offset
 
 variable {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
 
