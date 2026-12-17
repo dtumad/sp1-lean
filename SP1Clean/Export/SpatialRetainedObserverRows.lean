@@ -1,10 +1,8 @@
 module
 
 import SP1ToMathlib.ListFilterMap
-import SP1Clean.Export.SpatialReadLedgerRegistry
-import SP1Clean.Export.NativeShardSourceCells
+public import SP1Clean.Export.SpatialReadInstallation
 public import SP1Clean.Export.OrderedSnapshotSources
-import ToClean.Air.TableEvaluation
 
 /-! # Retention of the original observer rows by spatial snapshot installation
 
@@ -16,6 +14,34 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly
+
+section
+open WriteProbe WriteSourceRegistry
+variable (ctx : InstalledAssembly.Context)
+
+/-- Rebuilding the snapshot clients leaves every array from the start of the observer
+onward untouched. All snapshot roles are registered in the original supervisor. -/
+theorem observer_cell_retained {events : List ExecutionEvent}
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) :
+    ((OrderedGaps.withSnapshots ctx run routed data hint packets w).tables.map Table.table)[(packetWindow ctx).start + i]? =
+      (w.tables.map Table.table)[(packetWindow ctx).start + i]? := by
+  have after : 98 ≤ (packetWindow ctx).start + i := Nat.le_add_right 98 i
+  apply OrderedGaps.retained_arrays ctx run routed data hint packets w _ (Nat.le_trans (by decide : 6 ≤ 98) after)
+  cases found : SnapshotClients.roleAt ((packetWindow ctx).start + i) with
+  | none => rfl
+  | some pair =>
+    obtain ⟨role, ram⟩ := pair
+    have original := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target
+      ctx.rebasedHintQueue (role.resource ram)
+    have inside := (List.getElem?_eq_some_iff.mp original).1
+    rw [SnapshotClients.positionOfRole found, base_length] at inside
+    exact (Nat.not_lt_of_ge after inside).elim
+
+end
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)

@@ -1,9 +1,8 @@
 module
 
 public import SP1Clean.Export.SpatialReadRegistry
-import SP1Clean.Export.OrderedSnapshotSources
 public import SP1Clean.Export.NativeProgramCounter
-import ToClean.Air.TableWindow
+public import ToClean.Air.TableWindow
 
 /-! # Installing the spatial WRITE block on the native shard
 
@@ -65,24 +64,22 @@ theorem ordered_component_cases {i : ℕ} (later : 3 ≤ i) {c : Component SP1Fi
     | some id => exact .inr (.inl ⟨id, position_of_sourceAt selected, rfl⟩)
   · exact .inr (.inr (by simpa only [List.mem_append, List.mem_singleton] using List.mem_of_getElem? located))
 
-private abbrev supervisor := withSources ctx.image ctx.source ctx.target
-  ctx.rebasedHintQueue
-
 private abbrev publishers := OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++
-  (supervisor ctx).tables.drop 3
+  (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.drop 3
 
 /-- The gap installation changes the first three publishers in place. The complete
 observer and immutable declaration still follow the original supervisor. -/
 private theorem ordered_layout :
     (OrderedGaps.assembly ctx).tables = publishers ctx ++
       (WriteObservationAssembly.tables ctx.source ctx.target ++ [CommitmentDeclaration.source ctx.commitments]) := by
-  have size : 3 ≤ (supervisor ctx).tables.length := by rw [supervisor, withSources_length]; decide
+  have size : 3 ≤ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.length := by
+    rw [withSources_length]; decide
   change OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (NativeShard.assembly ctx).tables.drop 3 = _
   rw [original_components, List.append_assoc, List.drop_append_of_le_length size]
   simp only [publishers, List.append_assoc]
 
 private theorem publishers_length : (publishers ctx).length = 98 := by
-  rw [publishers, List.length_append, List.length_drop, supervisor, withSources_length]
+  rw [publishers, List.length_append, List.length_drop, withSources_length]
   rfl
 
 /-- The first five observer roles form the window replaced by the spatial packet block. -/
@@ -98,39 +95,21 @@ private theorem publishers_length : (publishers ctx).length = 98 := by
 theorem observer_suffix_components (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
     (w.tables.drop (packetWindow ctx).start).map Table.component =
       WriteObservationAssembly.tables ctx.source ctx.target ++ [CommitmentDeclaration.source ctx.commitments] := by
-  rw [List.map_drop, w.tables_map_component, ordered_layout]
+  rw [List.map_drop, w.tables_map_component]
+  change (OrderedGaps.assembly ctx).tables.drop 98 = _
+  rw [ordered_layout]
   exact List.drop_left' (publishers_length ctx)
 
 /-- The supervisor prefix contains the widened providers followed by the other
 physical arrays of the decorated original supervisor. -/
 theorem source_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
     (w.tables.take (packetWindow ctx).start).map Table.component =
-      OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (supervisor ctx).tables.drop 3 := by
-  rw [List.map_take, w.tables_map_component, ordered_layout]
+      OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++
+        (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.drop 3 := by
+  rw [List.map_take, w.tables_map_component]
+  change (OrderedGaps.assembly ctx).tables.take 98 = _
+  rw [ordered_layout]
   exact List.take_left' (publishers_length ctx)
-
-open FormalModel.Shard in
-/-- Rebuilding the snapshot clients leaves every array from the start of the observer
-onward untouched. All snapshot roles are registered in the original supervisor. -/
-theorem observer_cell_retained {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    {mixed : List MixedCompiledRow}
-    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
-    (w : EnsembleWitness (NativeShard.assembly ctx)) (i : ℕ) :
-    ((OrderedGaps.withSnapshots ctx run routed data hint packets w).tables.map Table.table)[(packetWindow ctx).start + i]? =
-      (w.tables.map Table.table)[(packetWindow ctx).start + i]? := by
-  have after : 98 ≤ (packetWindow ctx).start + i := Nat.le_add_right 98 i
-  apply OrderedGaps.retained_arrays ctx run routed data hint packets w _ (Nat.le_trans (by decide : 6 ≤ 98) after)
-  cases found : SnapshotClients.roleAt ((packetWindow ctx).start + i) with
-  | none => rfl
-  | some pair =>
-    obtain ⟨role, ram⟩ := pair
-    have original := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target
-      ctx.rebasedHintQueue (role.resource ram)
-    have inside := (List.getElem?_eq_some_iff.mp original).1
-    rw [SnapshotClients.positionOfRole found, base_length] at inside
-    exact (Nat.not_lt_of_ge after inside).elim
 
 /-- Every replaced observer role is already present on the ordered shard. -/
 theorem packet_registered {c : Component SP1Field} (listed : c ∈ packetComponents) : c ∈ (OrderedGaps.assembly ctx).tables := by
