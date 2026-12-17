@@ -630,7 +630,6 @@ theorem syscallInstrsRow_pcArm_spec_of_component
             (syscallInstrsRow data row).state.pc[1] ∧
           (syscallInstrsRow data row).next_pc[2] =
             (syscallInstrsRow data row).state.pc[2]) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have rowConstraints := constraints row rowMem
   rw [Table.environment, sameData, component] at rowConstraints
   let env := Environment.fromArray row data
@@ -1946,7 +1945,6 @@ derived AIR facts; none remains a capstone premise. -/
 theorem witness_realDecodedState_canonExhaustiveTrail
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
-    have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
     Multiset.RankedGrounding.ExhaustiveTrail
       ((↑((realDecodedInstructionRows witness.data witness.tables).map
           (Sum.inl : DecodedInstructionRow p → TrailRow p)) +
@@ -1958,7 +1956,6 @@ theorem witness_realDecodedState_canonExhaustiveTrail
       (trailCanonEdge witness)
       (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   classical
   obtain ⟨instrGood, bumpCanon, haltGood, syscallGood⟩ :=
     witness_stateEdges_goodness witness constraints balanced

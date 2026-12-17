@@ -34,7 +34,7 @@ private theorem bound_of_sum {pc link : Word (ZMod p)} (pcBound : pc.isU64) (pcH
   rw [show Word.toBitVec64 (#v[4, 0, 0, 0] : Word (ZMod p)) = 4#64 from by
     apply BitVec.eq_of_toNat_eq
     rw [Word.toBitVec64_toNat Word.isU64_four, Word.toNat_def]
-    have lt : 4 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+    have lt : 4 < p := lt_of_limb_bound (by decide)
     change (4 : ZMod p).val + (0 : ZMod p).val * _ + (0 : ZMod p).val * _ + (0 : ZMod p).val * _ = 4
     rw [show (4 : ZMod p) = ((4 : ℕ) : ZMod p) by norm_cast, ZMod.val_natCast_of_lt lt, ZMod.val_zero]
     decide] at sum

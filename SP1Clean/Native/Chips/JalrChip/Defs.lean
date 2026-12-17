@@ -34,10 +34,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `14 < p`, so the alignment `Range` byte-row width column `14` round-trips through `byteRowSpec_range`. -/
-lemma h14p : (14 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-
 /-- The rs1 register value (the `op_b` source read's prior value) as a 4-limb word. -/
 @[expose] def rs1WordI (input : Inputs (ZMod p)) : Word (ZMod p) :=
   #v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],

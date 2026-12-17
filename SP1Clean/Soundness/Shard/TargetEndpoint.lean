@@ -49,8 +49,6 @@ theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHin
     (endpoint : Endpoint source target final header events actual)
     (boundary : SailBoundary.Spec source target header) (dynamic : DynamicMatch source target events)
     (host : HostHintTarget.Spec source.host target.host (Address.toNat final.head)) : actual = target.realize := by
-  have : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   obtain ⟨clockBound, pcBound⟩ := boundary.ranges
   have finalPc : StateMsg.pcBits (finalBoundaryStateMessage header) = target.pc :=
     SailBoundary.TargetFor.pc pcBound boundary.2.1
@@ -83,7 +81,6 @@ theorem Endpoint.empty_of_equal_clock {source target : ExecutionSnapshot} {final
     (path : ExecutionPath policy program source.realize events actual) (boundary : SailBoundary.Spec source target header)
     (host : HostHintTarget.Spec source.host target.host (Address.toNat final.head))
     (clock : source.clock = target.clock) : events = [] ∧ actual = target.realize := by
-  have : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have bound : actual.clock = target.clock :=
     endpoint.clock.trans (SailBoundary.TargetFor.clock boundary.ranges.1 boundary.2.1)
   have elapsed := path.clock

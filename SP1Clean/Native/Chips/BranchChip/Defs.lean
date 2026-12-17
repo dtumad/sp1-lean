@@ -35,10 +35,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `14 < p`, so the alignment `Range` byte-row width column `14` round-trips through `byteRowSpec_range`. -/
-lemma h14p : (14 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-
 /-- The `next_pc` witness as exportable IR: the `is_branching`-selected blend of the two
 `AddOperation`-style carry chains (branch target `pc + imm`, fall-through `pc + 4`), limbs 0–2.
 Deliberately **not** `@[circuit_norm]`; `nextPcIR_eval` is the boundary. -/

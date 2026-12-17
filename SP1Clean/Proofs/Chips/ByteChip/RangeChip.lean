@@ -45,13 +45,6 @@ open SP1Clean.Channels (byteChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `2^n < p` for any width `n ≤ 16` SP1's table uses (`bits ≤ 16`), from `2^17 < p`. -/
-lemma two_pow_lt {n : ℕ} (h : n ≤ 16) : (2 : ℕ) ^ n < p := by
-  have hp := Fact.out (p := 2 ^ 17 < p)
-  have h1 : (2 : ℕ) ^ n ≤ 2 ^ 16 := Nat.pow_le_pow_right (by norm_num) h
-  omega
-
 /-- The committed value `a` — the `a` slot of SP1's `RangeChip` send `⟨6, a, bits, 0⟩`. The bit-width
 `bits` is the compile-time parameter `n`. -/
 structure Inputs (F : Type) where
@@ -79,7 +72,7 @@ abbrev Width := Fin 17
 /-- The native provider associated with this width in the released preprocessed Range table. -/
 @[expose] def circuitFor (width : Width) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := s!"sp1.native.range.{width.val}"
-  main := main width.val (two_pow_lt (Nat.le_of_lt_succ width.isLt))
+  main := main width.val (pow_lt_of_limb_bound width.isLt.le)
   Spec input _ _ := input.a.val < 2 ^ width.val
   ProverAssumptions input _ _ := input.a.val < 2 ^ width.val
   channelsWithRequirements := [byteChannel.toRaw]

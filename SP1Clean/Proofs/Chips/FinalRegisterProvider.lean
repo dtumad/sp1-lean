@@ -19,11 +19,6 @@ open Circuit SP1Clean.Semantics SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-private theorem indexBound : 2 ^ 5 < p := by
-  have := Fact.out (p := 2 ^ 17 < p)
-  omega
-
 omit [Fact (2 ^ 17 < p)] in
 theorem canonical (record : MemoryMsg (ZMod p)) (small : record.addr0.val < 32)
     (one : record.addr1 = 0) (two : record.addr2 = 0) : MemoryBoundary.CanonicalSpec record := by
@@ -48,7 +43,7 @@ instance (record : MemoryMsg (ZMod p)) : Decidable (Domain record) := by
 /-- Validate the register index and preserve the complete Memory message. -/
 @[circuit_norm]
 def addressMain (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
-  assertion (Gadgets.ToBits.rangeCheck 5 indexBound) input.addr0
+  assertion (Gadgets.ToBits.rangeCheck 5 (pow_lt_of_limb_bound (by decide))) input.addr0
   assertZero input.addr1
   assertZero input.addr2
   return input

@@ -30,15 +30,12 @@ def terminalName : Mode → String
 /-- The one private routing tag distinguishes an all-zero last observation from an absent hint. -/
 def terminalModeHint : String := "sp1.native.ordinary_observation.terminal_mode"
 
-omit [Fact p.Prime] in
-private theorem limbBound : 2 ^ 24 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-
 /-- No ordinary retirement: the last observation is the start, at clock zero. -/
 def emptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   assertZero input.previous.clkHigh
   assertZero input.previous.clkLow
   stateChannel.pull input.previous
@@ -48,8 +45,8 @@ def emptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := d
 def nonemptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   let high ← Gadgets.IsZeroField.circuit input.previous.clkHigh
   let low ← Gadgets.IsZeroField.circuit input.previous.clkLow
   high * low === 0
@@ -60,8 +57,8 @@ def nonemptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit :
 def anyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   stateChannel.pull input.previous
   stateChannel.push (final .any input.previous.counter input.pc input.previous.enabled)
 

@@ -586,7 +586,7 @@ theorem range_interactionsWith_byte (width : RangeChip.Width)
     (input : Var RangeChip.Inputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
         ((RangeChip.main width.val
-          (RangeChip.two_pow_lt (Nat.le_of_lt_succ width.isLt)) input).operations offset) =
+          (pow_lt_of_limb_bound width.isLt.le) input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
         (⟨6, input.a, Expression.const ((width.val : ℕ) : ZMod p), 0⟩ :
           ByteRow (Expression (ZMod p)))).toRaw] := by
@@ -613,7 +613,7 @@ theorem range_component_interactionsWith_byte (width : RangeChip.Width) :
     (RangeChip.componentFor (p := p) width).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((RangeChip.main width.val
-          (RangeChip.two_pow_lt (Nat.le_of_lt_succ width.isLt))
+          (pow_lt_of_limb_bound width.isLt.le)
           (varFromOffset RangeChip.Inputs 0)).operations (size RangeChip.Inputs)) :=
   Component.interactionsWith_eq (component := RangeChip.componentFor (p := p) width)
 

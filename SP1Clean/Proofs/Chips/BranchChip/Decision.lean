@@ -51,7 +51,7 @@ lemma one_hot6 {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : (b0 + b1 + b2 + b3 + b4 + b5) * (b0 + b1 + b2 + b3 + b4 + b5 - 1) = 0) :
     b0.val + b1.val + b2.val + b3.val + b4.val + b5.val ≤ 1 := by
-  have hp : (7 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (7 : ℕ) < p := lt_of_limb_bound (by decide)
   set S := b0 + b1 + b2 + b3 + b4 + b5 with hS
   have v0 := bool_val_le h0; have v1 := bool_val_le h1; have v2 := bool_val_le h2
   have v3 := bool_val_le h3; have v4 := bool_val_le h4; have v5 := bool_val_le h5
@@ -128,7 +128,7 @@ lemma flags_zero_of_sum_zero {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : b0 + b1 + b2 + b3 + b4 + b5 = 0) :
     b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b4 = 0 ∧ b5 = 0 := by
-  have hp : 6 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 6 < p := lt_of_limb_bound (by decide)
   have v0 := bool_val_le h0
   have v1 := bool_val_le h1
   have v2 := bool_val_le h2

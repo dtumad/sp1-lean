@@ -283,7 +283,7 @@ theorem completeness :
   have hbi := h_input.1
   have hci := h_input.2.1
   obtain ⟨h_value, h_inv_def⟩ := h_env
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   -- the witnessed `value` = `populate b cc`: discharges the AddrAdd assertion via `spec_populate`.
   have hbeq : (#v[Expression.eval env.toEnvironment input_var_b[0],
       Expression.eval env.toEnvironment input_var_b[1],

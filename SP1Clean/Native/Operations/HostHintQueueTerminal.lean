@@ -42,15 +42,12 @@ def cursor {F : Type} (target : State F) (high low : F) : State F :=
 def Valid (input : Inputs (ZMod p)) : Prop :=
   input.ticket = 1 ∧ input.count = input.ticket ∧ input.high.val < 2 ^ 24 ∧ input.low.val < 2 ^ 24
 
-omit [Fact p.Prime] in
-private theorem limbBound : 2 ^ 24 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
-
 /-- Check the ticket and clock limbs and transfer the cursor between its two timestamps. -/
 def main (target : State (ZMod p)) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.ticket - 1)
   assertZero (input.count - input.ticket)
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.high
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.low
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.high
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.low
   stateChannel.pull (cursor (const target) input.high input.low)
   stateChannel.pushIf input.count (const target)
 

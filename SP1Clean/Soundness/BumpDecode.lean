@@ -432,7 +432,6 @@ theorem stateBumpTable_typedState_of_component (table : Table (ZMod p)) (data : 
          TypedInteraction.pushedIfValue stateChannel
            (stateBumpRow data row).is_real
            (StateBumpChip.pushedMessage (stateBumpRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -489,7 +488,6 @@ theorem memoryBumpTable_typedMemory_of_component (table : Table (ZMod p)) (data 
          TypedInteraction.pushedIfValue memoryChannel
            (memoryBumpRow data row).is_real
            (MemoryBumpChip.pushedMessage (memoryBumpRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -599,7 +597,6 @@ theorem stateBumpTable_spec_of_component (table : Table (ZMod p)) (data : Prover
     (tableConstraints : table.Constraints) (byteGuarantees : table.ChannelGuarantees byteChannel.toRaw) :
     ∀ row ∈ table.table,
       StateBumpChip.Spec (stateBumpRow data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   intro row rowMem
   have hlist : table.component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw] := by
@@ -845,7 +842,6 @@ theorem haltTable_typedState_of_component (table : Table (ZMod p)) (data : Prove
          TypedInteraction.pushedIfValue stateChannel
            (haltRow data row).is_real
            (HaltChip.statePushedMessage (haltRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -892,7 +888,6 @@ theorem syscallInstrsTable_typedState_of_component (table : Table (ZMod p)) (dat
            (syscallInstrsRow data row).is_real
            (SyscallInstrsChip.statePushedMessage
              (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -934,7 +929,6 @@ theorem haltRow_typedProgram_of_component (table : Table (ZMod p)) (data : Prove
     typedInteractionValuesWith table.component.operations programChannel (Environment.fromArray row data) =
       [TypedInteraction.pulledIfValue programChannel (haltRow data row).is_real
         (HaltChip.programMessage (haltRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -970,7 +964,6 @@ theorem syscallInstrsRow_typedProgram_of_component (table : Table (ZMod p)) (dat
          (syscallInstrsRow data row).is_real
          (SyscallInstrsChip.programMessage
            (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -1043,7 +1036,6 @@ theorem haltTable_typedMemory_of_component (table : Table (ZMod p)) (data : Prov
            (haltRow data row).is_real
            (HaltChip.memPushedMessage (haltRow data row)
              (haltRow data row).x11_memory 11 2)] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1165,7 +1157,6 @@ theorem syscallInstrsRow_typedMemory_of_component (table : Table (ZMod p)) (data
        (SyscallInstrsChip.memPushedMessage (syscallInstrsRow data row)
          (syscallInstrsRow data row).op_c 2
          (syscallInstrsRow data row).op_c_memory.prev_value)] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -1274,7 +1265,6 @@ theorem syscallInstrsTable_typedExit_of_component (table : Table (ZMod p)) (data
            (syscallInstrsRow data row).is_halt
            (SyscallInstrsChip.exitMessage
              (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1314,7 +1304,6 @@ theorem haltTable_typedExit_of_component (table : Table (ZMod p)) (data : Prover
          TypedInteraction.pushedIfValue exitChannel
            (1 - (haltRow data row).is_real)
            (⟨0⟩ : ExitMsg (ZMod p))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1356,7 +1345,6 @@ private theorem haltTable_fullGuarantees
     {row : Array (ZMod p)} (rowMem : row ∈ (haltTable witness).table) :
     (haltTable witness).component.operations.FullGuarantees
       (Environment.fromArray row witness.data) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hlist : (haltTable witness).component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
        exitChannel.toRaw] := by
@@ -1392,7 +1380,6 @@ private theorem haltRow_spec_of_facts
     (memoryGuarantees : (haltTable witness).ChannelGuarantees memoryChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ (haltTable witness).table) :
     HaltChip.Spec (haltRow witness.data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hassump : (haltTable witness).component.CircuitAssumptions
       (Environment.fromArray row witness.data) := by
     rw [haltTable_component]
@@ -1459,7 +1446,6 @@ private theorem syscallInstrsTable_fullGuarantees
     (rowMem : row ∈ table.table) :
     table.component.operations.FullGuarantees
       (Environment.fromArray row data) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hlist : table.component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
        exitChannel.toRaw, syscallChannel.toRaw, publicValuesChannel.toRaw] := by
@@ -1505,7 +1491,6 @@ theorem syscallInstrsRow_spec_of_component
       memoryChannel.toRaw (Environment.fromArray row data))
     (rowMem : row ∈ table.table) :
     SyscallInstrsChip.Spec (syscallInstrsRow data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hassump : table.component.CircuitAssumptions
       (Environment.fromArray row data) := by
     rw [component]

@@ -26,7 +26,7 @@ def Routed (request : fieldPair (ZMod p)) (selectors : fields 17 (ZMod p)) (data
 
 /-- Constrain the value at runtime and decode the width into the 17 physical choices. -/
 def main (request : Var fieldPair (ZMod p)) : Circuit (ZMod p) (Var (fields 17) (ZMod p)) := do
-  assertion (Gadgets.VariableRange.rangeCheck 16 (RangeChip.two_pow_lt le_rfl)) request
+  assertion (Gadgets.VariableRange.rangeCheck 16 (pow_lt_of_limb_bound (by decide))) request
   Gadgets.OneHot.circuit 17 (by have := Fact.out (p := 2 ^ 17 < p); omega) request.2
 
 /-- The exact opcode-six Byte message supplies the assumptions of both subcircuits. -/

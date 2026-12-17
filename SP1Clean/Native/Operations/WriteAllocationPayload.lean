@@ -13,9 +13,6 @@ open Circuit
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
-omit [Fact p.Prime] in
-private theorem width : 2^8 < p := by have h : 2^17 < p := Fact.out; omega
-
 /-- Each lane contains a genuine byte, and occupancy is a prefix with zero padding. -/
 def Payload.Valid (r : Payload (ZMod p)) : Prop :=
   ∀ i : Fin 8, r.bytes[i].val < 256 ∧ IsBool r.mask[i] ∧
@@ -24,7 +21,7 @@ def Payload.Valid (r : Payload (ZMod p)) : Prop :=
 /-- Derive the eight bounded bytes and require the occupied lanes to be contiguous. -/
 def payloadMain (r : Var Payload (ZMod p)) : Circuit (ZMod p) Unit := do
   forEach (Vector.ofFn fun i : Fin 8 => i) fun i => do
-    assertion (Gadgets.ToBits.rangeCheck 8 width) r.bytes[i]
+    assertion (Gadgets.ToBits.rangeCheck 8 (pow_lt_of_limb_bound (by decide))) r.bytes[i]
     assertBool r.mask[i]
     assertZero (r.mask[i]*(1-r.previous i))
     assertZero ((1-r.mask[i])*r.bytes[i])

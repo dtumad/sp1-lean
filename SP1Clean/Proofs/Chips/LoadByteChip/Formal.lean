@@ -33,7 +33,7 @@ non-reservation, and offset decomposition are conclusions of the composed `Addre
 `#v[byte + 65280·msb, 65535·msb, 65535·msb, 65535·msb]`. -/
 private lemma sext_limb0_lt {b m : ZMod p} (hb : b.val < 256) (hm : m = 0 ∨ m = 1) :
     (b + 65280 * m : ZMod p).val < 2 ^ 16 := by
-  have hp65536 : (65536 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp65536 : (65536 : ℕ) < p := lt_of_limb_bound (by decide)
   rcases hm with h | h
   · rw [h, mul_zero, add_zero]; omega
   · have h65280 : (65280 : ZMod p).val = 65280 := val_65280_zmod_p

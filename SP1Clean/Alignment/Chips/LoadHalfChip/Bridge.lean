@@ -91,7 +91,7 @@ private lemma signExtend64_ofNat16_concat_of_ge_32768 [NeZero p]
   unfold Word.toBitVec64
   rw [BitVec.toNat_ofNat, Word.toNat_def]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   have h65535 : (65535 : ZMod p).val = 65535 := val_65535_zmod_p
   rw [h65535]
   omega

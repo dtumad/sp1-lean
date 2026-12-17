@@ -29,7 +29,7 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 omit [Fact p.Prime] in
 /-- `32 < p`, the register-index round-trip bound (from `2^17 < p`). -/
-private lemma h32p : (32 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+private lemma h32p : (32 : ℕ) < p := lt_of_limb_bound (by decide)
 
 /-- The register-index literal round-trips through `ZMod.val`. -/
 private lemma val32 : (32 : ZMod p).val = 32 := by

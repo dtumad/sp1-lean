@@ -966,7 +966,6 @@ theorem witness_haltRows_selectorBinary
     ∀ row ∈ (haltTable witness).table,
       (haltRow witness.data row).is_real = 0 ∨
         (haltRow witness.data row).is_real = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : haltTable witness ∈ witness.tables :=
     List.getElem_mem (haltIndex_lt_tablesLength witness)
   have tableConstraints : (haltTable witness).Constraints :=
@@ -993,7 +992,6 @@ theorem witness_syscallInstrsRows_selectorBinary
     ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_real = 0 ∨
         (syscallInstrsRow witness.data row).is_real = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
     List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
   have tableConstraints : (syscallInstrsTable witness).Constraints :=
@@ -1021,7 +1019,6 @@ theorem witness_syscallInstrsRows_haltSelectorBinary
     ∀ row ∈ (syscallInstrsTable witness).table,
       (syscallInstrsRow witness.data row).is_halt = 0 ∨
         (syscallInstrsRow witness.data row).is_halt = 1 := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
     List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
   have tableConstraints : (syscallInstrsTable witness).Constraints :=

@@ -40,7 +40,6 @@ private theorem held_counter {image : ProgramImage} {source target : ExecutionSn
     (valid : ∀ input ∈ (history (startFor (p := p) source.sail) rows).1, Spec input) :
     let held := (history (startFor (p := p) source.sail) rows).2
     held.counter = (finalFor (p := p) source.sail target.sail).counter ∧ held.enabled = (startFor (p := p) source.sail).enabled := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   let start := startFor (p := p) source.sail
   let final := finalFor (p := p) source.sail target.sail
   let held := (history start rows).2

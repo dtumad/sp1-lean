@@ -156,7 +156,6 @@ theorem sail_trace {image : ProgramImage} {source target : ExecutionSnapshot}
       (installed image source target final) fresh
       (declarationsRegistered image source target final)).Statement .logUp header heights) :
     SailTrace commitments image source target final header := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   obtain ⟨fit, witness, rfl, rfl, constraints, rawBalance⟩ := accepted
   have balanced := EnsembleWitness.balancedChannels_of_balanced
     (witness.interactionsFit_of_heights fit) rawBalance

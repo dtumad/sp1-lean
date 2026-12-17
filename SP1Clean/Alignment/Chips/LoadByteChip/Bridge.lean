@@ -81,7 +81,7 @@ private lemma signExtend64_ofNat8_of_ge_128 [NeZero p] (b : ZMod p) (hb : b.val 
   unfold Word.toBitVec64
   rw [BitVec.toNat_ofNat, Word.toNat_def]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   have h65535 : (65535 : ZMod p).val = 65535 := val_65535_zmod_p
   have hsum : (b + 65280 : ZMod p).val = b.val + 65280 := by
     rw [show (65280 : ZMod p) = ((65280 : ℕ) : ZMod p) from by norm_cast,

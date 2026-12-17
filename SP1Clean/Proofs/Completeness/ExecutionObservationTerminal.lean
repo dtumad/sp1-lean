@@ -16,7 +16,6 @@ private theorem terminalInput_start {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
       (terminalInput (startFor (p := p) s)).carryMiddle = 0 ∧
       (terminalInput (startFor (p := p) s)).pc = (startFor (p := p) s).pc := by
   let pc := (s.registers.get? Register.nextPC : Option (BitVec 64)).getD 0
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have low : ((startFor (p := p) s).pc[0]).val < 65536 := isU64_bitVecToWord pc 0
   have middle : ((startFor (p := p) s).pc[1]).val < 65536 := isU64_bitVecToWord pc 1
   have a : (terminalInput (startFor (p := p) s)).carryLow = 0 := by
@@ -184,7 +183,6 @@ theorem observationHistory_pc_bounds {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)
   induction rows using List.reverseRecOn with
   | nil =>
     let pc := (source.registers.get? Register.nextPC : Option (BitVec 64)).getD 0
-    have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
     have digit := isU64_bitVecToWord (p := p) pc
     exact ⟨(digit 0).trans (by decide), digit 1, digit 2⟩
   | append_singleton earlier last _ =>

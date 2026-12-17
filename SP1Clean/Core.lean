@@ -251,6 +251,7 @@ import SP1Clean.Math.Gate
 import SP1Clean.Math.HWord
 import SP1Clean.Math.MulCarryChain
 import SP1Clean.Math.ShiftBounds
+import SP1Clean.Math.FieldBounds
 import SP1Clean.Math.Word
 import SP1Clean.Math.WordEquality
 import SP1Clean.Machine.Ledger.BalanceBridge

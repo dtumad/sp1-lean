@@ -16,9 +16,6 @@ open Circuit
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
-omit [Fact p.Prime] in
-private theorem fourFits : 2^4 < p := by have h : 2^17 < p := Fact.out; omega
-
 /-- Enable the first destination block for a nonempty, retained interval. -/
 def Group.leftGate {F : Type} [One F] [Sub F] [Mul F] (r : Group F) : F := (1-r.ignored)*r.plan.nonempty
 /-- Enable the second destination block when retained bytes cross the block boundary. -/
@@ -32,12 +29,12 @@ def groupMain (r : Var Group (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.ignored - ignore)
   assertBool r.plan.nonempty
   assertBool r.plan.second
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) r.leftSize
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) r.rightSize
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) r.plan.firstExtent
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) r.plan.secondExtent
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) (r.leftGate * (r.leftSize-r.plan.firstExtent))
-  assertion (Gadgets.ToBits.rangeCheck 4 fourFits) (r.rightGate * (r.rightSize-r.plan.secondExtent))
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) r.leftSize
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) r.rightSize
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) r.plan.firstExtent
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) r.plan.secondExtent
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) (r.leftGate * (r.leftSize-r.plan.firstExtent))
+  assertion (Gadgets.ToBits.rangeCheck 4 (pow_lt_of_limb_bound (by decide))) (r.rightGate * (r.rightSize-r.plan.secondExtent))
   octetsChannel.pull r.octets
   sliceChannel.pull r.plan
   positionChannel.pullIf r.plan.nonempty r.previous
