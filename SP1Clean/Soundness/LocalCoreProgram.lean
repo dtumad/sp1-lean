@@ -114,7 +114,7 @@ private theorem programIndex_bound {image : ProgramImage} {source : ExecutionSna
 
 /-- The sole Program provider in the combined assembly. -/
 @[expose] def programTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
-  witness.tables[6]'(programIndex_bound witness)
+  witness.tables[6]'(by exact programIndex_bound witness)
 
 theorem programTable_component {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :

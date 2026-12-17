@@ -25,13 +25,14 @@ open Machine Semantics FormalModel.Shard
     change index.val < 3
     exact index.isLt)
 
-private def syscallRegisterCols {p : ℕ} (frontier : AccessFrontier) (call : CoreSyscallEvent)
+/-- Columns of a syscall register access using its scheduled prior timestamp. -/
+@[expose] def syscallRegisterCols {p : ℕ} (frontier : AccessFrontier) (call : CoreSyscallEvent)
     (index : Fin 3) : Circuits.Types.RegisterAccessCols (ZMod p) :=
   let touch := syscallRegisterTouch frontier call index
   registerAccessCols touch.touch.pulled.toNat touch.previous (touch.current call.clock)
 
 /-- The active 65-column instruction row, for any of the eight successful host calls. -/
-def syscallInstruction {p : ℕ} [Fact p.Prime] (frontier : AccessFrontier) (call : CoreSyscallEvent) :
+@[expose] def syscallInstruction {p : ℕ} [Fact p.Prime] (frontier : AccessFrontier) (call : CoreSyscallEvent) :
     SyscallInstrsChip.Inputs (ZMod p) :=
   let id : ZMod p := call.syscallId
   let code := wordOfNat (p := p) call.rawCode.toNat

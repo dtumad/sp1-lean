@@ -111,7 +111,7 @@ theorem uTypeChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst uTypeChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset UTypeChip.Inputs 0) : UTypeChip.Inputs (ZMod p)) =
       ((UTypeChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
   change Word.isU64 (uTypeViewOf env).adapter.op_b at immediate

@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 public import SP1Clean.Soundness.SnapshotMemoryEnsemble
-import ToClean.Air.HintIndexEvaluation
+public import ToClean.Air.HintIndexEvaluation
 public import ToClean.Circuit.CountedReceipt
 
 /-! # Counted gap publications on the original source Memory rows
@@ -61,14 +61,16 @@ private def terminalProjection : Receipt.Projection F OrderedBoundary.TerminalIn
   gate _ _ := 1
   message row _ := (row.previous, const OrderedMemoryEnsemble.endKey)
 
-private def countFor (s : MemorySnapshot) (id : TableId) :
+/-- The private count column attached to this table. -/
+def countFor (s : MemorySnapshot) (id : TableId) :
     CountedReceipt.CountHint F (viewFor (p := p) s id).component.Input :=
   match id with
   | .registers => orderedCount s!"{(SnapshotRegisterProvider.circuit (p := p) s).name}.{channelName}"
   | .ram => orderedCount s!"{(SnapshotRamProvider.circuit (p := p) s).name}.{channelName}"
   | .terminal => terminalCount
 
-private def projectionFor (s : MemorySnapshot) (id : TableId) :
+/-- Extract the adjacent timestamps from the registered ordered row. -/
+def projectionFor (s : MemorySnapshot) (id : TableId) :
     Receipt.Projection F (viewFor (p := p) s id).component.Input Edge :=
   match id with
   | .registers => providerProjection
@@ -76,7 +78,7 @@ private def projectionFor (s : MemorySnapshot) (id : TableId) :
   | .terminal => terminalProjection
 
 /-- The original ordered Memory component with its counted gap publication. -/
-def component (s : MemorySnapshot) (id : TableId) : Component F :=
+@[expose] def component (s : MemorySnapshot) (id : TableId) : Component F :=
   let old := (viewFor (p := p) s id).component
   { circuit := CountedReceipt.circuit old.circuit OrderedMemoryGap.channel (fun _ _ => trivial)
       (countFor s id) (projectionFor s id)

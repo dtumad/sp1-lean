@@ -99,6 +99,7 @@ theorem syscallInstruction_readers (frontier : AccessFrontier) (call : CoreSysca
   exact ⟨cpuState_spec _ _ phase _ _ _, registerAccessCols_spec_opA phase (earlier 2),
     registerAccessCols_spec_opB phase (earlier 1), registerAccessCols_spec_opC phase (earlier 0)⟩
 
+omit [Fact (2 ^ 25 < p)] in
 /-- Physical PC carry behavior for both the parking and continuing branches. -/
 theorem syscallInstruction_pcArm (frontier : AccessFrontier) (call : CoreSyscallEvent) :
     let r := SyscallInstrsChip.toPcArm (syscallInstruction (p := p) frontier call)

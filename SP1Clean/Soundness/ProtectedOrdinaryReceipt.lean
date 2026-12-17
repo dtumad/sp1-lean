@@ -149,9 +149,8 @@ theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
   original.withComponent (component id) (by rw [registered]; exact width id)
     (by
       rw [registered]
-      funext rows
-      dsimp only [component, Component.FixedRowsMatch]
-      cases (supportedChipFor (p := p) id).generation <;> rfl)
+      exact Component.fixedRowsMatch_eq (supportedChipFor id).generation
+        (InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id)) (provider id))
     (by rw [registered]; rfl) (by rw [registered]; rfl)
 
 /-- Construction preserves all protected local checks at the same ensemble data. -/

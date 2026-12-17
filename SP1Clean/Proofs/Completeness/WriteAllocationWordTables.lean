@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Operations.WriteAllocationWords
 public import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
 public import SP1Clean.Proofs.Completeness.WriteGroupRows
@@ -26,7 +27,7 @@ theorem populate_direct_group (c : Contents (ZMod p)) (bytes : Bytes) (br wr : Z
     let i := if right then base/8+1 else base/8
     (populate c bytes i br wr).direct = (Group.populate octets 14 c.pointer first size base bytes).block right := by
   cases right <;> simp only [Bool.false_eq_true,↓reduceIte,populate_direct,Group.populate,Group.block,extent]
-  all_goals rfl
+  all_goals rw [Address.zero_limbs]
 
 /-- Compile the mandatory seed table for all authorized fresh nodes. -/
 @[expose] def seedTable (nodes : List (Contents (ZMod p))) (data : ProverData (ZMod p))

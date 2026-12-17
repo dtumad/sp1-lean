@@ -229,7 +229,8 @@ theorem msb_buildRow_result
       ((ByteChip.MSB.circuit (p := p)).output
         (varFromOffset ByteChip.MSB.Inputs 0) (size ByteChip.MSB.Inputs)) =
       if 128 ≤ input.b.val then 1 else 0 := by
-    simpa only [ByteChip.MSB.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+    rw [← ProvableType.eval_field]
+    exact hspec.2
   rw [← msb_main_output_eq]
   rw [← show (ByteChip.MSB.circuit (p := p)).main = ByteChip.MSB.main from rfl]
   rw [(ByteChip.MSB.circuit (p := p)).elaborated.output_eq]
@@ -281,7 +282,6 @@ theorem msb_buildRow_cleanAccesses
       (Environment.fromArray (ByteChip.MSB.component.buildRow input data hint) data) = input :=
     ByteChip.MSB.component.rowInput_buildRow input data data hint
   rw [row]
-  unfold ByteChip.MSB.component
   rw [msb_buildRow_result input data hint bound]
 
 omit [Fact (2 ^ 24 < p)] in
@@ -328,8 +328,13 @@ theorem and_buildRow_result_val
       (ByteChip.AndByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val &&& input.c.val := by
   have hspec := (ByteChip.AndByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, ByteChip.AndByte.component.rowInput_buildRow] at hspec
-  simpa only [ByteChip.AndByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  unfold Air.Flat.Component.Spec at hspec
+  have row : ByteChip.AndByte.component.rowInput
+      (Environment.fromArray (ByteChip.AndByte.component.buildRow input data hint) data) = input :=
+    ByteChip.AndByte.component.rowInput_buildRow input data data hint
+  rw [row] at hspec
+  rw [← ProvableType.eval_field]
+  exact hspec.2
 
 private theorem and_component_interactionsWith_byte :
     (ByteChip.AndByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -358,7 +363,6 @@ theorem and_buildRow_cleanAccesses
       (Environment.fromArray (ByteChip.AndByte.component.buildRow input data hint) data) = input :=
     ByteChip.AndByte.component.rowInput_buildRow input data data hint
   rw [row]
-  unfold ByteChip.AndByte.component
   rw [and_buildRow_result_val input data hint bounds]
   rfl
 
@@ -391,8 +395,13 @@ theorem or_buildRow_result_val
       (ByteChip.OrByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val ||| input.c.val := by
   have hspec := (ByteChip.OrByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, ByteChip.OrByte.component.rowInput_buildRow] at hspec
-  simpa only [ByteChip.OrByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  unfold Air.Flat.Component.Spec at hspec
+  have row : ByteChip.OrByte.component.rowInput
+      (Environment.fromArray (ByteChip.OrByte.component.buildRow input data hint) data) = input :=
+    ByteChip.OrByte.component.rowInput_buildRow input data data hint
+  rw [row] at hspec
+  rw [← ProvableType.eval_field]
+  exact hspec.2
 
 private theorem or_component_interactionsWith_byte :
     (ByteChip.OrByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -421,7 +430,6 @@ theorem or_buildRow_cleanAccesses
       (Environment.fromArray (ByteChip.OrByte.component.buildRow input data hint) data) = input :=
     ByteChip.OrByte.component.rowInput_buildRow input data data hint
   rw [row]
-  unfold ByteChip.OrByte.component
   rw [or_buildRow_result_val input data hint bounds]
   rfl
 
@@ -454,8 +462,13 @@ theorem xor_buildRow_result
       (ByteChip.XorByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val ^^^ input.c.val := by
   have hspec := (ByteChip.XorByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, ByteChip.XorByte.component.rowInput_buildRow] at hspec
-  simpa only [ByteChip.XorByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  unfold Air.Flat.Component.Spec at hspec
+  have row : ByteChip.XorByte.component.rowInput
+      (Environment.fromArray (ByteChip.XorByte.component.buildRow input data hint) data) = input :=
+    ByteChip.XorByte.component.rowInput_buildRow input data data hint
+  rw [row] at hspec
+  rw [← ProvableType.eval_field]
+  exact hspec.2
 
 private theorem xor_component_interactionsWith_byte :
     (ByteChip.XorByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -484,7 +497,6 @@ theorem xor_buildRow_cleanAccesses
       (Environment.fromArray (ByteChip.XorByte.component.buildRow input data hint) data) = input :=
     ByteChip.XorByte.component.rowInput_buildRow input data data hint
   rw [row]
-  unfold ByteChip.XorByte.component
   rw [xor_buildRow_result input data hint bounds]
   rfl
 
@@ -539,7 +551,8 @@ private theorem ltu_buildRow_result
       ((ByteChip.Ltu.circuit (p := p)).output
         (varFromOffset ByteChip.PairInputs 0) (size ByteChip.PairInputs))) =
       if input.b.val < input.c.val then 1 else 0 := by
-    simpa only [ByteChip.Ltu.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+    rw [← ProvableType.eval_field]
+    exact hspec.2
   rw [← ltu_main_output_eq]
   rw [← show (ByteChip.Ltu.circuit (p := p)).main = ByteChip.Ltu.main from rfl]
   rw [(ByteChip.Ltu.circuit (p := p)).elaborated.output_eq]
@@ -572,7 +585,6 @@ theorem ltu_buildRow_cleanAccesses
       (Environment.fromArray (ByteChip.Ltu.component.buildRow input data hint) data) = input :=
     ByteChip.Ltu.component.rowInput_buildRow input data data hint
   rw [row]
-  unfold ByteChip.Ltu.component
   rw [ltu_buildRow_result input data hint bounds]
   rfl
 

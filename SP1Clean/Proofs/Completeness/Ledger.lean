@@ -1,5 +1,6 @@
 module
 
+public import Clean.Air.Balance
 public import SP1Clean.Proofs.Completeness.Providers
 
 /-! # Boolean occurrence ledgers and provider channel support
@@ -187,6 +188,7 @@ theorem onlyChannel_MemoryProvider :
   unfold MemoryProviderChip.circuit at h'
   simpa [circuit_norm] using h'
 
+omit [Fact (2 ^ 24 < p)] in
 theorem onlyChannel_MemoryFinalize :
     OnlyChannel (MemoryFinalizeChip.component (p := p)) memoryChannel.toRaw := by
   intro channel h
@@ -195,6 +197,7 @@ theorem onlyChannel_MemoryFinalize :
   unfold MemoryFinalizeChip.circuit at h'
   simpa [circuit_norm] using h'
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The corollary the assembly uses: a single-bus component's built table contributes literally
 nothing to every other bus, so three of the four channel ledgers are discharged without touching a
 row. -/

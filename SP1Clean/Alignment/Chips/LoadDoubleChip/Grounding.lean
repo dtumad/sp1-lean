@@ -162,7 +162,6 @@ theorem LoadDoubleChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadDoubleChip.circuit,
       LoadDoubleChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -294,7 +293,6 @@ theorem loadDoubleChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadDoubleChip.rowView, LoadDoubleChip.ramAccessView,
     AddressOperation.alignedValue, Circuits.Types.ITypeReader.toAdapterView,
     LoadDoubleChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadDouble's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -349,7 +347,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
     change LoadDoubleChip.Assumptions
       ((LoadDoubleChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadDoubleChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real

@@ -85,6 +85,7 @@ private theorem block_lane (bytes : Bytes) (base : Nat) (slot : Fin 8) :
   · simp only [HintQueue.wordBytes,Vector.getElem_map,Vector.getElem_ofFn]
     rw [show (base/8+1)*8+(base%8+slot.val)%8 = base+slot.val by have := slot.isLt; omega]
 
+omit [Fact (2 ^ 17 < p)] in
 /-- The physical byte test is equivalent, in both directions, to positional equality for each
 selected guest lane. Disabled sinks still supply the entire original octets receipt. -/
 theorem Group.populate_match_iff (octets : Octets (ZMod p)) (sink : ZMod p) (owner : fields 3 (ZMod p))

@@ -136,7 +136,7 @@ executor, even when distinct fetch occurrences use the same instruction. -/
 theorem event_weight (data : ProverData SP1Field) :
     (((table run routed data).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum = (events.length : SP1Field) := by
   rw [table,FixedProgramProvider.Preprocessed.counted_weight,← messages_length run routed]
-  simp only [FixedProgramProvider.Preprocessed.fetchIndices,List.length_map,List.length_attach]
+  rw [FixedProgramProvider.Preprocessed.fetchIndices_length]
 
 /-- Its fixed layout and counted Program ledger cover every genuine semantic fetch. -/
 theorem funded (data : ProverData SP1Field) :

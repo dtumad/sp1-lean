@@ -27,7 +27,7 @@ open Semantics Machine FormalModel.Shard
 @[expose] def cell (address index : ℕ) : RamCell := BitVec.ofNat 61 (address / 8 + index)
 
 /-- The released `u64::to_le_bytes` stream for a single observed word. -/
-private def bytesOf (word : BitVec 64) : Bytes := (Soundness.wordBytes word).toList
+@[expose] def bytesOf (word : BitVec 64) : Bytes := (Soundness.wordBytes word).toList
 
 /-- Observe every aligned word in order in the complete source state. All reads are proved
 present at an actual WRITE, including bytes beyond the selected payload in its boundary words. -/
@@ -35,7 +35,7 @@ present at an actual WRITE, including bytes beyond the selected payload in its b
   (List.range (wordCount address length)).map fun i => (ramWord64? source (cell address i).baseAddr).getD 0
 
 /-- Reproduce the released flat little-endian slice, dropping head bytes and taking the exact x12 length. -/
-def payload (buffer : List (BitVec 64)) (address length : ℕ) : Bytes :=
+@[expose] def payload (buffer : List (BitVec 64)) (address length : ℕ) : Bytes :=
   ((buffer.flatMap bytesOf).drop (address % 8)).take length
 
 private theorem words_length (source : SailState) (address length : ℕ) :

@@ -188,8 +188,7 @@ private theorem commit_arm (f : AccessFrontier) (c : CoreSyscallEvent)
       apply Vector.ext
       intro i h
       simpa [no] using bits ⟨i, h⟩
-    rw [CommitArm.bitSum, allZero]
-    rfl
+    simp [CommitArm.bitSum, allZero]
   · intro _ enabled
     exact (small_index (index (act.mp enabled))).2
   · intro _ selected

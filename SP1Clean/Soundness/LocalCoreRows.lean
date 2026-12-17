@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.ListFilterMap
 public import SP1Clean.Soundness.LocalCoreMemory
 public import SP1Clean.Soundness.LocalCoreDecode
 import SP1Clean.Soundness.CoreTableProjection

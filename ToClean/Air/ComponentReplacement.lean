@@ -20,6 +20,18 @@ namespace Air.Flat
 
 variable {F : Type} [FiniteField F]
 
+/-- Two circuits using the same row generator impose the same fixed input cells.
+Only the input representation and the generation mode matter, including the
+preallocated height. The circuits can have different outputs and assumptions. -/
+theorem Component.fixedRowsMatch_eq {Input Output Output' : TypeMap}
+    [ProvableType Input] [ProvableType Output] [ProvableType Output']
+    (generation : WitnessGeneration.Generation F Input)
+    (left : GeneralFormalCircuit F Input Output) (right : GeneralFormalCircuit F Input Output') :
+    ({ circuit := left, generation, Assumptions := left.Assumptions } : Component F).FixedRowsMatch =
+      ({ circuit := right, generation, Assumptions := right.Assumptions } : Component F).FixedRowsMatch := by
+  funext rows
+  cases generation <;> rfl
+
 /-- Reinterpret complete rows only when both physical layout obligations are preserved. -/
 def Table.withComponent (table : Table F) (component : Component F)
     (width : component.width = table.component.width)

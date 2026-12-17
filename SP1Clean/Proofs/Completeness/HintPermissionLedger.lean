@@ -15,7 +15,8 @@ namespace SP1Clean.TraceGen.MixedPermissionDemand
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard HintQueue HintReadWordChip HintReadTransfers
 
-private def wordAddresses (r : RowInput SP1Field) := List.ofFn (fun i : Fin 8 => Address.offset r.1.address (i.val : SP1Field))
+/-- All eight byte locations checked by the physical word row. -/
+@[expose] def wordAddresses (r : RowInput SP1Field) := List.ofFn (fun i : Fin 8 => Address.offset r.1.address (i.val : SP1Field))
 private def permissionValues (r : RowInput SP1Field) : List (Interaction SP1Field) :=
   (wordAddresses r).map (WritePermissionProvider.channel.pulledIfValue r.2)
 

@@ -117,7 +117,7 @@ theorem loadHalfView_opA0 (env : Environment (ZMod p)) :
   rw [ProvableStruct.eval_var_eq_eval]
   exact Readers.ITypeReader.eval_opA0 env _
 
-omit [Fact (2 ^ 25 < p)] in
+omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 /-- A real LoadHalf row selects exactly one of LH and LHU. -/
 theorem loadHalf_oneHot
     (input : LoadHalfChip.Inputs (ZMod p))
@@ -295,7 +295,6 @@ theorem LoadHalfChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadHalfChip.circuit,
       LoadHalfChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadHalfChip.isReal, circuit_norm]
 
@@ -425,7 +424,6 @@ theorem loadHalfChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadHalfChip.rowView, LoadHalfChip.ramAccessView,
     LoadHalfChip.isReal, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, LoadHalfChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadHalf's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -479,7 +477,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
     change LoadHalfChip.Assumptions
       ((LoadHalfChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadHalfChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real

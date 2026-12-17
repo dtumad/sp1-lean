@@ -34,7 +34,7 @@ theorem active_receipts (id : InstructionChipId) (es : List id.Event) (data : Pr
   change (((inputs id es).map (fun i => c.buildRow i d hint)).map _).filter _ = _
   rw [List.map_map]
   change ((inputs id es).map receipt).filter _ = _
-  rw [inputs,List.map_append,List.map_replicate,List.map_map,List.filter_append]
+  rw [inputs_eq,List.map_append,List.map_replicate,List.map_map,List.filter_append]
   simp only [Function.comp_def]
   rw [List.map_congr_left (fun e he => live e he)]
   simp [off,Channel.pushedValue]

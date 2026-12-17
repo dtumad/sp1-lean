@@ -66,7 +66,7 @@ theorem branchChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst branchChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset BranchChip.Inputs 0) : BranchChip.Inputs (ZMod p)) =
       ((BranchChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env
   obtain ⟨sourceA, sourceB⟩ := operands

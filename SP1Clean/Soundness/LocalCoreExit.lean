@@ -128,6 +128,7 @@ theorem exit_interactions (witness : EnsembleWitness (ensemble (p := p) image so
     exitProducers, List.map_append, List.map_flatMap, List.map_cons, List.map_nil,
     List.map_map, Function.comp_def, ← List.map_eq_flatMap]
 
+omit [Fact (2 ^ 24 < p)] in
 private theorem legacy_binary {Row : Type*} (rows : List Row)
     (gate : Row → ZMod p) (message : Row → ExitMsg (ZMod p))
     (binary : ∀ row ∈ rows, gate row = 0 ∨ gate row = 1) :

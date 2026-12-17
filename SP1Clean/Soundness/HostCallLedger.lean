@@ -1,5 +1,6 @@
 module
 
+public import Clean.Air.Balance
 public import SP1Clean.Proofs.Chips.HostCallChip.Ledger
 import SP1Clean.Proofs.Chips.CoreSyscallChip.Bridge
 import ToClean.Air.UnitBalance

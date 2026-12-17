@@ -52,7 +52,7 @@ structure Read where
 namespace Read
 
 /-- Route writes to x0 separately, and stay inside the 48-bit address space. -/
-def Valid (r : Read) : Prop := r.pc < 2 ^ 48 ∧ r.decoded.rd ≠ 0
+@[expose] def Valid (r : Read) : Prop := r.pc < 2 ^ 48 ∧ r.decoded.rd ≠ 0
 
 /-- Read-only projection used for timestamping. No destination post-state is claimed. -/
 private def plan (r : Read) : InstructionAccessPlan :=

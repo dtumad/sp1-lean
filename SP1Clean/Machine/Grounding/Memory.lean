@@ -876,6 +876,7 @@ theorem locOf_ramPushMessage (view : Trace.RowView (ZMod p))
   simp only [MemoryMsg.locOf, ramPushMessage]
   exact ite_eq_right isRam
 
+omit [Fact (2 ^ 17 < p)] in
 /-- The generic RAM push occupies SP1's `+1` cell-write slot. -/
 theorem timeNat_ramPushMessage {view : Trace.RowView (ZMod p)}
     (bounds : ViewClockBounds view) (access : Trace.RamAccessView (ZMod p)) :

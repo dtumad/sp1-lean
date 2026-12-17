@@ -1,5 +1,6 @@
 module
 
+public import Clean.Air.Balance
 public import SP1Clean.Proofs.Operations.WriteBufferLedger
 public import SP1ToMathlib.RankedCoverage
 import ToClean.Air.MessageFilter

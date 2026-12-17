@@ -150,6 +150,7 @@ lemma val_natCast_lt {n b : ℕ} (h : n < b) (hb : b ≤ 2 ^ 24) : ((n : ℕ) : 
   rw [ZMod.val_natCast_of_lt (by omega)]
   exact h
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The zero/one flag naturals cast to the field's zero/one. -/
 lemma natCast_isBool {n : ℕ} (h : n = 0 ∨ n = 1) :
     ((n : ℕ) : ZMod p) = 0 ∨ ((n : ℕ) : ZMod p) = 1 := by
@@ -799,6 +800,7 @@ theorem traceTable_guarantees (entries : List TraceGen.MemRecordEntry)
   Table.build_guarantees _ _ _ _ bounded (by trivial) consistent
     (proverAssumptions_of_mem_traceInputs entries data hint)
 
+omit [Fact (2 ^ 24 < p)] in
 theorem traceTable_interactionsWith (entries : List TraceGen.MemRecordEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
     (channel : RawChannel (ZMod p))
@@ -841,6 +843,7 @@ tail vacuous. This is the padding row a shard's StateBump table repeats. -/
   is_clk := 0
   is_real := 0
 
+omit [Fact (2 ^ 24 < p)] in
 theorem spec_paddingInputs : Spec (paddingInputs (p := p)) := by
   refine ⟨Or.inl rfl, Or.inl rfl, ⟨0, 0, Or.inl rfl, Or.inl rfl, by simp [paddingInputs],
     by simp [paddingInputs], by simp [paddingInputs]⟩, fun h => absurd h ?_⟩
@@ -895,6 +898,7 @@ the padding row a shard's MemoryBump table repeats. -/
   addr := 0
   is_real := 0
 
+omit [Fact (2 ^ 24 < p)] in
 theorem spec_paddingInputs : Spec (paddingInputs (p := p)) := by
   refine ⟨Or.inl rfl, fun h => absurd h ?_⟩
   simp [paddingInputs]

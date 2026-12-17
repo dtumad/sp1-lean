@@ -47,7 +47,7 @@ theorem active_program (id : InstructionChipId) (events : List id.Event) (data :
       programChannel.pulledValue (programPayload id built.data ((installedInstruction id).buildRow (activeInput id e) built.data hint))) := by
   intro built
   rw [table_program id events data hint bounded valid]
-  simp only [built,table,Table.build_data,Table.build_table,inputs,List.map_append,List.map_replicate,
+  simp only [built,table,Table.build_data,Table.build_table,inputs_eq,List.map_append,List.map_replicate,
     List.map_map,Function.comp_def,List.filter_append]
   generalize (installedInstruction id).inputData _ data = generation
   have active := List.map_congr_left (l := events) (fun e used => congrArg

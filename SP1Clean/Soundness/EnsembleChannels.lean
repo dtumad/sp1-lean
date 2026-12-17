@@ -45,6 +45,7 @@ all other physical tables and the public verifier stay within this list. -/
    Channels.programChannel.toRaw, Channels.memoryChannel.toRaw,
    Channels.exitChannel.toRaw]
 
+omit [Fact (2 ^ 24 < p)] in
 @[circuit_norm] lemma sp1CoreChannels_eq :
     sp1CoreChannels (p := p) =
       [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
@@ -419,6 +420,7 @@ private theorem memoryInitProvider_channels_subset :
 
 -- `[Fact (2 ^ 24 < p)]` feeds the file's derived `Fact (2 ^ 17 < p)` instance the circuit needs;
 -- the linter sees only the final term.
+omit [Fact (2 ^ 24 < p)] in
 @[nolint unusedArguments]
 private theorem memoryFinalizeProvider_channels_subset :
     (MemoryFinalizeChip.circuit (p := p)).channels ⊆ sp1CoreChannels (p := p) := by
@@ -1095,6 +1097,7 @@ private theorem memoryInitProvider_exitChannel_not_mem :
   simp only [circuit_norm, List.mem_cons, List.not_mem_nil, or_self,
     Nat.reduceEqDiff, false_and, and_false] at h
 
+omit [Fact (2 ^ 24 < p)] in
 @[nolint unusedArguments]
 private theorem memoryFinalizeProvider_exitChannel_not_mem :
     (exitChannel (p := p)).toRaw ∉ (MemoryFinalizeChip.circuit (p := p)).channels := by

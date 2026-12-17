@@ -99,6 +99,49 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p
     Eval.eval env (observation.message input offset) =
       statePushOfView (view (Eval.eval env input) (Eval.eval env (provider.output input offset)))
 
+private theorem jal_agrees :
+    AgreesWith (JalChip.circuit (p := p)) (projection .jal) JalChip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [JalChip.circuit, JalChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
+
+private theorem jalr_agrees :
+    AgreesWith (JalrChip.circuit (p := p)) (projection .jalr) JalrChip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [JalrChip.circuit, JalrChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
+
+private theorem branch_agrees :
+    AgreesWith (BranchChip.circuit (p := p)) (projection .branch) BranchChip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [BranchChip.circuit, BranchChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
+
+private theorem loadX0_agrees :
+    AgreesWith (LoadX0Chip.circuit (p := p)) (projection .loadX0) LoadX0Chip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [LoadX0Chip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm, LoadX0Chip.isReal]
+
+private theorem mul_agrees :
+    AgreesWith (MulChip.circuit (p := p)) (projection .mul) MulChip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [MulChip.circuit, MulChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
+
+private theorem divRem_agrees :
+    AgreesWith (DivRemChip.circuit (p := p)) (projection .divRem) DivRemChip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [DivRemChip.circuit, DivRemChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
+  simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
+
+private theorem aluX0_agrees :
+    AgreesWith (AluX0Chip.circuit (p := p)) (projection .aluX0) AluX0Chip.rowView := by
+  intro input offset env
+  dsimp only [projection]
+  simp only [AluX0Chip.circuit, AluX0Chip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
+
 /-- Every registered receipt uses the original activity gate and committed successor. -/
 theorem projection_agrees (id : InstructionChipId) :
     let chip := supportedChipFor (p := p) id
@@ -153,21 +196,9 @@ theorem projection_agrees (id : InstructionChipId) :
     intro input offset env
     dsimp only [projection]
     simp only [ShiftRightChip.circuit, ShiftRightChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-  | jal =>
-    change AgreesWith JalChip.circuit (projection .jal) JalChip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [JalChip.circuit, JalChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
-  | jalr =>
-    change AgreesWith JalrChip.circuit (projection .jalr) JalrChip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [JalrChip.circuit, JalrChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
-  | branch =>
-    change AgreesWith BranchChip.circuit (projection .branch) BranchChip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [BranchChip.circuit, BranchChip.rowView, statePushOfView, stateAccess, cpuStateNextMessage, circuit_norm]
+  | jal => exact jal_agrees
+  | jalr => exact jalr_agrees
+  | branch => exact branch_agrees
   | uType =>
     change AgreesWith UTypeChip.circuit (projection .uType) UTypeChip.rowView
     intro input offset env
@@ -193,11 +224,7 @@ theorem projection_agrees (id : InstructionChipId) :
     intro input offset env
     dsimp only [projection]
     simp only [LoadDoubleChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-  | loadX0 =>
-    change AgreesWith LoadX0Chip.circuit (projection .loadX0) LoadX0Chip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [LoadX0Chip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm, LoadX0Chip.isReal]
+  | loadX0 => exact loadX0_agrees
   | storeByte =>
     change AgreesWith StoreByteChip.circuit (projection .storeByte) StoreByteChip.rowView
     intro input offset env
@@ -218,22 +245,9 @@ theorem projection_agrees (id : InstructionChipId) :
     intro input offset env
     dsimp only [projection]
     simp only [StoreDoubleChip.circuit, StoreDoubleChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-  | mul =>
-    change AgreesWith MulChip.circuit (projection .mul) MulChip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [MulChip.circuit, MulChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-  | divRem =>
-    change AgreesWith DivRemChip.circuit (projection .divRem) DivRemChip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [DivRemChip.circuit, DivRemChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-    simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
-  | aluX0 =>
-    change AgreesWith AluX0Chip.circuit (projection .aluX0) AluX0Chip.rowView
-    intro input offset env
-    dsimp only [projection]
-    simp only [AluX0Chip.circuit, AluX0Chip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
+  | mul => exact mul_agrees
+  | divRem => exact divRem_agrees
+  | aluX0 => exact aluX0_agrees
 
 /-- Existing ordinary circuits cannot already emit on the new observation channel. -/
 theorem original_silent (id : InstructionChipId) :
@@ -310,9 +324,8 @@ theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
   original.withComponent (component id) (by rw [registered]; exact width id)
     (by
       rw [registered]
-      funext rows
-      dsimp only [component, SupportedChip.table, Component.FixedRowsMatch]
-      cases (supportedChipFor (p := p) id).generation <;> rfl)
+      exact Component.fixedRowsMatch_eq (supportedChipFor id).generation
+        (InstructionReceipt.circuit (supportedChipFor id).circuit (projection id)) (supportedChipFor id).circuit)
     (by rw [registered]; rfl) (by rw [registered]; rfl)
 
 /-- The constructor preserves raw row validity in both directions at the same ensemble data. -/

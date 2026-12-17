@@ -22,6 +22,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
   [TypedInteraction.pulledIfValue stateChannel gate edge.1,
    TypedInteraction.pushedIfValue stateChannel gate edge.2]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Removing disabled State pairs preserves the produced and consumed lists with multiplicity. -/
 theorem statePairs_projection {α : Type*} (rows : List α) (gate : α → ZMod p)
     (edge : α → StateMsg (ZMod p) × StateMsg (ZMod p))

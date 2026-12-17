@@ -51,8 +51,7 @@ theorem sameRows (names : Names) (f : Family) : Component.SameRows (fun ch => ch
     (component names f) (original names f) where
   name := rfl
   width := rfl
-  fixed := by
-    cases f <;> rfl
+  fixed := by cases f <;> rfl
   constraints := Receipt.constraints _ _ (fun _ _ => trivial) _
   lookups := Receipt.lookups _ _ (fun _ _ => trivial) _
   interactions := Receipt.interactions _ _ (fun _ _ => trivial) _

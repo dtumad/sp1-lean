@@ -123,8 +123,8 @@ private theorem fixed_inputs (store : Store) (head : ℕ) (hints : List Bytes) (
   let c := component (p := p) hints
   let rows := inputsFor store head hints
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) ((inputs_length store head hints).trans_le (height_bound (p := p) hints).le)
-    (fixed_inputs store head hints fit _ _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by exact (inputs_length store head hints).trans_le (height_bound (p := p) hints).le)
+    (by exact fixed_inputs store head hints fit _ _) (c.inputData_consistent rows data)
 
 /-- A represented queue makes every live and padded row satisfy the component contract. -/
 theorem tableFor_valid [Fact (2 ^ 17 < p)] {store : Store} {head : ℕ} {hints : List Bytes} {tails : List ℕ}
@@ -170,7 +170,7 @@ private theorem fixed_input (hints : List Bytes) (state : State (ZMod p))
   let rows : List (c.Input (ZMod p)) := [(1, state, 1)]
   let own := c.inputData rows data
   Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide)
-    (fixed_input hints state own _) (c.inputData_consistent rows data)
+    (by exact fixed_input hints state own _) (c.inputData_consistent rows data)
 
 /-- The generated singleton satisfies its full physical obligations for every private endpoint. -/
 theorem tableFor_valid (hints : List Bytes) (state : State (ZMod p)) (data : ProverData (ZMod p)) :

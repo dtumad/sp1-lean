@@ -136,7 +136,6 @@ theorem LoadByteChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadByteChip.circuit,
       LoadByteChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadByteChip.isReal, circuit_norm]
 
@@ -317,7 +316,7 @@ theorem loadByte_selectedMemoryByte
           rw [wordBytes_seven _ priorBound, ← selectedThree bitOne bitTwo, highMux bitZero]
           exact highByte
 
-omit [Fact (2 ^ 25 < p)] in
+omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 /-- A real LoadByte row selects exactly one of LB and LBU. -/
 theorem loadByte_oneHot
     (input : LoadByteChip.Inputs (ZMod p))
@@ -382,6 +381,7 @@ private theorem loadByteViewOf_eq (env : Environment (ZMod p)) :
         ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteViewOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
+  rfl
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
 private theorem loadByteEvalInputAdapter
@@ -412,6 +412,7 @@ private theorem loadByteRamAccessOf_eq (env : Environment (ZMod p)) :
         ((LoadByteChip.component (p := p)).rowOutput env) := by
   unfold loadByteRamAccessOf
   rw [circuitRowInputOf_eq_component, circuitRowOutputOf_eq_component]
+  rfl
 
 private theorem loadByteRamAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
@@ -419,7 +420,7 @@ private theorem loadByteRamAccessOf_decoded
       loadByteRamAccessOf (Environment.fromArray physical data) := by
   unfold decodedRamAccess
   rw [DecodedInstructionRow.toChipRow_ramAccess]
-  simp only [loadByteChipDescriptor_table, loadByteChipDescriptor_ramAccess, Option.getD_some]
+  simp only [loadByteChipDescriptor_table]
   rw [loadByteRamAccessOf_eq]
   rfl
 
@@ -429,7 +430,7 @@ private theorem loadByteViewOf_decoded
       ⟨loadByteChipDescriptor (p := p), physical⟩ data).view =
       loadByteViewOf (Environment.fromArray physical data) := by
   rw [DecodedInstructionRow.toChipRow_view]
-  simp only [loadByteChipDescriptor_table, loadByteChipDescriptor_view]
+  simp only [loadByteChipDescriptor_table]
   rw [loadByteViewOf_eq]
   rfl
 
@@ -472,7 +473,7 @@ private theorem loadByteIsRam_env
   exact ramAccessIsRam_of_addressContract LoadByteChip.circuit LoadByteChip.generation
     (fun input cols => some (LoadByteChip.ramAccessView input cols))
     LoadByteChip.isReal LoadByteChip.ramAddressContract data physical constraints
-    (by simpa only [LoadByteChip.rowView] using real) _ rfl
+    (by simpa only [LoadByteChip.component, LoadByteChip.rowView] using real) _ rfl
 
 private theorem loadByteChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
@@ -541,7 +542,6 @@ theorem loadByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadByteChip.rowView, LoadByteChip.ramAccessView,
     LoadByteChip.isReal, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, LoadByteChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadByte's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -606,7 +606,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
     change LoadByteChip.Assumptions
       ((LoadByteChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadByteChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real

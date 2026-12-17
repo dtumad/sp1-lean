@@ -31,8 +31,7 @@ private theorem fixedRowsMatch (ram : Bool)
     (provider : GeneralFormalCircuit (ZMod p) (ProvablePair Input field) MemoryMsg) :
     ({ circuit := provider, generation, Assumptions := provider.Assumptions } : Component (ZMod p)).FixedRowsMatch =
       ({ circuit := FinalMemoryReceipt.circuit ram provider, generation, Assumptions := provider.Assumptions } : Component (ZMod p)).FixedRowsMatch := by
-  funext rows
-  cases generation <;> rfl
+  exact Component.fixedRowsMatch_eq generation provider (FinalMemoryReceipt.circuit ram provider)
 
 /-- Publish one full record at an existing finalizer's registered physical position. -/
 @[expose] def install (ens : Ensemble (ZMod p) PublicIO) (ram : Bool)

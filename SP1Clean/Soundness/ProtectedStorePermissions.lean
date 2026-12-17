@@ -117,7 +117,7 @@ theorem byte_pulls : Pulls ({ circuit := ProtectedStore.byte (p := p), generatio
   intro data physical constraints interaction member
   have checked : (StoreByteChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.byte_constraints,
+    simpa only [StoreByteChip.component, Operations.ConstraintsHold, ProtectedStore.byte_constraints,
       ProtectedStore.byte_lookups] using constraints
   have binary := StoreByteChip.mainSelectorBinary.binary (varFromOffset StoreByteChip.Inputs 0)
     (size StoreByteChip.Inputs) (Environment.fromArray physical data)
@@ -135,7 +135,7 @@ theorem half_pulls : Pulls ({ circuit := ProtectedStore.half (p := p), generatio
   intro data physical constraints interaction member
   have checked : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.half_constraints,
+    simpa only [StoreHalfChip.component, Operations.ConstraintsHold, ProtectedStore.half_constraints,
       ProtectedStore.half_lookups] using constraints
   have binary := StoreHalfChip.mainSelectorBinary.binary (varFromOffset StoreHalfChip.Inputs 0)
     (size StoreHalfChip.Inputs) (Environment.fromArray physical data)
@@ -154,7 +154,7 @@ theorem word_pulls : Pulls ({ circuit := ProtectedStore.word (p := p), generatio
   intro data physical constraints interaction member
   have checked : (StoreWordChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.word_constraints,
+    simpa only [StoreWordChip.component, Operations.ConstraintsHold, ProtectedStore.word_constraints,
       ProtectedStore.word_lookups] using constraints
   have binary := StoreWordChip.mainSelectorBinary.binary (varFromOffset StoreWordChip.Inputs 0)
     (size StoreWordChip.Inputs) (Environment.fromArray physical data)
@@ -173,7 +173,7 @@ theorem double_pulls : Pulls ({ circuit := ProtectedStore.double (p := p), gener
   intro data physical constraints interaction member
   have checked : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.double_constraints,
+    simpa only [StoreDoubleChip.component, Operations.ConstraintsHold, ProtectedStore.double_constraints,
       ProtectedStore.double_lookups] using constraints
   have binary := StoreDoubleChip.mainSelectorBinary.binary (varFromOffset StoreDoubleChip.Inputs 0)
     (size StoreDoubleChip.Inputs) (Environment.fromArray physical data)

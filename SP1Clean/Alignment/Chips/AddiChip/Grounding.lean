@@ -37,7 +37,7 @@ theorem addiChip_itypeGroundingData :
     let env := Environment.fromArray physical proverData
     change Word.isU64
       ((AddiChip.component (p := p)).rowInput env).adapter.op_c_imm
-    have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
+    have inputEq : (Eval.eval env (varFromOffset AddiChip.Inputs 0) : AddiChip.Inputs (ZMod p)) =
         (AddiChip.component (p := p)).rowInput env :=
       eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
     rw [← inputEq]
@@ -45,7 +45,7 @@ theorem addiChip_itypeGroundingData :
       (((addiChipDescriptor (p := p)).decodeRow proverData physical).view.adapter.op_c)
       at immediate
     rw [addiViewOf_decodeRow, addiViewOf_adapter] at immediate
-    simpa only [Circuits.Types.ITypeReader.toAdapterView] using immediate
+    exact immediate
   routingLocal := by
     intro proverData decoded hchip rowConstraints real program decode
     chip_subst addiChipDescriptor (p := p)

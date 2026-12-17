@@ -178,7 +178,7 @@ private theorem selected :
 /-- Original fixed interval resource with actual counts inferred from the guard ledger. -/
 @[expose] noncomputable def membershipTable : Table (ZMod SP1Prime) :=
   let t := image.writePermissionTable (p := SP1Prime)
-  let ids := (t.readers? ((guardTable run routed data).interactionsWith t.channel.toRaw)).get (selected run routed data)
+  let ids := (t.readers? ((guardTable run routed data).interactionsWith t.channel.toRaw)).get (by exact selected run routed data)
   t.buildMembership (WritePermissionProvider.membership_height_lt_uint64 image)
     (fun i => ((ReaderCounts.counts ids)[i] : ZMod SP1Prime)) data
 

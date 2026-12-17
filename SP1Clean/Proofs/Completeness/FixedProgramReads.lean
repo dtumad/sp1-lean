@@ -53,6 +53,13 @@ def fetchIndices (image : ProgramImage) (valid : image.Valid) (fetches : List (P
   fetches.attach.map fun ⟨m,used⟩ => indexOfFetch image valid m (covered m used)
 
 omit [Fact (2 ^ 17 < p)] in
+/-- Each covered fetch consumes exactly one index, including repeated messages. -/
+theorem fetchIndices_length (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
+    (covered : ∀ m ∈ fetches, m ∈ image.programRows) :
+    (fetchIndices image valid fetches covered).length = fetches.length := by
+  simp only [fetchIndices, List.length_map, List.length_attach]
+
+omit [Fact (2 ^ 17 < p)] in
 private theorem indices_messages (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
     (covered : ∀ m ∈ fetches, m ∈ image.programRows) :
     (fetchIndices image valid fetches covered).map (fun i => message image i.val) = fetches := by

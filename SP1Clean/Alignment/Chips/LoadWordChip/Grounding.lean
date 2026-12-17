@@ -117,7 +117,7 @@ theorem loadWordView_opA0 (env : Environment (ZMod p)) :
   rw [ProvableStruct.eval_var_eq_eval]
   exact Readers.ITypeReader.eval_opA0 env _
 
-omit [Fact (2 ^ 25 < p)] in
+omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 /-- A real LoadWord row selects exactly one of LW and LWU. -/
 theorem loadWord_oneHot
     (input : LoadWordChip.Inputs (ZMod p))
@@ -292,7 +292,6 @@ theorem LoadWordChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadWordChip.circuit,
       LoadWordChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadWordChip.isReal, circuit_norm]
 
@@ -422,7 +421,6 @@ theorem loadWordChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadWordChip.rowView, LoadWordChip.ramAccessView,
     LoadWordChip.isReal, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, LoadWordChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadWord's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadWordChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -476,7 +474,7 @@ private theorem loadWordChip_loadMemoryGroundingData_of_eq
     change LoadWordChip.Assumptions
       ((LoadWordChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadWordChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real

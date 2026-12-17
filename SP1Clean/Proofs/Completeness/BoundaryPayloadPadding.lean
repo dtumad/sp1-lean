@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
 public import ToClean.Air.DemandPadding
@@ -36,19 +37,20 @@ theorem Host.padding_valid : padding.Valid :=
 def Part.padding : Part SP1Field := ⟨⟨⟨0,0,0,0⟩,0,0⟩,⟨0,0,0,0⟩,0,0,0,0,0⟩
 
 private theorem zeroAdd : AddressSum.Spec (p := SP1Prime) ⟨0,0,0⟩ :=
-  AddressSum.spec_ofNat 0 0 (by decide)
+  by simpa only [Nat.add_zero, Address.ofNat_zero] using AddressSum.spec_ofNat (p := SP1Prime) 0 0 (by decide)
 
 theorem Part.padding_valid : padding.Valid := by
   refine ⟨Or.inl rfl,Or.inl rfl,Or.inl (zero_add 0),rfl,?_,zeroAdd,zeroAdd⟩
-  have limbs : (#v[0,0,0] : fields 3 SP1Field) = 0 := by decide
-  simpa only [padding,advance,active,zero_add,limbs] using zeroAdd
+  simpa only [padding,advance,active,zero_add,Address.zero_limbs] using zeroAdd
 
 /-- Padding stays at the zero cut with a zero whole-event signed change. -/
 def Retirement.padding : Retirement SP1Field := ⟨0,0,0,0,BoundaryPayload.encode SP1Prime 0 0 0 0,0⟩
 
 theorem Retirement.padding_valid (limit : ℕ) : padding.Valid limit := by
-  exact ⟨Or.inl rfl,zeroAdd,Address.bounded_ofNat 0,Nat.le_refl _,
+  refine ⟨Or.inl rfl,?_,?_,Nat.le_refl _,
     BoundaryPayload.encode_valid limit 0 0 0 0 (by decide) (by decide) (by decide) (by decide) rfl (Nat.zero_le _)⟩
+  · simpa only [padding, advance, Address.zero_limbs] using zeroAdd
+  · simpa only [padding, Address.ofNat_zero] using Address.bounded_ofNat (p := SP1Prime) 0
 
 /-- The exact demand rows of a component with an embedded native activity field. -/
 @[expose] def padded {R : Type*} (rows : List R) (padding : R) : List R := rows ++ List.replicate (demandPadding rows.length) padding

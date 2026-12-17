@@ -74,7 +74,7 @@ theorem cpuReceipt_nextPC (data : ProverData (ZMod p)) (cpu : List (ExecutionRow
     nextPcAfter (cpu.map ExecutionRow.event) initial (some (StateMsg.pcBits last)) =
       (cpu.filterMap (cpuReceipt data)).foldl (fun _ message => some (StateMsg.pcBits message)) initial := by
   induction cpu using List.reverseRecOn generalizing last with
-  | nil => rfl
+  | nil => exact nextPcAfter_nil _ _
   | append_singleton before row ih =>
     obtain ⟨middle, partialWalk, left, right⟩ := (Multiset.Walk.isWalk_append _ before [row] first last).mp walk
     change (row.canonEdge data).1 = middle at left

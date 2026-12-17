@@ -133,7 +133,9 @@ private theorem unchanged (id : InstructionChipId) (env : Environment SP1Field)
     (empty : values (view id env) = []) :
     (installedInstruction id).operations.interactionValuesWith channel.toRaw env = values (view id env) := by
   rw [Operations.interactionValuesWith,ProtectedOrdinaryReceipt.interactions _ _ other_channel,
-    Component.interactionsWith_eq,same,empty]
+    Component.interactionsWith_eq,empty]
+  simp only [Component.rowOperations]
+  rw [same]
   change (((supportedChipFor id).circuit.main (varFromOffset _ 0)).operations (size (supportedChipFor id).kind.Inputs) |>.interactionsWith channel.toRaw).map _ = []
   rw [InteractionRecovery.interactionsWith_main_eq_nil (supportedChipFor id).circuit.base _ _ _ (original_silent id)]
   rfl

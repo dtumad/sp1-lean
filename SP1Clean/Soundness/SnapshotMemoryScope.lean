@@ -1,5 +1,7 @@
 module
 
+import Mathlib.Tactic.IntervalCases
+public import Clean.Backends.Program
 public import SP1Clean.Soundness.SnapshotMemoryEnsemble
 import ToClean.Air.ExpressionScope
 import ToClean.Circuit.EmptyChannelInterface
@@ -104,6 +106,11 @@ private theorem address_scope :
   repeat' obtain (rfl | h) := h
   all_goals unfold InScope
   all_goals cbv
+
+@[local cbv_eval] private theorem seven : Vector.finRange 7 = #v[0,1,2,3,4,5,6] := by
+  ext i h
+  rw [Vector.getElem_finRange]
+  interval_cases i <;> rfl
 
 private theorem message_scope (s : MemorySnapshot) :
     InScope 893 (memoryChannel.pushed (SnapshotRamProvider.message

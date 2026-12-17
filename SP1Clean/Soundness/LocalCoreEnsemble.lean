@@ -1,5 +1,6 @@
 module
 
+import Mathlib.Data.List.Infix
 public import SP1Clean.Soundness.CoreTables
 public import SP1Clean.Soundness.SnapshotMemoryEnsemble
 public import SP1Clean.Native.Operations.LocalSourceBoundary
@@ -114,15 +115,37 @@ theorem boundaryVerifier_limbBounds (data : ProverData (ZMod p))
   simpa only [boundaryVerifier, ProverData.getPublicInput_eq_eval] using
     boundaryVerifier.soundness data guarantees
 
+
+/-- The native source and finalizer inventories replace the fixed providers.
+All surviving instruction and provider names inherit their uniqueness from SP1. -/
+private theorem table_names (image : ProgramImage) (source : ExecutionSnapshot) :
+    ((tables (p := p) image source).map (·.circuit.name)).Nodup := by
+  have subset : ((sp1ProviderTables (p := p)).take 23 ++ sp1ProviderTables.drop 26).Sublist
+      sp1ProviderTables := by
+    simpa only [List.dropSlice_eq] using List.dropSlice_sublist 23 3 (sp1ProviderTables (p := p))
+  have old := (sp1Ensemble (p := p)).unique_names
+  rw [sp1Ensemble_tables] at old
+  have retained := old.sublist (List.Sublist.map _
+    (subset.append_left sp1Tables))
+  simp only [List.map_append] at retained
+  simp only [tables, afterSourceTables, NativeCore.afterInitialTables, List.map_append,
+    List.map_cons, List.map_nil, SnapshotMemoryEnsemble.registerMembership,
+    SnapshotMemoryEnsemble.ramMembership, InitialMemoryLookup.membership, StaticTable.component,
+    StaticTable.provider, MemorySnapshot.registerTable, StaticTable.ofRows]
+  rw [List.append_assoc _ (List.map _ sp1Tables) _]
+  refine List.nodup_append.mpr ⟨?_, ?_, of_decide_eq_true rfl⟩
+  · rw [List.map_map]
+    exact SnapshotMemoryEnsemble.inventory_unique_names _
+  refine List.nodup_append.mpr ⟨?_, of_decide_eq_true rfl, of_decide_eq_true rfl⟩
+  refine List.nodup_append.mpr ⟨?_, retained, of_decide_eq_true rfl⟩
+  refine List.nodup_append.mpr ⟨?_, of_decide_eq_true rfl, of_decide_eq_true rfl⟩
+  rw [List.map_map]
+  exact FinalMemoryEnsemble.inventory_unique_names
+
 /-- The physical inventory and existing boundary traffic, before installing source assertions. -/
 @[expose] def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot) : Ensemble (ZMod p) SP1PublicIO where
   tables := tables image source
-  unique_names := by
-    simp only [tables, afterSourceTables, List.map_append, List.map_cons, List.map_nil,
-      SnapshotMemoryEnsemble.registerMembership, SnapshotMemoryEnsemble.ramMembership,
-      InitialMemoryLookup.membership, StaticTable.component, StaticTable.provider,
-      MemorySnapshot.registerTable, StaticTable.ofRows, InitialMemoryLookup.membership]
-    exact of_decide_eq_true rfl
+  unique_names := by exact table_names image source
   channels := (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
     (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw ::
     source.sail.memorySnapshot.registerTable.channel.toRaw :: (InitialMemoryLookup.membership source.sail.memorySnapshot.memory (2 ^ 48) "sp1.native.initial_memory").channel.toRaw :: sp1Ensemble.channels

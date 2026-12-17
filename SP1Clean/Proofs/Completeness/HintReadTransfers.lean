@@ -41,12 +41,12 @@ structure Request where
 @[expose] def Request.last (request : Request) (index : ℕ) : Bool := decide (index + 1 = wordCount request.bytes)
 
 /-- Prior Memory message with the actual cell address, prior timestamp and overwritten value. -/
-private def previous (time address : ℕ) (word : BitVec 64) : Channels.MemoryMsg SP1Field :=
+@[expose] def previous (time address : ℕ) (word : BitVec 64) : Channels.MemoryMsg SP1Field :=
   let key := Address.ofNat (p := SP1Prime) address
   ⟨(time / 2 ^ 24 : ℕ), (time % 2 ^ 24 : ℕ), key[0], key[1], key[2], bitVecToWord word⟩
 
 /-- Populate the active physical consumer, including both sides of its RAM transfer. -/
-def Request.wordRow (request : Request) (index time : ℕ) (old : BitVec 64) : RowInput SP1Field :=
+@[expose] def Request.wordRow (request : Request) (index time : ℕ) (old : BitVec 64) : RowInput SP1Field :=
   let cpu := cpuStateCols (p := SP1Prime) request.clock 0
   let address := request.destination index
   let ram := HostRamAccessChip.populate (previous time address old) cpu.clk_high cpu.clk_0_16

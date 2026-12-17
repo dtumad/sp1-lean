@@ -48,7 +48,7 @@ private theorem fixed_input (target : State (ZMod p)) (clock : BitVec 48)
   let c := component target
   let rows := [inputFor clock]
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (fixed_input target clock own _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (by exact fixed_input target clock own _) (c.inputData_consistent rows data)
 
 /-- The physical compiler table satisfies Clean's row constraints and its channel guarantees. -/
 theorem tableFor_valid (target : State (ZMod p)) (clock : BitVec 48) (data : ProverData (ZMod p)) :

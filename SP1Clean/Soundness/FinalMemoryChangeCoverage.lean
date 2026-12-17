@@ -1,5 +1,6 @@
 module
 
+public import Clean.Air.Balance
 public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
 import ToClean.Air.UnitBalance
 

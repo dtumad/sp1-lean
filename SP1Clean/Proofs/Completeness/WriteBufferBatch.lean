@@ -145,7 +145,7 @@ theorem packetRows_messages {α : Type} {host : HostPolicy} {program : GuestProg
       cases e with
       | ordinary => exact ih _
       | syscall c => by_cases h : c.rawCode = SyscallKind.write.code <;> simp [writeLabels,h,ih]
-  rw [← labels 0]
+  refine Eq.trans ?_ (labels 0 events)
   have count := (labels_length 0 events).trans (WriteObservations.packets_length collected).symm
   apply List.ext_getElem
   · simp only [List.length_map,packetRows,List.length_zipWith,count,Nat.min_self]

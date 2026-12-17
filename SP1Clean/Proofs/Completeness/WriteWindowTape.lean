@@ -23,7 +23,8 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
   | .hook _ => 3
   | route => route.tag
 
-private def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
+/-- The observed clock, word address and byte lanes of a WRITE source row. -/
+@[expose] def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
   let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
   row.octets
 
@@ -47,7 +48,7 @@ private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) 
 
 /-- Place the exact physical group inputs at their starting position in a destination stream. The list order is the real
 aligned read order; all full words are retained, even when a word contributes no selected bytes. -/
-def packetGroups (clk address length : Nat) (sink : ZMod p) (owner : fields 3 (ZMod p))
+@[expose] def packetGroups (clk address length : Nat) (sink : ZMod p) (owner : fields 3 (ZMod p))
     (buffer : List (BitVec 64)) (start : Nat) (destination : Bytes) : List (Group (ZMod p)) :=
   buffer.zipIdx.map fun (w,i) =>
     let word := address / 8 + i

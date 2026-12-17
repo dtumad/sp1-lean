@@ -632,7 +632,6 @@ theorem LoadX0Chip.ramAddressContract :
     simp only [input, offset, addressInput, LoadX0Chip.circuit,
       LoadX0Chip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadX0Chip.isReal, circuit_norm]
 
@@ -764,7 +763,6 @@ theorem loadX0Chip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     LoadX0Chip.rowView, LoadX0Chip.ramAccessView, LoadX0Chip.isReal,
     AddressOperation.alignedValue, Circuits.Types.ITypeReader.toAdapterView,
     LoadX0Chip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadX0's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadX0Chip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -819,7 +817,7 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
     change LoadX0Chip.Assumptions
       ((LoadX0Chip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadX0ChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real

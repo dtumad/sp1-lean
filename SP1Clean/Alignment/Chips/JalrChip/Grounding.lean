@@ -124,7 +124,7 @@ theorem jalrChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst jalrChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset JalrChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset JalrChip.Inputs 0) : JalrChip.Inputs (ZMod p)) =
       ((JalrChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset JalrChip.Inputs 0 env
   have sourceRaw : Word.isU64

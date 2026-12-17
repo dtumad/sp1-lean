@@ -25,7 +25,8 @@ open Circuit SP1Clean.Semantics SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 variable {Payload : TypeMap} [ProvableType Payload]
 
-private def oneWord : Word (ZMod p) := bitVecToWord 1
+/-- The fixed increment separating each address from its preceding sentinel. -/
+@[expose] def oneWord : Word (ZMod p) := bitVecToWord 1
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem key_of_addition (record : MemoryMsg (ZMod p))
@@ -41,7 +42,7 @@ private theorem key_of_addition (record : MemoryMsg (ZMod p))
     show (1 : BitVec 64).toNat = 1 by decide] at equal
   exact equal.trans (Nat.mod_eq_of_lt (by omega))
 
-def main (name : String) (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
+@[expose] def main (name : String) (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
     (input : Var (Inputs Payload) (ZMod p)) : Circuit (ZMod p) (Var MemoryMsg (ZMod p)) := do
   let record ← provider input.payload
   let _ ← OrderedBoundary.circuit name input.link

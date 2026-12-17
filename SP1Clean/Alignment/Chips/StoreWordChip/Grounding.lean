@@ -501,7 +501,6 @@ theorem StoreWordChip.ramAddressContract :
     simp only [input, offset, addressInput, StoreWordChip.circuit,
       StoreWordChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -628,7 +627,6 @@ theorem storeWordChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreWordChip.rowView, StoreWordChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreWordChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 theorem storeWordChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p))
@@ -711,11 +709,11 @@ private theorem storeWordChip_storeMemoryGroundingData_of_eq
     rw [storeWordChipDescriptor_table] at rowConstraints
     have priorPhysical : Word.isU64
         ((StoreWordChip.component (p := p)).rowInput env).memory_access.prev_value := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at prior
       exact prior
     have sourcePhysical : Word.isU64
         ((StoreWordChip.component (p := p)).rowInput env).adapter.op_a_memory.prev_value := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at source
       exact source
     have storeValuePhysical : Word.isU64
         ((StoreWordChip.component (p := p)).rowInput env).store_value :=

@@ -1,5 +1,6 @@
 module
 
+import Std.Data.String.ToNat
 public import SP1Clean.Native.Operations.HostCommitBoundary
 public import SP1Clean.Soundness.HostCommitHistory
 import ToClean.Air.ChannelClosure
@@ -67,8 +68,20 @@ theorem components_unique_names (deferred : Bool) :
     ((components (p := p) deferred).map (·.circuit.name)).Nodup := by
   cases deferred <;>
     simp [components, views, indices, view, terminalView, HostCommitHistory.view,
-      HostCommitChip.circuit, Guarded.circuit, HostCommitChip.activeCircuit, HostCommitBoundary.terminal, List.finRange]
-  all_goals decide
+      HostCommitChip.circuit, Guarded.circuit, HostCommitChip.activeCircuit, HostCommitBoundary.terminal,
+      List.finRange, Nat.repr_inj]
+  all_goals
+    have distinct (n : ℕ) : Nat.repr n ≠ "terminal" := by
+      intro h
+      have numeric := Nat.isNat_repr n
+      rw [h] at numeric
+      have digit := (String.isNat_iff.mp numeric).2.1 't' (by decide)
+      exact absurd digit (by decide)
+    simp only [String.append_assoc, String.append_right_inj]
+    repeat' apply And.intro
+    all_goals
+      intro equal
+      exact distinct _ ((String.append_right_inj ".").mp equal)
 
 abbrev Row := Index × Environment (ZMod p)
 @[expose] def edge (deferred : Bool) (row : Row (p := p)) := (view deferred row.1).edge row.2

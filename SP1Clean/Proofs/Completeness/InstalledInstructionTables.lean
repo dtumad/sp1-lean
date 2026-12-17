@@ -112,35 +112,7 @@ theorem table_receipt_count (id : InstructionChipId) (events : List id.Event) (d
 private theorem padding_gate (id : InstructionChipId)
     (cols : (supportedChipFor (p := SP1Prime) id).kind.Cols SP1Field) :
     ((supportedChipFor (p := SP1Prime) id).kind.view (paddingInput id) cols).is_real = 0 := by
-  cases id <;> dsimp only [paddingInput]
-  all_goals try rfl
-  case loadByte =>
-    change LoadByteChip.isReal (0 : LoadByteChip.Inputs SP1Field) = 0
-    decide +kernel
-  case loadHalf =>
-    change LoadHalfChip.isReal (0 : LoadHalfChip.Inputs SP1Field) = 0
-    decide +kernel
-  case loadWord =>
-    change LoadWordChip.isReal (0 : LoadWordChip.Inputs SP1Field) = 0
-    decide +kernel
-  case loadDouble =>
-    change (0 : LoadDoubleChip.Inputs SP1Field).is_real = 0
-    decide +kernel
-  case loadX0 =>
-    change LoadX0Chip.isReal (0 : LoadX0Chip.Inputs SP1Field) = 0
-    decide +kernel
-  case storeByte =>
-    change (0 : StoreByteChip.Inputs SP1Field).is_real = 0
-    decide +kernel
-  case storeHalf =>
-    change (0 : StoreHalfChip.Inputs SP1Field).is_real = 0
-    decide +kernel
-  case storeWord =>
-    change (0 : StoreWordChip.Inputs SP1Field).is_real = 0
-    decide +kernel
-  case storeDouble =>
-    change (0 : StoreDoubleChip.Inputs SP1Field).is_real = 0
-    decide +kernel
+  cases id <;> rfl
 
 /-- The decoded activity of a physical padding row is zero, even at different evaluation data. -/
 theorem padding_inactive (id : InstructionChipId) (data evaluation : ProverData SP1Field)

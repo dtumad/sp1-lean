@@ -65,7 +65,7 @@ theorem supportedChipFor_write_permittedAt (id : InstructionChipId) :
         ready.2.1 ready.2.2.1 pc operands decoded permitted
     · exact StoreDoubleChip.write_permittedAt input cols data program source real spec
         ready.2.1 ready.2.2.1 pc operands decoded permitted
-  apply decoded.permittedAt_of_nonstore pc image.readOnly
+  apply Semantics.decodedInROM.permittedAt_of_nonstore decoded pc image.readOnly
   intro width equal
   obtain ⟨opcode, member, same⟩ := List.mem_map.mp
     (supportedChipFor_opcode_mem id input cols data program source real spec ready)

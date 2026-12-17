@@ -126,21 +126,21 @@ private theorem incomingDemand_covered :
 @[expose] noncomputable def fixedNodes (data : ProverData SP1Field) : Table SP1Field :=
   let hints := source.host.io.hints
   (sourceTable hints).countedPayload HostHintQueue.nodeChannel (fun r good _ => (sourceTable_sound hints r good).1)
-    (HostHintQueue.source_height_lt_uint64 hints) (incomingDemand run).nodes (incomingDemand_covered run).1 data
+    (HostHintQueue.source_height_lt_uint64 hints) (incomingDemand run).nodes (by exact (incomingDemand_covered run).1) data
 
 /-- The original word resource with genuine word-reader counts in its physical rows. -/
 @[expose] noncomputable def fixedWords (data : ProverData SP1Field) : Table SP1Field :=
   let hints := source.host.io.hints
   (HostHintQueue.sourceWordInventory hints).countedPayload HostHintQueue.wordChannel
     (fun r good _ => (sourceWordTable_sound hints r (HostHintQueue.sourceWordInventory_spec hints r good)).1)
-    (HostHintQueue.sourceWord_height_lt_uint64 hints) (incomingDemand run).words (incomingDemand_covered run).2 data
+    (HostHintQueue.sourceWord_height_lt_uint64 hints) (incomingDemand run).words (by exact (incomingDemand_covered run).2) data
 
 /-- Exact signed fixed metadata ledger and actual registered component identity. -/
 theorem fixedNodes_checked (data : ProverData SP1Field) :
     FixedReads (fixedNodes run data) (HostHintQueue.source source.host.io.hints) HostHintQueue.nodeChannel
       (sourceTable (p := SP1Prime) source.host.io.hints).height (incomingDemand run).nodes := by
   have good := (sourceTable source.host.io.hints).countedPayload_checked HostHintQueue.nodeChannel
-    (fun r h _ => (sourceTable_sound _ r h).1) (HostHintQueue.source_height_lt_uint64 _) _ (incomingDemand_covered run).1 data
+    (fun r h _ => (sourceTable_sound _ r h).1) (HostHintQueue.source_height_lt_uint64 _) _ (by exact (incomingDemand_covered run).1) data
   exact ⟨rfl,good.1,good.2.1,good.2.2.1,good.2.2.2⟩
 
 /-- Exact signed fixed word ledger and actual registered component identity. -/
@@ -149,7 +149,7 @@ theorem fixedWords_checked (data : ProverData SP1Field) :
       (HostHintQueue.sourceWordInventory (p := SP1Prime) source.host.io.hints).height (incomingDemand run).words := by
   have good := (HostHintQueue.sourceWordInventory source.host.io.hints).countedPayload_checked HostHintQueue.wordChannel
     (fun r h _ => (sourceWordTable_sound _ r (HostHintQueue.sourceWordInventory_spec _ r h)).1)
-    (HostHintQueue.sourceWord_height_lt_uint64 _) _ (incomingDemand_covered run).2 data
+    (HostHintQueue.sourceWord_height_lt_uint64 _) _ (by exact (incomingDemand_covered run).2) data
   exact ⟨rfl,good.1,good.2.1,good.2.2.1,good.2.2.2⟩
 
 /-- Construct both existing fixed queue providers from the genuine combined HINT_LEN, HINT_READ and

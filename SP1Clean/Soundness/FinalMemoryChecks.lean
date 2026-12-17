@@ -259,7 +259,7 @@ theorem registerFinalTable_eq (witness : EnsembleWitness (ensemble source target
     FinalMemoryReceipts.registerTable (receiptWitness witness) = registerFinalSlot.table witness := by
   simp only [FinalMemoryReceipts.registerTable, FinalMemoryReceipts.registerWitness,
     FinalReceiptEnsemble.project, FinalReceiptEnsemble.table, TableSlot.table,
-    FinalReceiptEnsemble.slot, EnsembleWitness.ofCanonicalTables, EnsembleWitness.withEnsemble, receiptWitness,
+    FinalReceiptEnsemble.slot, TableSlot.setSelf, EnsembleWitness.ofCanonicalTables, EnsembleWitness.withEnsemble, receiptWitness,
     List.getElem_set_ne (by decide : 1 ≠ 0), registerFinalSlot, ClosedVerifier.project]
 
 private theorem head_tables (witness : EnsembleWitness (ensemble source target auxiliary channels names channelNames registered)) :

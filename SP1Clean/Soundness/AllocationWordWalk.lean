@@ -86,7 +86,9 @@ theorem walk_positions (c : Contents SP1Field) (rows : List (Row SP1Field)) (wal
   refine ⟨size,?_⟩
   intro i
   obtain ⟨valid,owner,idx,rem⟩ := pos i
-  have zero : Address.toNat (start c).index = 0 := by change Address.toNat (0 : fields 3 SP1Field) = 0; decide
+  have zero : Address.toNat (start c).index = 0 := by
+    change Address.toNat (0 : fields 3 SP1Field) = 0
+    rw [← Address.ofNat_zero, Address.toNat_ofNat 0 (by decide)]
   exact ⟨valid,owner,by rwa [zero,Nat.zero_add] at idx,rem⟩
 
 /-- An exhaustive walk from a node's physical seed determines its full byte buffer and the

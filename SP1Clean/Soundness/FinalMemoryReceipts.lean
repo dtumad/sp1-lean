@@ -128,7 +128,7 @@ theorem physicalRecords_eq (witness : EnsembleWitness (ensemble (PublicIO := Pub
     FinalMemoryEnsemble.activity, original_data witness]
   simp only [original, registerWitness, FinalReceiptEnsemble.project, EnsembleWitness.ofCanonicalTables,
     FinalReceiptEnsemble.table, TableSlot.table, FinalReceiptEnsemble.slot, List.getElem_set_self,
-    List.getElem_set_ne (by decide : 0 ≠ 1), List.getElem_set_ne (by decide : 1 ≠ 0), Table.withComponent_rows]
+    List.getElem_set_ne (by decide : 0 ≠ 1), Table.withComponent_rows]
   congr 1
   · apply List.map_congr_left
     intro row _

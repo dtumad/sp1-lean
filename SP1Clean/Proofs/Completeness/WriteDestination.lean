@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Math.AddressLimbs
 public import SP1Clean.FormalModel.Contracts.WriteStreamPositions
 public import SP1Clean.Proofs.Completeness.WriteWindowTape
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
@@ -88,7 +89,7 @@ private theorem block_of_window {p : ℕ} [Fact p.Prime] (octets : Octets (ZMod 
       omega
   · cases right <;> simp only [Group.block, Group.populate, encodeBlock, coords, index, Bool.false_eq_true,
       ↓reduceIte, Address.ofNat_zero]
-    all_goals rfl
+    all_goals rw [Address.zero_limbs]
 
 private theorem packet_blocks {p : ℕ} [Fact p.Prime] (route : WriteRoute) (earlier full : WriteStreams)
     (store : HintQueue.Store) (clk address length : Nat) (buffer : List (BitVec 64)) (start : Nat) (dest : Bytes)

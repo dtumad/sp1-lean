@@ -1054,7 +1054,6 @@ theorem StoreByteChip.ramAddressContract :
     simp only [input, offset, addressInput, StoreByteChip.circuit,
       StoreByteChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -1181,7 +1180,6 @@ theorem storeByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreByteChip.rowView, StoreByteChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreByteChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift StoreByte's evaluated six-message list to the folded decoded-row boundary. -/
 theorem storeByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -1264,11 +1262,11 @@ private theorem storeByteChip_storeMemoryGroundingData_of_eq
     rw [storeByteChipDescriptor_table] at rowConstraints byteG
     have priorPhysical : Word.isU64
         ((StoreByteChip.component (p := p)).rowInput env).memory_access.prev_value := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at prior
       exact prior
     have realPhysical :
         ((StoreByteChip.component (p := p)).rowInput env).is_real = 1 := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at realInput
       exact realInput
     have storeValuePhysical : Word.isU64
         ((StoreByteChip.component (p := p)).rowInput env).store_value :=

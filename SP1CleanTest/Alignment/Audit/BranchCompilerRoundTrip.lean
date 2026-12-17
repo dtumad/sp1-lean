@@ -1,10 +1,25 @@
-import ToClean.Air.TableBuild
-import SP1Clean.Proofs.Completeness.SemanticAccess
-import SP1Clean.Proofs.Chips.BranchChip.Complete
-import SP1Clean.Alignment.Chips.BranchChip.Bridge
-import SP1Clean.Math.SP1Field
-import Clean.Air.WitnessGeneration
-import ToClean.Air.EnsembleBuild
+module
+
+public meta import SP1Clean.Math.SP1Field
+public meta import SP1Clean.Proofs.Chips.BranchChip.Complete
+public meta import Clean.Air.FlatComponent
+public meta import SP1Clean.Alignment.Chips.BranchChip.Bridge
+public meta import SP1Clean.FormalModel.TraceGen.Events
+public meta import SP1Clean.Proofs.Completeness.EventBuckets
+public meta import SP1Clean.Proofs.Completeness.SemanticAccess
+public meta import SP1Clean.Semantics.Execution.ProgramImage
+public meta import SP1Clean.Semantics.Sail.GuestProgram
+public meta import SP1Clean.Soundness.RowView
+public import ToClean.Air.TableBuild
+public import SP1Clean.Proofs.Completeness.SemanticAccess
+public import SP1Clean.Proofs.Chips.BranchChip.Complete
+public import SP1Clean.Alignment.Chips.BranchChip.Bridge
+public import SP1Clean.Math.SP1Field
+public import Clean.Air.WitnessGeneration
+public import ToClean.Air.EnsembleBuild
+import SP1Clean.Proofs.Sail.Advance
+import all SP1Clean.Semantics.Transition.InstructionPlan
+import SP1Clean.Semantics.Sail.SailControlExecute
 
 /-! # A decoded branch, its official Sail step, and its compiler-built local circuit
 
@@ -15,22 +30,24 @@ normally retiring official Sail transition. Acceptance means one local Branch ta
 no provider construction, channel balance, or complete shard relation is claimed.
 -/
 
+public section
+
 namespace SP1Clean.Audit.BranchCompilerRoundTrip
 
 open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Soundness
 open SP1Clean.TraceGen LeanRV64D LeanRV64D.Functions
 
 /-- A single full-width BEQ word at the native guest-memory lower bound. -/
-def image : ProgramImage := ⟨[(65536, 0x7e208ee3)], 65536, []⟩
+@[expose] def image : ProgramImage := ⟨[(65536, 0x7e208ee3)], 65536, []⟩
 
 /-- The finite loader checks accept the branch image. -/
 theorem image_valid : image.Valid := by native_decide
 
 /-- The semantic program constructed by the checked-image loader. -/
-def program : GuestProgram := image.toGuestProgram image_valid
+@[expose] def program : GuestProgram := image.toGuestProgram image_valid
 
 /-- Canonical Sail initialization, including the actual ROM bytes and zeroed registers. -/
-noncomputable def source : SailState := image.initialSailState
+@[expose] noncomputable def source : SailState := image.initialSailState
 
 /-- Image validation gives the boot state's configuration and loaded ROM. -/
 theorem source_configured : SailConfigured source := image.initialSailState_configured
@@ -59,11 +76,11 @@ theorem decode_branch (state : SailState) (cfg : SailConfigured state) :
   rfl
 
 /-- A computable normal form of the canonical access plan, with both source observations proved below. -/
-def plan : InstructionAccessPlan :=
+@[expose] def plan : InstructionAccessPlan :=
   [⟨.opB, .reg 2#5, 0#64, 0#64⟩, ⟨.opA, .reg 1#5, 0#64, 0#64⟩]
 
 /-- Executable normal form of the canonical projection, authenticated by `projected`. -/
-def view : SP1TransitionView where
+@[expose] def view : SP1TransitionView where
   pc := 65536
   word := 0x7e208ee3
   decoded := .BTYPE (4092, .Regidx 2, .Regidx 1, .BEQ)
@@ -91,13 +108,13 @@ theorem projected (target : SailState) :
   rfl
 
 /-- The deterministic compiler at the canonical first frontier and ordinary clock. -/
-def compiled? : Option CompiledInstructionEvent := compileInstructionEvent? view AccessFrontier.initial 1
+@[expose] def compiled? : Option CompiledInstructionEvent := compileInstructionEvent? view AccessFrontier.initial 1
 
 /-- This concrete canonical compiler input succeeds. -/
 theorem compiled_present : compiled?.isSome = true := by native_decide
 
 /-- Extracted from the real compiler, without a fallback event. -/
-def compiled : CompiledInstructionEvent := compiled?.get compiled_present
+@[expose] def compiled : CompiledInstructionEvent := compiled?.get compiled_present
 
 /-- The extracted result is exactly the successful compiler output. -/
 theorem compiled_eq : compiled? = some compiled := Option.some_get compiled_present |>.symm
@@ -106,7 +123,7 @@ theorem compiled_eq : compiled? = some compiled := Option.some_get compiled_pres
 theorem branch_present : (compiled.routed.forId? .branch).isSome = true := by native_decide
 
 /-- The exact payload of the compiler's routed result. -/
-def event : ITypeEvent := (compiled.routed.forId? .branch).get branch_present
+@[expose] def event : ITypeEvent := (compiled.routed.forId? .branch).get branch_present
 
 /-- Both the registry identity and dependent payload are preserved by extraction. -/
 theorem compiled_routed : compiled.routed = ⟨.branch, event⟩ := by rfl
@@ -125,28 +142,28 @@ theorem event_target : event.imm = 4092 ∧ event.branchTaken = true ∧ event.b
   native_decide
 
 /-- Local row generation needs no external provider table data. -/
-def data : ProverData (ZMod SP1Prime) :=
+@[expose] def data : ProverData (ZMod SP1Prime) :=
   BranchChip.component.inputData ((BranchChip.compiler (p := SP1Prime)).activeInputs [event]) (.empty _)
 
 /-- The actual circuit witness generated from the identical compiled event. -/
-def row : Array (ZMod SP1Prime) :=
+@[expose] def row : Array (ZMod SP1Prime) :=
   BranchChip.component.buildRow event.toBranchInputs data (ProverHint.empty _)
 
 /-- The environment reads the actual generated row cells. -/
-def env : Environment (ZMod SP1Prime) := Environment.fromArray row data
+@[expose] def env : Environment (ZMod SP1Prime) := Environment.fromArray row data
 
 /-- Typed circuit output decoded from the generated physical row. -/
-def columns : BranchChip.Columns (ZMod SP1Prime) := BranchChip.component.rowOutput env
+@[expose] def columns : BranchChip.Columns (ZMod SP1Prime) := BranchChip.component.rowOutput env
 
 /-- The existing Branch semantic adapter applied to that same input/output row. -/
-def rowView : Trace.RowView (ZMod SP1Prime) := BranchChip.rowView event.toBranchInputs columns
+@[expose] def rowView : Trace.RowView (ZMod SP1Prime) := BranchChip.rowView event.toBranchInputs columns
 
 /-- The witnessed next-PC cells commit exactly the semantic branch target. -/
 theorem row_target : sndPcOf (SP1Clean.Soundness.stateAccess rowView) = 69628#64 := by
   native_decide
 
 /-- One circuit-built Branch table, with the compiled event and no padding. -/
-def table : Table (ZMod SP1Prime) :=
+@[expose] def table : Table (ZMod SP1Prime) :=
   Table.build BranchChip.component ((BranchChip.compiler (p := SP1Prime)).activeInputs [event]) data (ProverHint.empty _) (by decide) (by trivial)
     (BranchChip.component.inputData_consistent _ _)
 
@@ -154,7 +171,10 @@ def table : Table (ZMod SP1Prime) :=
 theorem table_constraints : table.Constraints :=
   Table.build_constraints BranchChip.component _ data (.empty _) _ _ _
     ((BranchChip.compiler (p := SP1Prime)).activeInputs_valid (events := [event])
-      (by simpa using event_valid) data (.empty _))
+      (by
+        intro e member
+        obtain rfl := List.mem_singleton.mp member
+        exact event_valid) data (.empty _))
 
 /-- The accepted table contains exactly the generated non-padding row. -/
 theorem table_one_real_row : table.table = [row] ∧
@@ -162,7 +182,7 @@ theorem table_one_real_row : table.table = [row] ∧
 
 /-- Clean's executable constraint checker on the single physical table. It evaluates canonical
 data and rejects unchecked legacy lookups; no channel-balance claim is made. -/
-def flatCheck : Bool :=
+@[expose] def flatCheck : Bool :=
   WitnessGeneration.constraintsHold <| EnsembleWitness.ofTables
     ({ tables := [BranchChip.component], unique_names := by simp,
        channels := [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
@@ -203,7 +223,7 @@ theorem official_step_exists :
     (by decide) (by decide) (by decide)
 
 /-- The complete target state of the proved official Sail step. -/
-noncomputable def target : SailState := Classical.choose official_step_exists
+@[expose] noncomputable def target : SailState := Classical.choose official_step_exists
 
 /-- Normal retirement and complete architectural effects retained from the official step. -/
 theorem target_effect : RowEffect program rowView source target :=

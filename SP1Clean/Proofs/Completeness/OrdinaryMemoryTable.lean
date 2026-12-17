@@ -40,10 +40,10 @@ private theorem gated (r : DecodedInstructionRow SP1Prime) (id : InstructionChip
     DecodedInstructionRow.environment, ChipRow.is_real, DecodedInstructionRow.toChipRow_view] using shape s.1 s.2
 
 /-- Choose the positive or negative unit messages without changing their physical order. -/
-noncomputable def side (post : Bool) (rows : List (TypedInteraction memoryChannel)) : List (MemoryMsg SP1Field) :=
+noncomputable def side (post : Bool) (rows : List (TypedInteraction (memoryChannel (p := SP1Prime)))) : List (MemoryMsg SP1Field) :=
   if post then producedMessages rows else consumedMessages rows
 
-private theorem side_flatMap {α : Type} (post : Bool) (l : List α) (f : α → List (TypedInteraction memoryChannel)) :
+private theorem side_flatMap {α : Type} (post : Bool) (l : List α) (f : α → List (TypedInteraction (memoryChannel (p := SP1Prime)))) :
     side post (l.flatMap f) = l.flatMap (side post ∘ f) := by
   cases post <;> first | exact consumedMessages_flatMap l f | exact producedMessages_flatMap l f
 

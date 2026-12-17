@@ -25,7 +25,7 @@ abbrev WordEntry := Bool × RowInput SP1Field
 
 /-- Physical inputs of the event at a genuine tape position. Successful calls other than
 HINT_READ contribute no word transfers. -/
-noncomputable def rowsAt? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+@[expose] noncomputable def rowsAt? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
     (cut : ℕ) : Option (List WordEntry) := do
   let event ← events[cut]?
   match event with
@@ -40,7 +40,7 @@ noncomputable def rowsAt? (image : ProgramImage) (source : ExecutionSnapshot) (e
     else return []
 
 /-- The complete word inputs in execution order, before table bucketing. -/
-noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
+@[expose] noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
     List WordEntry :=
   (List.finRange events.length).flatMap fun position => (rowsAt? image source events position.val).getD []
 
@@ -99,7 +99,7 @@ theorem history_active {image : ProgramImage} {source target : ExecutionSnapshot
     ∀ entry ∈ history image source events, entry.2.2 = 1 := fun e member => ((history_complete execution).2 e member).1
 
 /-- Inputs in a single physical variant, before applying demand padding. -/
-def selected (last : Bool) (entries : List WordEntry) : List (RowInput SP1Field) :=
+@[expose] def selected (last : Bool) (entries : List WordEntry) : List (RowInput SP1Field) :=
   (entries.filter fun entry => entry.1 == last).map Prod.snd
 
 private theorem count_markers (events : List ExecutionEvent) (last : Bool) :
@@ -120,7 +120,7 @@ theorem selected_length {image : ProgramImage} {source target : ExecutionSnapsho
   simp [selected, Function.comp_def]
 
 /-- Physical inputs retain the zero row in every demand-padding position. -/
-def physicalInputs (last : Bool) (entries : List WordEntry) : List (RowInput SP1Field) :=
+@[expose] def physicalInputs (last : Bool) (entries : List WordEntry) : List (RowInput SP1Field) :=
   let inputs := selected last entries
   inputs ++ List.replicate (WitnessGeneration.demandPadding inputs.length) 0
 

@@ -78,7 +78,6 @@ private theorem dynamic {row : DecodedInstructionRow SP1Prime} {data : ProverDat
   constructor
   · rw [priors]
     simp only [opened, empty, Option.toList_none, List.map_nil, List.nil_append, viewEq, registerPriors]
-    change _ = _ ++ (if v.adapter.imm_b = 0 then _ else _) ++ (if v.adapter.imm_c = 0 then _ else _)
     rcases binary with h | h <;> simp [h, b]
   · rw [posts]
     simp only [posted, empty, Option.toList_none, List.map_nil, List.nil_append, viewEq]

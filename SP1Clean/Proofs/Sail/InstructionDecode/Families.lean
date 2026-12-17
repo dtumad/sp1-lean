@@ -1,6 +1,7 @@
 module
 
-import SP1Clean.Proofs.Sail.InstructionDecode.Tactic
+import all SP1Clean.Proofs.Sail.InstructionDecode.Tactic
+import SP1Clean.Semantics.Sail.SailDecode
 public import SP1Clean.Semantics.ISA.InstructionDecode
 
 /-! # Official Sail decoding of the supported integer encoding families

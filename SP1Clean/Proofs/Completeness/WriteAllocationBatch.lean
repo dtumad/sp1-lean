@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Proofs.Operations.WriteAllocation
 public import SP1Clean.Proofs.Completeness.WriteAllocations
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
@@ -87,7 +88,7 @@ private theorem source_fields (batch : Batch) (prior clk : Nat) (store : Store) 
     (batch.openRow prior clk store head).source = batch.source store.size ∧
     (batch.openRow prior clk store head).count = Address.ofNat batch.buffers.length := by
   cases batch <;> simp [Batch.openRow,Batch.ticket,Batch.source,Batch.buffers,Open.source,Open.count,scale,Address.ofNat]
-  rfl
+  exact congrArg Vector.toArray Address.zero_limbs
 
 /-- Clock order, the exact initial chain position and the exact semantic post-call queue. -/
 theorem Batch.openRow_valid (batch : Batch) (prior clk : Nat) (store : Store) (head : Nat)
@@ -113,7 +114,7 @@ theorem Batch.openRow_valid (batch : Batch) (prior clk : Nat) (store : Store) (h
     change Cursor.mk _ _ row.outgoing = _
     rw [post,src]
     simp [Batch.cursorAt,HintNodeAllocate.prefixState,prepend_size,last,Address.ofNat_zero]
-    rfl
+    exact congrArg Vector.toArray Address.zero_limbs
 
 private theorem lengthWord (bytes : Bytes) (small : bytes.length < 2^48) :
     bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 bytes.length) = Address.asWord (Address.ofNat bytes.length) := by
@@ -132,7 +133,7 @@ private theorem direct_source {r : Step SP1Field} (on : r.direct = 1) :
 private theorem hook_source {r : Step SP1Field} (off : r.direct = 0) :
     r.source = ⟨0,r.reply,0⟩ := by
   simp [Step.source,off,WriteEffects.threeLimbs,scale,three]
-  rfl
+  exact congrArg Vector.toArray Address.zero_limbs
 
 private theorem node_next {clock head frontier i : Nat} {bytes : Bytes}
     (ptr : (HintNodeAllocate.populate (HintNodeAllocate.prefixState (p := SP1Prime) clock head frontier i) bytes).node.pointer =

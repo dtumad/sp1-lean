@@ -16,6 +16,7 @@ public import SP1Clean.Machine.Assembly.Extension
 public import SP1Clean.Machine.Inventory.ProviderTableId
 public import SP1Clean.Machine.Ledger.BalanceBridge
 public import SP1Clean.Machine.Ledger.CleanLedger
+public import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Math.SepticRoot
 public import SP1Clean.Math.StockBasefold
 public import SP1Clean.Native.Chips.Keccak.Balance

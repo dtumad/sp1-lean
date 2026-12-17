@@ -85,14 +85,14 @@ theorem aluX0Chip_immutableALUTypeGroundingData :
       exact real
     have decodedInputReal :
         ((aluX0ChipDescriptor (p := p)).decodeRow proverData physical).inputs.is_real = 1 := by
-      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, Component.rowInput,
+      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, AluX0Chip.component, Component.rowInput,
         ← eval_varFromOffset_valueFromOffset, env] using inputReal
     have inputOpcodeBound :=
       concreteSpec.2.2.2.2 decodedInputReal
     have viewOpcodeBound :
         ((aluX0ChipDescriptor (p := p)).decodeRow proverData physical).view.opcode.val < 29 := by
       rw [aluX0ViewOf_decodeRow, aluX0ViewOf_opcode]
-      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, Component.rowInput,
+      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, AluX0Chip.component, Component.rowInput,
         ← eval_varFromOffset_valueFromOffset, env] using inputOpcodeBound
     exact ⟨guard, programSpec.2.1, viewOpcodeBound⟩
 
