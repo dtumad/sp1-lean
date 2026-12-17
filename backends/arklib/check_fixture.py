@@ -54,13 +54,17 @@ def check_modules():
         "CleanArkLib.CommittedSlots": ["CommittedSlots.valid_iff_native", "CommittedSlots.passes_of_valid", "CommittedSlots.fixed_falseAcceptance",
                                        "CommittedSlots.falseAcceptance_sq_le", "CommittedSlots.falseAcceptance_le",
                                        "CommittedSlots.perfectCompleteness"],
-        "CleanArkLib.Flatten": ["flattenExpr_sound", "constraints_of_check", "assertion_of_check",
-                                "processOps_complete", "extend_satisfies", "check_of_constraints"],
+        "CleanArkLib.Flatten": ["check_iff_sat", "compiled_layout", "constraints_of_check",
+                                "assertion_of_check", "check_of_constraints"],
         "CleanArkLib.SlotSpartan": ["slot_spartan_language_iff"],
         "CleanArkLib.Spartan": ["relation_repartition", "spartanStatement_iff",
                                 "spartan_perfectCompleteness", "spartan_falseStatement"],
     }
     names = ["CleanArkLib." + name for group in audited.values() for name in group]
+    names.extend("Backends.Circom.ProductWitness." + name for name in (
+        "processOps_layout", "extend?_complete", "extend_satisfies", "compileConstraintsFromPlan_rows",
+        "compileConstraintsFromPlan_layout", "extend_plan_satisfies", "assertionPlan_layout", "assertionPlan_signal",
+    ))
     probe = "".join(f"import {module}\n" for module in audited)
     probe += "".join(f"#print axioms {name}\n" for name in names)
     result = subprocess.run(
