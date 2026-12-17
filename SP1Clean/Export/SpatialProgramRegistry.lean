@@ -1,7 +1,8 @@
 module
 
+import SP1ToMathlib.ListFilterMap
 public import SP1Clean.Export.SpatialReadLedgerRegistry
-import SP1Clean.Export.SpatialOriginalSlots
+public import SP1Clean.Export.SpatialOriginalSlots
 import SP1Clean.Export.NativeMixedEventCounter
 import SP1Clean.Export.WriteReplayChannels
 import SP1Clean.Export.WriteSupervisorInventory
@@ -164,14 +165,12 @@ private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Env
 @[expose] def spatialTable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) (i : Fin 120) : Table SP1Field :=
   w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt)
 
-private def ordinaryPosition (id : InstructionChipId) : Fin 120 :=
-  ⟨position (.ordinary id),(publisherIndex (.ordinary id)).isLt.trans (by decide)⟩
-
 /-- In physical order, every Program occurrence is in the fixed ROM, the ordinary
 instruction tables, the legacy HALT padding table, or the genuine syscall instruction. -/
 theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) :
     w.interactionsWith programChannel.toRaw =
-      (spatialTable w 6 :: InstructionChipId.all.map (fun id => spatialTable w (ordinaryPosition id)) ++
+      (spatialTable w 6 :: InstructionChipId.all.map (fun id =>
+        spatialTable w ((publisherIndex (.ordinary id)).castLE (by decide : 98 ≤ 120))) ++
         [spatialTable w 57,spatialTable w 58]).flatMap (·.interactionsWith programChannel.toRaw) := by
   have size := w.same_length.symm.trans (table_count ctx)
   have rows : (List.finRange 120).map (spatialTable w) = w.tables := by
@@ -184,7 +183,8 @@ theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWi
     have present : w.tables[i.val]? = some (spatialTable w i) := List.getElem?_eq_getElem (by rw [size]; exact i.isLt)
     rw [← w.tables_map_component,List.getElem?_map,present,Option.map_some]
   have selected : (List.finRange 120).filter (fun i => readsProgram i.val) =
-      (6 : Fin 120) :: InstructionChipId.all.map ordinaryPosition ++ [57,58] := by decide
+      (6 : Fin 120) :: InstructionChipId.all.map (fun id =>
+        (publisherIndex (.ordinary id)).castLE (by decide : 98 ≤ 120)) ++ [57,58] := by decide
   change w.verifierInteractionsWith programChannel.toRaw ++ w.tables.flatMap _ = _
   rw [show w.verifierInteractionsWith programChannel.toRaw = [] from verifier_no_program ctx _,List.nil_append,← rows,List.flatMap_map,
     ← List.flatMap_filter_of_eq_nil _ _ _ scope,selected]

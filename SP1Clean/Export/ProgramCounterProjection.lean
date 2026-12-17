@@ -118,7 +118,7 @@ theorem project_statement {limit : ℕ} (free : LookupFree base.tables)
     publicAt,rfl,project_constraints base image slot w free checked,project_balance base image slot w balanced⟩
 
 /-- The original ROM slot after adding the event-count publication. -/
-def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
+@[expose] def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
   slot.setSelf _
 
 include slot in
