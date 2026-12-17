@@ -238,13 +238,13 @@ private theorem protocols_registered : protocols ⊆ channels ++ (decorated imag
 
 /-- The installed packet and effect inputs extend the genuine supervisor at its queue
 boundary. All component channels occur in the registered physical protocol. -/
-def preprocessing : Ensemble SP1Field SP1PublicIO :=
-  let old := decorated image source target final
+@[expose] def preprocessing : Ensemble SP1Field SP1PublicIO :=
+  let old := withSources image source target final
   { old with
     tables := old.tables ++ tables source target
     channels := channels ++ old.channels
-    unique_names := freshTables image source target final
-    unique_channel_names := freshChannels image source target final
+    unique_names := by exact freshTables image source target final
+    unique_channel_names := by exact freshChannels image source target final
     verifier_channels := fun _ used => List.mem_append_right _ (old.verifier_channels used)
     tables_channels := by
       intro c member ch used

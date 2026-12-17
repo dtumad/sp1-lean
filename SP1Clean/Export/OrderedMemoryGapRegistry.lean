@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 
 /-! # Locating the original Memory source slots and the fresh gap protocol
 
@@ -63,30 +63,15 @@ theorem original_prefix :
   rw [List.take_take] at first
   exact first
 
-private theorem verifier_name (stem : String) (ens : Ensemble SP1Field SP1PublicIO) :
-    (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ≠ (VerifierChannel.channel stem ens).name := by
-  intro equal
-  have ending := congrArg (fun n : String => n.toList.getLast?) equal
-  change (some 'p' : Option Char) = _ at ending
-  change (some 'p' : Option Char) = (VerifierChannel.channelName stem ens).toList.getLast? at ending
-  simp [VerifierChannel.channelName,List.replicate_succ'] at ending
-
 /-- The new protocol has no verifier, table or registered channel in the old shard. -/
 theorem fresh : (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
-  let final := ctx.rebasedHintQueue
-  have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name
-    (by decide) (by
-      simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
-        HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
-        List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
-        MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
-        FinalRegisterValue.membership,Channel.toRaw_name]
-      exact of_decide_eq_true rfl)
-  simp only [NativeShard.assembly,ResourceEnsemble.install,CommitmentEnsemble.install,
-    CommitmentEnsemble.withSource,NativeShard.observer,WriteObservationAssembly.native,WriteObservationAssembly.assembly,
-    WriteObservationAssembly.withCursors,WriteObservationAssembly.preprocessing,PublicVerifier.install,
-    ClosedVerifier.withInteractions,WriteSourceRegistry.channels_eq,List.map_append,List.map_cons,List.map_nil,
-    List.mem_append,List.mem_cons,List.not_mem_nil,or_false,not_or]
-  exact ⟨⟨⟨⟨by decide,by decide,original⟩,verifier_name _ _⟩,verifier_name _ _⟩,verifier_name _ _⟩
+  apply NativeShard.channel_fresh ctx (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name
+    (by decide) (by decide) (by decide)
+  simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
+    HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,
+    List.map_cons,List.map_nil,List.cons_append,List.nil_append,StaticTable.channel,StaticTable.ofRows,
+    MemorySnapshot.registerTable,ProgramImage.writePermissionTable,InitialMemoryLookup.membership,
+    FinalRegisterValue.membership,Channel.toRaw_name]
+  exact of_decide_eq_true rfl
 
 end SP1Clean.Export.NativeShard.OrderedGaps

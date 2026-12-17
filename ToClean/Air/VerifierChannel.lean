@@ -56,6 +56,26 @@ def channelName (stem : String) (ens : Ensemble F PublicIO) : String :=
 def channel (stem : String) (ens : Ensemble F PublicIO) : RawChannel F :=
   (Verifier.zeroChannel (F := F) (channelName stem ens)).toRaw
 
+/-- Fresh names either retain the preferred spelling or acquire a trailing underscore. -/
+theorem ne_freshName {name preferred : String} (suffix : name.toList.getLast? ≠ some '_')
+    (distinct : name ≠ preferred) (names : List String) : name ≠ freshName preferred names := by
+  unfold freshName
+  split
+  · intro eq
+    apply suffix
+    rw [eq]
+    simp [List.replicate_succ']
+  · exact distinct
+
+/-- Generated verifier channels always end in an underscore, independently of the registry. -/
+theorem ne_channel_name {name : String} (suffix : name.toList.getLast? ≠ some '_')
+    (stem : String) (ens : Ensemble F PublicIO) : name ≠ (channel stem ens).name := by
+  intro same
+  apply suffix
+  rw [same]
+  change (channelName stem ens).toList.getLast? = _
+  simp [channelName, List.replicate_succ']
+
 private theorem channel_ne (stem : String) (ens : Ensemble F PublicIO) (other : RawChannel F)
     (member : other.name ∈ channelNames ens) : channel stem ens ≠ other := by
   intro same
