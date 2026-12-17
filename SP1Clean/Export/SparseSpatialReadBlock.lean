@@ -53,7 +53,7 @@ private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List Memo
     else none
 
 /-- Generate both temporal and quiet supplies against the original publishers' physical records. -/
-@[expose] def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
+def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
     (batch : List (WriteBuffer.PacketRows SP1Field)) (original : Source → Table SP1Field) (data : ProverData SP1Field) : Option (RegisteredBlock ctx) :=
   splitPhysical? ctx stream ends batch (Counted.live (records original)) data
 

@@ -46,7 +46,7 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+  CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- Physical Program occurrences on the same final witness, including the optional
 zero-multiplicity legacy pull and all independently padded ROM and instruction rows. -/

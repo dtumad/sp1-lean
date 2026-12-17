@@ -64,7 +64,8 @@ private theorem receiver_groups :
   have inRegistry : MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith HostCallChip.channel.toRaw) =
       read ++ (other ++ lengths) := by
     simp only [MixedHostCallTables.handlers,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.flatMap_map,
-      other,lengths,bank,CommitBanks.callLedger,List.append_nil,List.append_assoc]
+      other,lengths,bank,CommitBanks.callLedger,List.append_nil,List.append_assoc,
+      MixedHostCallTables.table,WriteMixedHostTables.bank_lane]
     rfl
   rw [inRegistry]
   simpa only [read,lengths,other,HintHandlers.callLedger,List.append_assoc] using (show (other ++ lengths).Perm (lengths ++ other) from List.perm_append_comm).append_left read

@@ -105,7 +105,7 @@ variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitme
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+  CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- A retained channel keeps its complete original ledger on the actual funded provider
 bank, through installation of the spatial and accounting tables and final Byte funding. -/

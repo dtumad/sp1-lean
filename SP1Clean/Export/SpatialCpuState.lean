@@ -91,7 +91,7 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
-  ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
+  CumulativeInstallation.compile fundedWitness install
 
 private theorem pair_count {α : Type*} (rows : List α) (gate : α → SP1Field) (edge : α → StateMsg SP1Field × StateMsg SP1Field) :
     (rows.flatMap (fun r => statePairInteractions (gate r) (edge r))).length = 2 * rows.length := by
@@ -119,7 +119,7 @@ theorem compiled_cpu_state_geometry (block added : List (Table SP1Field)) (roles
     let run := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
     let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-    let core := HostLocalCore.localWitness (hostWitness original)
+    let core := HostObserved.coreWitness original
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows
@@ -160,7 +160,7 @@ theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fi
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-  let core := HostLocalCore.localWitness (hostWitness original)
+  let core := HostObserved.coreWitness original
   have arrays := MixedCpuState.system_cells run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have fetch := MixedCpuState.fetcher_height run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   have sys := WriteMixedControlTables.heights run routed data

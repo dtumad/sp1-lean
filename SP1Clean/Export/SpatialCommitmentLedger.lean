@@ -50,7 +50,7 @@ private theorem native_registered (ctx : InstalledAssembly.Context) : Commitment
   List.mem_append_left _ (List.mem_append_left _ (declarations_registered ctx))
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+  CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- On the actual 123-table construction and after all 23 Byte suppliers are regenerated,
 the canonical header and exact, field-fitting, balanced declaration ledger are retained. -/

@@ -21,7 +21,7 @@ private theorem silent (c : Component SP1Field) (names : "SP1Exit" ∉ c.circuit
     exitChannel.toRaw ∉ c.circuit.channels := fun member => names (List.mem_map_of_mem member)
 
 private theorem source_silent (ctx : InstalledAssembly.Context) (id : TableId) :
-    exitChannel.toRaw ∉ (viewFor ctx.source.sail.memorySnapshot id).component.circuit.channels := by
+    exitChannel.toRaw ∉ (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component.circuit.channels := by
   cases id <;> apply silent
   case registers =>
     change "SP1Exit" ∉ (ctx.source.sail.memorySnapshot.registerTable (p := SP1Prime)).name :: _
@@ -57,7 +57,7 @@ theorem exit_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx exi
   ⟨⟨source_silent ctx,finals_silent,ne_of_apply_ne RawChannel.name (by decide),clients_silent ctx⟩,packet_silent,extra_silent ctx⟩
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+  CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- The canonical Exit count and balance survive the six spatial read roles, the fixed-word source,
 the event and read counters, and every regeneration of the final Byte providers. -/

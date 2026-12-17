@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Export.SpatialReadLedgerRegistry
 public import SP1Clean.Export.MixedHostCallTables
 public import SP1Clean.Export.SpatialObserverFunding
 import SP1Clean.Export.SpatialRetainedObserverRows
@@ -82,7 +83,7 @@ variable {events : List ExecutionEvent}
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
-  ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
+  CumulativeInstallation.compile fundedWitness install
 
 /-- All 123 tables and the verifier contribute precisely the original mixed producer,
 twenty-one physical original receivers, and the newly installed WRITE receiver. -/

@@ -22,7 +22,7 @@ private theorem cursor_endpoints {image : ProgramImage} {source target : Executi
     (w.interactionsWith WriteEffects.cursorChannel.toRaw).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: (observed w).interactionsWith WriteEffects.cursorChannel.toRaw) := by
   have registered : WriteEffects.cursorChannel.toRaw ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
   have pub := public_endpoint_perm w WriteEffects.cursorChannel.toRaw (protocol_installed image source target final _ registered)
-  simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,WriteEffects.cursorChannel.toRaw,Channel.toRaw] using pub
+  simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,Channel.toRaw] using pub
 
 private theorem public_cursor_start {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     (w : EnsembleWitness (preprocessing image source target final)) :
