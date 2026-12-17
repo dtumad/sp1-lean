@@ -10,7 +10,6 @@ instruction, control, queue, sixteen commitment lanes and rebuilt WRITE packet.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteObservationAssembly WitnessGeneration
 private abbrev F := ZMod SP1Prime
-private abbrev ch := HostCallChip.channel (p := SP1Prime)
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- The newly installed packet is generated from the execution's original authenticated headers. -/
@@ -38,27 +37,27 @@ private noncomputable abbrev bank (d : Bool) := CommitBanks.callLedger d (WriteM
 
 private theorem bank_spent (d : Bool) (msg : Array F) :
     balanceOf (bank (ctx := ctx) run data d) msg =
-      balanceOf (((CommitBanks.calls d events).map eventHostMessage).map ch.pulledValue) msg := by
+      balanceOf (((CommitBanks.calls d events).map eventHostMessage).map HostCallChip.channel.pulledValue) msg := by
   have spent := (CommitBanks.callLedger_receipts d (WriteMixedHostTables.bankRows run.1 d) data (WriteMixedHostTables.bankLaneFits run.1 d)).2 msg
   obtain ⟨rs,built,_,handoff,_⟩ := CommitBanks.of_execution run.1 d
   obtain rfl := Option.some.inj ((WriteMixedHostTables.bankRows_eq run.1 d).symm.trans built)
   have messages : (CommitBanks.calls d events).map CommitBanks.message = (CommitBanks.calls d events).map eventHostMessage :=
     List.map_congr_left fun c _ => syscallInstruction_eventMessage AccessFrontier.initial c
-  exact spent.trans (congrArg (fun xs => balanceOf (xs.map ch.pulledValue) msg) (handoff.trans messages))
+  exact spent.trans (congrArg (fun xs => balanceOf (xs.map HostCallChip.channel.pulledValue) msg) (handoff.trans messages))
 
-private noncomputable def halt := (ControlHandlers.haltTable run.1 data).interactionsWith ch.toRaw
-private noncomputable def noop := (ControlHandlers.noopTable run.1 data).interactionsWith ch.toRaw
+private noncomputable def halt := (ControlHandlers.haltTable run.1 data).interactionsWith HostCallChip.channel.toRaw
+private noncomputable def noop := (ControlHandlers.noopTable run.1 data).interactionsWith HostCallChip.channel.toRaw
 
 private theorem receiver_groups :
-    (MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith ch.toRaw)).Perm
+    (MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith HostCallChip.channel.toRaw)).Perm
       (HintHandlers.callLedger run.1 data ++ halt (ctx := ctx) run data ++ noop (ctx := ctx) run data ++
         bank (ctx := ctx) run data false ++ bank (ctx := ctx) run data true) := by
-  let read := (HintHandlers.readTable run.1 data).interactionsWith ch.toRaw
-  let lengths := (HintHandlers.lengthTable run.1 false data).interactionsWith ch.toRaw ++
-    (HintHandlers.lengthTable run.1 true data).interactionsWith ch.toRaw
+  let read := (HintHandlers.readTable run.1 data).interactionsWith HostCallChip.channel.toRaw
+  let lengths := (HintHandlers.lengthTable run.1 false data).interactionsWith HostCallChip.channel.toRaw ++
+    (HintHandlers.lengthTable run.1 true data).interactionsWith HostCallChip.channel.toRaw
   let other := halt (ctx := ctx) run data ++ noop (ctx := ctx) run data ++
     bank (ctx := ctx) run data false ++ bank (ctx := ctx) run data true
-  have inRegistry : MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith ch.toRaw) =
+  have inRegistry : MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith HostCallChip.channel.toRaw) =
       read ++ (other ++ lengths) := by
     simp only [MixedHostCallTables.handlers,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.flatMap_map,
       other,lengths,bank,CommitBanks.callLedger,List.append_nil,List.append_assoc]
@@ -67,13 +66,13 @@ private theorem receiver_groups :
   simpa only [read,lengths,other,HintHandlers.callLedger,List.append_assoc] using (show (other ++ lengths).Perm (lengths ++ other) from List.perm_append_comm).append_left read
 
 private theorem ctrl_spent (msg : Array F) :
-    balanceOf (halt (ctx := ctx) run data) msg = balanceOf (((ControlHandlers.calls .halt events).map eventHostMessage).map ch.pulledValue) msg ∧
-    balanceOf (noop (ctx := ctx) run data) msg = balanceOf (((ControlHandlers.calls .noop events).map eventHostMessage).map ch.pulledValue) msg := by
+    balanceOf (halt (ctx := ctx) run data) msg = balanceOf (((ControlHandlers.calls .halt events).map eventHostMessage).map HostCallChip.channel.pulledValue) msg ∧
+    balanceOf (noop (ctx := ctx) run data) msg = balanceOf (((ControlHandlers.calls .noop events).map eventHostMessage).map HostCallChip.channel.pulledValue) msg := by
   constructor
   · rw [halt,(ControlHandlers.halt_ledgers run.1 data).1]
     simp only [ControlHandlers.haltRows,List.map_map,Function.comp_def,HostHaltChip.populate]
   · rw [noop,ControlHandlers.noop_ledger]
-    exact (guarded_pull_sum ch (ControlHandlers.noopRows events) id msg).trans (by simp [ControlHandlers.noopRows])
+    exact (guarded_pull_sum HostCallChip.channel (ControlHandlers.noopRows events) id msg).trans (by simp [ControlHandlers.noopRows])
 
 private theorem ctrl_sizes :
     (halt (ctx := ctx) run data).length = (ControlHandlers.haltTable run.1 data).length ∧
@@ -107,9 +106,9 @@ private theorem occurrence_fit {packets : List WriteObservations.Packet}
 private theorem physical_paid {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     (hint : ProverHint F) (b : Block) (auth : b.FromPackets events packets data) :
-    let cpu := (MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith ch.toRaw
-    let receivers := MixedHostCallTables.handlers.flatMap fun h => (MixedHostCallTables.table run routed data h).interactionsWith ch.toRaw
-    CheckedLedger (cpu ++ receivers ++ b.packet.interactionsWith ch.toRaw) (hostCallSites (ctx := ctx) run.1 data packets) := by
+    let cpu := (MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith HostCallChip.channel.toRaw
+    let receivers := MixedHostCallTables.handlers.flatMap fun h => (MixedHostCallTables.table run routed data h).interactionsWith HostCallChip.channel.toRaw
+    CheckedLedger (cpu ++ receivers ++ b.packet.interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) run.1 data packets) := by
   intro cpu receivers
   obtain ⟨fit, packet⟩ := auth
   obtain ⟨pc, ps⟩ := WritePacket.call_receipts run.1 collected data fit
@@ -119,8 +118,8 @@ private theorem physical_paid {packets : List WriteObservations.Packet}
   have bc (d : Bool) := (CommitBanks.callLedger_receipts d (WriteMixedHostTables.bankRows run.1 d) data (WriteMixedHostTables.bankLaneFits run.1 d)).1
   obtain ⟨haltCount,noopCount⟩ := ctrl_sizes (ctx := ctx) run data
   have groups := receiver_groups (ctx := ctx) run routed data
-  have equal : (cpu ++ receivers ++ b.packet.interactionsWith ch.toRaw).Perm _ :=
-    (groups.append_left cpu).append_right (b.packet.interactionsWith ch.toRaw)
+  have equal : (cpu ++ receivers ++ b.packet.interactionsWith HostCallChip.channel.toRaw).Perm _ :=
+    (groups.append_left cpu).append_right (b.packet.interactionsWith HostCallChip.channel.toRaw)
   apply CheckedLedger.of_perm _ equal
   apply CheckedLedger.of_size_lt
   · simp only [List.length_append,show cpu.length = _ from ec,pc,hc,haltCount,noopCount,bank,bc,hostCallSites]
@@ -128,9 +127,9 @@ private theorem physical_paid {packets : List WriteObservations.Packet}
   · exact occurrence_fit (ctx := ctx) run data collected
   intro msg
   obtain ⟨haltPaid,noopPaid⟩ := ctrl_spent (ctx := ctx) run data msg
-  have all := ch.logUp_unit_of_perm (.refl (events.filterMap MixedSyscallTable.eventCall?)) msg
+  have all := HostCallChip.channel.logUp_unit_of_perm (.refl (events.filterMap MixedSyscallTable.eventCall?)) msg
   have partition := MixedSyscallTable.receiver_partition run.1.1.2 msg
-  change balanceOf ((events.filterMap MixedSyscallTable.eventCall?).map ch.pulledValue) msg = _ at partition
+  change balanceOf ((events.filterMap MixedSyscallTable.eventCall?).map HostCallChip.channel.pulledValue) msg = _ at partition
   rw [balanceOf_append,partition] at all
   simp only [balanceOf_append,show balanceOf cpu msg = _ from es msg,hs,haltPaid,noopPaid,bank_spent (ctx := ctx) run data,ps]
   linear_combination all
@@ -152,12 +151,12 @@ theorem compiled_host_call
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
-    CheckedLedger (full.interactionsWith ch.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) ∧
-      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith ch.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) := by
+    CheckedLedger (full.interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) ∧
+      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) := by
   intro native initial ordered spatial event full
   have shape := compiled_host_call_geometry execution bounds route data hint packets prepared b cert
   have paid := physical_paid (ctx := ctx) native route data collected hint b auth
-  have complete : CheckedLedger (full.interactionsWith ch.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) := shape.symm ▸ paid
-  exact ⟨complete,fun typed => (ByteFunding.other_ledger ctx full typed ch.toRaw (ne_of_apply_ne RawChannel.name (by decide))).symm ▸ complete⟩
+  have complete : CheckedLedger (full.interactionsWith HostCallChip.channel.toRaw) (hostCallSites (ctx := ctx) native.1 data packets) := shape.symm ▸ paid
+  exact ⟨complete,fun typed => (ByteFunding.other_ledger ctx full typed HostCallChip.channel.toRaw (ne_of_apply_ne RawChannel.name (by decide))).symm ▸ complete⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

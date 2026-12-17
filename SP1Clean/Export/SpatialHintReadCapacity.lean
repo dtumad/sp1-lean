@@ -11,7 +11,6 @@ execution's HINT_READ bytes and number of calls.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- Exact original HINT_READ row arrays at the three physical indices, including all padding. -/
@@ -129,7 +128,7 @@ theorem HintReadRows.byte_reservation {w : EnsembleWitness (withCumulativeResour
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {data}
     (h : HintReadRows (ctx := ctx) (events := events) (w.tables.map Table.table)
       (execution.mono (InstalledAssembly.nativeBounds preset)) data) :
-    let n := ((hintReadTables w).flatMap (·.interactionsWith byte)).length
+    let n := ((hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
     n ≤ 3 * ctx.limits.writeBytes + 24 * (events.filterMap HintReadDemand.length?).length ∧ n ≤ 51904512 := by
   let run := execution.mono (InstalledAssembly.nativeBounds preset)
   obtain ⟨header,small,_,words⟩ := HintHandlers.tables_heights run data
@@ -141,7 +140,7 @@ theorem HintReadRows.byte_reservation {w : EnsembleWitness (withCumulativeResour
   have calls := (WitnessGeneration.demandHeight_bounds (events.filterMap HintReadDemand.length?).length).1.trans (header.symm.le.trans small)
   have paid : ctx.limits.writeBytes ≤ 2^24 := preset.2.2.2.1
   dsimp only
-  rw [h.ledger byte (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
+  rw [h.ledger Channels.byteChannel.toRaw (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))]
   exact ⟨bound.2.2.2.1,bound.2.2.2.1.trans (by omega)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

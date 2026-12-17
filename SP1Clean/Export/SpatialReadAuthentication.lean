@@ -14,29 +14,28 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteProbe WriteObservationAssembly WriteEffects
 
 private abbrev F := ZMod SP1Prime
-private abbrev versions := (versionChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 
 private theorem version_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
-    w.interactionsWith versions = (observed (hostObserver ctx w)).interactionsWith versions ++
-      ((openingSlot ctx).table w).interactionsWith versions := by
+    w.interactionsWith versionChannel.toRaw = (observed (hostObserver ctx w)).interactionsWith versionChannel.toRaw ++
+      ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw := by
   let final := ctx.rebasedHintQueue
-  have reg := protocol_installed ctx.image ctx.source ctx.target final versions List.mem_cons_self
-  have old : versions ∈ (observer ctx).channels := List.mem_append_left _ reg
-  have preprocessing := observed_ledger (hostObserver ctx w) versions reg (of_decide_eq_true rfl)
-  have observer := observer_ledger ctx (projectNative ctx w) versions old (ne_of_apply_ne RawChannel.name (by decide))
-  exact (projectNative_with_opening ctx w versions (endpoint_version_registered ctx)).trans
-    (congrArg (· ++ ((openingSlot ctx).table w).interactionsWith versions) (preprocessing.trans observer).symm)
+  have reg := protocol_installed ctx.image ctx.source ctx.target final versionChannel.toRaw List.mem_cons_self
+  have old : versionChannel.toRaw ∈ (observer ctx).channels := List.mem_append_left _ reg
+  have preprocessing := observed_ledger (hostObserver ctx w) versionChannel.toRaw reg (of_decide_eq_true rfl)
+  have observer := observer_ledger ctx (projectNative ctx w) versionChannel.toRaw old (ne_of_apply_ne RawChannel.name (by decide))
+  exact (projectNative_with_opening ctx w versionChannel.toRaw (endpoint_version_registered ctx)).trans
+    (congrArg (· ++ ((openingSlot ctx).table w).interactionsWith versionChannel.toRaw) (preprocessing.trans observer).symm)
 
 /-- A unit version requested on the projected physical probe ledger serves reads on
 the shared memory history, whether the matched occurrence is temporal or spatial. -/
 theorem version_serves_replay (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp) {paths : MemoryPaths}
     (replay : RealizedMemoryReplay (hostObserver ctx w) paths) (v : Version F)
-    (pulled : versionChannel.pulledValue v ∈ (observed (hostObserver ctx w)).interactionsWith versions) :
+    (pulled : versionChannel.pulledValue v ∈ (observed (hostObserver ctx w)).interactionsWith versionChannel.toRaw) :
     v.Serves (paths.Reads ctx.source) := by
   have reg := endpoint_version_registered ctx
-  have signed : w.BalancedChannel versions := EnsembleWitness.balancedChannels_of_balanced fit balance _
+  have signed : w.BalancedChannel versionChannel.toRaw := EnsembleWitness.balancedChannels_of_balanced fit balance _
     (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ reg)))))
   have ledger := version_ledger ctx w
   obtain ⟨i,member,payload,push⟩ := signed.exists_push_of_pull (versionChannel.pulledValue v)

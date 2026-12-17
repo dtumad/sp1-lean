@@ -16,10 +16,9 @@ namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory OrdinaryMemoryTransfers
 private abbrev F := ZMod SP1Prime
-private abbrev ch := memoryChannel (p := SP1Prime)
 
 private theorem checkpoint_row (env : Environment F) (checked : HaltPaddingChip.component.operations.ConstraintsHold env)
-    (i : Interaction F) (used : i ∈ HaltPaddingChip.component.operations.interactionValuesWith ch.toRaw env) : i.mult = 0 := by
+    (i : Interaction F) (used : i ∈ HaltPaddingChip.component.operations.interactionValuesWith memoryChannel.toRaw env) : i.mult = 0 := by
   have zero := (HaltPaddingChip.constraints env).mp checked |>.2
   change (valueFromOffset HaltChip.Inputs 0 env).is_real = 0 at zero
   rw [← eval_varFromOffset_valueFromOffset] at zero
@@ -36,13 +35,13 @@ private theorem checkpoint_row (env : Environment F) (checked : HaltPaddingChip.
 /-- The actual checkpoint row has zero signed Memory at every message, and occupies at most six sites. -/
 theorem checkpoint (s t : ExecutionSnapshot) (data : ProverData F) :
     let table := MixedHaltPadding.table s t data
-    LogUpBalanced (table.interactionsWith ch.toRaw) ∧ (table.interactionsWith ch.toRaw).length ≤ 6 := by
+    LogUpBalanced (table.interactionsWith memoryChannel.toRaw) ∧ (table.interactionsWith memoryChannel.toRaw).length ≤ 6 := by
   intro table
   have ok := MixedHaltPadding.checked s t data
   constructor
   · intro msg
     rw [← balanceOf_filter_nonzero]
-    have none : ((table.interactionsWith ch.toRaw).filter (fun i => decide (i.mult ≠ 0))) = [] := by
+    have none : ((table.interactionsWith memoryChannel.toRaw).filter (fun i => decide (i.mult ≠ 0))) = [] := by
       apply List.filter_eq_nil_iff.mpr
       intro i h
       change i ∈ table.table.flatMap _ at h
@@ -51,8 +50,8 @@ theorem checkpoint (s t : ExecutionSnapshot) (data : ProverData F) :
     rw [none]
     rfl
   · rw [Table.interactionsWith_length]
-    have width : table.component.channelWidth ch.toRaw = 6 := by
-      change (HaltPaddingChip.component.operations.interactionsWith ch.toRaw).length = _
+    have width : table.component.channelWidth memoryChannel.toRaw = 6 := by
+      change (HaltPaddingChip.component.operations.interactionsWith memoryChannel.toRaw).length = _
       rw [HaltPaddingChip.interactions,Component.interactionsWith_eq]
       change (((HaltChip.main (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs F)).operations (size HaltChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
       rw [HaltChip.interactionsWith_memory_eq]
@@ -81,9 +80,9 @@ noncomputable def initial (ram : Bool) : Table F :=
 noncomputable def ledger : List (Interaction F) :=
   let init := initial run routed keys data hint
   let tables := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-  let pair (ram : Bool) := (init ram).interactionsWith ch.toRaw ++ (tables (.finalizer ram)).interactionsWith ch.toRaw
-  (pair false ++ pair true) ++ ((MixedHaltPadding.table source target data).interactionsWith ch.toRaw ++
-    interior.flatMap (fun id => (tables id).interactionsWith ch.toRaw))
+  let pair (ram : Bool) := (init ram).interactionsWith memoryChannel.toRaw ++ (tables (.finalizer ram)).interactionsWith memoryChannel.toRaw
+  (pair false ++ pair true) ++ ((MixedHaltPadding.table source target data).interactionsWith memoryChannel.toRaw ++
+    interior.flatMap (fun id => (tables id).interactionsWith memoryChannel.toRaw))
 
 private theorem complete {α : Type} (finals : List α) (select : α → Bool) (g f : α → Interaction F)
     (msg : Array F) (banks : Bool → List (Interaction F))
@@ -104,10 +103,10 @@ private theorem complete {α : Type} (finals : List α) (select : α → Bool) (
 
 private theorem split_unit_bus {α β : Type} (roots : List α) (stream : List β)
     (beginning ending : α → MemoryMsg F) (new prior : β → MemoryMsg F)
-    (funded : LogUpBalanced (((roots.map beginning ++ stream.map new).map ch.pushedValue) ++
-      ((stream.map prior ++ roots.map ending).map ch.pulledValue))) (msg : Array F) :
-    balanceOf (roots.map fun r => ch.pushedValue (beginning r)) msg + balanceOf ((stream.map new).map ch.pushedValue) msg +
-      (balanceOf ((stream.map prior).map ch.pulledValue) msg + balanceOf (roots.map fun r => ch.pulledValue (ending r)) msg) = 0 := by
+    (funded : LogUpBalanced (((roots.map beginning ++ stream.map new).map memoryChannel.pushedValue) ++
+      ((stream.map prior ++ roots.map ending).map memoryChannel.pulledValue))) (msg : Array F) :
+    balanceOf (roots.map fun r => memoryChannel.pushedValue (beginning r)) msg + balanceOf ((stream.map new).map memoryChannel.pushedValue) msg +
+      (balanceOf ((stream.map prior).map memoryChannel.pulledValue) msg + balanceOf (roots.map fun r => memoryChannel.pulledValue (ending r)) msg) = 0 := by
   simpa only [List.map_append, balanceOf_append, List.map_map, Function.comp_def] using funded msg
 
 /-- Full signed physical balance for every genuine mixed execution, with arbitrary supplementary source keys. -/
@@ -116,18 +115,18 @@ theorem balanced : LogUpBalanced (ledger run routed keys data hint) := by
   let tape := MixedMemoryHistory.stream image source events rows
   let finals := (memoryFinalEntries tape).map (terminalOfEntry (p := SP1Prime))
   let s := source.sail.memorySnapshot
-  let g := fun r : Terminal F => ch.pushedValue (genesis s r)
-  let f := fun r : Terminal F => ch.pulledValue r.record
+  let g := fun r : Terminal F => memoryChannel.pushedValue (genesis s r)
+  let f := fun r : Terminal F => memoryChannel.pulledValue r.record
   let selected (ram : Bool) := finals.filter (fun r => r.ram == ram)
   have pair (ram : Bool) := sparse_memory_residual s tape keys (MixedMemoryHistory.addresses_in_layout run.1 routed) data hint ram msg
   let tables := WriteMixedSourceTables.sourcesForKeys run routed data hint keys
-  have residual (ram : Bool) : balanceOf ((initial run routed keys data hint ram).interactionsWith ch.toRaw ++
-      (tables (.finalizer ram)).interactionsWith ch.toRaw) msg =
+  have residual (ram : Bool) : balanceOf ((initial run routed keys data hint ram).interactionsWith memoryChannel.toRaw ++
+      (tables (.finalizer ram)).interactionsWith memoryChannel.toRaw) msg =
         balanceOf ((selected ram).map g) msg + balanceOf ((selected ram).map f) msg := by
     rw [← balanceOf_append]
     exact pair ram
-  let p := balanceOf ((tape.map (message true)).map ch.pushedValue) msg
-  let q := balanceOf ((tape.map (message false)).map ch.pulledValue) msg
+  let p := balanceOf ((tape.map (message true)).map memoryChannel.pushedValue) msg
+  let q := balanceOf ((tape.map (message false)).map memoryChannel.pulledValue) msg
   have full := split_unit_bus finals tape (genesis s) Terminal.record (message true) (message false)
     (MixedMemoryHistory.memory_balanced run.1 routed) msg
   exact complete finals Terminal.ram g f msg _ residual (MixedTargetMemory.terminal_kinds finals) _ _ p q

@@ -12,11 +12,10 @@ namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (exitChannel (p := SP1Prime)).toRaw
 
-private theorem exit_observed (ctx : InstalledAssembly.Context) : bus ∈ (observer ctx).channels := by
+private theorem exit_observed (ctx : InstalledAssembly.Context) : exitChannel.toRaw ∈ (observer ctx).channels := by
   apply List.mem_append_left
-  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
+  change exitChannel.toRaw ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
   rw [channels_eq]
   apply List.mem_append_right
   apply List.mem_cons_of_mem
@@ -25,7 +24,7 @@ private theorem exit_observed (ctx : InstalledAssembly.Context) : bus ∈ (obser
       repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
 
 /-- The public Exit protocol belongs to the 118-table statement's physical channel registry. -/
-theorem exit_registered (ctx : InstalledAssembly.Context) : bus ∈ (assembly ctx).channels :=
+theorem exit_registered (ctx : InstalledAssembly.Context) : exitChannel.toRaw ∈ (assembly ctx).channels :=
   List.mem_append_left _ (List.mem_append_left _ (exit_observed ctx))
 
 /-- The generated Exit ledger balances at the canonical public header and fits at its actual number of occurrences. -/
@@ -37,7 +36,7 @@ theorem fundedWitness_exit {ctx : InstalledAssembly.Context} {events : List Exec
     {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix) :
     let bounds := InstalledAssembly.nativeBounds preset
-    CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith bus)
+    CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith exitChannel.toRaw)
       (WriteMixedExitLedger.occurrences ctx.source ctx.target rows) := by
   intro bounds
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
@@ -48,8 +47,8 @@ theorem fundedWitness_exit {ctx : InstalledAssembly.Context} {events : List Exec
   let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i m => (typed i m).2)
   let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   let observed := withPublicChecks (build original suffix prepared.registered)
-  change CheckedLedger ((statementWitness (ctx := ctx) execution observed data).interactionsWith bus) _
-  rw [statementWitness_other (ctx := ctx) execution observed data bus (exit_observed ctx) (ne_of_apply_ne RawChannel.name (by decide))]
+  change CheckedLedger ((statementWitness (ctx := ctx) execution observed data).interactionsWith exitChannel.toRaw) _
+  rw [statementWitness_other (ctx := ctx) execution observed data exitChannel.toRaw (exit_observed ctx) (ne_of_apply_ne RawChannel.name (by decide))]
   exact WriteMixedExitLedger.public_checked run routed data hint packets bank suffix prepared.registered ctx.commitments execution.1.1 preset
 
 end SP1Clean.Export.NativeShard

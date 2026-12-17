@@ -13,12 +13,11 @@ count both occurrences, including on disabled rows.
 namespace SP1Clean.Export.WriteHostRamLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (HostRamAccessChip.channel (p := SP1Prime)).toRaw
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
 
 private theorem silent (ts : List (Table F)) (cs : List (Component F)) (same : ts.map Table.component = cs)
-    (off : cs.all (fun c => !(c.circuit.channels.map RawChannel.name).contains bus.name) = true) :
-    ts.flatMap (·.interactionsWith bus) = [] := by
+    (off : cs.all (fun c => !(c.circuit.channels.map RawChannel.name).contains (HostRamAccessChip.channel (p := SP1Prime)).toRaw.name) = true) :
+    ts.flatMap (·.interactionsWith HostRamAccessChip.channel.toRaw) = [] := by
   apply List.flatMap_eq_nil_iff.mpr
   intro t member
   apply t.interactionsWith_nil_of_channel_not_mem
@@ -30,23 +29,23 @@ private theorem silent (ts : List (Table F)) (cs : List (Component F)) (same : t
 /-- The original public verifier, including its Memory, host and ordinary receipt checks,
 has exactly the two word tables' host RAM ledgers. -/
 theorem supervisor_ledger (w : EnsembleWitness (base image source target finish)) :
-    w.interactionsWith bus = (raw w (.host (.word false))).interactionsWith bus ++
-      (raw w (.host (.word true))).interactionsWith bus := by
+    w.interactionsWith HostRamAccessChip.channel.toRaw = (raw w (.host (.word false))).interactionsWith HostRamAccessChip.channel.toRaw ++
+      (raw w (.host (.word true))).interactionsWith HostRamAccessChip.channel.toRaw := by
   let host := hostWitness w
-  have reg : bus ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
+  have reg : HostRamAccessChip.channel.toRaw ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by
     simp [HostLocalCore.registry,HostFinalMemory.sourceChannels,HostFinalMemory.externalChannels]
-  have old := host_channel_ledger w bus reg (by decide)
-  have fresh : bus ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels :=
+  have old := host_channel_ledger w HostRamAccessChip.channel.toRaw reg (by decide)
+  have fresh : HostRamAccessChip.channel.toRaw ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels :=
     LocalCore.not_mem_baseEnsemble_channels (by decide)
-  have split := HostLocalCore.interactions_split_new host bus reg fresh
+  have split := HostLocalCore.interactions_split_new host HostRamAccessChip.channel.toRaw reg fresh
     (ne_of_apply_ne RawChannel.name (by decide))
     (by simp [HostRamAccessChip.channel,StaticTable.channel,ProgramImage.writePermissionTable,StaticTable.ofRows,Channel.toRaw])
-  have wrapper : (HostLocalCore.hostCallTable host).interactionsWith bus = [] := by
+  have wrapper : (HostLocalCore.hostCallTable host).interactionsWith HostRamAccessChip.channel.toRaw = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem
     rw [HostLocalCore.hostCallTable_component]
     intro used
-    change bus ∈ (HostCallChip.elaborated (p := SP1Prime)).channelsWithGuarantees ++ _ at used
+    change HostRamAccessChip.channel.toRaw ∈ (HostCallChip.elaborated (p := SP1Prime)).channelsWithGuarantees ++ _ at used
     rw [HostCallChip.channelsWithGuarantees_eq] at used
     have present := List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
     change false = true at present
@@ -60,7 +59,7 @@ theorem supervisor_ledger (w : EnsembleWitness (base image source target finish)
   change (HostHintReadLocal.wordTables host ++ _ : List (Table F)) = _ at resources
   have words : HostHintReadLocal.wordTables host = [raw w (.host (.word false)),raw w (.host (.word true))] := word_tables w
   refine old.symm.trans ?_
-  change host.interactionsWith bus = _
+  change host.interactionsWith HostRamAccessChip.channel.toRaw = _
   rw [split,wrapper,List.nil_append,← aux,List.flatMap_append,receivers,List.nil_append,← resources,
     List.flatMap_append,rest,List.append_nil,words,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,List.append_nil]
 
@@ -92,18 +91,18 @@ variable {events : List ExecutionEvent}
 determined by this same execution, independently of the funding of its Byte window. -/
 theorem compiled :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets rest
-    CheckedLedger (w.interactionsWith bus) (sites events) := by
+    CheckedLedger (w.interactionsWith HostRamAccessChip.channel.toRaw) (sites events) := by
   intro w
   have cells (last : Bool) : (raw w (.host (.word last))).table = (HintHandlers.transferTable run.1 last data).table := by
     exact WriteMixedSourceTables.compiledSource_rows run routed data hint packets finish header _ (.host (.word last))
-  have move (last : Bool) : (raw w (.host (.word last))).interactionsWith bus =
-      (HintHandlers.transferTable run.1 last data).interactionsWith bus := by
+  have move (last : Bool) : (raw w (.host (.word last))).interactionsWith HostRamAccessChip.channel.toRaw =
+      (HintHandlers.transferTable run.1 last data).interactionsWith HostRamAccessChip.channel.toRaw := by
     apply Table.interactionsWith_eq_of_rows _ _ _ (cells last)
-    apply congrArg (fun c : Component F => c.operations.interactionsWith bus)
+    apply congrArg (fun c : Component F => c.operations.interactionsWith HostRamAccessChip.channel.toRaw)
     exact raw_registered w (.host (.word last))
   have height (last : Bool) := ((HintHandlers.tables_heights run.1 data).2.2.2 last).1.trans
     (congrArg WitnessGeneration.demandHeight (HintReadTransfers.selected_length run.1 last))
-  have count (last : Bool) : ((HintHandlers.transferTable run.1 last data).interactionsWith bus).length =
+  have count (last : Bool) : ((HintHandlers.transferTable run.1 last data).interactionsWith HostRamAccessChip.channel.toRaw).length =
       (HintHandlers.transferTable run.1 last data).length * 2 := by
     rw [Table.interactionsWith_length]
     exact congrArg _ (HintReadCapacity.widths (p := SP1Prime) last).2.1
@@ -115,7 +114,7 @@ theorem compiled :
   · have cap := twice_sites_le run.1
     change 2 * sites events ≤ SP1Prime - 1 at cap
     exact ((Nat.le_mul_of_pos_left _ (by decide : 0 < 2)).trans cap).trans_lt (by decide)
-  · have paid (last : Bool) : LogUpBalanced ((HintHandlers.transferTable run.1 last data).interactionsWith bus) :=
+  · have paid (last : Bool) : LogUpBalanced ((HintHandlers.transferTable run.1 last data).interactionsWith HostRamAccessChip.channel.toRaw) :=
       HintReadTransfers.wordTable_hostRam_closed last _ data _
     intro msg
     rw [balanceOf_append,paid false msg,paid true msg,zero_add]

@@ -13,7 +13,6 @@ namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteSourceRegistry WriteProbe.AccessInventory WriteMixedSourceTables
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private def ordinaryPair (r : RoutedEvent) := MixedStateBalance.pair (r.pullState,r.rawPushState)
 
@@ -53,7 +52,7 @@ private theorem bucket_balance (id : InstructionChipId) (es : List id.Event)
     (valid : ∀ e ∈ es, id.Valid e) (data evaluation : ProverData F) (hint : ProverHint F) (fit) (msg : Array F) :
     balanceOf ((InstalledInstructionTables.table id es data hint fit).table.flatMap (fun cells =>
       physicalPair evaluation ⟨supportedChipFor id,cells⟩)) msg = balanceOf (es.flatMap fun e => ordinaryPair ⟨id,e⟩) msg := by
-  let c := installed id
+  let c := installedInstruction id
   let d := c.inputData (InstalledInstructionTables.inputs id es) data
   let value (i : c.Input F) := physicalPair evaluation ⟨supportedChipFor id,c.buildRow i d hint⟩
   let pad := InstalledInstructionTables.paddingInput id
@@ -209,7 +208,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (Channels.stateChannel (p := SP1Prime)).toRaw
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
   ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
@@ -234,8 +232,8 @@ theorem compiled_cpu_state {ctx : InstalledAssembly.Context} {events : List Exec
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
-    CheckedLedger (full.interactionsWith bus) (cpuStateRows core).length ∧
-      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith bus) (cpuStateRows core).length := by
+    CheckedLedger (full.interactionsWith Channels.stateChannel.toRaw) (cpuStateRows core).length ∧
+      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith Channels.stateChannel.toRaw) (cpuStateRows core).length := by
   intro run bank original core initial ordered spatial event full
   have shape := compiled_cpu_state_geometry (ctx := ctx) execution bounds routed data hint packets prepared block added roles extraRows
   have capacity := compiled_cpu_state_capacity (ctx := ctx) execution bounds routed data hint packets prepared preset block added roles extraRows

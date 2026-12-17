@@ -16,7 +16,6 @@ namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory OrdinaryMemoryTransfers MixedMemoryHistory
 private abbrev F := ZMod SP1Prime
-private abbrev ch := memoryChannel (p := SP1Prime)
 
 /-- The original instruction and refresh sources, grouped in the order of the mixed stream partition. -/
 def interior : List Source :=
@@ -47,10 +46,10 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 /-- The actual unit pushes or pulls of the constructed interior tables, retaining every occurrence. -/
 theorem interior_side (post : Bool) :
     let tables := WriteMixedSourceTables.sourcesForKeys run routed data hint requested
-    (interior.flatMap (fun id => OrdinaryMemory.side post (typedTableInteractionsWith (tables id) ch))).Perm
+    (interior.flatMap (fun id => OrdinaryMemory.side post (typedTableInteractionsWith (tables id) memoryChannel))).Perm
       ((stream image source events rows).map (message post)) := by
   intro tables
-  let ledger (id) := typedTableInteractionsWith (tables id) ch
+  let ledger (id) := typedTableInteractionsWith (tables id) memoryChannel
   let regs := MixedBumpInput.memoryRows (rows.map MixedCompiledRow.bumpInput)
   let tape := HintReadTransfers.history image source events
   let fit := WriteMixedSourceTables.heights run routed

@@ -15,7 +15,6 @@ namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteGeneratedByteClients ByteProviderDemand
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- Physical rows of the original supervisor together with its actual outgoing queue cursor. -/
 structure OriginalRows where
@@ -75,7 +74,7 @@ theorem original?_of_statement {ctx : InstalledAssembly.Context} {events : List 
       made.tables.map Table.component = (base ctx.image ctx.source ctx.target made.finish).tables ∧
       ∃ w : EnsembleWitness (base ctx.image ctx.source ctx.target made.finish),
         w.publicInput = ctx.header ∧ made.tables.map Table.table = w.tables.map Table.table ∧
-        w.Constraints ∧ LogUpBalanced (w.interactionsWith byte) := by
+        w.Constraints ∧ LogUpBalanced (w.interactionsWith Channels.byteChannel.toRaw) := by
   intro run
   let release : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := ⟨run,execution.1.2⟩
   obtain ⟨rows,routed,count⟩ := admissibleExecution_routeMixedRows run

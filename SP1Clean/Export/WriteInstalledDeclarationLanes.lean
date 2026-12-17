@@ -10,12 +10,11 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
 
 attribute [local irreducible] base withSources preprocessing WriteMixedSourceTables.ofExecution
 
-private theorem declaration_registered : bus ∈ (preprocessing image source target finish).channels := by
+private theorem declaration_registered : CommitmentDeclaration.channel.toRaw ∈ (preprocessing image source target finish).channels := by
   unfold preprocessing
   change _ ∈ channels ++ (WriteSourceRegistry.withSources image source target finish).channels
   rw [WriteSourceRegistry.channels_eq]
@@ -28,9 +27,9 @@ private theorem declaration_registered : bus ∈ (preprocessing image source tar
 sixteen bank lanes, in physical order. No validity or balance hypothesis is needed. -/
 theorem public_declaration_lanes (w : EnsembleWitness (assembly image source target finish)) :
     let lanes := fun deferred => (List.finRange 8).flatMap fun slot =>
-      (hintHostTable (observed w) (declarationLane deferred slot)).interactionsWith bus
-    w.interactionsWith bus = lanes false ++ lanes true :=
-  (observed_ledger w bus declaration_registered (by decide)).symm.trans (declaration_lanes (observed w))
+      (hintHostTable (observed w) (declarationLane deferred slot)).interactionsWith CommitmentDeclaration.channel.toRaw
+    w.interactionsWith CommitmentDeclaration.channel.toRaw = lanes false ++ lanes true :=
+  (observed_ledger w CommitmentDeclaration.channel.toRaw declaration_registered (by decide)).symm.trans (declaration_lanes (observed w))
 
 variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
@@ -44,18 +43,18 @@ padding requests and repeated messages, for any data at the remaining physical s
 theorem installed_declaration_lanes :
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data remaining) packets
     let lanes := fun deferred => (List.finRange 8).flatMap fun slot =>
-      (WriteMixedHostTables.table run.1 data (.bank deferred (some slot))).interactionsWith bus
-    (withPublicChecks (build w suffix reg)).interactionsWith bus = lanes false ++ lanes true := by
+      (WriteMixedHostTables.table run.1 data (.bank deferred (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
+    (withPublicChecks (build w suffix reg)).interactionsWith CommitmentDeclaration.channel.toRaw = lanes false ++ lanes true := by
   intro w lanes
   let pre := build w suffix reg
-  rw [withPublicChecks_ledger pre bus declaration_registered (by decide), declaration_lanes pre]
-  have perLane (d : Bool) (i : Fin 8) : (hintHostTable pre (declarationLane d i)).interactionsWith bus =
-      (WriteMixedHostTables.table run.1 data (.bank d (some i))).interactionsWith bus := by
+  rw [withPublicChecks_ledger pre CommitmentDeclaration.channel.toRaw declaration_registered (by decide), declaration_lanes pre]
+  have perLane (d : Bool) (i : Fin 8) : (hintHostTable pre (declarationLane d i)).interactionsWith CommitmentDeclaration.channel.toRaw =
+      (WriteMixedHostTables.table run.1 data (.bank d (some i))).interactionsWith CommitmentDeclaration.channel.toRaw := by
     let id := WriteMixedHostTables.Index.bank d (some i)
     have cells := Option.some.inj ((built_hint_host_rows w suffix reg (declarationLane d i)).symm.trans
       (WriteMixedHostTables.original_arrays run routed data hint header remaining packets id))
     apply Table.interactionsWith_eq_of_rows _ _ _ cells
-    apply congrArg (fun c : Component F => c.operations.interactionsWith bus)
+    apply congrArg (fun c : Component F => c.operations.interactionsWith CommitmentDeclaration.channel.toRaw)
     rw [hintHostTable_component, WriteMixedHostTables.registered]
     cases d <;> fin_cases i <;> rfl
   exact congrArg₂ List.append (List.flatMap_congr (fun i _ => perLane false i))

@@ -11,8 +11,6 @@ tables after the compiler has populated the physical Byte providers.
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev program := (Channels.programChannel (p := SP1Prime)).toRaw
 private abbrev charge (ctx : InstalledAssembly.Context) := CumulativeBudget.chargeChannel (p := SP1Prime) (names ctx)
 private abbrev state (ctx : InstalledAssembly.Context) := CumulativeBudget.stateChannel (p := SP1Prime) (names ctx)
 
@@ -66,12 +64,12 @@ private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources
     (prior : ∀ ch ∈ (base ctx).channels, w.interactionsWith ch = old.interactionsWith ch)
     (meters : ∀ ch ∈ [(charge ctx).toRaw,(state ctx).toRaw], (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
       LogUpBalanced (w.interactionsWith ch)) : CompilerFunding ctx w := by
-  have byteReg : byte ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_byte_registered ctx)
-  have programReg : program ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_program_registered ctx)
+  have byteReg : Channels.byteChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_byte_registered ctx)
+  have programReg : Channels.programChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_program_registered ctx)
   refine ⟨header.trans paid.header,constraints,?_,?_,?_⟩
-  · rw [prior byte byteReg]
+  · rw [prior Channels.byteChannel.toRaw byteReg]
     exact paid.byteSites
-  · rw [prior program programReg]
+  · rw [prior Channels.programChannel.toRaw programReg]
     exact paid.programSites
   · intro ch listed
     have registered := fundedChannels_registered ctx listed

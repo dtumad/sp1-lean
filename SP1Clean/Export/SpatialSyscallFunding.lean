@@ -10,7 +10,6 @@ disabled ECALL rows. Its length is the scheduler's rounded ECALL demand.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (Channels.syscallChannel (p := SP1Prime)).toRaw
 
 /-- Number of generic syscall routing sites, including the disabled suffix. -/
 def syscallSites (rows : List MixedCompiledRow) : ℕ :=
@@ -62,30 +61,30 @@ theorem compiled_syscall (block added : List (Table F)) (roles extraRows) :
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
-    CheckedLedger (full.interactionsWith bus) (syscallSites rows) := by
+    CheckedLedger (full.interactionsWith Channels.syscallChannel.toRaw) (syscallSites rows) := by
   intro bounds run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
   let observed := withPublicChecks (build supervisor suffix prepared.registered)
   let cpu := MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall
-  have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 32) rfl
+  have seen : Channels.syscallChannel.toRaw ∈ (observer ctx).channels := List.mem_of_getElem? (i := 32) rfl
   have retained := (ecall_retained ctx).1.compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  have original : bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  have original : Channels.syscallChannel.toRaw ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
     apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.mem_of_getElem? (original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host .ecall)))
-    change bus ∈ (HostCallLedger.producer (p := SP1Prime)).circuit.channels
-    change bus ∈ (HostCallChip.elaborated (p := SP1Prime)).channelsWithGuarantees ++ _
+    change Channels.syscallChannel.toRaw ∈ (HostCallLedger.producer (p := SP1Prime)).circuit.channels
+    change Channels.syscallChannel.toRaw ∈ (HostCallChip.elaborated (p := SP1Prime)).channelsWithGuarantees ++ _
     rw [HostCallChip.channelsWithGuarantees_eq]
     repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem
-  have old : observed.interactionsWith bus = supervisor.interactionsWith bus :=
-    public_original_ledger supervisor suffix prepared.registered bus original (ne_of_apply_ne RawChannel.name (by decide))
+  have old : observed.interactionsWith Channels.syscallChannel.toRaw = supervisor.interactionsWith Channels.syscallChannel.toRaw :=
+    public_original_ledger supervisor suffix prepared.registered Channels.syscallChannel.toRaw original (ne_of_apply_ne RawChannel.name (by decide))
       (of_decide_eq_true rfl) (by decide)
-  have generated : (raw supervisor (.host .ecall)).interactionsWith bus = cpu.interactionsWith bus := by
+  have generated : (raw supervisor (.host .ecall)).interactionsWith Channels.syscallChannel.toRaw = cpu.interactionsWith Channels.syscallChannel.toRaw := by
     apply Table.interactionsWith_eq_of_rows
     · exact WriteMixedSourceTables.compiledSource_rows run routed data hint packets ctx.rebasedHintQueue ctx.header _ (.host .ecall)
     · rw [raw_registered]
       rfl
-  have ledger : full.interactionsWith bus = cpu.interactionsWith bus :=
+  have ledger : full.interactionsWith Channels.syscallChannel.toRaw = cpu.interactionsWith Channels.syscallChannel.toRaw :=
     retained.1.trans (old.trans ((MixedSyscallLedger.supervisor supervisor).trans generated))
   rw [ledger]
   exact of_disabled (MixedSyscallTable.routing_weights run.1 routed data hint _) (site_bound execution preset routed)

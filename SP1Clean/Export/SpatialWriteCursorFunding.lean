@@ -13,18 +13,17 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (WriteEffects.cursorChannel (p := SP1Prime)).toRaw
 
 private theorem cursor_endpoints {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
     (w : EnsembleWitness (WriteObservationAssembly.assembly image source target final)) :
-    (w.interactionsWith bus).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: (observed w).interactionsWith bus) := by
-  have registered : bus ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
-  have pub := public_endpoint_perm w bus (protocol_installed image source target final _ registered)
-  simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,bus,Channel.toRaw] using pub
+    (w.interactionsWith WriteEffects.cursorChannel.toRaw).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: (observed w).interactionsWith WriteEffects.cursorChannel.toRaw) := by
+  have registered : WriteEffects.cursorChannel.toRaw ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
+  have pub := public_endpoint_perm w WriteEffects.cursorChannel.toRaw (protocol_installed image source target final _ registered)
+  simpa [Channel.pushedValue,Channel.pulledValue,closeChannel,cursorChannel,WriteEffects.cursorChannel.toRaw,Channel.toRaw] using pub
 
 private theorem public_cursor_start {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
     (w : EnsembleWitness (preprocessing image source target final)) :
-    ((withPublicChecks w).interactionsWith bus).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: w.interactionsWith bus) :=
+    ((withPublicChecks w).interactionsWith WriteEffects.cursorChannel.toRaw).Perm (cursorChannel.pushedValue (initialCursor source.clock) :: w.interactionsWith WriteEffects.cursorChannel.toRaw) :=
   cursor_endpoints (image := image) (source := source) (target := target) (final := final) (withPublicChecks w)
 
 attribute [local irreducible] WriteSourceRegistry.base WriteObservationAssembly.preprocessing WriteObservationAssembly.build in
@@ -32,15 +31,15 @@ private theorem cursor_slots {image : ProgramImage} {source target : ExecutionSn
     (w : EnsembleWitness (base image source target final)) {suffix : List (Table F)}
     (registry : suffix.map Table.component = tables source target) {left right : Table F}
     (dispatch : suffix[8]? = some left) (close : suffix[14]? = some right) :
-    ((withPublicChecks (build w suffix registry)).interactionsWith bus).Perm
-      (([cursorChannel.pushedValue (initialCursor source.clock)] ++ left.interactionsWith bus) ++ right.interactionsWith bus) := by
+    ((withPublicChecks (build w suffix registry)).interactionsWith WriteEffects.cursorChannel.toRaw).Perm
+      (([cursorChannel.pushedValue (initialCursor source.clock)] ++ left.interactionsWith WriteEffects.cursorChannel.toRaw) ++ right.interactionsWith WriteEffects.cursorChannel.toRaw) := by
   let pre := build w suffix registry
-  have registered : bus ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
-  have parts := fresh_slots_ledger pre bus registered (ne_of_apply_ne RawChannel.name (by decide))
-  have uses : selectedSlots source target bus = [8,14] := rfl
+  have registered : WriteEffects.cursorChannel.toRaw ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 11) rfl
+  have parts := fresh_slots_ledger pre WriteEffects.cursorChannel.toRaw registered (ne_of_apply_ne RawChannel.name (by decide))
+  have uses : selectedSlots source target WriteEffects.cursorChannel.toRaw = [8,14] := rfl
   simp only [uses,List.flatMap_cons,List.flatMap_nil,List.append_nil] at parts
-  have leftEq := build_slot_ledger w suffix registry 8 left dispatch bus
-  have rightEq := build_slot_ledger w suffix registry 14 right close bus
+  have leftEq := build_slot_ledger w suffix registry 8 left dispatch WriteEffects.cursorChannel.toRaw
+  have rightEq := build_slot_ledger w suffix registry 14 right close WriteEffects.cursorChannel.toRaw
   have pair := parts.trans (congrArg₂ List.append leftEq rightEq)
   exact (public_cursor_start pre).trans (List.Perm.of_eq (congrArg (_ :: ·) pair))
 
@@ -52,7 +51,7 @@ private theorem observer_cursor {image : ProgramImage} {source target : Executio
     (registry : suffix.map Table.component = tables source target)
     (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data fit))
     (close : suffix[14]? = some (closeTable source target events data)) :
-    CheckedLedger ((withPublicChecks (build w suffix registry)).interactionsWith bus)
+    CheckedLedger ((withPublicChecks (build w suffix registry)).interactionsWith WriteEffects.cursorChannel.toRaw)
       (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall)) := by
   have result := compiled_cursor run collected data fit
   exact CheckedLedger.of_perm (CheckedLedger.of_size_lt result.1 (result.1 ▸ result.2.1) result.2.2)
@@ -77,14 +76,14 @@ theorem compiled_writeCursor {readers : WriteAllocation.Readers} (collected : na
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := accountReads event
-    CheckedLedger (full.interactionsWith bus) (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall)) := by
+    CheckedLedger (full.interactionsWith WriteEffects.cursorChannel.toRaw) (2 + 2 * WitnessGeneration.demandHeight (events.countP WriteObservations.isWriteCall)) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-  have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 11) rfl
+  have seen : WriteEffects.cursorChannel.toRaw ∈ (observer ctx).channels := List.mem_of_getElem? (i := 11) rfl
   have kept := (writePositions_retained ctx).1.compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  rw [show full.interactionsWith bus = _ from kept.1]
+  rw [show full.interactionsWith WriteEffects.cursorChannel.toRaw = _ from kept.1]
   exact observer_cursor run.1 collected data fit original prepared.registered dispatch close
 
 end SP1Clean.Export.NativeShard.SpatialReads

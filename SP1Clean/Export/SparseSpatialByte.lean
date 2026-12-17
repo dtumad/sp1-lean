@@ -13,24 +13,23 @@ spatial clients this computation returns the canonical funded witness.
 namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 open Circuit Air.Flat Semantics Soundness ByteProviderDemand
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 /-- All real and disabled Byte interactions of the public verifier and its spatial clients. -/
 def physicalReaders : List (Interaction F) :=
   let ens := withCumulativeResources ctx
-  (ens.verifierOperations.interactionValues w.data.publicEnvironment).filter (fun i => i.channel.name == byte.name) ++
-    (w.tables.take 32 ++ w.tables.drop 55).flatMap (fun t => t.interactions.filter (fun i => i.channel.name == byte.name))
+  (ens.verifierOperations.interactionValues w.data.publicEnvironment).filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name) ++
+    (w.tables.take 32 ++ w.tables.drop 55).flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (Channels.byteChannel (p := SP1Prime)).toRaw.name))
 
 /-- Selecting the registered channel by name retains its complete typed ledger. -/
 theorem physicalReaders_eq : physicalReaders ctx w = readers ctx w := by
   let ens := withCumulativeResources ctx
-  have bus : byte ∈ ens.channels :=
+  have bus : Channels.byteChannel.toRaw ∈ ens.channels :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (spatial_byte_registered ctx)))
-  refine congrArg₂ List.append (ens.verifier_filter_name byte _ bus) (List.flatMap_congr fun t member => ?_)
+  refine congrArg₂ List.append (ens.verifier_filter_name Channels.byteChannel.toRaw _ bus) (List.flatMap_congr fun t member => ?_)
   have original : t ∈ w.tables := (List.mem_append.mp member).elim List.mem_of_mem_take List.mem_of_mem_drop
-  exact ens.table_filter_name byte t (w.tables_map_component ▸ List.mem_map_of_mem (f := Table.component) original) bus
+  exact ens.table_filter_name Channels.byteChannel.toRaw t (w.tables_map_component ▸ List.mem_map_of_mem (f := Table.component) original) bus
 
 /-- Rebuild the exact 23 provider buckets and bind every retained table to the final data.
 Construction takes the physical witness and the public context. -/

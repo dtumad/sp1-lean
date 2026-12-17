@@ -12,7 +12,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- On every prior channel the 26 physical instruction tables have the literal mixed compiler ledger. -/
@@ -45,7 +44,7 @@ theorem Block.Placed.byte_reservation
   intro run placed reserved hints w
   unfold instructionAndReadByteSites
   have previous := reserved.with_hint_reads execution.1.1 preset hints
-  have physical := placed.instruction_ledger (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) byte
+  have physical := placed.instruction_ledger (WriteMixedSourceTables.sourcesForKeys_registered run routed data hint keys) Channels.byteChannel.toRaw
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))
   have fetches := (WriteMixedSourceTables.instruction_reservation routed data hint keys execution.1 preset).2
   change ((instructionTables w).flatMap _) = _ at physical

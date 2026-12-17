@@ -13,7 +13,6 @@ padding. Reconstructing that observer leaves all 121 prior arrays and the header
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects Semantics
 
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 
 theorem project_fit (w : EnsembleWitness (assembly ctx)) (fit : w.InteractionsFit .logUp) :
@@ -29,7 +28,7 @@ theorem project_balance (w : EnsembleWitness (assembly ctx)) (paid : w.Balanced 
   exact paid ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))
 
 include ctx in
-private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth byte = 4 := by
+private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth Channels.byteChannel.toRaw = 4 := by
   let final := ctx.rebasedHintQueue
   have widths := WriteObservationAssembly.observer_byte_widths ctx.image ctx.source ctx.target final
   have sel := congrArg (fun xs : List ℕ => xs[8]?) widths
@@ -38,10 +37,10 @@ private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidt
 private theorem dispatch_room (w : EnsembleWitness (base ctx)) (fit : w.InteractionsFit .logUp) :
     2 * (((dispatchSlot ctx).table w).table.length + 1) < SP1Prime := by
   let t := (dispatchSlot ctx).table w
-  have contribution := w.table_cost_le ((dispatchSlot ctx).table_mem w) byte
+  have contribution := w.table_cost_le ((dispatchSlot ctx).table_mem w) Channels.byteChannel.toRaw
   rw [w.channelOccurrences_eq_length,(dispatchSlot ctx).table_component,dispatch_width ctx] at contribution
-  have bound := of_decide_eq_true (fit byte (List.mem_cons_of_mem _ (spatial_byte_registered ctx)))
-  change (w.interactionsWith byte).length < SP1Prime at bound
+  have bound := of_decide_eq_true (fit Channels.byteChannel.toRaw (List.mem_cons_of_mem _ (spatial_byte_registered ctx)))
+  change (w.interactionsWith Channels.byteChannel.toRaw).length < SP1Prime at bound
   change t.length * 4 ≤ _ at contribution
   change 2 * (t.length+1) < SP1Prime
   have prime : 2 < SP1Prime := by decide

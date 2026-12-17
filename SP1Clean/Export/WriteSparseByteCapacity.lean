@@ -12,18 +12,17 @@ even for a word requested only by a native read-only observer.
 namespace SP1Clean.Export.WriteSparseByteCapacity
 open Circuit Air.Flat Semantics Soundness Machine TraceGen Channels WriteSourceRegistry WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (byteChannel (p := SP1Prime)).toRaw
 /-- Select exactly the native Byte channel by its unique installed name. -/
 def onByte (a : AbstractInteraction F) := a.channel.name == "SP1Byte"
 
 /-- An original supervisor component has exactly the Byte width read from its symbolic row. -/
 theorem named_width {image : ProgramImage} {initial final : ExecutionSnapshot} {finish : HostHintQueue.State F}
     (c : Component F) (registered : c ∈ (base image initial final finish).tables) :
-    c.channelWidth bus = c.rowOperations.interactions.countP onByte := by
+    c.channelWidth byteChannel.toRaw = c.rowOperations.interactions.countP onByte := by
   classical
   let ens := base image initial final finish
-  have declared : bus ∈ ens.channels := ens.tables_channels (original .refresh) (List.mem_of_getElem? (original_at image initial final finish .refresh))
-    (show bus ∈ (original .refresh : Component F).circuit.channels from List.mem_cons_self)
+  have declared : byteChannel.toRaw ∈ ens.channels := ens.tables_channels (original .refresh) (List.mem_of_getElem? (original_at image initial final finish .refresh))
+    (show byteChannel.toRaw ∈ (original .refresh : Component F).circuit.channels from List.mem_cons_self)
   rw [Component.channelWidth,Component.interactionsWith_eq,Operations.interactionsWith,List.countP_eq_length_filter]
   apply congrArg List.length
   apply List.filter_congr
@@ -133,8 +132,8 @@ private theorem target_width (s : MemorySnapshot) : (MixedTargetMemory.checkComp
 
 /-- Actual Byte widths of the ordered RAM initializer, ordered RAM finalizer and target validator. -/
 theorem ram_widths (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State F) :
-    (SnapshotMemoryEnsemble.ramView initial.sail.memorySnapshot).component.channelWidth bus = 53 ∧
-    (original (.finalizer true)).channelWidth bus = 9 ∧ (MixedTargetMemory.checkComponent final.sail.memorySnapshot true).channelWidth bus = 44 := by
+    (SnapshotMemoryEnsemble.ramView initial.sail.memorySnapshot).component.channelWidth byteChannel.toRaw = 53 ∧
+    (original (.finalizer true)).channelWidth byteChannel.toRaw = 9 ∧ (MixedTargetMemory.checkComponent final.sail.memorySnapshot true).channelWidth byteChannel.toRaw = 44 := by
   have init : (SnapshotMemoryEnsemble.ramView initial.sail.memorySnapshot).component ∈ (base image initial final finish).tables := by
     apply List.mem_of_mem_take (i := 6)
     rw [boundary_prefix]
@@ -215,8 +214,8 @@ private theorem slot_cost {image : ProgramImage} {initial final : ExecutionSnaps
     (w : EnsembleWitness (base image initial final finish)) (i : Fin w.tables.length)
     (t : Table F) (registered : (base image initial final finish).tables[i.val]? = some t.component)
     (cells : (w.tables.map Table.table)[i.val]? = some t.table) {h k : ℕ}
-    (height : t.length = h) (width : t.component.channelWidth bus = k) :
-    w.tables[i.val].length * w.tables[i.val].component.channelWidth bus = h*k := by
+    (height : t.length = h) (width : t.component.channelWidth byteChannel.toRaw = k) :
+    w.tables[i.val].length * w.tables[i.val].component.channelWidth byteChannel.toRaw = h*k := by
   have comp := congrArg (fun cs : List (Component F) => cs[i.val]?) w.tables_map_component
   rw [List.getElem?_map,List.getElem?_eq_getElem i.isLt,Option.map_some] at cells comp
   rw [registered] at comp
@@ -237,7 +236,7 @@ attribute [local irreducible] base WriteGeneratedByteClients.supervisor
 theorem supervisor_lower_bound :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets rest
     let count := ramCount initial (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets) data hint
-    106 * WitnessGeneration.demandHeight count ≤ (w.interactionsWith bus).length := by
+    106 * WitnessGeneration.demandHeight count ≤ (w.interactionsWith byteChannel.toRaw).length := by
   intro w count
   let stream := MixedMemoryHistory.stream image initial events rows
   let keys := WriteBoundaryBuild.demandKeys events packets
@@ -250,7 +249,7 @@ theorem supervisor_lower_bound :
   let validator := WriteMixedFixedResources.table run routed data hint packets (.check true)
   have size : w.tables.length = 98 := w.same_length.symm.trans (base_length ..)
   let slot (n : Fin 98) : Fin w.tables.length := ⟨n.val,by rw [size]; exact n.isLt⟩
-  let cost (i : Fin w.tables.length) := w.tables[i.val].length * w.tables[i.val].component.channelWidth bus
+  let cost (i : Fin w.tables.length) := w.tables[i.val].length * w.tables[i.val].component.channelWidth byteChannel.toRaw
   obtain ⟨iw,fw,tw⟩ := ram_widths image initial final finish
   have first : (base image initial final finish).tables[1]? = some incoming.component := by
     rw [← List.getElem?_take_of_lt (by decide : 1 < 6),boundary_prefix]
@@ -270,7 +269,7 @@ theorem supervisor_lower_bound :
     apply List.Nodup.of_map Fin.val
     change [1,4,95].Nodup
     decide
-  have sum := w.selected_table_cost_le _ unique bus
+  have sum := w.selected_table_cost_le _ unique byteChannel.toRaw
   change cost (slot 1) + (cost (slot 4) + (cost (slot 95) + 0)) ≤ _ at sum
   rw [c₁,c₂,c₃,w.channelOccurrences_eq_length] at sum
   change 106 * h ≤ _
@@ -281,7 +280,7 @@ tables alone exceed KoalaBear's Byte occurrence limit on every observer installa
 theorem assembled_overflow (suffix : List (Table F)) (registered : suffix.map Table.component = WriteObservationAssembly.tables initial final)
     (large : 2^24 < ramCount initial (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets) data hint) :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets rest
-    SP1Prime ≤ ((WriteObservationAssembly.build w suffix registered).interactionsWith bus).length := by
+    SP1Prime ≤ ((WriteObservationAssembly.build w suffix registered).interactionsWith byteChannel.toRaw).length := by
   intro w
   let n := ramCount initial (MixedMemoryHistory.stream image initial events rows) (WriteBoundaryBuild.demandKeys events packets) data hint
   change 2^24 < n at large
@@ -290,9 +289,9 @@ theorem assembled_overflow (suffix : List (Table F)) (registered : suffix.map Ta
   rw [height,Nat.pow_lt_pow_iff_right (by decide)] at lt
   have lo : 2^25 ≤ 2^e := Nat.pow_le_pow_right (by decide) lt
   have spent := supervisor_lower_bound run routed finish data hint header packets rest
-  change 106 * WitnessGeneration.demandHeight n ≤ (w.interactionsWith bus).length at spent
+  change 106 * WitnessGeneration.demandHeight n ≤ (w.interactionsWith byteChannel.toRaw).length at spent
   rw [height] at spent
-  rw [WriteObservationAssembly.build_ledger,installSources_ledger _ _ (fun e => (by decide : bus.name ≠ WriteProbe.readbackChannel.toRaw.name) (congrArg RawChannel.name e)),List.length_append]
+  rw [WriteObservationAssembly.build_ledger,installSources_ledger _ _ (fun e => (by decide : (byteChannel (p := SP1Prime)).toRaw.name ≠ WriteProbe.readbackChannel.toRaw.name) (congrArg RawChannel.name e)),List.length_append]
   apply (show SP1Prime ≤ 106 * 2^25 by decide).trans
   omega
 

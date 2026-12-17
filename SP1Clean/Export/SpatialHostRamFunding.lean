@@ -11,7 +11,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard WriteObservationAssembly WriteSourceRegistry
 
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (HostRamAccessChip.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -29,19 +28,19 @@ theorem compiled_hostRam (block added : List (Table F)) (roles extraRows) :
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
-    CheckedLedger (full.interactionsWith bus) (WriteHostRamLedger.sites events) := by
+    CheckedLedger (full.interactionsWith HostRamAccessChip.channel.toRaw) (WriteHostRamLedger.sites events) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let supervisor := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-  have seen : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 41) rfl
+  have seen : HostRamAccessChip.channel.toRaw ∈ (observer ctx).channels := List.mem_of_getElem? (i := 41) rfl
   have retained := (hostRam_retained ctx).compiler_ledger routed data hint packets execution bounds prepared seen
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  have original : bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+  have original : HostRamAccessChip.channel.toRaw ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
     apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.mem_of_getElem?
       (original_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host (.word false))))
     exact List.mem_append_right _ (List.mem_cons_of_mem _ List.mem_cons_self)
-  have same : full.interactionsWith bus = supervisor.interactionsWith bus := retained.1.trans
-    (public_original_ledger supervisor suffix prepared.registered bus original
+  have same : full.interactionsWith HostRamAccessChip.channel.toRaw = supervisor.interactionsWith HostRamAccessChip.channel.toRaw := retained.1.trans
+    (public_original_ledger supervisor suffix prepared.registered HostRamAccessChip.channel.toRaw original
       (ne_of_apply_ne RawChannel.name (by decide)) (of_decide_eq_true rfl) (by decide))
   rw [same]
   exact WriteHostRamLedger.compiled run routed data hint ctx.header packets bank

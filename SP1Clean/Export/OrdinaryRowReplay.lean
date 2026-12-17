@@ -13,7 +13,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem pc_lt (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) :
     (RoutedEvent.mk id e).pc < 2 ^ 48 := by
@@ -40,7 +39,7 @@ theorem replay {image : ProgramImage} (imageValid : image.Valid)
     (listed : InstructionProgram.message result.routed.id result.routed.event ∈ image.programRows)
     (valid : result.routed.id.Valid result.routed.event) (data : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     RowWiring (r.toChipRow data).view (r.ordinaryRowFacts data) ∧
       RowEffect image.program (r.toChipRow data).view source.sail target.sail ∧
@@ -52,7 +51,7 @@ theorem replay {image : ProgramImage} (imageValid : image.Valid)
   have runs := ordinary_plan_values step configured loaded encoded projected plan
   have pulls := pulls_source projected made phase canonical valid runs data data hint
   have decoding := generated_decode imageValid id e valid (InstructionEvent.compiled_opcode_mem projected made) listed data hint
-  have state := (GeneratedInstructionView.of_cells id e data cells ((installed id).rowInput_buildRow actual data data hint)).1
+  have state := (GeneratedInstructionView.of_cells id e data cells ((installedInstruction id).rowInput_buildRow actual data data hint)).1
   have atPc := generated_pc (r.toChipRow data).view state (pc_lt id e valid)
   have coords := (compileInstructionEvent?_coordinates made).2
   change result.routed.pc = _ at coords

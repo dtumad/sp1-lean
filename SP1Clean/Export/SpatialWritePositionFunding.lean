@@ -12,7 +12,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteEffects WriteEffects.Witness
 open WriteObservationAssembly WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (WriteEffects.positionChannel (p := SP1Prime)).toRaw
 
 /-- Two physical positions on every padded dispatcher and every padded grouped guest word. -/
 def writePositionSites (events : List ExecutionEvent) (packets : List WriteObservations.Packet) :=
@@ -28,9 +27,9 @@ private theorem observer_positions {image : ProgramImage} {source target : Execu
     (w : EnsembleWitness (base image source target final)) {suffix : List (Table F)} (registry : suffix.map Table.component = tables source target)
     (dispatch : suffix[8]? = some (dispatchTable (inputs entries).dispatches data dh))
     (group : suffix[9]? = some (groupTable (entries.flatMap (Entry.placementGroups (.fromEndpoints source.host target.host))) data gh)) :
-    CheckedLedger ((withPublicChecks (build w suffix registry)).interactionsWith bus) (writePositionSites events packets) := by
-  have reg : bus ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 9) rfl
-  have same := build_pair_ledger w suffix registry bus reg (ne_of_apply_ne RawChannel.name (by decide)) (by decide)
+    CheckedLedger ((withPublicChecks (build w suffix registry)).interactionsWith WriteEffects.positionChannel.toRaw) (writePositionSites events packets) := by
+  have reg : WriteEffects.positionChannel.toRaw ∈ WriteObservationAssembly.channels := List.mem_of_getElem? (i := 9) rfl
+  have same := build_pair_ledger w suffix registry WriteEffects.positionChannel.toRaw reg (ne_of_apply_ne RawChannel.name (by decide)) (by decide)
     8 9 rfl _ _ dispatch group
   rw [same]
   have result := compiled_positions run collected data dh gh
@@ -61,14 +60,14 @@ theorem compiled_writePositions {readers : WriteAllocation.Readers} (collected :
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := accountReads event
-    CheckedLedger (full.interactionsWith bus) (writePositionSites events packets) := by
+    CheckedLedger (full.interactionsWith WriteEffects.positionChannel.toRaw) (writePositionSites events packets) := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
-  have mem : bus ∈ (observer ctx).channels := List.mem_of_getElem? (i := 9) rfl
+  have mem : WriteEffects.positionChannel.toRaw ∈ (observer ctx).channels := List.mem_of_getElem? (i := 9) rfl
   have kept := (writePositions_retained ctx).2.compiler_ledger routed data hint packets execution bounds prepared mem
     (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide)) block added roles extraRows
-  rw [show full.interactionsWith bus = _ from kept.1]
+  rw [show full.interactionsWith WriteEffects.positionChannel.toRaw = _ from kept.1]
   exact observer_positions run.1 collected seen data dh gh original prepared.registered dispatch group
 
 end SP1Clean.Export.NativeShard.SpatialReads

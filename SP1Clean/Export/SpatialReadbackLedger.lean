@@ -10,14 +10,13 @@ on readback. The counted temporal supplier at 98 is its only reader.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen WriteProbe AccessInventory WriteSourceRegistry SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (readbackChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 private abbrev prior := withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 private abbrev native := base ctx.image ctx.source ctx.target ctx.rebasedHintQueue
 
 private theorem widen_silent {c : Component F}
-    (member : c ∈ OrderedGaps.gapComponents ctx.source.sail.memorySnapshot) : bus ∉ c.circuit.channels := by
+    (member : c ∈ OrderedGaps.gapComponents ctx.source.sail.memorySnapshot) : readbackChannel.toRaw ∉ c.circuit.channels := by
   obtain ⟨id,present,rfl⟩ := List.mem_map.mp member
   intro used
   rcases OrderedGaps.provider_channels _ _ used with old | changed
@@ -28,7 +27,7 @@ private theorem widen_silent {c : Component F}
       exact List.mem_map_of_mem present
     exact readback_absent ctx.image ctx.source ctx.target ctx.rebasedHintQueue
       ((native ctx).tables_channels _ (List.mem_of_mem_take registered) old)
-  · exact (by decide : bus.name ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (congrArg RawChannel.name changed)
+  · exact (by decide : (readbackChannel (p := SP1Prime)).toRaw.name ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (congrArg RawChannel.name changed)
 
 private theorem after_head (i : ℕ) (later : 3 ≤ i) :
     (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (prior ctx).tables.drop 3)[i]? = (prior ctx).tables[i]? := by
@@ -38,7 +37,7 @@ private theorem after_head (i : ℕ) (later : 3 ≤ i) :
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources NativeShard.assembly OrderedGaps.assembly
 
 private theorem not_publisher {i : ℕ} (none : sourceAt i = Option.none) {c : Component F}
-    (selected : (prior ctx).tables[i]? = some c) : bus ∉ c.circuit.channels := by
+    (selected : (prior ctx).tables[i]? = some c) : readbackChannel.toRaw ∉ c.circuit.channels := by
   have same : (prior ctx).tables[i]? = (native ctx).tables[i]? := by
     rw [prior,WriteSourceRegistry.tables_eq,List.getElem?_mapIdx]
     change ((native ctx).tables[i]?).map (decorate i) = _
@@ -55,8 +54,8 @@ physical group order. Every inactive and repeated occurrence is retained. -/
 theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (original : Source → Table F)
     (reg : ∀ id, (original id).component = AccessInventory.original id)
     (cells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table) :
-    ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith bus)).Perm (sources.flatMap (fun id =>
-      (publish id (original id) (reg id)).interactionsWith bus)) := by
+    ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap (fun id =>
+      (publish id (original id) (reg id)).interactionsWith readbackChannel.toRaw)) := by
   let rows := w.tables.take (packetWindow ctx).start
   have n : rows.length = 98 := by
     have size := w.same_length.symm.trans (OrderedGaps.table_count ctx)
@@ -103,19 +102,19 @@ variable {ctx} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) {ori
 theorem whole_readback (cells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table) :
     let spatial := install ctx w b.previous b.added cert.previous_roles cert.added_roles
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
-    CheckedLedger (full.interactionsWith bus) (b.point.length + (records original).length) := by
+    CheckedLedger (full.interactionsWith readbackChannel.toRaw) (b.point.length + (records original).length) := by
   intro spatial full
-  let readers := b.point.interactionsWith bus
-  let pubs := sources.flatMap (fun id => (publish id (original id) (reg id)).interactionsWith bus)
-  have fullEq := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events bus
+  let readers := b.point.interactionsWith readbackChannel.toRaw
+  let pubs := sources.flatMap (fun id => (publish id (original id) (reg id)).interactionsWith readbackChannel.toRaw)
+  have fullEq := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events readbackChannel.toRaw
     (SpatialReads.readback_registered ctx)
-  change full.interactionsWith bus = spatial.interactionsWith bus at fullEq
-  have baseEq := install_ledger ctx w b.previous b.added cert.previous_roles cert.added_roles bus
-  change spatial.interactionsWith bus = _ at baseEq
-  rw [show w.verifierInteractionsWith bus = [] from readback_verifier_silent ctx _,readback_tail ctx w,
+  change full.interactionsWith readbackChannel.toRaw = spatial.interactionsWith readbackChannel.toRaw at fullEq
+  have baseEq := install_ledger ctx w b.previous b.added cert.previous_roles cert.added_roles readbackChannel.toRaw
+  change spatial.interactionsWith readbackChannel.toRaw = _ at baseEq
+  rw [show w.verifierInteractionsWith readbackChannel.toRaw = [] from readback_verifier_silent ctx _,readback_tail ctx w,
     List.nil_append,List.append_nil,List.append_assoc,← List.flatMap_append,readback_role b cert.previous_roles cert.added_roles] at baseEq
   have prefixPaid := readback_sources ctx w original reg cells
-  change ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith bus)).Perm pubs at prefixPaid
+  change ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith readbackChannel.toRaw)).Perm pubs at prefixPaid
   have perm := ((List.Perm.of_eq (fullEq.trans baseEq)).trans (prefixPaid.append_right readers)).trans List.perm_append_comm
   apply cert.readback.of_perm
   simpa only [AccessInventory.ledger,List.flatMap_cons,List.flatMap_map] using perm

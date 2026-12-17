@@ -12,7 +12,6 @@ namespace SP1Clean.Export.CommitmentReaders
 open Circuit Air.Flat Machine Semantics TraceGen FormalModel.Shard
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := CommitmentDeclaration.channel (p := SP1Prime)
 
 variable {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
   {statement : CommitmentStatement}
@@ -22,7 +21,7 @@ variable {limits : ResourceLimits} {image : ProgramImage} {source target : Execu
 /-- The reads of the eight original components of a physical bank, retaining padding. -/
 noncomputable def reads (d : Bool) : List (Interaction F) :=
   (List.finRange 8).flatMap fun slot =>
-    (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith ch.toRaw
+    (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
 
 /-- The provider has sixteen sites, followed in the count by the actual heights of both banks. -/
 def sites : ℕ := 16 + CommitBanks.declarationSites (WriteMixedHostTables.bankRows run false) +
@@ -34,7 +33,7 @@ private theorem reads_length (d : Bool) :
 
 private theorem reads_sum (d : Bool) (msg : Array F) :
     balanceOf (reads run data d) msg =
-      balanceOf ((CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)).map ch.pulledValue) msg :=
+      balanceOf ((CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)).map CommitmentDeclaration.channel.pulledValue) msg :=
   CommitBanks.declarationLedger_sum d _ data (WriteMixedHostTables.bankLaneFits run d) msg
 
 private theorem sites_bound (preset : limits.LE (.native SP1Prime)) : sites run < SP1Prime := by
@@ -52,13 +51,13 @@ private theorem sites_bound (preset : limits.LE (.native SP1Prime)) : sites run 
 including empty banks and repeated declarations. -/
 theorem physical_checked (preset : limits.LE (.native SP1Prime)) :
     CheckedLedger ((reads run data false ++ reads run data true) ++
-      (provider run agreement data).interactionsWith ch.toRaw) (sites run) := by
+      (provider run agreement data).interactionsWith CommitmentDeclaration.channel.toRaw) (sites run) := by
   obtain ⟨_, _, providerCount, activePaid⟩ := provider_checked run agreement data
   have fixed : (CommitmentDeclaration.table (p := SP1Prime) statement).height = 16 := by
     simp only [StaticTable.height, CommitmentDeclaration.table, StaticTable.ofRows, CommitmentDeclaration.rows,
       List.length_append, List.length_ofFn]
     decide
-  let ledger := (reads run data false ++ reads run data true) ++ (provider run agreement data).interactionsWith ch.toRaw
+  let ledger := (reads run data false ++ reads run data true) ++ (provider run agreement data).interactionsWith CommitmentDeclaration.channel.toRaw
   have count : ledger.length = sites run := by
     simp only [ledger, List.length_append, reads_length, providerCount, fixed, sites]
     omega

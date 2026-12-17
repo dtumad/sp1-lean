@@ -11,7 +11,6 @@ a registered table is Byte-silent.
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context}
 
@@ -21,10 +20,10 @@ def instructionTables (w : EnsembleWitness (withCumulativeResources ctx)) : List
 
 /-- Complete Byte traffic on the 35 installed instruction, RAM and read tables. -/
 noncomputable def instructionAndReadByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
-  ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum +
-    ((hintReadTables w).flatMap (·.interactionsWith byte)).length +
-    ((instructionTables w).flatMap (·.interactionsWith byte)).length +
-    (((openingSlot ctx).table w).interactionsWith byte).length
+  ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum +
+    ((hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length +
+    ((instructionTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length +
+    (((openingSlot ctx).table w).interactionsWith Channels.byteChannel.toRaw).length
 
 /-- Actual slot of each of the sixteen commitment lanes. -/
 def bankIndex (d : Bool) (slot : Fin 8) : Fin 98 :=
@@ -39,7 +38,7 @@ def originalResidualSlots : List (Fin 98) :=
 
 /-- All physical occurrences on the residual original slots. -/
 noncomputable def originalResidualByteSites (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
-  (originalResidualSlots.map fun i => ((originalTable ctx w i).interactionsWith byte).length).sum
+  (originalResidualSlots.map fun i => ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length).sum
 
 private def window (start count : ℕ) (inside : start + count ≤ 98) : List (Fin 98) :=
   List.ofFn fun i : Fin count => ⟨start + i.val,by omega⟩
@@ -64,19 +63,19 @@ private theorem window_tables (ctx : InstalledAssembly.Context) (w : EnsembleWit
 /-- The two physical index ranges outside the original provider bank are covered by the
 instruction/read reservation and the disjoint residual slots. -/
 theorem original_reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
-    ((w.tables.take 32 ++ (w.tables.drop 55).take 43).flatMap (·.interactionsWith byte)).length ≤
+    ((w.tables.take 32 ++ (w.tables.drop 55).take 43).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length ≤
       instructionAndReadByteSites ctx w + originalResidualByteSites ctx w := by
-  let cost := fun i : Fin 98 => ((originalTable ctx w i).interactionsWith byte).length
+  let cost := fun i : Fin 98 => ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length
   have windows := congrArg₂ (fun (x y : List (Table F)) => x ++ y) (window_tables ctx w 0 32 (by decide)) (window_tables ctx w 55 43 (by decide))
   rw [List.drop_zero,← List.map_append] at windows
   have same := (partition.map cost).sum_eq
-  have cpu : ((instructionTables w).flatMap (·.interactionsWith byte)).length = (cpuSlots.map cost).sum := by
+  have cpu : ((instructionTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length = (cpuSlots.map cost).sum := by
     simp only [instructionTables,WriteMixedSourceTables.instructionFetchers,cpuSlots,List.length_flatMap,List.map_append,List.map_map,
       Function.comp_def,cost,List.map_cons,List.map_nil]
-  have hints : ((hintReadTables w).flatMap (·.interactionsWith byte)).length = ([63,84,85].map cost).sum := by
+  have hints : ((hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length = ([63,84,85].map cost).sum := by
     simp only [hintReadTables,List.length_flatMap,cost,List.map_cons,List.map_nil]
   have shared : ([1,4,95].map cost).sum ≤
-      ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum := by
+      ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum := by
     change cost 1 + (cost 4 + (cost 95 + 0)) ≤ cost 1 + (cost 4 + (cost 95 + (_ + (_ + 0))))
     omega
   rw [windows,List.length_flatMap,List.map_map]

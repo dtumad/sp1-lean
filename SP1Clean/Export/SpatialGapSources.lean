@@ -12,24 +12,23 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness WriteProbe
 
 private abbrev F := ZMod SP1Prime
-private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly
 
-private theorem gap_absent : gap ∉ (NativeShard.assembly ctx).channels :=
+private theorem gap_absent : OrderedMemoryGap.channel.toRaw ∉ (NativeShard.assembly ctx).channels :=
   fun used => OrderedGaps.fresh ctx (List.mem_map_of_mem used)
 
 private theorem ordered_gap_ledger (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    w.interactionsWith gap = (w.tables.take 3).flatMap (·.interactionsWith gap) := by
+    w.interactionsWith OrderedMemoryGap.channel.toRaw = (w.tables.take 3).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) := by
   let narrow := OrderedGaps.erase ctx w
-  have empty := narrow.interactionsWith_nil_of_not_registered gap (gap_absent ctx)
+  have empty := narrow.interactionsWith_nil_of_not_registered OrderedMemoryGap.channel.toRaw (gap_absent ctx)
   have verifier := (List.append_eq_nil_iff.mp empty).1
-  have same : w.verifierInteractionsWith gap = narrow.verifierInteractionsWith gap := by
-    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith gap w.data.publicEnvironment =
-      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith gap narrow.data.publicEnvironment
+  have same : w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw = narrow.verifierInteractionsWith OrderedMemoryGap.channel.toRaw := by
+    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw w.data.publicEnvironment =
+      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw narrow.data.publicEnvironment
     apply Operations.interactionValuesWith_congr
     rfl
-  have rest : (w.tables.drop 3).flatMap (·.interactionsWith gap) = [] := by
+  have rest : (w.tables.drop 3).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t used
     apply t.interactionsWith_nil_of_channel_not_mem
@@ -39,26 +38,26 @@ private theorem ordered_gap_ledger (w : EnsembleWitness (OrderedGaps.assembly ct
     change t.component ∈ (_ ++ (NativeShard.assembly ctx).tables.drop 3).drop 3 at later
     rw [List.drop_left' (by rfl)] at later
     exact gap_absent ctx ((NativeShard.assembly ctx).tables_channels _ (List.mem_of_mem_drop later) emitted)
-  change w.verifierInteractionsWith gap ++ w.tables.flatMap _ = _
+  change w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw ++ w.tables.flatMap _ = _
   rw [same,verifier,List.nil_append]
   conv_lhs => rw [← List.take_append_drop 3 w.tables]
   rw [List.flatMap_append,rest,List.append_nil]
 
 /-- All physical gap occurrences in order, including arbitrary provider counts and padding. -/
 theorem spatial_gap_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
-    w.interactionsWith gap = ((projectOrdered ctx w).tables.take 3).flatMap (·.interactionsWith gap) ++
-      ((openingSlot ctx).table w).interactionsWith gap := by
-  have ordered : gap ∈ (OrderedGaps.assembly ctx).channels := List.mem_cons_self
-  have registered : gap ∈ (assembly ctx).channels := List.mem_cons_of_mem _ ordered
-  rw [← projectSpatial_ledger ctx w gap registered,← ordered_gap_ledger]
-  have row := Table.interactionsWith_eq_of_rows _ _ gap (opening_rows ctx w)
+    w.interactionsWith OrderedMemoryGap.channel.toRaw = ((projectOrdered ctx w).tables.take 3).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) ++
+      ((openingSlot ctx).table w).interactionsWith OrderedMemoryGap.channel.toRaw := by
+  have ordered : OrderedMemoryGap.channel.toRaw ∈ (OrderedGaps.assembly ctx).channels := List.mem_cons_self
+  have registered : OrderedMemoryGap.channel.toRaw ∈ (assembly ctx).channels := List.mem_cons_of_mem _ ordered
+  rw [← projectSpatial_ledger ctx w OrderedMemoryGap.channel.toRaw registered,← ordered_gap_ledger]
+  have row := Table.interactionsWith_eq_of_rows _ _ OrderedMemoryGap.channel.toRaw (opening_rows ctx w)
     (by rw [(spatialOpening ctx).table_component,(openingSlot ctx).table_component])
   rw [← row]
-  apply (appended ctx).ledger_first (projectSpatial ctx w) gap (spatialOpening ctx)
+  apply (appended ctx).ledger_first (projectSpatial ctx w) OrderedMemoryGap.channel.toRaw (spatialOpening ctx)
     (by change 118 = _; rw [OrderedGaps.table_count]) rfl
   intro c listed
   obtain rfl := List.mem_singleton.mp listed
-  change gap ∉ [(QuietOpening.source ctx.source.sail.memory).channel.toRaw]
+  change OrderedMemoryGap.channel.toRaw ∉ [(QuietOpening.source ctx.source.sail.memory).channel.toRaw]
   exact fun used => word_channel_absent ctx (List.mem_singleton.mp used ▸ ordered)
 
 private theorem counted_aligned (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
@@ -84,7 +83,7 @@ theorem opening_matches_source (w : EnsembleWitness (withCumulativeResources ctx
   intro s r
   let ordered := projectOrdered ctx w
   let ch := OrderedMemoryGap.channel (p := SP1Prime)
-  have signed : w.BalancedChannel gap :=
+  have signed : w.BalancedChannel OrderedMemoryGap.channel.toRaw :=
     EnsembleWitness.balancedChannels_of_balanced fit balance _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _
       (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))))
   obtain ⟨entry, member, payload, push⟩ := signed.exists_push_of_pull (ch.pulledValue (r.previous,r.current))
@@ -93,7 +92,7 @@ theorem opening_matches_source (w : EnsembleWitness (withCumulativeResources ctx
   replace member := member.resolve_right fun h => opening_no_gap_push w checked _ h push
   have aligned := counted_aligned ctx ordered
   rw [TransitionView.readIndexedRows_interactions OrderedGaps.sourceIds
-    (OrderedMemoryGapProviders.component s) (ordered.tables.take 3) gap aligned] at member
+    (OrderedMemoryGapProviders.component s) (ordered.tables.take 3) OrderedMemoryGap.channel.toRaw aligned] at member
   obtain ⟨⟨id,env⟩,physical,emitted⟩ := List.mem_flatMap.mp member
   change entry ∈ (OrderedMemoryGapProviders.component s id).operations.interactionValuesWith OrderedMemoryGap.channel.toRaw env at emitted
   rw [OrderedMemoryGapProviders.row_gap] at emitted

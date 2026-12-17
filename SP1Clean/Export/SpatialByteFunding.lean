@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads.ByteFunding
 
 open Circuit Air.Flat Semantics Soundness Channels ByteProviderDemand LookupAccessList
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (byteChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -51,9 +50,9 @@ def installBank (bank : List (Table F))
 
 /-- Every Byte occurrence outside the provider window, including verifier traffic and padding. -/
 noncomputable def readers : List (Interaction F) :=
-  w.verifierInteractionsWith byte ++ (w.tables.take 32 ++ w.tables.drop 55).flatMap (·.interactionsWith byte)
+  w.verifierInteractionsWith byteChannel.toRaw ++ (w.tables.take 32 ++ w.tables.drop 55).flatMap (·.interactionsWith byteChannel.toRaw)
 
-private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byte := by
+private theorem on_byte : ∀ i ∈ readers ctx w, i.channel = byteChannel.toRaw := by
   intro i seen
   rcases List.mem_append.mp seen with seen | seen
   · obtain ⟨a,member,rfl⟩ := List.mem_map.mp seen
@@ -151,18 +150,18 @@ theorem drop_ledgers (start : ℕ) (later : 55 ≤ start) (ch : RawChannel F) :
 canonical environment, the public verifier and every original client issue the same reads. -/
 theorem readers_replace : readers ctx (replace ctx w typed) = readers ctx w := by
   let new := replace ctx w typed
-  have first : (new.tables.take 32).map (·.interactionsWith byte) = (w.tables.take 32).map (·.interactionsWith byte) := by
+  have first : (new.tables.take 32).map (·.interactionsWith byteChannel.toRaw) = (w.tables.take 32).map (·.interactionsWith byteChannel.toRaw) := by
     rw [List.map_take, table_ledgers, ← List.map_take]
-    exact congrArg (List.map fun t : Table F => t.interactionsWith byte) ((providerWindow ctx).take_fill w _)
-  have verifier : new.verifierInteractionsWith byte = w.verifierInteractionsWith byte := by
+    exact congrArg (List.map fun t : Table F => t.interactionsWith byteChannel.toRaw) ((providerWindow ctx).take_fill w _)
+  have verifier : new.verifierInteractionsWith byteChannel.toRaw = w.verifierInteractionsWith byteChannel.toRaw := by
     apply Operations.interactionValuesWith_congr
     rfl
-  change new.verifierInteractionsWith byte ++ _ = w.verifierInteractionsWith byte ++ _
+  change new.verifierInteractionsWith byteChannel.toRaw ++ _ = w.verifierInteractionsWith byteChannel.toRaw ++ _
   rw [verifier]
   apply congrArg (List.append _)
-  change ((new.tables.take 32 ++ new.tables.drop 55).map (·.interactionsWith byte)).flatten =
-    ((w.tables.take 32 ++ w.tables.drop 55).map (·.interactionsWith byte)).flatten
-  have later := drop_ledgers ctx w typed 55 le_rfl byte
+  change ((new.tables.take 32 ++ new.tables.drop 55).map (·.interactionsWith byteChannel.toRaw)).flatten =
+    ((w.tables.take 32 ++ w.tables.drop 55).map (·.interactionsWith byteChannel.toRaw)).flatten
+  have later := drop_ledgers ctx w typed 55 le_rfl byteChannel.toRaw
   rw [List.map_append, List.map_append, first, later]
 
 private theorem filled_ledger (ch : RawChannel F) :
@@ -180,7 +179,7 @@ theorem ledger (ch : RawChannel F) : (replace ctx w typed).interactionsWith ch =
   exact result
 
 /-- Rebuilding the Byte providers preserves the entire ordered raw ledger on every other channel. -/
-theorem other_ledger (ch : RawChannel F) (other : ch ≠ byte) :
+theorem other_ledger (ch : RawChannel F) (other : ch ≠ byteChannel.toRaw) :
     (replace ctx w typed).interactionsWith ch = w.interactionsWith ch := by
   have quiet (ts : List (Table F)) (reg : ts.map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23) :
       ts.flatMap (·.interactionsWith ch) = [] := by
@@ -193,28 +192,28 @@ theorem other_ledger (ch : RawChannel F) (other : ch ≠ byte) :
   change _ = w.verifierInteractionsWith ch ++ w.tables.flatMap _
   rw [filled_ledger, (providerWindow ctx).ledger_of_eq w _ ch (old.trans new.symm)]
 
-private theorem reorder : ((replace ctx w typed).interactionsWith byte).Perm
-    (readers ctx w ++ (providers ctx w typed).flatMap (·.interactionsWith byte)) := by
+private theorem reorder : ((replace ctx w typed).interactionsWith byteChannel.toRaw).Perm
+    (readers ctx w ++ (providers ctx w typed).flatMap (·.interactionsWith byteChannel.toRaw)) := by
   rw [ledger]
   unfold readers
   simp only [List.flatMap_append,List.append_assoc]
   exact ((List.perm_append_comm ..).append_left _).append_left _
 
 /-- The tally funds the actual signed Byte ledger, including arbitrary multiplicities and padding. -/
-theorem balanced : LogUpBalanced ((replace ctx w typed).interactionsWith byte) := by
+theorem balanced : LogUpBalanced ((replace ctx w typed).interactionsWith byteChannel.toRaw) := by
   have paid := funded_readers w.data (readers ctx w) (on_byte ctx w)
     (fun i h => (typed i h).1) (fun i h => (typed i h).2)
   intro msg
   exact (balanceOf_perm (reorder ctx w typed)).trans (paid.1 msg)
 
 /-- The exact unweighted occurrence count includes one independently padded height per provider. -/
-theorem length_eq : ((replace ctx w typed).interactionsWith byte).length = (readers ctx w).length +
+theorem length_eq : ((replace ctx w typed).interactionsWith byteChannel.toRaw).length = (readers ctx w).length +
     (all.map fun id => WitnessGeneration.demandHeight (keys (requested (readers ctx w)) id).length).sum :=
   (reorder ctx w typed).length_eq.trans ((funded_readers w.data _ (on_byte ctx w)
     (fun i h => (typed i h).1) (fun i h => (typed i h).2)).2)
 
 /-- The full provider bank contributes at most 459007 rows to the actual Byte ledger. -/
-theorem length_le : ((replace ctx w typed).interactionsWith byte).length ≤ (readers ctx w).length + 459007 := by
+theorem length_le : ((replace ctx w typed).interactionsWith byteChannel.toRaw).length ≤ (readers ctx w).length + 459007 := by
   rw [(reorder ctx w typed).length_eq,List.length_append]
   exact Nat.add_le_add_left (supply_height_le ..) _
 

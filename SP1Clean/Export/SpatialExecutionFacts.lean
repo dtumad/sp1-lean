@@ -15,18 +15,17 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard HostHintReadCPU WriteObservationAssembly WriteProbe
 
 private abbrev F := ZMod SP1Prime
-private abbrev decl := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 
 private theorem declaration_paid (w : EnsembleWitness (withCumulativeResources ctx))
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
-    (declarationsOf (projectNative ctx w)).BalancedChannel decl := by
+    (declarationsOf (projectNative ctx w)).BalancedChannel CommitmentDeclaration.channel.toRaw := by
   let native := projectNative ctx w
-  have registered : decl ∈ (withDeclarations ctx).channels := declarations_registered ctx
-  have old : decl ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ registered)
-  have physical := (declarations_ledger ctx native decl registered).trans
-    (projectNative_ledger ctx w decl old (ne_of_apply_ne RawChannel.name (by decide)))
-  exact Eq.mpr (congrArg BalancedInteractions physical) (w.balancedChannels_of_balanced fit raw decl (endpoint_registered ctx old))
+  have registered : CommitmentDeclaration.channel.toRaw ∈ (withDeclarations ctx).channels := declarations_registered ctx
+  have old : CommitmentDeclaration.channel.toRaw ∈ (NativeShard.assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ registered)
+  have physical := (declarations_ledger ctx native CommitmentDeclaration.channel.toRaw registered).trans
+    (projectNative_ledger ctx w CommitmentDeclaration.channel.toRaw old (ne_of_apply_ne RawChannel.name (by decide)))
+  exact Eq.mpr (congrArg BalancedInteractions physical) (w.balancedChannels_of_balanced fit raw CommitmentDeclaration.channel.toRaw (endpoint_registered ctx old))
 
 /-- The particular replay's resource peaks follow from the live occupancy of the physical
 observer store. Stronger verifiers can supply those bounds on the same witness. -/

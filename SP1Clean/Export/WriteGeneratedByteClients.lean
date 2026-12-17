@@ -11,7 +11,6 @@ namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (byteChannel (p := SP1Prime)).toRaw
 
 variable {image : ProgramImage} {initial final : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image initial final events)
@@ -249,8 +248,8 @@ theorem client_arrays (rest : Rest image initial final finish) :
 
 private theorem same_ledger (rest : Rest image initial final finish) :
     let w := supervisor run routed finish data hint header packets rest
-    (WriteByteLedger.clients w).flatMap (·.interactionsWith bus) =
-      (tables run routed finish data hint header packets).flatMap (·.interactionsWith bus) := by
+    (WriteByteLedger.clients w).flatMap (·.interactionsWith byteChannel.toRaw) =
+      (tables run routed finish data hint header packets).flatMap (·.interactionsWith byteChannel.toRaw) := by
   intro w
   have size : w.tables.length = 98 := w.same_length.symm.trans (base_length ..)
   have n : (WriteByteLedger.clients w).length = 75 := by simp [WriteByteLedger.clients,size]
@@ -274,7 +273,7 @@ private theorem same_ledger (rest : Rest image initial final finish) :
   rw [List.getElem?_eq_getElem (by simpa only [List.length_map] using bound),placed] at who
   rw [List.getElem_map,Option.some.inj who,List.getElem_map]
   simp only [tables,List.getElem_ofFn]
-  change actual.interactionsWith bus = generated.table.interactionsWith bus
+  change actual.interactionsWith byteChannel.toRaw = generated.table.interactionsWith byteChannel.toRaw
   apply Table.interactionsWith_eq_of_rows _ _ _ (Option.some.inj cells)
   rw [Option.some.inj (comp.trans generated.component)]
 
@@ -285,8 +284,8 @@ def headerData (data : ProverData F) (header : SP1PublicIO F) : ProverData F :=
 /-- The native tally's full input, obtained before constructing any Byte provider.
 The supplied suffix consists of the genuine observer rows from the same execution. -/
 noncomputable def demand (suffix : List (Table F)) : List (Interaction F) :=
-  (base image initial final finish).verifierOperations.interactionValuesWith bus (headerData data header).publicEnvironment ++
-    (tables run routed finish data hint header packets ++ suffix).flatMap (·.interactionsWith bus)
+  (base image initial final finish).verifierOperations.interactionValuesWith byteChannel.toRaw (headerData data header).publicEnvironment ++
+    (tables run routed finish data hint header packets ++ suffix).flatMap (·.interactionsWith byteChannel.toRaw)
 
 /-- Replacing the provider window preserves every collected reader occurrence literally. -/
 theorem demand_eq (rest : Rest image initial final finish) (suffix : List (Table F)) :
@@ -302,7 +301,7 @@ theorem demand_eq (rest : Rest image initial final finish) (suffix : List (Table
 /-- A canonical public header and the generated table proofs discharge all original Byte
 reader contracts. The only additional reads here belong to the supplied observer suffix. -/
 theorem reads (limbs : header.LimbBounds) (suffix : List (Table F))
-    (observer : WriteByteConsumers.Reads (suffix.flatMap (·.interactionsWith bus))) :
+    (observer : WriteByteConsumers.Reads (suffix.flatMap (·.interactionsWith byteChannel.toRaw))) :
     WriteByteConsumers.Reads (demand run routed finish data hint header packets suffix) := by
   intro i member
   simp only [demand,List.flatMap_append,List.mem_append] at member

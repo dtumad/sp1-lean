@@ -14,16 +14,15 @@ open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteSourceRegistry WriteObservationAssembly
 
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- The marked program ROM emits only fetches and its scalar event count. -/
 theorem rom_silent (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (originalTable ctx w 6).interactionsWith byte = [] := by
+    (originalTable ctx w 6).interactionsWith Channels.byteChannel.toRaw = [] := by
   let slot := resourceSlot ctx (countedProgramSlot ctx) (by change (6 : ℕ) ≠ 106; decide)
-  change (slot.table w).interactionsWith byte = []
+  change (slot.table w).interactionsWith Channels.byteChannel.toRaw = []
   apply Table.interactionsWith_nil_of_channel_not_mem
   rw [slot.table_component]
-  change byte ∉ (FixedProgramProvider.EventCount.circuit _ _).channels
+  change Channels.byteChannel.toRaw ∉ (FixedProgramProvider.EventCount.circuit _ _).channels
   rw [FixedProgramProvider.EventCount.channels]
   simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
   exact ⟨ne_of_apply_ne RawChannel.name (by decide),ne_of_apply_ne RawChannel.arity (by change 4 ≠ 0; decide)⟩
@@ -58,7 +57,7 @@ theorem compiled_original_byte_readers (block added : List (Table F)) (roles ext
     let spatial := install ctx ordered block added roles extra
     let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     ∀ i : Fin 98, 3 ≤ i.val → i.val ≠ 5 → (i.val < 32 ∨ 55 ≤ i.val) →
-      WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith byte) := by
+      WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith Channels.byteChannel.toRaw) := by
   intro run initial ordered spatial full i later notTerminal outside
   let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   have position :
@@ -71,14 +70,14 @@ theorem compiled_original_byte_readers (block added : List (Table F)) (roles ext
   have certified (t : Table F)
       (registered : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some t.component)
       (valid : t.Constraints ∧ t.Guarantees) (cells : (ordered.tables.map Table.table)[i.val]? = some t.table) :
-      WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith byte) := by
-    rw [original_table_ledger ctx _ i later rom t registered (position.trans cells) byte
+      WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith Channels.byteChannel.toRaw) := by
+    rw [original_table_ledger ctx _ i later rom t registered (position.trans cells) Channels.byteChannel.toRaw
       (ne_of_apply_ne RawChannel.name (by decide))]
     exact WriteByteConsumers.checked_table t (List.mem_of_getElem? registered) valid
       (fun _ used => WriteOriginalByteDirections.client _ _ _ _ registered outside used)
   by_cases boundary : i.val < 6
   · have fin (ram : Bool) (atSlot : i.val = WriteSourceRegistry.position (.finalizer ram)) :
-        WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith byte) := by
+        WriteByteConsumers.Reads ((originalTable ctx (accountReads full) i).interactionsWith Channels.byteChannel.toRaw) := by
       let id : Source := .finalizer ram
       let t := WriteMixedSourceTables.sourcesForKeys run routed data hint keys id
       apply certified t

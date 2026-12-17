@@ -12,7 +12,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (keys : (xs.map f).Perm (ys.map f))
     (same : ∀ x ∈ xs, ∀ y ∈ ys, f x = f y → x = y) : xs.Perm ys := by
@@ -79,7 +78,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     (listed : InstructionProgram.message result.routed.id result.routed.event ∈ image.programRows)
     (valid : result.routed.id.Valid result.routed.event) (data : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     (row.producedMemoryMessages data).Perm
       (result.stamped.map fun t => (MemoryHistoryAccess.ofStamped source.clock t).pushedEntry.toMemoryMsg) := by
@@ -92,7 +91,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     obtain ⟨t, _, rfl⟩ := List.mem_map.mp (priorPerm.mem_iff.mp member)
     exact wordOfNat_isU64 _
   let input := InstalledInstructionTables.activeInput id result.routed.event
-  have state := (GeneratedInstructionView.of_cells id result.routed.event data cells ((installed id).rowInput_buildRow input data data hint)).1
+  have state := (GeneratedInstructionView.of_cells id result.routed.event data cells ((installedInstruction id).rowInput_buildRow input data data hint)).1
   have start := actual_clock row data source.clock _ ((compileInstructionEvent?_coordinates made).1 ▸ state) clockFit
   have computed := compileInstructionEvent?_accessPlan_generated projected made
   have runs := ordinary_plan_values step configured loaded encoded projected computed

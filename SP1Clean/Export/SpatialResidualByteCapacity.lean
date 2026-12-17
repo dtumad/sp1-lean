@@ -12,7 +12,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
 private theorem retained_height {w : EnsembleWitness (withCumulativeResources ctx)}
@@ -41,7 +40,7 @@ theorem originalResidualByteSites_after_funding (w : EnsembleWitness (withCumula
   let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
     rw [withCumulativeResources_count]
     omega⟩
-  exact congrArg List.length (ByteFunding.table_ledger ctx w typed slot outside byte)
+  exact congrArg List.length (ByteFunding.table_ledger ctx w typed slot outside Channels.byteChannel.toRaw)
 
 variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)

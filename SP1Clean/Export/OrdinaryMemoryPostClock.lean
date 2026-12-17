@@ -12,7 +12,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory WriteProbe.OrdinarySources
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem current_header (v : Trace.RowView F) (base pc : ℕ) (phase : activeClockPhase base)
     (state : v.state = cpuStateCols base pc) (t : StampedTouch) :
@@ -36,7 +35,7 @@ theorem post_clocks {program : GuestProgram} {located : LocatedTransition} {view
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress) (valid : result.routed.id.Valid result.routed.event)
     (data evaluation : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     ((row.producedMemoryMessages evaluation).map header).Perm
       (result.stamped.map fun t => header (MemoryHistoryAccess.ofStamped base t).pushedEntry.toMemoryMsg) := by
@@ -44,7 +43,7 @@ theorem post_clocks {program : GuestProgram} {located : LocatedTransition} {view
   let e := result.routed.event
   let v := (row.toChipRow evaluation).view
   let input := InstalledInstructionTables.activeInput id e
-  have decoded := (installed id).rowInput_buildRow input data evaluation hint
+  have decoded := (installedInstruction id).rowInput_buildRow input data evaluation hint
   obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells decoded
   have coords := (compileInstructionEvent?_coordinates made).1
   have shape := (OrdinaryMemory.active id row evaluation rfl (active_constraints id e valid data evaluation hint)

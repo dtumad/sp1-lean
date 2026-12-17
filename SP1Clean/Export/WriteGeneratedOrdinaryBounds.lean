@@ -12,7 +12,6 @@ open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.
 open WriteProbe WriteProbe.AccessInventory
 
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem small_cast {n : ℕ} (fits : n < 2 ^ 24) : (n : F).val < 2 ^ 24 := by
   have prime := Fact.out (p := 2 ^ 24 < SP1Prime)
@@ -82,8 +81,8 @@ local macro "exposeClocks " chip:ident : tactic => do
 /-- The actual physically built input carries all source bounds, including disabled sites whose
 register-immediate slots are explicitly zeroed by the released compiler. -/
 private def InputBounded (id : InstructionChipId) : Prop :=
-  ∀ (env : Environment F) (native : (installed id).Input F),
-    (installed id).rowInput env = native →
+  ∀ (env : Environment F) (native : (installedInstruction id).Input F),
+    (installedInstruction id).rowInput env = native →
     (native = InstalledInstructionTables.paddingInput id ∨ ∃ e : id.Event,
       id.Valid e ∧ (RoutedEvent.mk id e).clock < 2 ^ 48 ∧ native = InstalledInstructionTables.activeInput id e) →
     ∀ pair ∈ rowRecords (.ordinary id) env, Counted.Bounded pair.2
@@ -174,15 +173,15 @@ private theorem input_origin {image : ProgramImage} {source target : ExecutionSn
     (id : InstructionChipId) (data evaluation : ProverData F) (hint : ProverHint F) (fit)
     {cells : Array F} (position : cells ∈ (InstalledInstructionTables.table id
       (EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id) data hint fit).table) :
-    ∃ input, (installed id).rowInput (Environment.fromArray cells evaluation) = input ∧
+    ∃ input, (installedInstruction id).rowInput (Environment.fromArray cells evaluation) = input ∧
       (input = InstalledInstructionTables.paddingInput id ∨ ∃ e : id.Event,
         id.Valid e ∧ (RoutedEvent.mk id e).clock < 2 ^ 48 ∧ input = InstalledInstructionTables.activeInput id e) := by
   let observations := rows.filterMap MixedCompiledRow.ordinaryObservation?
   let bucket := EventBuckets.ofChronological observations id
   let block := InstalledInstructionTables.table id bucket data hint fit
-  change cells ∈ (InstalledInstructionTables.inputs id bucket).map (fun x => (installed id).buildRow x block.data hint) at position
+  change cells ∈ (InstalledInstructionTables.inputs id bucket).map (fun x => (installedInstruction id).buildRow x block.data hint) at position
   obtain ⟨input, present, rfl⟩ := List.mem_map.mp position
-  refine ⟨input, (installed id).rowInput_buildRow input block.data evaluation hint, ?_⟩
+  refine ⟨input, (installedInstruction id).rowInput_buildRow input block.data evaluation hint, ?_⟩
   rcases List.mem_append.mp present with live | padding
   · obtain ⟨event, inBucket, rfl⟩ := List.mem_map.mp live
     obtain ⟨checked, collected, _, valid⟩ := releaseAdmissibleExecution_instructionBuckets run

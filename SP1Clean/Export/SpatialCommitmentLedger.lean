@@ -12,16 +12,15 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Channels
 open WriteProbe WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
-private abbrev decl := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
-private theorem off_names {cs : List (Component F)} (off : decl.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
-    ∀ c ∈ cs, decl ∉ c.circuit.channels :=
+private theorem off_names {cs : List (Component F)} (off : (CommitmentDeclaration.channel (p := SP1Prime)).toRaw.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
+    ∀ c ∈ cs, CommitmentDeclaration.channel.toRaw ∉ c.circuit.channels :=
   fun c listed seen => off (List.mem_flatMap.mpr ⟨c,listed,List.mem_map_of_mem seen⟩)
 
-private theorem declaration_scope (ctx : InstalledAssembly.Context) : RetainedLedger ctx decl where
+private theorem declaration_scope (ctx : InstalledAssembly.Context) : RetainedLedger ctx CommitmentDeclaration.channel.toRaw where
   original id used := by
     have included := SnapshotMemoryEnsemble.view_channels_subset (p := SP1Prime) ctx.source.sail.memorySnapshot id used
-    simp [decl,CommitmentDeclaration.channel,byteChannel,memoryChannel,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
+    simp [CommitmentDeclaration.channel,byteChannel,memoryChannel,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
       StaticTable.channel,InitialMemoryLookup.membership,MemorySnapshot.registerTable,StaticTable.ofRows,Channel.toRaw] at included
   finals := off_names (of_decide_eq_true rfl)
   gap := ne_of_apply_ne RawChannel.name (by decide)
@@ -34,7 +33,7 @@ private theorem declaration_scope (ctx : InstalledAssembly.Context) : RetainedLe
   added c listed := by
     rcases List.mem_cons.mp listed with rfl | rest
     · intro used
-      change decl ∈ [_,_,_] at used
+      change CommitmentDeclaration.channel.toRaw ∈ [_,_,_] at used
       simp only [List.mem_cons,List.not_mem_nil,or_false] at used
       rcases used with source | gap | version
       · exact (ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)) source
@@ -44,7 +43,7 @@ private theorem declaration_scope (ctx : InstalledAssembly.Context) : RetainedLe
       intro used
       exact (ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)) (List.mem_singleton.mp used)
 
-private theorem native_registered (ctx : InstalledAssembly.Context) : decl ∈ (NativeShard.assembly ctx).channels :=
+private theorem native_registered (ctx : InstalledAssembly.Context) : CommitmentDeclaration.channel.toRaw ∈ (NativeShard.assembly ctx).channels :=
   List.mem_append_left _ (List.mem_append_left _ (declarations_registered ctx))
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
@@ -68,15 +67,15 @@ theorem compiled_declarations {ctx : InstalledAssembly.Context} {events : List E
     let full := accountReads event
     let typed := compiled_byte_readers (ctx := ctx) execution bounds routed data hint packets prepared b cert
     let funded := ByteFunding.replace ctx full typed
-    CheckedLedger (full.interactionsWith decl) (CommitmentReaders.sites execution.1.1) ∧
-      funded.publicInput = ctx.header ∧ CheckedLedger (funded.interactionsWith decl) (CommitmentReaders.sites execution.1.1) := by
+    CheckedLedger (full.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) ∧
+      funded.publicInput = ctx.header ∧ CheckedLedger (funded.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) := by
   intro run initial ordered spatial event full typed funded
   have before := (declaration_scope ctx).compiled (native_registered ctx) run routed data hint packets initial
     b.previous b.added cert.previous_roles cert.added_roles
   have prior := fundedWitness_declarations (ctx := ctx) execution bounds routed data hint packets prepared
-  have checked : CheckedLedger (full.interactionsWith decl) (CommitmentReaders.sites execution.1.1) :=
+  have checked : CheckedLedger (full.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) :=
     Eq.mpr (congrArg (fun xs => CheckedLedger xs (CommitmentReaders.sites execution.1.1)) before) prior
-  have kept := ByteFunding.other_ledger ctx full typed decl (ne_of_apply_ne RawChannel.name (by decide))
+  have kept := ByteFunding.other_ledger ctx full typed CommitmentDeclaration.channel.toRaw (ne_of_apply_ne RawChannel.name (by decide))
   refine ⟨checked,?_,Eq.mpr (congrArg (fun xs => CheckedLedger xs (CommitmentReaders.sites execution.1.1)) kept) checked⟩
   calc funded.publicInput = full.publicInput := ByteFunding.header ctx full typed
        _ = event.publicInput := CumulativeInstallation.compile_header _ (dispatchSlot ctx) event _

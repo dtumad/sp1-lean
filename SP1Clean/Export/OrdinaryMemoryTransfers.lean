@@ -12,7 +12,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory Semantics Machine
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem previous_window {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}
     {frontier : AccessFrontier} {base : ℕ} {result : CompiledInstructionEvent}
@@ -47,13 +46,13 @@ theorem generated_register_priors {program : GuestProgram} {located : LocatedTra
     (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
     let e := result.routed.event
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     WriteProbe.OrdinarySources.registerPriors (r.toChipRow evaluation).view =
       (registerEntries result.routed).reverse.map MemRecordEntry.toMemoryMsg := by
   intro id e cells r
   obtain ⟨state, adapter⟩ := GeneratedInstructionView.of_cells id e evaluation cells
-    ((installed id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint)
+    ((installedInstruction id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint)
   have coords := (compileInstructionEvent?_coordinates made).1
   apply registerPriors_eq id e valid _ state adapter (coords ▸ phase)
   intro record member
@@ -72,14 +71,14 @@ theorem priors {program : GuestProgram} {located : LocatedTransition} {view : SP
     (canonical : ∀ t ∈ result.stamped, t.touch.loc.CanonicalAddress)
     (valid : result.routed.id.Valid result.routed.event) (data evaluation : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     (row.consumedMemoryMessages evaluation).Perm
       (result.stamped.map fun t => (operandPredecessor t).toMemoryMsg) := by
   intro id cells row
   let e := result.routed.event
   let v := (row.toChipRow evaluation).view
-  have decoded := (installed id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint
+  have decoded := (installedInstruction id).rowInput_buildRow (InstalledInstructionTables.activeInput id e) data evaluation hint
   have adapter := (GeneratedInstructionView.of_cells id e evaluation cells decoded).2
   have real := InstalledInstructionTables.active_is_real id e valid data evaluation hint
   have checked := active_constraints id e valid data evaluation hint

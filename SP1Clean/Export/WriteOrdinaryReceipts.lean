@@ -11,8 +11,7 @@ the consumer. Repeated successors retain their multiplicity under that partition
 namespace SP1Clean.Export.WriteOrdinaryReceipts
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
 private abbrev F := ZMod SP1Prime
-private abbrev ch := InstructionReceipt.channel (p := SP1Prime)
-private abbrev push (r : RoutedEvent) := ch.pushedValue r.rawPushState.toMessage
+private abbrev push (r : RoutedEvent) := InstructionReceipt.channel.pushedValue r.rawPushState.toMessage
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
@@ -61,18 +60,18 @@ def sites (rows : List RoutedEvent) : Nat :=
 the complete signed receipt ledger balances for every message. -/
 theorem compiled :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
-    CheckedLedger (w.interactionsWith ch.toRaw) (sites (rows.filterMap MixedCompiledRow.ordinaryObservation?)) := by
+    CheckedLedger (w.interactionsWith InstructionReceipt.channel.toRaw) (sites (rows.filterMap MixedCompiledRow.ordinaryObservation?)) := by
   intro w
   let es := rows.filterMap MixedCompiledRow.ordinaryObservation?
   let src (id : InstructionChipId) := compiledSource run routed data hint packets (.ordinary id)
-  let producers := InstructionChipId.all.flatMap (fun id => (src id).interactionsWith ch.toRaw)
+  let producers := InstructionChipId.all.flatMap (fun id => (src id).interactionsWith InstructionReceipt.channel.toRaw)
   obtain ⟨rs,ordered,count,_,fit,_,_,_,_,_,paid,_⟩ := admissibleExecution_observationWitness run.1 data
   have emitted : routeObservations? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some es := by
     rw [routeObservations?,routed]; rfl
   obtain rfl := Option.some.inj (emitted.symm.trans ordered)
   obtain ⟨rs,again,_,ready⟩ := releaseAdmissibleExecution_instructionBuckets run
   obtain rfl := Option.some.inj (emitted.symm.trans again)
-  have per (id : InstructionChipId) : ((src id).interactionsWith ch.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
+  have per (id : InstructionChipId) : ((src id).interactionsWith InstructionReceipt.channel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
       (EventBuckets.ofChronological es id).map (fun e => push ⟨id,e⟩) :=
     InstalledInstructionTables.active_receipts id _ data hint ((heights run routed).ordinary id) (ready id).2
   have active : ((producers.filter (fun i => decide (i.mult ≠ 0)))).Perm (es.map push) := by
@@ -85,24 +84,24 @@ theorem compiled :
     apply congrArg List.sum
     exact List.map_congr_left fun id _ => InstalledInstructionTables.table_receipt_count id _ data hint ((heights run routed).ordinary id)
   let consumer := SP1Clean.OrdinaryObservation.paddedTable source.sail es (WitnessGeneration.demandPadding es.length) data fit
-  have observation := WriteMixedHostTables.observation_block_ledger run routed data hint header packets bank ch.toRaw
-  have block := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch.toRaw)) (WriteMixedHostTables.observation_tables run.1 data emitted fit)
+  have observation := WriteMixedHostTables.observation_block_ledger run routed data hint header packets bank InstructionReceipt.channel.toRaw
+  have block := congrArg (List.flatMap (fun t : Table F => t.interactionsWith InstructionReceipt.channel.toRaw)) (WriteMixedHostTables.observation_tables run.1 data emitted fit)
   simp only [List.flatMap_map,List.flatMap_cons] at block
   replace observation := observation.trans block
   have terminals (selected : SP1Clean.OrdinaryObservation.Mode) (input) :
-      (observationTerminalTables selected input data).flatMap (·.interactionsWith ch.toRaw) = [] := by
+      (observationTerminalTables selected input data).flatMap (·.interactionsWith InstructionReceipt.channel.toRaw) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t mem
     obtain ⟨mode,_,rfl⟩ := List.mem_map.mp mem
     apply Table.interactionsWith_nil_of_channel_not_mem
-    change ch.toRaw ∉ (Soundness.OrdinaryObservation.terminalComponent (p := SP1Prime) mode).circuit.channels
+    change InstructionReceipt.channel.toRaw ∉ (Soundness.OrdinaryObservation.terminalComponent (p := SP1Prime) mode).circuit.channels
     rw [OrdinaryObservation.terminal_channels]
-    have distinct : ch.toRaw ≠ SP1Clean.OrdinaryObservation.stateChannel.toRaw := ne_of_apply_ne RawChannel.name (by decide)
+    have distinct : InstructionReceipt.channel.toRaw ≠ SP1Clean.OrdinaryObservation.stateChannel.toRaw := ne_of_apply_ne RawChannel.name (by decide)
     simp [distinct]
   rw [terminals,List.append_nil] at observation
-  have ledger : w.interactionsWith ch.toRaw = producers ++ consumer.interactionsWith ch.toRaw := by
-    rw [show w.interactionsWith ch.toRaw = _ from HostObserved.receipt_interactions w,observation,
-      instruction_block run routed data hint header packets bank ch.toRaw]
+  have ledger : w.interactionsWith InstructionReceipt.channel.toRaw = producers ++ consumer.interactionsWith InstructionReceipt.channel.toRaw := by
+    rw [show w.interactionsWith InstructionReceipt.channel.toRaw = _ from HostObserved.receipt_interactions w,observation,
+      instruction_block run routed data hint header packets bank InstructionReceipt.channel.toRaw]
   rw [ledger]
   apply CheckedLedger.of_size_lt
   · exact (List.length_append ..).trans (congrArg₂ (· + ·) producerSize (observation_counts source.sail target.sail es data fit).2.2.1)

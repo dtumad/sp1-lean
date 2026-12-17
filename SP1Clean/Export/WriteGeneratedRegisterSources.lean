@@ -15,7 +15,6 @@ open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.
 open WriteProbe WriteProbe.AccessInventory Semantics TraceGen.OrdinaryMemory
 
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem event_registerRows (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (v : Trace.RowView F) (state : v.state = cpuStateCols (RoutedEvent.mk id e).clock (RoutedEvent.mk id e).pc)
@@ -46,7 +45,7 @@ private theorem generated_clock (view : Trace.RowView F) (base pc : ℕ) (state 
 /-- A genuine Memory predecessor of a built ordinary instruction publishes a private receipt
 at the canonical clock carried by the original executor event. -/
 theorem ordinary_receipt_at_event (id : InstructionChipId) (e : id.Event) (data : ProverData F) (cells : Array F)
-    (decoded : (installed id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id e)
+    (decoded : (installedInstruction id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id e)
     {prior : MemoryMsg F} (consumed : prior ∈ (⟨supportedChipFor id, cells⟩ : DecodedInstructionRow SP1Prime).consumedMemoryMessages data) :
     let base := (RoutedEvent.mk id e).clock
     (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) prior) ∈
@@ -70,7 +69,7 @@ private theorem generated_register_entry (id : InstructionChipId) (events : List
   intro base
   let original := InstalledInstructionTables.table id events data hint fit
   let input := InstalledInstructionTables.activeInput id e
-  let c := installed id
+  let c := installedInstruction id
   let cells := c.buildRow input original.data hint
   have inTable : cells ∈ original.table := by
     apply List.mem_map_of_mem (f := fun x => c.buildRow x original.data hint)

@@ -14,7 +14,6 @@ open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.
 open WriteProbe WriteProbe.AccessInventory Semantics TraceGen.OrdinaryMemory
 
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private theorem aligned_fields {input : AddressOperation.Inputs F} {cols : Circuits.Types.AddressOperation F}
     {addr : ℕ} (spec : AddressOperation.Spec input cols) (raw : (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 = addr) :
@@ -54,7 +53,7 @@ private theorem ramPrior_of_spec (e : MemoryEvent) (fits : e.addr < 2 ^ 48)
 
 private theorem generated_ram_payload (id : InstructionChipId) (e : id.Event) {ram : MemoryEvent}
     (family : RoutedEvent.memoryEvent? ⟨id, e⟩ = some ram) (valid : id.Valid e) (cols : (supportedChipFor id).kind.Cols F)
-    (data : ProverData F) (spec : (installed id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data)
+    (data : ProverData F) (spec : (installedInstruction id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data)
     (active : ((supportedChipFor id).kind.view (InstalledInstructionTables.activeInput id e) cols).is_real = 1) :
     ramPriorMessage (((supportedChipFor id).kind.ramAccess (InstalledInstructionTables.activeInput id e) cols).getD zeroRamAccess) =
       (ramEntry ram).toMemoryMsg := by
@@ -94,7 +93,7 @@ private theorem generated_ram_payload (id : InstructionChipId) (e : id.Event) {r
 timestamp; instructions without the RAM port generate the empty list. -/
 theorem generated_ram_priors (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
-    let c := installed id
+    let c := installedInstruction id
     let input := InstalledInstructionTables.activeInput id e
     let cells := c.buildRow input data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
@@ -133,7 +132,7 @@ private theorem generated_ram_entry (id : InstructionChipId) (events : List id.E
       (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) (ramEntry ram).toMemoryMsg) ∈
         rowRecords (.ordinary id) (Environment.fromArray cells evaluation) := by
   intro base
-  let c := installed id
+  let c := installedInstruction id
   let original := InstalledInstructionTables.table id events data hint fit
   let input := InstalledInstructionTables.activeInput id e
   let cells := c.buildRow input original.data hint

@@ -15,16 +15,15 @@ open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard Cha
 open WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory
 
 private abbrev F := ZMod SP1Prime
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 
 private def readsProgram (n : ℕ) : Bool := (6 ≤ n && n < 32) || n == 57 || n == 58
 
-private def excludes (c : Component F) : Prop := program ∉ c.circuit.channels
+private def excludes (c : Component F) : Prop := programChannel.toRaw ∉ c.circuit.channels
 
-private theorem by_name {c : Component F} (excluded : program.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
+private theorem by_name {c : Component F} (excluded : (programChannel (p := SP1Prime)).toRaw.name ∉ c.circuit.channels.map RawChannel.name) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
 
-private theorem by_arity {c : Component F} (excluded : program.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
+private theorem by_arity {c : Component F} (excluded : (programChannel (p := SP1Prime)).toRaw.arity ∉ c.circuit.channels.map RawChannel.arity) : excludes c :=
   fun seen => excluded (List.mem_map_of_mem seen)
 
 private theorem fixed_scope (ctx : InstalledAssembly.Context) (id : WriteMixedFixedResources.Index)
@@ -75,7 +74,7 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
       intro used
       rcases OrderedGaps.provider_channels _ id used with prior | gap
       · have subset := SnapshotMemoryEnsemble.view_channels_subset (p := SP1Prime) ctx.source.sail.memorySnapshot id prior
-        simp [program,programChannel,byteChannel,memoryChannel,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
+        simp [programChannel,byteChannel,memoryChannel,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
           StaticTable.channel,InitialMemoryLookup.membership,MemorySnapshot.registerTable,StaticTable.ofRows,Channel.toRaw] at subset
       · exact (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)) gap
     · rw [List.getElem?_append_right (by omega),three,List.getElem?_append_left (show n-3 < OrderedGaps.finalComponents.length by change n-3 < 3; omega)] at located
@@ -96,7 +95,7 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
       · exact (source_scope id (pos ▸ off)) original
       · exact (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)) added
     · apply by_name
-      have absent : program.name ∉ (tables ctx.source ctx.target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := of_decide_eq_true rfl
+      have absent : (programChannel (p := SP1Prime)).toRaw.name ∉ (tables ctx.source ctx.target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := of_decide_eq_true rfl
       exact fun used => absent (List.mem_flatMap.mpr ⟨c,observer,used⟩)
     · apply by_name
       exact of_decide_eq_true rfl
@@ -105,7 +104,7 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
     change c ∈ [_,_] at mem
     rcases List.mem_cons.mp mem with rfl | tail
     · intro used
-      change program ∈ [_,_,_] at used
+      change programChannel.toRaw ∈ [_,_,_] at used
       simp only [List.mem_cons,List.not_mem_nil,or_false] at used
       rcases used with fixed | gap | version
       · exact (ne_of_apply_ne RawChannel.arity (of_decide_eq_true rfl)) fixed
@@ -116,42 +115,42 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
       exact of_decide_eq_true rfl
 
 /-- The fixed ROM itself registers Program on every spatial layout. -/
-theorem spatial_program_registered (ctx : InstalledAssembly.Context) : program ∈ (assembly ctx).channels := by
+theorem spatial_program_registered (ctx : InstalledAssembly.Context) : programChannel.toRaw ∈ (assembly ctx).channels := by
   let rom := programSlot ctx
   apply (assembly ctx).tables_channels _ (List.getElem_mem rom.index.isLt)
   rw [rom.component_eq]
-  change program ∈ (FixedProgramProvider.Preprocessed.circuit (p := SP1Prime) ctx.image).channels
+  change programChannel.toRaw ∈ (FixedProgramProvider.Preprocessed.circuit (p := SP1Prime) ctx.image).channels
   rw [FixedProgramProvider.Preprocessed.circuit_channels]
   exact List.mem_cons_self
 
 private theorem verifier_no_program (ctx : InstalledAssembly.Context) (env : Environment F) :
-    (assembly ctx).verifierOperations.interactionValuesWith program env = [] := by
+    (assembly ctx).verifierOperations.interactionValuesWith programChannel.toRaw env = [] := by
   let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   let observed := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
-  have core : program ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source (HintReadWordChip.stateChannel.toRaw ::
+  have core : programChannel.toRaw ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels ctx.target.sail.memorySnapshot) := by
-    simp [program,HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels]
-  have inObserved : program ∈ observed.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core))
-  have inPre : program ∈ pre.channels := by
+    simp [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels]
+  have inObserved : programChannel.toRaw ∈ observed.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core))
+  have inPre : programChannel.toRaw ∈ pre.channels := by
     let rom := TableSlot.ofGetElem? (program_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
-    have used : program ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    have used : programChannel.toRaw ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
       apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _ (List.getElem_mem rom.index.isLt)
       rw [rom.component_eq]
-      change program ∈ (FixedProgramProvider.Preprocessed.circuit (p := SP1Prime) ctx.image).channels
+      change programChannel.toRaw ∈ (FixedProgramProvider.Preprocessed.circuit (p := SP1Prime) ctx.image).channels
       rw [FixedProgramProvider.Preprocessed.circuit_channels]
       exact List.mem_cons_self
     exact List.mem_append_right _ (List.mem_cons_of_mem _ used)
-  rw [show (assembly ctx).verifierOperations.interactionValuesWith program env = _ from
-    public_verifier_values ctx program env inPre (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith program env = []
+  rw [show (assembly ctx).verifierOperations.interactionValuesWith programChannel.toRaw env = _ from
+    public_verifier_values ctx programChannel.toRaw env inPre (ne_of_apply_ne RawChannel.name (by decide)) (ne_of_apply_ne RawChannel.name (by decide))]
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith programChannel.toRaw env = []
   rw [HostObserved.verifier_interactions,ite_eq_right (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl)),List.append_nil]
-  change ((SailBoundary.checker ctx.source ctx.target).install observed).verifierOperations.interactionValuesWith program env = []
+  change ((SailBoundary.checker ctx.source ctx.target).install observed).verifierOperations.interactionValuesWith programChannel.toRaw env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ inObserved]
-  have absent : program ∉ (HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host).circuit.channels := by
+  have absent : programChannel.toRaw ∉ (HostHintQueueBoundary.boundary ctx.source ctx.rebasedHintQueue ctx.target.host).circuit.channels := by
     intro mem
     apply (show "SP1Program" ∉ (HostHintQueueBoundary.boundaryChannels (p := SP1Prime)).map RawChannel.name by decide)
     exact List.mem_map_of_mem (HostHintQueueBoundary.boundary_channels_subset _ _ _ mem)
-  rw [show observed.verifierOperations.interactionValuesWith program env = _ from
+  rw [show observed.verifierOperations.interactionValuesWith programChannel.toRaw env = _ from
     HostFinalMemory.verifier_core_values core absent (ne_of_apply_ne RawChannel.name (by decide)) env]
   have quiet := LocalCore.verifier_program_silent (p := SP1Prime) ctx.image ctx.source env
   rw [LocalCore.ensemble, PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])] at quiet
@@ -167,23 +166,23 @@ private def ordinaryPosition (id : InstructionChipId) : Fin 120 :=
 /-- In physical order, every Program occurrence is in the fixed ROM, the ordinary
 instruction tables, the legacy HALT padding table, or the genuine syscall instruction. -/
 theorem spatial_program_ledger {ctx : InstalledAssembly.Context} (w : EnsembleWitness (assembly ctx)) :
-    w.interactionsWith program =
+    w.interactionsWith programChannel.toRaw =
       (spatialTable w 6 :: InstructionChipId.all.map (fun id => spatialTable w (ordinaryPosition id)) ++
-        [spatialTable w 57,spatialTable w 58]).flatMap (·.interactionsWith program) := by
+        [spatialTable w 57,spatialTable w 58]).flatMap (·.interactionsWith programChannel.toRaw) := by
   have size := w.same_length.symm.trans (table_count ctx)
   have rows : (List.finRange 120).map (spatialTable w) = w.tables := by
     rw [← List.ofFn_eq_map, List.ofFn_congr size.symm]
     exact List.ofFn_getElem (xs := w.tables)
   have scope (i : Fin 120) (_ : i ∈ List.finRange 120) (off : readsProgram i.val = false) :
-      (spatialTable w i).interactionsWith program = [] := by
+      (spatialTable w i).interactionsWith programChannel.toRaw = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem
     apply outside ctx off
     have present : w.tables[i.val]? = some (spatialTable w i) := List.getElem?_eq_getElem (by rw [size]; exact i.isLt)
     rw [← w.tables_map_component,List.getElem?_map,present,Option.map_some]
   have selected : (List.finRange 120).filter (fun i => readsProgram i.val) =
       (6 : Fin 120) :: InstructionChipId.all.map ordinaryPosition ++ [57,58] := by decide
-  change w.verifierInteractionsWith program ++ w.tables.flatMap _ = _
-  rw [show w.verifierInteractionsWith program = [] from verifier_no_program ctx _,List.nil_append,← rows,List.flatMap_map,
+  change w.verifierInteractionsWith programChannel.toRaw ++ w.tables.flatMap _ = _
+  rw [show w.verifierInteractionsWith programChannel.toRaw = [] from verifier_no_program ctx _,List.nil_append,← rows,List.flatMap_map,
     ← List.flatMap_filter_of_eq_nil _ _ _ scope,selected]
   simp only [List.flatMap_cons,List.flatMap_append,List.flatMap_map,List.flatMap_nil]
 

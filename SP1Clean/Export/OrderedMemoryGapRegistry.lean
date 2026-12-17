@@ -12,7 +12,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 open Air.Flat Circuit Semantics Soundness
 open SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
-private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 
 /-- The three original slots in source Memory order. -/
 abbrev sourceIds : List TableId := [.registers,.ram,.terminal]
@@ -62,7 +61,7 @@ theorem original_prefix :
   exact first
 
 private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
-    gap.name ≠ (VerifierChannel.channel stem ens).name := by
+    (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ≠ (VerifierChannel.channel stem ens).name := by
   intro equal
   have ending := congrArg (fun n : String => n.toList.getLast?) equal
   change (some 'p' : Option Char) = _ at ending
@@ -70,9 +69,9 @@ private theorem verifier_name (stem : String) (ens : Ensemble F SP1PublicIO) :
   simp [VerifierChannel.channelName,List.replicate_succ'] at ending
 
 /-- The new protocol has no verifier, table or registered channel in the old shard. -/
-theorem fresh : gap.name ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
+theorem fresh : (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name ∉ (NativeShard.assembly ctx).channels.map RawChannel.name := by
   let final := ctx.rebasedHintQueue
-  have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final gap.name
+  have original := WriteSourceRegistry.fresh_of_registry ctx.image ctx.source ctx.target final (OrderedMemoryGap.channel (p := SP1Prime)).toRaw.name
     (by decide) (by
       simp only [HostLocalCore.registry,LocalCore.baseEnsemble,sp1Ensemble_channels,
         HostFinalMemory.sourceChannels,HostFinalMemory.receiptChannels,HostFinalMemory.externalChannels,

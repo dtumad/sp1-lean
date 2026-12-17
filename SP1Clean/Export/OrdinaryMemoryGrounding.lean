@@ -14,7 +14,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Encoding a legal tagged register or aligned RAM cell as a Memory message decodes back
 to its original location. This includes RAM above the first 32 address slots. -/
@@ -53,7 +52,7 @@ theorem pulls_source {program : GuestProgram} {located : LocatedTransition} {vie
     (runs : result.plan.RunsFrom (locContent located.source) (locContent located.transition.target))
     (data evaluation : ProverData F) (hint : ProverHint F) :
     let id := result.routed.id
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id result.routed.event) data hint
     let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     MemoryPullsBound (row.ordinaryRowFacts evaluation) located.source := by
   intro id cells row pair member

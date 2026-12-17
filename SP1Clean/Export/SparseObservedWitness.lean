@@ -14,8 +14,6 @@ open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export
 open WriteSourceRegistry WriteObservationAssembly WriteGeneratedByteClients
 
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev decl := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
@@ -164,8 +162,8 @@ theorem nativeWitness_eq_funded {rows : List MixedCompiledRow}
 balances, and the sixteen declaration lanes pay their actual commitment reads. -/
 theorem nativeWitness_checked :
     let w := nativeWitness execution preset
-    w.publicInput = ctx.header ∧ w.Constraints ∧ LogUpBalanced (w.interactionsWith byte) ∧
-      CheckedLedger (w.interactionsWith decl) (CommitmentReaders.sites execution.1.1) := by
+    w.publicInput = ctx.header ∧ w.Constraints ∧ LogUpBalanced (w.interactionsWith Channels.byteChannel.toRaw) ∧
+      CheckedLedger (w.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) := by
   intro w
   obtain ⟨_,_,_,routed,packets,received,_,_,_,written,prepared,_⟩ := observedRows_correct execution preset
   let bounds := InstalledAssembly.nativeBounds preset

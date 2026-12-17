@@ -14,18 +14,17 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteSourceRegistry WriteProbe.AccessInventory
 open OriginalResidualByteWidths (sites)
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 private abbrev height (i : Fin 98) := (originalTable ctx w i).length
-private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith byte).length
+private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length
 
 private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
     (found : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c) :
     cost ctx w i = height ctx w i * sites c := by
   rw [cost,Table.interactionsWith_length]
   exact congrArg ((originalTable ctx w i).length * ·) ((congrArg List.length
-    (original_table_operations ctx w i later rom c found byte (ne_of_apply_ne RawChannel.name (by decide)))).trans
+    (original_table_operations ctx w i later rom c found Channels.byteChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide)))).trans
     (WriteSparseByteCapacity.named_width c (List.mem_of_getElem? found)))
 
 private theorem control_cost (i : Fin 98) (id : WriteMixedControlTables.Index) (atSlot : i.val = WriteMixedControlTables.position id) :

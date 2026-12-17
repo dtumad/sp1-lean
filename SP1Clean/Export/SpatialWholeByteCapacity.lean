@@ -9,7 +9,6 @@ original client ranges cover the rest of the demand used to regenerate the provi
 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- Count every request outside the provider bank, including disabled sites, by physical range. -/
 theorem reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
@@ -18,13 +17,13 @@ theorem reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (
   have tail := List.drop_take_append_drop w.tables 55 43
   have clients := original_reader_sites_le ctx w
   simp only [List.flatMap_append,List.length_append] at clients
-  have cover := congrArg (fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith byte)).length) tail
+  have cover := congrArg (fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length) tail
   simp only [List.flatMap_append,List.length_append] at cover
-  change _ + ((w.tables.drop 98).flatMap (·.interactionsWith byte)).length =
-    ((w.tables.drop 55).flatMap (·.interactionsWith byte)).length at cover
+  change _ + ((w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length =
+    ((w.tables.drop 55).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length at cover
   simp only [ByteFunding.readers,observerAndVerifierByteSites,List.flatMap_append,List.length_append]
-  let count := fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith byte)).length
-  let publicSites := (w.verifierInteractionsWith byte).length
+  let count := fun ts : List (Table (ZMod SP1Prime)) => (ts.flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
+  let publicSites := (w.verifierInteractionsWith Channels.byteChannel.toRaw).length
   change count (w.tables.take 32) + count ((w.tables.drop 55).take 43) ≤
     instructionAndReadByteSites ctx w + originalResidualByteSites ctx w at clients
   change count ((w.tables.drop 55).take 43) + count (w.tables.drop 98) = count (w.tables.drop 55) at cover
@@ -39,7 +38,7 @@ theorem funded_byte_length_le {ctx : InstalledAssembly.Context} (w : EnsembleWit
     (instructions : instructionAndReadByteSites ctx w ≤ 1024983040)
     (boundaries : originalResidualByteSites ctx w ≤ 71938999)
     (observers : observerAndVerifierByteSites w ≤ 403570700) :
-    ((ByteFunding.replace ctx w typed).interactionsWith byte).length ≤ 1500951746 := by
+    ((ByteFunding.replace ctx w typed).interactionsWith Channels.byteChannel.toRaw).length ≤ 1500951746 := by
   exact (ByteFunding.length_le ctx w typed).trans <| Nat.add_le_add_right ((reader_sites_le ctx w).trans
     (Nat.add_le_add (Nat.add_le_add instructions boundaries) observers)) 459007
 

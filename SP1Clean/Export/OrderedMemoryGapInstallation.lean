@@ -14,7 +14,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 open Air.Flat Circuit Semantics Soundness WriteProbe WriteProbe.SparseBoundary
 open SnapshotMemoryEnsemble OrderedMemoryGapProviders
 private abbrev F := ZMod SP1Prime
-private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 
 /-- Gap-counted replacements for the register, RAM and terminal source components, in order. -/
 abbrev gapComponents (s : MemorySnapshot) :=
@@ -26,8 +25,8 @@ attribute [local irreducible] NativeShard.assembly
 /-- Widening a Memory source adds just the rank-pair channel to that source's original channels. -/
 theorem provider_channels (s : MemorySnapshot) (id : TableId) {ch : RawChannel F}
     (used : ch ∈ (OrderedMemoryGapProviders.component s id).circuit.channels) :
-    ch ∈ (viewFor s id).component.circuit.channels ∨ ch = gap := by
-  change ch ∈ (viewFor s id).component.circuit.channelsWithGuarantees ++ ((viewFor s id).component.circuit.channelsWithRequirements ++ [gap]) at used
+    ch ∈ (viewFor s id).component.circuit.channels ∨ ch = OrderedMemoryGap.channel.toRaw := by
+  change ch ∈ (viewFor s id).component.circuit.channelsWithGuarantees ++ ((viewFor s id).component.circuit.channelsWithRequirements ++ [OrderedMemoryGap.channel.toRaw]) at used
   change ch ∈ _ ++ _ ∨ _
   simpa only [List.mem_append,List.mem_singleton,or_assoc] using used
 
@@ -38,7 +37,7 @@ def assembly : Ensemble F SP1PublicIO :=
   let s := ctx.source.sail.memorySnapshot
   { old with
     tables := gapComponents s ++ old.tables.drop 3
-    channels := gap :: old.channels
+    channels := OrderedMemoryGap.channel.toRaw :: old.channels
     unique_channel_names := List.nodup_cons.mpr ⟨fresh ctx,old.unique_channel_names⟩
     unique_names := by
       have same : (gapComponents s).map (·.circuit.name) = (originalComponents s).map (·.circuit.name) := rfl
@@ -137,17 +136,17 @@ theorem install_arrays (w : EnsembleWitness (NativeShard.assembly ctx))
 Memory positions. The canonical commitment data retain their exact counted publications. -/
 theorem install_ledger (w : EnsembleWitness (NativeShard.assembly ctx))
     (rows : List (Terminal F)) (data : ProverData F) (fits) (openings : List (QuietOpening.Inputs F)) :
-    (install ctx w rows data fits openings).interactionsWith gap =
-      (gapTables ctx.source.sail.memorySnapshot rows data fits openings).flatMap (·.interactionsWith gap) := by
+    (install ctx w rows data fits openings).interactionsWith OrderedMemoryGap.channel.toRaw =
+      (gapTables ctx.source.sail.memorySnapshot rows data fits openings).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) := by
   let next := install ctx w rows data fits openings
-  have off : gap ∉ (NativeShard.assembly ctx).channels := fun used =>
+  have off : OrderedMemoryGap.channel.toRaw ∉ (NativeShard.assembly ctx).channels := fun used =>
     fresh ctx (List.mem_map_of_mem (f := RawChannel.name) used)
-  have old := w.interactionsWith_nil_of_not_registered gap off
-  change w.verifierInteractionsWith gap ++ w.tables.flatMap (·.interactionsWith gap) = [] at old
+  have old := w.interactionsWith_nil_of_not_registered OrderedMemoryGap.channel.toRaw off
+  change w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw ++ w.tables.flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = [] at old
   have silent := List.append_eq_nil_iff.mp old
-  have tail : (w.tables.drop 6).flatMap (·.interactionsWith gap) = [] :=
+  have tail : (w.tables.drop 6).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = [] :=
     List.flatMap_eq_nil_iff.mpr (fun _ used => List.flatMap_eq_nil_iff.mp silent.2 _ (List.mem_of_mem_drop used))
-  have quiet : (finalTables rows data fits).flatMap (·.interactionsWith gap) = [] := by
+  have quiet : (finalTables rows data fits).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t used
     apply t.interactionsWith_nil_of_channel_not_mem
@@ -157,12 +156,12 @@ theorem install_ledger (w : EnsembleWitness (NativeShard.assembly ctx))
     apply List.mem_of_mem_take (i := 6)
     rw [boundary_prefix]
     exact List.mem_append_right _ (finalTables_components rows data fits ▸ List.mem_map_of_mem used)
-  have verifier : next.verifierInteractionsWith gap = w.verifierInteractionsWith gap := by
-    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith gap next.data.publicEnvironment =
-      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith gap w.data.publicEnvironment
+  have verifier : next.verifierInteractionsWith OrderedMemoryGap.channel.toRaw = w.verifierInteractionsWith OrderedMemoryGap.channel.toRaw := by
+    change (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw next.data.publicEnvironment =
+      (NativeShard.assembly ctx).verifierOperations.interactionValuesWith OrderedMemoryGap.channel.toRaw w.data.publicEnvironment
     apply Operations.interactionValuesWith_congr
     rfl
-  change next.verifierInteractionsWith gap ++ next.tables.flatMap (·.interactionsWith gap) = _
+  change next.verifierInteractionsWith OrderedMemoryGap.channel.toRaw ++ next.tables.flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) = _
   rw [verifier,silent.1,List.nil_append]
   simp only [next,install,EnsembleWitness.ofTables_tables,withDerivedData_interactionsWith,
     List.flatMap_append,tail,quiet,List.append_nil]

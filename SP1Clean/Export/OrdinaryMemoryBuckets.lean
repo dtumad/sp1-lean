@@ -11,8 +11,6 @@ namespace SP1Clean.Export.OrdinaryMemoryTransfers
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-private abbrev m := memoryChannel (p := SP1Prime)
 
 /-- Select the genuine CPU instruction accesses contributed by the physical ordinary chips. -/
 def ordinaryAccesses : MixedCompiledRow → List MemoryHistoryAccess
@@ -24,7 +22,7 @@ def message (post : Bool) (a : MemoryHistoryAccess) : MemoryMsg F :=
   if post then a.pushedEntry.toMemoryMsg else a.pulledEntry.toMemoryMsg
 
 private noncomputable def physical (post : Bool) (r : RoutedEvent) (data : ProverData F) (hint : ProverHint F) :=
-  let cells := (installed r.id).buildRow (InstalledInstructionTables.activeInput r.id r.event) data hint
+  let cells := (installedInstruction r.id).buildRow (InstalledInstructionTables.activeInput r.id r.event) data hint
   let row : DecodedInstructionRow SP1Prime := ⟨supportedChipFor r.id, cells⟩
   if post then posted r.id row data else opened row data
 
@@ -75,9 +73,9 @@ private theorem physical_row (r : CompiledInstructionEvent) (used : .ordinary r 
         exact ⟨by omega, guest.2⟩
     let id := r.routed.id
     let e := r.routed.event
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let raw : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
-    have adapter := (GeneratedInstructionView.of_cells id e data cells ((installed id).rowInput_buildRow _ data data hint)).2
+    have adapter := (GeneratedInstructionView.of_cells id e data cells ((installedInstruction id).rowInput_buildRow _ data data hint)).2
     have shape := OrdinaryMemory.active id raw data rfl (active_constraints id e valid data data hint)
       (InstalledInstructionTables.active_is_real id e valid data data hint) (adapter ▸ event_imm id e valid)
     have time := (compileInstructionEvent?_coordinates made).1
@@ -113,11 +111,11 @@ theorem tables (post : Bool) (data : InstructionChipId → ProverData F) (hint :
     (fit : ∀ id, WitnessGeneration.demandHeight (EventBuckets.ofChronological (rows.filterMap MixedCompiledRow.ordinaryObservation?) id).length ≤ UInt64.size) :
     let ranked := rows.filterMap MixedCompiledRow.ordinaryObservation?
     let t (id) := InstalledInstructionTables.table id (EventBuckets.ofChronological ranked id) (data id) hint (fit id)
-    (InstructionChipId.all.flatMap (fun id => side post (typedTableInteractionsWith (t id) m))).Perm
+    (InstructionChipId.all.flatMap (fun id => side post (typedTableInteractionsWith (t id) memoryChannel))).Perm
       ((rows.flatMap ordinaryAccesses).map (message post)) := by
   intro ranked t
   let f (r : RoutedEvent) := physical post r (t r.id).data hint
-  have split : (InstructionChipId.all.flatMap (fun id => side post (typedTableInteractionsWith (t id) m))) =
+  have split : (InstructionChipId.all.flatMap (fun id => side post (typedTableInteractionsWith (t id) memoryChannel))) =
       (EventBuckets.physical ranked).flatMap f := by
     rw [EventBuckets.physical, List.flatMap_assoc]
     apply List.flatMap_congr

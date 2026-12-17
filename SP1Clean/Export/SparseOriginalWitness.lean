@@ -11,8 +11,6 @@ compiler and satisfies the original assertions and the full signed Byte ledger.
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export WriteSourceRegistry
 
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
@@ -30,7 +28,7 @@ private theorem receipt :
     actual.tables.map Table.component = (base ctx.image ctx.source ctx.target actual.finish).tables ∧
     ∃ w : EnsembleWitness (base ctx.image ctx.source ctx.target actual.finish),
       w.publicInput = ctx.header ∧ actual.tables.map Table.table = w.tables.map Table.table ∧
-      w.Constraints ∧ LogUpBalanced (w.interactionsWith byte) := by
+      w.Constraints ∧ LogUpBalanced (w.interactionsWith Channels.byteChannel.toRaw) := by
   obtain ⟨made,compiled,_,layout,w,header,cells,checked,funded⟩ := original?_of_statement execution bounds
   have eqn : made = originalRows execution bounds := Option.some.inj (compiled.symm.trans (Option.some_get _).symm)
   subst made
@@ -45,7 +43,7 @@ balances every Byte message for all released statement executions within the nat
 theorem originalWitness_checked :
     let w := originalWitness execution bounds
     w.publicInput = ctx.header ∧ w.tables.map Table.table = (originalRows execution bounds).tables.map Table.table ∧
-      w.Constraints ∧ LogUpBalanced (w.interactionsWith byte) := by
+      w.Constraints ∧ LogUpBalanced (w.interactionsWith Channels.byteChannel.toRaw) := by
   intro w
   have cells : w.tables.map Table.table = (originalRows execution bounds).tables.map Table.table := by
     simp only [w,originalWitness,EnsembleWitness.ofTables_tables,withDerivedData_map_table]

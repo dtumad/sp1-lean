@@ -11,29 +11,28 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (withCumulativeResources ctx))
   (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx w))
 
 private noncomputable abbrev atSlot (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : List (Interaction F) :=
-  (w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; exact i.isLt)).interactionsWith byte
+  (w.tables[i.val]'(by rw [← w.same_length,withCumulativeResources_count]; exact i.isLt)).interactionsWith Channels.byteChannel.toRaw
 
 private theorem preserved (i : Fin 123) (outside : i.val < 32 ∨ 55 ≤ i.val) :
     atSlot (ByteFunding.replace ctx w typed) i = atSlot w i := by
   let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
     rw [withCumulativeResources_count]
     exact i.isLt⟩
-  exact ByteFunding.table_ledger ctx w typed slot outside byte
+  exact ByteFunding.table_ledger ctx w typed slot outside Channels.byteChannel.toRaw
 
 /-- Funding the 23 Byte providers leaves the 35-table physical reservation exactly unchanged. -/
 theorem instructionAndReadByteSites_after_funding :
     instructionAndReadByteSites ctx (ByteFunding.replace ctx w typed) = instructionAndReadByteSites ctx w := by
   let next := ByteFunding.replace ctx w typed
   have original (i : Fin 98) (outside : i.val < 32 ∨ 55 ≤ i.val) :
-      (originalTable ctx next i).interactionsWith byte = (originalTable ctx w i).interactionsWith byte :=
+      (originalTable ctx next i).interactionsWith Channels.byteChannel.toRaw = (originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw :=
     preserved w typed ⟨i.val,by omega⟩ outside
   have shared (v : EnsembleWitness (withCumulativeResources ctx)) :
-      ((sharedByteSlots ctx v).map (fun i => (v.tables[i.val].interactionsWith byte).length)) =
+      ((sharedByteSlots ctx v).map (fun i => (v.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)) =
         ([1,4,95,102,104] : List (Fin 123)).map (fun i => (atSlot v i).length) := rfl
   have sameShared : ([1,4,95,102,104] : List (Fin 123)).map (fun i => (atSlot next i).length) =
       ([1,4,95,102,104] : List (Fin 123)).map (fun i => (atSlot w i).length) := by
@@ -42,9 +41,9 @@ theorem instructionAndReadByteSites_after_funding :
     apply congrArg List.length (preserved w typed i ?_)
     simp only [List.mem_cons,List.not_mem_nil,or_false] at member
     rcases member with rfl | rfl | rfl | rfl | rfl <;> decide
-  have hints : (hintReadTables next).flatMap (·.interactionsWith byte) = (hintReadTables w).flatMap (·.interactionsWith byte) := by
+  have hints : (hintReadTables next).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = (hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw) := by
     simp only [hintReadTables,List.flatMap_cons,List.flatMap_nil,original 63 (by decide),original 84 (by decide),original 85 (by decide)]
-  have cpu : (instructionTables next).flatMap (·.interactionsWith byte) = (instructionTables w).flatMap (·.interactionsWith byte) := by
+  have cpu : (instructionTables next).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = (instructionTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw) := by
     simp only [instructionTables,WriteMixedSourceTables.instructionFetchers,List.flatMap_append,List.flatMap_map,
       List.flatMap_cons,List.flatMap_nil,List.append_nil]
     apply congrArg₂ List.append _ (original (publisherIndex (.host .ecall)) (by decide))

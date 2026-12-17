@@ -14,7 +14,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 attribute [local irreducible] NativeShard.assembly assembly
 
@@ -24,8 +23,8 @@ private theorem after_boundaries {α : Type*} (sources finals old : List α) (hs
 
 private theorem byte_count_at {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens)
     {i n width : Nat} {c : Component F} (component : ens.tables[i]? = some c)
-    (size : w.heights[i]? = some n) (cost : c.channelWidth bus = width) :
-    w.tables[i]?.map (fun t => (t.interactionsWith bus).length) = some (n * width) := by
+    (size : w.heights[i]? = some n) (cost : c.channelWidth Channels.byteChannel.toRaw = width) :
+    w.tables[i]?.map (fun t => (t.interactionsWith Channels.byteChannel.toRaw).length) = some (n * width) := by
   have reg := congrArg (fun cs : List (Component F) => cs[i]?) w.tables_map_component
   change (w.tables.map Table.component)[i]? = ens.tables[i]? at reg
   rw [List.getElem?_map,component] at reg
@@ -59,7 +58,7 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
     let trace := MixedMemoryHistory.stream ctx.image ctx.source events mixed
     let ht := WitnessGeneration.demandHeight (QuietWordIntervals.touchedCells trace).card
     let w := withSnapshots ctx native routed data hint packets old
-    let cost (i : Nat) := w.tables[i]?.map (fun t => (t.interactionsWith bus).length)
+    let cost (i : Nat) := w.tables[i]?.map (fun t => (t.interactionsWith Channels.byteChannel.toRaw).length)
     ht ≤ 2^22 ∧ cost 1 = some (ht * 53) ∧ cost 4 = some (ht * 9) ∧ cost 95 = some (ht * 44) ∧
       ht * 53 + ht * 9 + ht * 44 ≤ 444596224 := by
   intro native trace ht w cost
@@ -68,13 +67,13 @@ theorem ram_byte_reservation {ctx : InstalledAssembly.Context} {events : List Ex
   let last := ctx.rebasedHintQueue
   obtain ⟨first,final,target⟩ := WriteSparseByteCapacity.ram_widths ctx.image ctx.source ctx.target last
   let init := OrderedMemoryGapProviders.component (p := SP1Prime) s .ram
-  have sourceWidth : init.channelWidth bus = 53 := by
+  have sourceWidth : init.channelWidth Channels.byteChannel.toRaw = 53 := by
     apply Eq.trans _ first
-    exact congrArg List.length (OrderedMemoryGapProviders.interactions s .ram bus (fun eq =>
+    exact congrArg List.length (OrderedMemoryGapProviders.interactions s .ram Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))
-  have finalWidth : (WriteSourceRegistry.publisher (.finalizer true)).channelWidth bus = 9 := by
+  have finalWidth : (WriteSourceRegistry.publisher (.finalizer true)).channelWidth Channels.byteChannel.toRaw = 9 := by
     apply Eq.trans _ final
-    exact congrArg List.length (WriteProbe.final_original_interactions true bus (fun eq =>
+    exact congrArg List.length (WriteProbe.final_original_interactions true Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))
   have heights := boundary_heights ctx native routed data hint packets old true
   dsimp only at heights

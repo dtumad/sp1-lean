@@ -14,7 +14,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- The event tape funds the whole Program ledger at its genuine ROM and instruction heights. -/
@@ -34,7 +33,7 @@ theorem compiled_program
     let spatial := install ctx ordered block added roles extra
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := accountReads event
-    (full.interactionsWith program).length ≤ 541065217 ∧ LogUpBalanced (full.interactionsWith program) := by
+    (full.interactionsWith programChannel.toRaw).length ≤ 541065217 ∧ LogUpBalanced (full.interactionsWith programChannel.toRaw) := by
   intro bounds run initial ordered spatial event full
   obtain ⟨_,size,residual⟩ := compiled_program_geometry (ctx := ctx) execution preset routed data hint packets prepared block added roles extra
   refine ⟨size,fun msg => (residual msg).trans (sub_eq_zero.mpr ?_)⟩

@@ -14,7 +14,6 @@ namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine FormalModel.Shard Soundness HostHintReadCPU NativeCore WriteObservationAssembly
 private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
 private theorem registered_observer {ch : RawChannel F}
@@ -66,20 +65,20 @@ theorem program_rows (w : EnsembleWitness (assembly ctx)) :
 Program ROM. This requires only the observer's internally funded channels. -/
 theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (c : GroundingCarrier (cpuBoundary w)) :
-    c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith program).map Interaction.signedMult).sum.val := by
+    c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum.val := by
   let final := ctx.rebasedHintQueue
   let old := supervisor (observed w)
-  have original : program ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
-    core_registered old (by simp [program,LocalCore.baseEnsemble,sp1Ensemble_channels])
-  have funded : program ∈ (preprocessing ctx.image ctx.source ctx.target final).channels :=
+  have original : programChannel.toRaw ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
+    core_registered old (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])
+  have funded : programChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target final).channels :=
     registered_preprocessing original
-  have registered : program ∈ (observer ctx).channels := registered_observer funded
-  have ledger : (cpuCore w).interactionsWith program = w.interactionsWith program :=
-    (WriteSourceRegistry.core_program_ledger old).trans ((unchanged_ledger (observed w) program
+  have registered : programChannel.toRaw ∈ (observer ctx).channels := registered_observer funded
+  have ledger : (cpuCore w).interactionsWith programChannel.toRaw = w.interactionsWith programChannel.toRaw :=
+    (WriteSourceRegistry.core_program_ledger old).trans ((unchanged_ledger (observed w) programChannel.toRaw
       (fun eq => Bool.noConfusion (congrArg (fun k => k.name == "sp1.native.write_readback") eq))
-      (of_decide_eq_true rfl)).symm.trans (observed_ledger w program funded (of_decide_eq_true rfl)))
-  have bounded : (w.interactionsWith program).length < SP1Prime := of_decide_eq_true (fit program registered)
-  have full : LogUpBalanced (w.interactionsWith program) := raw program registered
+      (of_decide_eq_true rfl)).symm.trans (observed_ledger w programChannel.toRaw funded (of_decide_eq_true rfl)))
+  have bounded : (w.interactionsWith programChannel.toRaw).length < SP1Prime := of_decide_eq_true (fit programChannel.toRaw registered)
+  have full : LogUpBalanced (w.interactionsWith programChannel.toRaw) := raw programChannel.toRaw registered
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
   simp only [ExecutionCarrier.events,List.length_map]
@@ -114,7 +113,7 @@ theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (che
   obtain ⟨c,facts,reads⟩ := soundness_of_declarations dec rfl ok fit raw declared resources
   have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
     (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw).effects c
-  have ledger := Table.interactionsWith_eq_of_rows _ _ program (program_rows prior) (by
+  have ledger := Table.interactionsWith_eq_of_rows _ _ programChannel.toRaw (program_rows prior) (by
     rw [LocalCore.programTable_component,(programSlot ctx).table_component prior])
   rw [ledger] at tape
   exact ⟨c.events,facts,tape.trans (ProgramCounterInstallation.project_program_budget _ _ _ w checked funded),reads⟩

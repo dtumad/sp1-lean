@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteEffects.Witness WriteAllocation
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- The release preset pays the padded heights at both call slots and the fresh-node slot. -/
 theorem observer_budget_le {limits : ResourceLimits} (preset : limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -44,8 +43,8 @@ theorem observer_byte_count {ctx : InstalledAssembly.Context} {events : List Exe
     (words : b.words.length = demandHeight (WriteObservations.wordProbes (inputs entries).packets))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
       (front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans)) :
-    (b.previous.flatMap (·.interactionsWith byte) ++
-      ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).drop 5).flatMap (·.interactionsWith byte)).length =
+    (b.previous.flatMap (·.interactionsWith Channels.byteChannel.toRaw) ++
+      ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).drop 5).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length =
         observerByteSites entries := by
   have first : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length earlier)
   rw [List.drop_left' first,← List.flatMap_append]
@@ -60,14 +59,14 @@ variable {ctx : InstalledAssembly.Context}
 
 /-- The full verifier executes twelve Byte lookups for the public clock and program-counter limbs. -/
 theorem verifier_byte_count (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (w.verifierInteractionsWith byte).length = 12 := by
-  change ((withCumulativeResources ctx).verifierOperations.interactionValuesWith byte w.data.publicEnvironment).length = _
+    (w.verifierInteractionsWith Channels.byteChannel.toRaw).length = 12 := by
+  change ((withCumulativeResources ctx).verifierOperations.interactionValuesWith Channels.byteChannel.toRaw w.data.publicEnvironment).length = _
   rw [spatial_verifier_byte_values]
   exact WritePublicByteDemand.supervisor_count ..
 
 /-- The actual suffix and header reservation, with its unweighted physical ledger cost. -/
 noncomputable def observerAndVerifierByteSites (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
-  (w.verifierInteractionsWith byte).length + ((w.tables.drop 98).flatMap (·.interactionsWith byte)).length
+  (w.verifierInteractionsWith Channels.byteChannel.toRaw).length + ((w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
 
 /-- Scheduled occurrence count and numeric capacity on the witness built from a release execution.
 The twenty-five slots include all three accounting tables and both quiet-opening roles. -/
@@ -101,8 +100,8 @@ theorem compiled_observer_byte_reservation {events : List ExecutionEvent}
     cases Option.some.inj (emitted.symm.trans built)
     exact Option.some.inj (collected.symm.trans observed)
   have count : observerAndVerifierByteSites full = 12 + observerByteSites entries := by
-    change (full.verifierInteractionsWith byte).length + ((full.tables.drop 98).flatMap (·.interactionsWith byte)).length = _
-    rw [verifier_byte_count,show (full.tables.drop 98).flatMap (·.interactionsWith byte) = _ from tail]
+    change (full.verifierInteractionsWith Channels.byteChannel.toRaw).length + ((full.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length = _
+    rw [verifier_byte_count,show (full.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = _ from tail]
     exact congrArg (12 + ·) (observer_byte_count b front cert.previous_roles earlier cap s metadata data realized hints plans queue last
       (authentic ▸ spans) (authentic ▸ words) prepared)
   have bounded := prepared.byteBound.trans (observer_budget_le preset)
@@ -113,8 +112,8 @@ theorem observerAndVerifierByteSites_replace (w : EnsembleWitness (withCumulativ
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx w)) :
     observerAndVerifierByteSites (ByteFunding.replace ctx w typed) = observerAndVerifierByteSites w := by
   let full := ByteFunding.replace ctx w typed
-  have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) byte
-  change (full.verifierInteractionsWith byte).length + _ = _
+  have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) Channels.byteChannel.toRaw
+  change (full.verifierInteractionsWith Channels.byteChannel.toRaw).length + _ = _
   rw [verifier_byte_count,observerAndVerifierByteSites,verifier_byte_count]
   exact congrArg (fun xs : List (List (Interaction F)) => 12 + xs.flatten.length) same
 

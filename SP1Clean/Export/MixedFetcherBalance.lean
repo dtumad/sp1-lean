@@ -65,7 +65,6 @@ namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 
 /-- The decoded Program request of an actual active row generated at its table's local data. -/
 noncomputable def activeProgram (id : InstructionChipId) (gen : ProverData F) (hint : ProverHint F) (e : id.Event) : ProgramMsg F :=
@@ -83,7 +82,7 @@ theorem fetcher_program_perm
     (decoded : ∀ r, .ordinary r ∈ rows → MixedProgramFetches.fetch? image (.ordinary r) =
       some (activeProgram r.routed.id ((sourcesForKeys run routed data hint keys) (.ordinary r.routed.id)).data hint r.routed.event)) :
     let src := sourcesForKeys run routed data hint keys
-    (((instructionFetchers src).flatMap (·.interactionsWith program)).filter (fun i => decide (i.mult ≠ 0))).Perm
+    (((instructionFetchers src).flatMap (·.interactionsWith programChannel.toRaw)).filter (fun i => decide (i.mult ≠ 0))).Perm
       ((MixedProgramFetches.messages run.1 routed).map programChannel.pulledValue) := by
   intro src
   let value (r : RoutedEvent) := activeProgram r.id (src (.ordinary r.id)).data hint r.event
@@ -93,11 +92,11 @@ theorem fetcher_program_perm
   rw [routeObservations?,routed,Option.map_some] at emitted
   obtain rfl := Option.some.inj emitted
   have placed (id : InstructionChipId) :
-      ((src (.ordinary id)).interactionsWith program).filter (fun i => decide (i.mult ≠ 0)) =
+      ((src (.ordinary id)).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
         (EventBuckets.ofChronological ordinary id).map (fun e => pull (value ⟨id,e⟩)) :=
     InstalledInstructionTables.active_program id _ data hint ((heights run routed).ordinary id) (ready id).2
   have ecall :
-      ((src (.host .ecall)).interactionsWith program).filter (fun i => decide (i.mult ≠ 0)) =
+      ((src (.host .ecall)).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
         (rows.filterMap (MixedProgramFetches.syscallFetch? image)).map pull :=
     MixedSyscallTable.active_program_fetches run.1 routed data hint (heights run routed).ecall
   have grouped := (EventBuckets.physical_perm ordinary).map (fun r => pull (value r))
@@ -123,7 +122,7 @@ theorem fetcher_program_sum
     (decoded : ∀ r, .ordinary r ∈ rows → MixedProgramFetches.fetch? image (.ordinary r) =
       some (activeProgram r.routed.id ((sourcesForKeys run routed data hint keys) (.ordinary r.routed.id)).data hint r.routed.event))
     (msg : Array F) :
-    balanceOf ((instructionFetchers (sourcesForKeys run routed data hint keys)).flatMap (·.interactionsWith program)) msg =
+    balanceOf ((instructionFetchers (sourcesForKeys run routed data hint keys)).flatMap (·.interactionsWith programChannel.toRaw)) msg =
       balanceOf ((MixedProgramFetches.messages run.1 routed).map programChannel.pulledValue) msg :=
   (full_balance _ msg).trans (balanceOf_perm (fetcher_program_perm run routed data hint keys decoded))
 

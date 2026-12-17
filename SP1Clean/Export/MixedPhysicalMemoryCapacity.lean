@@ -11,7 +11,6 @@ namespace SP1Clean.Export.MixedPhysicalMemory
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev ch := memoryChannel (p := SP1Prime)
 
 /-- Use the input encoding of the instruction selected by the physical inventory. -/
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
@@ -22,14 +21,14 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := S
   (supportedChipFor (p := SP1Prime) id).kind.provableCols
 
 private theorem evaluated_width (c : Component F) (env : Environment F) :
-    c.channelWidth ch.toRaw = (c.operations.interactionValuesWith ch.toRaw env).length := (List.length_map ..).symm
+    c.channelWidth memoryChannel.toRaw = (c.operations.interactionValuesWith memoryChannel.toRaw env).length := (List.length_map ..).symm
 
-private theorem width (id : Source) (atId : id ∈ interior) : (original (p := SP1Prime) id).channelWidth ch.toRaw = 2 * perRow (p := SP1Prime) id := by
+private theorem width (id : Source) (atId : id ∈ interior) : (original (p := SP1Prime) id).channelWidth memoryChannel.toRaw = 2 * perRow (p := SP1Prime) id := by
   let env := Environment.fromArray (#[] : Array F) (.empty F)
   cases id with
   | finalizer ram => cases ram <;> exact False.elim (by revert atId; decide)
   | ordinary id =>
-    change ((ProtectedOrdinaryReceipt.component id).operations.interactionsWith ch.toRaw).length = _
+    change ((ProtectedOrdinaryReceipt.component id).operations.interactionsWith memoryChannel.toRaw).length = _
     rw [ProtectedOrdinaryReceipt.interactions id _ (ne_of_apply_ne RawChannel.name (by decide)),ProtectedOrdinaryReceipt.provider_interactions id _
       (ne_of_apply_ne RawChannel.name (by decide)),Component.interactionsWith_eq]
     change ((((supportedChipFor (p := SP1Prime) id).circuit.main (varFromOffset (supportedChipFor (p := SP1Prime) id).kind.Inputs 0)).operations _).interactionsWith memoryChannel.toRaw).length = _
@@ -38,12 +37,12 @@ private theorem width (id : Source) (atId : id ∈ interior) : (original (p := S
   | host family => cases family with
     | word last =>
       rw [evaluated_width _ env]
-      change ((HintReadCoverage.view last).component.operations.interactionValuesWith ch.toRaw env).length = _
+      change ((HintReadCoverage.view last).component.operations.interactionValuesWith memoryChannel.toRaw env).length = _
       rw [HintReadWriteLedger.row_memory_values (last,env)]
       rfl
     | ecall =>
-      change (HostCallLedger.producer.operations.interactionsWith ch.toRaw).length = _
-      rw [← HostCallProjection.other_interactions ch.toRaw (ne_of_apply_ne RawChannel.name (by decide)),Component.interactionsWith_eq]
+      change (HostCallLedger.producer.operations.interactionsWith memoryChannel.toRaw).length = _
+      rw [← HostCallProjection.other_interactions memoryChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide)),Component.interactionsWith_eq]
       change (((SyscallInstrsChip.main (varFromOffset SyscallInstrsChip.Inputs 0 : Var SyscallInstrsChip.Inputs F)).operations (size SyscallInstrsChip.Inputs)).interactionsWith memoryChannel.toRaw).length = _
       rw [SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_memory]
       rfl
@@ -68,25 +67,25 @@ theorem capacity : (ledger run routed (registerRequests needed) data hint).lengt
   let s := source.sail.memorySnapshot
   let init := initial run routed keys data hint
   let env := Environment.fromArray (#[] : Array F) (.empty F)
-  have pair (ram : Bool) : ((init ram).interactionsWith ch.toRaw ++ (tables (.finalizer ram)).interactionsWith ch.toRaw).length = 2 * n (.finalizer ram) := by
+  have pair (ram : Bool) : ((init ram).interactionsWith memoryChannel.toRaw ++ (tables (.finalizer ram)).interactionsWith memoryChannel.toRaw).length = 2 * n (.finalizer ram) := by
     let final := tables (.finalizer ram)
     have same : (init ram).length = final.length :=
       (compiled_boundaries_valid s tape keys (MixedMemoryHistory.addresses_in_layout run.1 routed) data hint ram).2.2.2.2
-    have a : (init ram).component.channelWidth ch.toRaw = 1 := by
+    have a : (init ram).component.channelWidth memoryChannel.toRaw = 1 := by
       rw [evaluated_width _ env]
       rw [show (init ram).component = SparseBoundary.source s ram by cases ram <;> rfl]
-      change ((SparseBoundary.source s ram).operations.interactionValuesWith ch.toRaw env).length = 1
+      change ((SparseBoundary.source s ram).operations.interactionValuesWith memoryChannel.toRaw env).length = 1
       rw [source_ledger s ram env]
       rfl
-    have b : final.component.channelWidth ch.toRaw = 1 := by
+    have b : final.component.channelWidth memoryChannel.toRaw = 1 := by
       rw [evaluated_width _ env]
-      change ((originalFinal ram).operations.interactionValuesWith ch.toRaw env).length = 1
+      change ((originalFinal ram).operations.interactionValuesWith memoryChannel.toRaw env).length = 1
       rw [original_final_memory_values ram env]
       rfl
     rw [List.length_append,Table.interactionsWith_length,Table.interactionsWith_length,a,b,same]
     change final.length * 1 + final.length * 1 = 2 * (final.length * 1)
     omega
-  have middle : (interior.flatMap (fun id => (tables id).interactionsWith ch.toRaw)).length = 2 * (interior.map n).sum := by
+  have middle : (interior.flatMap (fun id => (tables id).interactionsWith memoryChannel.toRaw)).length = 2 * (interior.map n).sum := by
     rw [List.length_flatMap]
     calc
       _ = (interior.map fun id => 2 * n id).sum := by

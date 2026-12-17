@@ -12,20 +12,19 @@ namespace SP1Clean.Export.WriteGeneratedByteClients
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Channels WriteSourceRegistry
 open ByteProviderDemand
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (byteChannel (p := SP1Prime)).toRaw
 
 /-- Evaluate the actual public program and client-table rows and select the registered Byte channel by name. -/
 def collect (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
     (data : ProverData F) (header : SP1PublicIO F) (clients : List (Table F)) : List (Interaction F) :=
   let program := (base image source target finish).verifierOperations
-  (program.interactionValues (headerData data header).publicEnvironment).filter (fun i => i.channel.name == bus.name) ++
-    clients.flatMap (fun t => t.interactions.filter (fun i => i.channel.name == bus.name))
+  (program.interactionValues (headerData data header).publicEnvironment).filter (fun i => i.channel.name == (byteChannel (p := SP1Prime)).toRaw.name) ++
+    clients.flatMap (fun t => t.interactions.filter (fun i => i.channel.name == (byteChannel (p := SP1Prime)).toRaw.name))
 
 /-- The registered provider window includes the Byte channel on the original supervisor. -/
 theorem byte_registered (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F) :
-    bus ∈ (base image source target finish).channels := by
+    byteChannel.toRaw ∈ (base image source target finish).channels := by
   have used := List.mem_of_getElem? (WriteByteProviderInstallation.registered image source target finish 0)
-  exact (base image source target finish).tables_channels _ used (show bus ∈
+  exact (base image source target finish).tables_channels _ used (show byteChannel.toRaw ∈
     (ByteProviderDemand.component (WriteByteProviderInstallation.provider 0)).circuit.channels from List.mem_cons_self)
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -43,13 +42,13 @@ theorem collect_eq : collect image source target finish data header (tables run 
   let ens := base image source target finish
   have byteReg := byte_registered image source target finish
   simp only [collect,demand,List.append_nil]
-  refine congrArg₂ List.append (ens.verifier_filter_name bus (headerData data header).publicEnvironment byteReg) ?_
+  refine congrArg₂ List.append (ens.verifier_filter_name byteChannel.toRaw (headerData data header).publicEnvironment byteReg) ?_
   apply List.flatMap_congr
   intro t member
   rw [tables] at member
   obtain ⟨i,rfl⟩ := List.mem_ofFn.mp member
   let client := atIndex run routed finish data hint header packets (position i) (outside i)
-  exact ens.table_filter_name bus client.table (List.mem_of_getElem? client.component) byteReg
+  exact ens.table_filter_name byteChannel.toRaw client.table (List.mem_of_getElem? client.component) byteReg
 
 /-- Insert the funded 23-table window between its original generated reader slices. -/
 def assemble (clients : List (Table F)) (paid : Fin 23 → Table F) : List (Table F) :=

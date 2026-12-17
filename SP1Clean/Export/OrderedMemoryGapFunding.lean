@@ -13,7 +13,6 @@ namespace SP1Clean.Export.NativeShard.OrderedGaps
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary OrderedMemoryGapProviders
 private abbrev F := ZMod SP1Prime
-private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly assembly
@@ -63,7 +62,7 @@ theorem compiled (w : EnsembleWitness (NativeShard.assembly ctx)) {events : List
     let witness := install ctx w rows data fits openings
     ∃ h : WitnessGeneration.demandHeight openings.length ≤ UInt64.size,
       let quiet := QuietOpening.table s.memory openings data h
-      let ledger := witness.interactionsWith gap ++ quiet.interactionsWith gap
+      let ledger := witness.interactionsWith OrderedMemoryGap.channel.toRaw ++ quiet.interactionsWith OrderedMemoryGap.channel.toRaw
       quiet.Constraints ∧ quiet.Guarantees ∧ ledger.length = gapCost rows openings.length ∧
         LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length ∧ BalancedInteractions ledger := by
   intro s stream batch requests rows openings fits witness
@@ -71,7 +70,7 @@ theorem compiled (w : EnsembleWitness (NativeShard.assembly ctx)) {events : List
   refine ⟨h,?_⟩
   intro quiet ledger
   have valid := verified quiet (List.mem_append_right _ List.mem_cons_self)
-  have same : ledger = (gapTables s rows data fits openings ++ [quiet]).flatMap (·.interactionsWith gap) := by
+  have same : ledger = (gapTables s rows data fits openings ++ [quiet]).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) := by
     simp only [ledger,witness,s,install_ledger,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   exact ⟨valid.1,valid.2,same ▸ count,same ▸ signed,same ▸ bounded,same ▸ matched⟩
 

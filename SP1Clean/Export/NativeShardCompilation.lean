@@ -15,27 +15,25 @@ open Circuit Air.Flat Machine Semantics Soundness TraceGen FormalModel.Shard Cha
 open WriteObservationAssembly WriteSourceRegistry
 
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (byteChannel (p := SP1Prime)).toRaw
-private abbrev decl := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
 
-private theorem byte_registered : byte ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+private theorem byte_registered : byteChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
   let seen := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
   let span : TableSlot seen.tables WriteBuffer.spanComponent := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 3
   exact seen.tables_channels _ (span.component_eq ▸ List.getElem_mem span.index.isLt)
-    (show byte ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self)
+    (show byteChannel.toRaw ∈ WriteBuffer.spanComponent.circuit.channels from List.mem_cons_self)
 
 private theorem statementWitness_byte (pre : EnsembleWitness (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
     (data : ProverData F) :
-    (statementWitness (ctx := ctx) execution (withPublicChecks pre) data).interactionsWith byte = pre.interactionsWith byte := by
+    (statementWitness (ctx := ctx) execution (withPublicChecks pre) data).interactionsWith byteChannel.toRaw = pre.interactionsWith byteChannel.toRaw := by
   have registered := byte_registered (ctx := ctx)
-  have publicByte : byte ∈ (observer ctx).channels := List.mem_append_left _ registered
-  exact (statementWitness_other (ctx := ctx) execution (withPublicChecks pre) data byte publicByte
+  have publicByte : byteChannel.toRaw ∈ (observer ctx).channels := List.mem_append_left _ registered
+  exact (statementWitness_other (ctx := ctx) execution (withPublicChecks pre) data byteChannel.toRaw publicByte
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq))).trans
-    (withPublicChecks_ledger pre byte registered (of_decide_eq_true rfl))
+    (withPublicChecks_ledger pre byteChannel.toRaw registered (of_decide_eq_true rfl))
 
 variable {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
@@ -95,7 +93,7 @@ Its size includes every physical read and each padded provider row. -/
 theorem fundedWitness_byte :
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let input := WriteGeneratedByteClients.demand (execution.1.mono bounds) routed ctx.rebasedHintQueue data hint ctx.header packets suffix
-    LogUpBalanced (w.interactionsWith byte) ∧ (w.interactionsWith byte).length = input.length +
+    LogUpBalanced (w.interactionsWith byteChannel.toRaw) ∧ (w.interactionsWith byteChannel.toRaw).length = input.length +
       (ByteProviderDemand.all.map fun id => WitnessGeneration.demandHeight (ByteProviderDemand.keys (ByteProviderDemand.requested input) id).length).sum := by
   intro w input
   let run := execution.1.mono bounds
@@ -103,7 +101,7 @@ theorem fundedWitness_byte :
   let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets limbs suffix prepared.byteReads
   let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   let pre := build original suffix prepared.registered
-  have same : w.interactionsWith byte = pre.interactionsWith byte := statementWitness_byte (ctx := ctx) execution pre data
+  have same : w.interactionsWith byteChannel.toRaw = pre.interactionsWith byteChannel.toRaw := statementWitness_byte (ctx := ctx) execution pre data
   rw [same]
   exact WriteFundedByteProviders.full run routed ctx.rebasedHintQueue data hint ctx.header packets limbs suffix prepared.registered prepared.byteReads
 
@@ -112,7 +110,7 @@ meeting the public verifier's Byte capacity, including when the signed ledger ba
 theorem fundedWitness_byte_overflow
     (large : 2^24 < WriteSparseByteCapacity.ramCount ctx.source (MixedMemoryHistory.stream ctx.image ctx.source events rows)
       (WriteBoundaryBuild.demandKeys events packets) data hint) :
-    SP1Prime ≤ ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith byte).length := by
+    SP1Prime ≤ ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith byteChannel.toRaw).length := by
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
   let typed := WriteGeneratedByteClients.reads run routed ctx.rebasedHintQueue data hint ctx.header packets (header_limbs (ctx := ctx) execution) suffix prepared.byteReads
@@ -129,15 +127,15 @@ theorem no_statement_at_funded_heights
     let w := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     ¬ (assembly ctx).Statement .logUp header w.heights := by
   intro w accepted
-  have publicByte : byte ∈ (observer ctx).channels := List.mem_append_left _ (byte_registered (ctx := ctx))
-  have reg : byte ∈ (assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ publicByte)
-  have fits := ((w.interactionsFit_iff .logUp).mp accepted.1) byte reg
+  have publicByte : byteChannel.toRaw ∈ (observer ctx).channels := List.mem_append_left _ (byte_registered (ctx := ctx))
+  have reg : byteChannel.toRaw ∈ (assembly ctx).channels := List.mem_append_left _ (List.mem_append_left _ publicByte)
+  have fits := ((w.interactionsFit_iff .logUp).mp accepted.1) byteChannel.toRaw reg
   exact (Nat.not_lt_of_ge (fundedWitness_byte_overflow (ctx := ctx) execution bounds routed data hint packets prepared large))
     (of_decide_eq_true fits)
 
 /-- The original sixteen bank lanes supply every declaration read of the physical witness. -/
 theorem fundedWitness_declarations :
-    CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith decl)
+    CheckedLedger ((fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared).interactionsWith CommitmentDeclaration.channel.toRaw)
       (CommitmentReaders.sites execution.1.1) := by
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
@@ -156,7 +154,7 @@ theorem compiled_rows
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (assembly ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
-      LogUpBalanced (w.interactionsWith byte) ∧ CheckedLedger (w.interactionsWith decl) (CommitmentReaders.sites execution.1.1) := by
+      LogUpBalanced (w.interactionsWith byteChannel.toRaw) ∧ CheckedLedger (w.interactionsWith CommitmentDeclaration.channel.toRaw) (CommitmentReaders.sites execution.1.1) := by
   let data := ProverData.empty F
   let hint := ProverHint.empty F
   obtain ⟨rows, routed, packets, _, front, _, _, entries, _, _, _, _, alloc, _, _, cap, _, plan, _, _, _, _, _, _, _, _,

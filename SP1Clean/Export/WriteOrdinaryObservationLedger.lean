@@ -14,7 +14,6 @@ open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard Wri
 open SP1Clean.OrdinaryObservation (startFor finalFor stateChannel)
 
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (stateChannel (p := SP1Prime)).toRaw
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
@@ -50,17 +49,17 @@ theorem observation_block_ledger (ch : RawChannel F) :
 determined by the ordinary events, even on empty and host-only segments. -/
 theorem compiled_observation_state :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets rest
-    CheckedLedger (w.interactionsWith bus) (2 * WitnessGeneration.demandHeight (events.countP ExecutionEvent.isOrdinary) + 4) := by
+    CheckedLedger (w.interactionsWith stateChannel.toRaw) (2 * WitnessGeneration.demandHeight (events.countP ExecutionEvent.isOrdinary) + 4) := by
   intro w
   obtain ⟨rs,emitted,count,_,fit,_,_,_,_,_,_,signed⟩ := admissibleExecution_observationWitness run.1 data
   have sizes := (observation_counts source.sail target.sail rs data fit).2.2.2
   have size := sizes.trans (congrArg (fun n => 2 * WitnessGeneration.demandHeight n + 4) count)
   have bound := (admissibleExecution_observationFits run.1).2
   change _ ≤ SP1Prime - 1 at bound
-  have physical := observation_block_ledger run routed data hint header packets rest bus
-  have block := congrArg (List.flatMap (fun t : Table F => t.interactionsWith bus)) (observation_tables run.1 data emitted fit)
+  have physical := observation_block_ledger run routed data hint header packets rest stateChannel.toRaw
+  have block := congrArg (List.flatMap (fun t : Table F => t.interactionsWith stateChannel.toRaw)) (observation_tables run.1 data emitted fit)
   simp only [List.flatMap_map,List.flatMap_cons] at block
-  rw [show w.interactionsWith bus = _ from HostObserved.state_interactions w,physical.trans block,← List.append_assoc]
+  rw [show w.interactionsWith stateChannel.toRaw = _ from HostObserved.state_interactions w,physical.trans block,← List.append_assoc]
   exact CheckedLedger.of_size_lt size (bound.trans_lt (by decide)) signed
 
 end SP1Clean.Export.WriteMixedHostTables

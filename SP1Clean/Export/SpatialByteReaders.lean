@@ -12,14 +12,13 @@ reader to its actual generator. The verifier's public requests are part of that 
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Air.Flat Circuit Semantics Soundness TraceGen Machine FormalModel.Shard WriteSourceRegistry WriteObservationAssembly WriteProbe.AccessInventory
 private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- The 23 suppliers are the only excluded rows. Every other physical slot and the
 public verifier contribute their complete evaluated Byte requests to the funding tally. -/
 theorem byte_readers_of_parts (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
     (front : ∀ i : Fin 98, (i.val < 32 ∨ 55 ≤ i.val) →
-      WriteByteConsumers.Reads ((originalTable ctx w i).interactionsWith byte))
-    (rest : WriteByteConsumers.Reads (w.verifierInteractionsWith byte ++ (w.tables.drop 98).flatMap (·.interactionsWith byte))) :
+      WriteByteConsumers.Reads ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw))
+    (rest : WriteByteConsumers.Reads (w.verifierInteractionsWith Channels.byteChannel.toRaw ++ (w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw))) :
     WriteByteConsumers.Reads (ByteFunding.readers ctx w) := by
   intro a member
   rcases List.mem_append.mp member with publicSite | tableSite

@@ -12,7 +12,6 @@ namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev state := Channels.stateChannel (p := SP1Prime)
 
 /-- Every generated ECALL carries its actual incoming coordinates and raw successor,
 including the selected HALT parking address and a possibly uncarried clock. -/
@@ -60,7 +59,7 @@ theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpE
   simp only [stateBumpTraceInputs,List.length_map]
 
 /-- The physical two-site contribution of one generated normalization row. -/
-def bumpPair (r : SP1Clean.StateBumpChip.Inputs F) : List (TypedInteraction state) :=
+def bumpPair (r : SP1Clean.StateBumpChip.Inputs F) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (StateBumpChip.pulledMessage r,StateBumpChip.pushedMessage r)
 
 /-- The active normalization inputs carry the raw and normalized record of each
@@ -88,13 +87,13 @@ theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpIn
     (data : ProverData F) (mh sh) :
     let states := MixedBumpInput.stateRows inputs
     let t := (InstalledAssembly.bumpTables registers states data mh sh).2
-    typedTableInteractionsWith t state =
+    typedTableInteractionsWith t Channels.stateChannel =
       inputs.flatMap (fun i => if i.raw = i.raw.normalize then [] else
         statePairInteractions 1 (i.raw.toMessage,i.raw.normalize.toMessage)) ++
       (List.replicate (WitnessGeneration.demandPadding states.length) StateBumpChip.paddingInputs).flatMap bumpPair := by
   intro states t
   have exactRows := stateBumpTable_typedState_of_component t data rfl
-  change typedTableInteractionsWith t state = t.table.flatMap (fun cells => bumpPair (stateBumpRow data cells)) at exactRows
+  change typedTableInteractionsWith t Channels.stateChannel = t.table.flatMap (fun cells => bumpPair (stateBumpRow data cells)) at exactRows
   rw [exactRows,← List.flatMap_map]
   rw [bump_inputs registers states data data mh sh,List.flatMap_append]
   apply congrArg (· ++ _)
@@ -102,11 +101,11 @@ theorem bump_pairs (registers : List MemoryBumpEvent) (inputs : List MixedBumpIn
   exact bump_active inputs
 
 /-- The CPU State pull/push pair at one ECALL input, including its physical selector. -/
-def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs F) : List (TypedInteraction state) :=
+def ecallPair (r : SP1Clean.SyscallInstrsChip.Inputs F) : List (TypedInteraction (Channels.stateChannel (p := SP1Prime))) :=
   statePairInteractions r.is_real (SyscallInstrsChip.statePulledMessage r,SyscallInstrsChip.statePushedMessage r)
 
 /-- Chronological ECALL State edges, before the generated demand padding. -/
-def ecallAt : MixedCompiledRow → List (TypedInteraction state)
+def ecallAt : MixedCompiledRow → List (TypedInteraction (Channels.stateChannel (p := SP1Prime)))
   | .ordinary _ => []
   | .syscall _ _ call => statePairInteractions 1
       ((StateRecord.canonical call.clock call.pc.toNat).toMessage,(syscallPushedState call).toMessage)

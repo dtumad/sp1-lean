@@ -12,7 +12,6 @@ or unit receiver tables cover HINT, control and the sixteen commitment lanes.
 namespace SP1Clean.Export.MixedHostCallTables
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev ch := (HostCallChip.channel (p := SP1Prime)).toRaw
 
 /-- One of the twenty-one original handler components in the supervisor. -/
 inductive Handler where
@@ -115,21 +114,21 @@ theorem receiver_ledgers (bus : RawChannel F) :
 /-- The supervisor's canonical ledger is the true ECALL table followed by the twenty-one
 generated receivers in physical order, with no verifier or resource occurrences. -/
 theorem ledger :
-    (supervisor run routed data hint finish header packets bank).interactionsWith ch =
-      (MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith ch ++
-        (handlers.flatMap fun h => (table run routed data h).interactionsWith ch) := by
+    (supervisor run routed data hint finish header packets bank).interactionsWith HostCallChip.channel.toRaw =
+      (MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith HostCallChip.channel.toRaw ++
+        (handlers.flatMap fun h => (table run routed data h).interactionsWith HostCallChip.channel.toRaw) := by
   let w := supervisor run routed data hint finish header packets bank
   let host := hostWitness w
-  have core := host_protocol_ledger w ch (List.mem_cons_self ..)
+  have core := host_protocol_ledger w HostCallChip.channel.toRaw (List.mem_cons_self ..)
   have interface := GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints (FinalMemoryChecks.checkTables target.sail.memorySnapshot)
   have before := HostLocalHandoff.hostCall_interactions host (HostHintReadLocal.resources_hostCall_silent interface)
-  have cpu : (HostLocalCore.hostCallTable host).interactionsWith ch =
-      (MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith ch := by
+  have cpu : (HostLocalCore.hostCallTable host).interactionsWith HostCallChip.channel.toRaw =
+      (MixedSyscallTable.table rows data hint (WriteMixedSourceTables.heights run routed).ecall).interactionsWith HostCallChip.channel.toRaw := by
     apply Table.interactionsWith_eq_of_rows
     · exact (ecall_rows w).trans (WriteMixedSourceTables.compiledSource_rows run routed data hint packets finish header _ (.host .ecall))
     · rw [HostLocalCore.hostCallTable_component]
       rfl
-  have receivers := receiver_ledgers run routed data hint finish header packets bank ch
+  have receivers := receiver_ledgers run routed data hint finish header packets bank HostCallChip.channel.toRaw
   exact core.symm.trans (before.trans (congrArg₂ List.append cpu receivers))
 
 end SP1Clean.Export.MixedHostCallTables

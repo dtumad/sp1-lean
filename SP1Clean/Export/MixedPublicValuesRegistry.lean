@@ -13,14 +13,13 @@ namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Channels Machine Semantics Soundness TraceGen FormalModel.Shard WriteSourceRegistry
 
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (publicValuesChannel (p := SP1Prime)).toRaw
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
 private theorem resources_silent (w : EnsembleWitness (base image source target finish)) :
-    (HostLocalHandoff.resourceTables (hostWitness w)).flatMap (·.interactionsWith bus) = [] := by
+    (HostLocalHandoff.resourceTables (hostWitness w)).flatMap (·.interactionsWith publicValuesChannel.toRaw) = [] := by
   let ts := HostLocalHandoff.resourceTables (hostWitness w)
   let usesBus := fun (c : Component F) =>
-    (c.circuit.channels.map RawChannel.arity).contains bus.arity && (c.circuit.channels.map RawChannel.name).contains bus.name
+    (c.circuit.channels.map RawChannel.arity).contains (publicValuesChannel (p := SP1Prime)).toRaw.arity && (c.circuit.channels.map RawChannel.name).contains (publicValuesChannel (p := SP1Prime)).toRaw.name
   have quiet : (ts.map Table.component).any usesBus = false := by
     dsimp only [ts]
     rw [HostLocalHandoff.resourceTables_components]
@@ -40,17 +39,17 @@ variable {events : List ExecutionEvent} {mixed : List MixedCompiledRow}
     (data : ProverData F) (hint : ProverHint F) (finish : HostHintQueue.State F) (header : SP1PublicIO F)
     (packets : List WriteObservations.Packet) (bank : WriteMixedControlTables.Remaining image source target finish)
 
-private theorem control_quiet (k : WriteMixedControlTables.Index) : bus ∉ (WriteMixedControlTables.component k).circuit.channels := by
+private theorem control_quiet (k : WriteMixedControlTables.Index) : publicValuesChannel.toRaw ∉ (WriteMixedControlTables.component k).circuit.channels := by
   intro used
   have known := List.mem_map_of_mem (f := RawChannel.name) used
-  have off : bus.name ∉ (WriteMixedControlTables.component k).circuit.channels.map RawChannel.name := by
+  have off : (publicValuesChannel (p := SP1Prime)).toRaw.name ∉ (WriteMixedControlTables.component k).circuit.channels.map RawChannel.name := by
     rcases k with _ | _ | _ | _ | _ | (_|_) <;> exact of_decide_eq_true rfl
   exact off known
 
 private theorem control_silent (k : WriteMixedControlTables.Index) :
-    (MixedHostCallTables.table run routed data (.control k)).interactionsWith bus = [] := by
+    (MixedHostCallTables.table run routed data (.control k)).interactionsWith publicValuesChannel.toRaw = [] := by
   apply Table.interactionsWith_nil_of_channel_not_mem
-  change bus ∉ (WriteMixedControlTables.table run routed data k).component.circuit.channels
+  change publicValuesChannel.toRaw ∉ (WriteMixedControlTables.table run routed data k).component.circuit.channels
   rw [WriteMixedControlTables.table_component]
   exact control_quiet k
 
@@ -62,7 +61,7 @@ private theorem only_banks {α : Type*} (f : MixedHostCallTables.Handler → Lis
     quiet,List.nil_append,List.append_nil]
 
 private theorem bank_rows (d : Bool) :
-    (List.finRange 8).flatMap (fun i => (MixedHostCallTables.table run routed data (.commit d i)).interactionsWith bus) =
+    (List.finRange 8).flatMap (fun i => (MixedHostCallTables.table run routed data (.commit d i)).interactionsWith publicValuesChannel.toRaw) =
       publicBankLedger run data d := by
   unfold publicBankLedger
   apply List.flatMap_congr
@@ -70,7 +69,7 @@ private theorem bank_rows (d : Bool) :
   rfl
 
 private theorem receiver_banks :
-    MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith bus) =
+    MixedHostCallTables.handlers.flatMap (fun h => (MixedHostCallTables.table run routed data h).interactionsWith publicValuesChannel.toRaw) =
       publicBankLedger run data false ++ publicBankLedger run data true :=
   (only_banks _ (control_silent run routed data)).trans (congrArg₂ List.append
     (bank_rows run routed data false) (bank_rows run routed data true))
@@ -78,23 +77,23 @@ private theorem receiver_banks :
 /-- The actual supervisor, including its verifier and all 98 tables, has exactly the
 generated ECALL and both padded eight-lane bank ledgers in physical order. -/
 theorem supervisor_publicValues :
-    (WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank).interactionsWith bus =
+    (WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank).interactionsWith publicValuesChannel.toRaw =
       historicalLedger run routed data hint := by
   let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
   let host := hostWitness w
   let cpu := MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall
   have historical :=  MixedSyscallLedger.supervisor_prefix .publicValues w
-  change w.interactionsWith bus = (raw w (.host .ecall)).interactionsWith bus ++
-    (HostLocalCore.auxiliaryTables host).flatMap (·.interactionsWith bus) at historical
+  change w.interactionsWith publicValuesChannel.toRaw = (raw w (.host .ecall)).interactionsWith publicValuesChannel.toRaw ++
+    (HostLocalCore.auxiliaryTables host).flatMap (·.interactionsWith publicValuesChannel.toRaw) at historical
   have split : HostLocalHandoff.receiverTables host ++ HostLocalHandoff.resourceTables host = HostLocalCore.auxiliaryTables host :=
     List.take_append_drop _ _
-  have ecall : (raw w (.host .ecall)).interactionsWith bus = cpu.interactionsWith bus := by
+  have ecall : (raw w (.host .ecall)).interactionsWith publicValuesChannel.toRaw = cpu.interactionsWith publicValuesChannel.toRaw := by
     apply Table.interactionsWith_eq_of_rows
     · exact WriteMixedSourceTables.compiledSource_rows run routed data hint packets finish header _ (.host .ecall)
     · rw [raw_registered]
       rfl
-  have lanes := MixedHostCallTables.receiver_ledgers run routed data hint finish header packets bank bus
-  change (HostLocalHandoff.receiverTables host).flatMap (·.interactionsWith bus) = _ at lanes
+  have lanes := MixedHostCallTables.receiver_ledgers run routed data hint finish header packets bank publicValuesChannel.toRaw
+  change (HostLocalHandoff.receiverTables host).flatMap (·.interactionsWith publicValuesChannel.toRaw) = _ at lanes
   rw [← split,List.flatMap_append,show (HostLocalHandoff.resourceTables host).flatMap _ = [] from resources_silent w,
     List.append_nil,ecall,lanes,receiver_banks run routed data] at historical
   exact historical.trans (List.append_assoc ..).symm

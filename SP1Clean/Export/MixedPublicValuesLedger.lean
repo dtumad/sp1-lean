@@ -10,7 +10,6 @@ namespace SP1Clean.Export.WriteMixedHostTables
 open Circuit Air.Flat Channels Semantics Machine TraceGen FormalModel.Shard Soundness WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := publicValuesChannel (p := SP1Prime)
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
@@ -20,12 +19,12 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
 
 /-- Every historical publication of a single bank in the physical order of its eight lanes. -/
 noncomputable def publicBankLedger (d : Bool) :=
-  (List.finRange 8).flatMap fun slot => (table run.1 data (.bank d (some slot))).interactionsWith ch.toRaw
+  (List.finRange 8).flatMap fun slot => (table run.1 data (.bank d (some slot))).interactionsWith publicValuesChannel.toRaw
 
 /-- The historical PublicValues ledger of the physical ECALL table and both generated banks. -/
 noncomputable def historicalLedger :=
   let cpu := MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall
-  (cpu.interactionsWith ch.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
+  (cpu.interactionsWith publicValuesChannel.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
 
 /-- The signed PublicValues sums vanish on the compiler's ECALL and bank tables. -/
 theorem historicalLedger_balanced : LogUpBalanced (historicalLedger run routed data hint) :=
@@ -35,7 +34,7 @@ private theorem bank_length (d : Bool) : (publicBankLedger run data d).length =
     (if d then 2 else 5) * CommitBanks.declarationSites (bankRows run.1 d) := by
   let rows := bankRows run.1 d
   change ((List.finRange 8).flatMap fun slot =>
-    (CommitBanks.laneTable d slot rows data (bankLaneFits run.1 d slot)).interactionsWith ch.toRaw).length = _
+    (CommitBanks.laneTable d slot rows data (bankLaneFits run.1 d slot)).interactionsWith publicValuesChannel.toRaw).length = _
   simp only [List.length_flatMap,CommitBanks.lane_public_occurrences,guardedRows_length,List.sum_map_mul_left]
   rfl
 

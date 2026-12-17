@@ -14,13 +14,12 @@ namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (Channels.stateChannel (p := SP1Prime)).toRaw
 
 private theorem outside (c : Component F) (quiet : "SP1State" ∉ c.circuit.channels.map RawChannel.name) :
-    bus ∉ c.circuit.channels := fun member => quiet (List.mem_map_of_mem member)
+    Channels.stateChannel.toRaw ∉ c.circuit.channels := fun member => quiet (List.mem_map_of_mem member)
 
 /-- Each replaced or added spatial component is silent on CPU State. -/
-theorem cpuState_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx bus where
+theorem cpuState_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx Channels.stateChannel.toRaw where
   original id := by
     cases id <;> apply outside
     case registers =>
@@ -49,14 +48,14 @@ theorem cpuState_retained (ctx : InstalledAssembly.Context) : RetainedLedger ctx
       exact of_decide_eq_true rfl
 
 private theorem original_registered (ctx : InstalledAssembly.Context) :
-    bus ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
+    Channels.stateChannel.toRaw ∈ (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels := by
   apply (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables_channels _
     (List.mem_of_getElem? (stateBump_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue))
   repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem
 
-private theorem observer_registered (ctx : InstalledAssembly.Context) : bus ∈ (observer ctx).channels := by
+private theorem observer_registered (ctx : InstalledAssembly.Context) : Channels.stateChannel.toRaw ∈ (observer ctx).channels := by
   apply List.mem_append_left
-  change bus ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
+  change Channels.stateChannel.toRaw ∈ WriteObservationAssembly.channels ++ (withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels
   rw [channels_eq]
   exact List.mem_append_right _ (List.mem_cons_of_mem _ (original_registered ctx))
 
@@ -77,7 +76,7 @@ noncomputable def cpuStateRows {image : ProgramImage} {s : ExecutionSnapshot}
       let r := syscallInstrsRow w.data cells
       statePairInteractions r.is_real (SyscallInstrsChip.statePulledMessage r, SyscallInstrsChip.statePushedMessage r))
 
-private theorem native_registered (ctx : InstalledAssembly.Context) : bus ∈ (NativeShard.assembly ctx).channels :=
+private theorem native_registered (ctx : InstalledAssembly.Context) : Channels.stateChannel.toRaw ∈ (NativeShard.assembly ctx).channels :=
   List.mem_append_left _ (List.mem_append_left _ (observer_registered ctx))
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -123,25 +122,25 @@ theorem compiled_cpu_state_geometry (block added : List (Table F)) (roles extraR
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
-    full.interactionsWith bus = (cpuStateRows core).map TypedInteraction.raw ∧
-      ∀ typed, (ByteFunding.replace ctx full typed).interactionsWith bus = (cpuStateRows core).map TypedInteraction.raw := by
+    full.interactionsWith Channels.stateChannel.toRaw = (cpuStateRows core).map TypedInteraction.raw ∧
+      ∀ typed, (ByteFunding.replace ctx full typed).interactionsWith Channels.stateChannel.toRaw = (cpuStateRows core).map TypedInteraction.raw := by
   intro run bank original core initial ordered spatial event full
   have reg := observer_registered ctx
   have kept := (cpuState_retained ctx).compiled (native_registered ctx)
     run.1 routed data hint packets initial block added roles extraRows
-  have old := fundedWitness_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared bus reg
+  have old := fundedWitness_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared Channels.stateChannel.toRaw reg
     (ne_of_apply_ne RawChannel.name (by decide))
-  have baseLedger := public_original_ledger original suffix prepared.registered bus (original_registered ctx)
+  have baseLedger := public_original_ledger original suffix prepared.registered Channels.stateChannel.toRaw (original_registered ctx)
     (ne_of_apply_ne RawChannel.name (by decide)) (of_decide_eq_true rfl) (by decide)
   have interface := GroundingResources.sourceInterface (p := SP1Prime) ctx.source.host.io.hints
     (FinalMemoryChecks.checkTables ctx.target.sail.memorySnapshot)
   have coreLedger := (HostLocalCore.localWitness_state (hostWitness original) (HostHintReadLocal.auxiliaryInterface interface)).trans
-    (host_core_ledger original bus (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
+    (host_core_ledger original Channels.stateChannel.toRaw (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
   have raw := (typedEnsembleInteractionsWith_raw core Channels.stateChannel).symm.trans
     (congrArg (List.map TypedInteraction.raw) (LocalCore.state_interactions core))
-  have actual : full.interactionsWith bus = (cpuStateRows core).map TypedInteraction.raw :=
+  have actual : full.interactionsWith Channels.stateChannel.toRaw = (cpuStateRows core).map TypedInteraction.raw :=
     kept.trans (old.trans (baseLedger.trans (coreLedger.symm.trans raw)))
-  exact ⟨actual,fun typed => (ByteFunding.other_ledger ctx full typed bus (ne_of_apply_ne RawChannel.name (by decide))).trans actual⟩
+  exact ⟨actual,fun typed => (ByteFunding.other_ledger ctx full typed Channels.stateChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide))).trans actual⟩
 
 /-- The preset funds every original CPU State occurrence, including separate power-of-two
 instruction and normalization buckets and the optional physical checkpoint row. -/
@@ -153,8 +152,8 @@ theorem compiled_cpu_state_capacity (preset : ctx.limits.LE InstalledAssembly.fi
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
-    (full.interactionsWith bus).length ≤ 6 * 2^21 + 4 ∧
-      ∀ typed, ((ByteFunding.replace ctx full typed).interactionsWith bus).length < SP1Prime := by
+    (full.interactionsWith Channels.stateChannel.toRaw).length ≤ 6 * 2^21 + 4 ∧
+      ∀ typed, ((ByteFunding.replace ctx full typed).interactionsWith Channels.stateChannel.toRaw).length < SP1Prime := by
   intro run initial ordered spatial event full
   let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
   let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank

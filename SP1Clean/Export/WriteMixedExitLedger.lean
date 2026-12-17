@@ -9,7 +9,6 @@ import SP1Clean.Soundness.HostHintReadExit
 namespace SP1Clean.Export.WriteMixedExitLedger
 open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (exitChannel (p := SP1Prime)).toRaw
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
 private abbrev core (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :=
@@ -36,9 +35,9 @@ private def haltOutput (r : HaltChip.Inputs F) : List (Interaction F) :=
   [exitChannel.pushedIfValue r.is_real (HaltChip.exitMessage r),exitChannel.pushedIfValue (1-r.is_real) ⟨0⟩]
 
 private theorem core_ledger (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (core w).interactionsWith bus = w.interactionsWith bus :=
+    (core w).interactionsWith exitChannel.toRaw = w.interactionsWith exitChannel.toRaw :=
   (HostHintReadCPU.local_exit_interactions (HostFinalMemory.baseWitness (HostObserved.baseWitness w))).trans
-    (host_core_ledger w bus (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
+    (host_core_ledger w exitChannel.toRaw (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels]))
 
 private theorem core_header (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
     (core w).publicInput = w.publicInput := by
@@ -71,7 +70,7 @@ private theorem producer_values (w : EnsembleWitness (HostObserved.ensemble imag
 /-- The entire original supervisor contributes one header pull, both physical legacy HALT
 gates at slot 57 and the true ECALL HALT gate at slot 58. -/
 theorem supervisor (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    w.interactionsWith bus = [exitChannel.pulledValue ⟨w.publicInput.exit_code⟩] ++
+    w.interactionsWith exitChannel.toRaw = [exitChannel.pulledValue ⟨w.publicInput.exit_code⟩] ++
       ((haltSlot image source target finish).table w).table.flatMap (fun cells => haltOutput (haltRow w.data cells)) ++
       (raw w (.host .ecall)).table.map (fun cells => MixedExitDemand.emit (HostCallLedger.input (Environment.fromArray cells w.data))) := by
   rw [← core_ledger w,LocalCore.exit_interactions,core_header,producer_values,List.append_assoc]
@@ -94,14 +93,14 @@ theorem generated :
     let fixed := WriteMixedControlTables.install run routed data remaining
     let host := WriteMixedFixedResources.install run routed data hint packets fixed
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    (withPublicChecks (build w suffix registered)).interactionsWith bus = ledger source target rows header := by
+    (withPublicChecks (build w suffix registered)).interactionsWith exitChannel.toRaw = ledger source target rows header := by
   intro fixed host w
-  have original : bus ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
+  have original : exitChannel.toRaw ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
     (List.mem_of_getElem? (halt_at image source target finish)) (by
       repeat' first | exact List.mem_cons_self | apply List.mem_cons_of_mem)
-  rw [public_original_ledger w suffix registered bus original (by apply ne_of_apply_ne RawChannel.name; decide) (of_decide_eq_true rfl) (by decide)]
+  rw [public_original_ledger w suffix registered exitChannel.toRaw original (by apply ne_of_apply_ne RawChannel.name; decide) (of_decide_eq_true rfl) (by decide)]
   have full := supervisor (image := image) (source := source) (target := target) (finish := finish) w
-  change w.interactionsWith bus = _ at full
+  change w.interactionsWith exitChannel.toRaw = _ at full
   rw [full]
   have actual := WriteMixedControlTables.original_arrays run routed data hint packets header remaining .haltPadding
   let slot := haltSlot image source target finish
@@ -178,7 +177,7 @@ theorem checked (correct : header.exit_code = (((SP1StateBoundary.haltCode sourc
     let fixed := WriteMixedControlTables.install run routed data remaining
     let host := WriteMixedFixedResources.install run routed data hint packets fixed
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith bus) (occurrences source target rows) := by
+    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith exitChannel.toRaw) (occurrences source target rows) := by
   intro fixed host w
   rw [generated run routed data hint packets header remaining suffix registered]
   have count := ledger_count (source := source) (target := target) (rows := rows) header
@@ -197,7 +196,7 @@ theorem public_checked (statement : CommitmentStatement)
     let fixed := WriteMixedControlTables.install run routed data remaining
     let host := WriteMixedFixedResources.install run routed data hint packets fixed
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith bus) (occurrences source target rows) :=
+    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith exitChannel.toRaw) (occurrences source target rows) :=
   checked run routed data hint packets _ remaining suffix registered rfl execution preset
 
 end SP1Clean.Export.WriteMixedExitLedger
