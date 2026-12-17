@@ -70,6 +70,9 @@ theorem allocation_retains {i : ℕ} (other : i ≠ 109) :
 def allocationObserver (w : EnsembleWitness (withAllocationLimit ctx)) : EnsembleWitness (assembly ctx) :=
   (sealSlot ctx).eraseStrengthening (after := allocationSeal ctx) rfl (seal_channels ctx) (host_lookupFree ctx) (erasure ctx) w
 
+theorem allocationObserver_header (w : EnsembleWitness (withAllocationLimit ctx)) :
+    (allocationObserver ctx w).publicInput = w.publicInput := by rfl
+
 /-- Removing the allocation comparator preserves the complete signed ledger on every channel. -/
 theorem allocationObserver_ledger (w : EnsembleWitness (withAllocationLimit ctx)) (ch : RawChannel SP1Field) :
     (allocationObserver ctx w).interactionsWith ch = w.interactionsWith ch :=

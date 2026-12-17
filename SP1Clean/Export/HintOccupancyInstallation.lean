@@ -29,7 +29,7 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- Keep the original allocator's witness columns while issuing each new ticket in its own row. -/
 @[expose] def marked : Ensemble SP1Field SP1PublicIO :=
-  (registered ctx).replaceComponent (allocator ctx) AllocationSource.component rfl (by
+  (registered ctx).replaceComponent (allocator ctx) AllocationSource.component AllocationSource.sameRows.name (by
     intro ch used
     rw [AllocationSource.channels] at used
     rcases List.mem_append.mp used with old | added
@@ -41,7 +41,7 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- Issuing allocation tickets preserves the entire preceding table-name registry. -/
 theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).tables.map (·.circuit.name) :=
-  (allocator ctx).set_names AllocationSource.component rfl
+  (allocator ctx).set_names AllocationSource.component AllocationSource.sameRows.name
 
 /-- The fixed public suffixes and the independently padded fresh allocations. -/
 @[expose] def extra : List (Component SP1Field) := [source ctx.source.host.io.hints,stepComponent ctx.limits]
@@ -72,7 +72,8 @@ theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).t
         tauto)
 
 /-- Every earlier row survives in original order. -/
-theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := ⟨rfl,rfl⟩
+theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := by
+  constructor <;> simp only [assembly, Machine.appendTables]
 
 /-- Adding the occupancy check leaves all earlier roles except the allocator intact. -/
 theorem retains_prior {i : ℕ} (inside : i < 123) (other : i ≠ 114) :
@@ -82,9 +83,9 @@ theorem retains_prior {i : ℕ} (inside : i < 123) (other : i ≠ 114) :
   exact ((appended ctx).prefixSlot kept).lookup.trans old.lookup.symm
 
 /-- Every unmodified slot of the host-resource installation keeps its physical component. -/
-theorem retains_host {i : ℕ} (inside : i < 123) (seal : i ≠ 109) (alloc : i ≠ 114) :
+theorem retains_host {i : ℕ} (inside : i < 123) (otherSeal : i ≠ 109) (alloc : i ≠ 114) :
     (assembly ctx).tables[i]? = (HostResources.assembly ctx).tables[i]? :=
-  (retains_prior ctx inside alloc).trans (HostResources.allocation_retains ctx seal)
+  (retains_prior ctx inside alloc).trans (HostResources.allocation_retains ctx otherSeal)
 
 attribute [local irreducible] registered marked HintNodeOccupancy.source HintNodeOccupancy.stepComponent
 

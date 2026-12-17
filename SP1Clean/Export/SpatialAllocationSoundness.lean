@@ -64,10 +64,7 @@ theorem physical_allocation_bound (w : EnsembleWitness (withAllocationLimit ctx)
     (old.table_component _) (new.table_component _) rows (new.table_constraints w checked)
     (native_sealed_frontier_bounded host okHost roomHost internal)
 
-private theorem allocation_header (w : EnsembleWitness (withAllocationLimit ctx)) :
-    (allocationObserver ctx w).publicInput = w.publicInput := rfl
-
-attribute [local irreducible] withAllocationLimit allocationObserver readObserver ReplayedHintPeaks
+attribute [local irreducible] withAllocationLimit readObserver ReplayedHintPeaks
 
 /-- All established resource ceilings and the physical-store criterion for both live
 hint peaks pertain to the same recovered execution and physical witness. -/
@@ -91,7 +88,7 @@ theorem allocation_witness {header : SP1PublicIO SP1Field} (w : EnsembleWitness 
   have count := execution_write_words ctx prior ok room paid c
   have ceiling := (source_bounds ctx prior ok room paid).writeBytes
   rw [count,← writes] at ceiling
-  have head : read.publicInput = header := (readObserver_header ctx prior).trans ((allocation_header ctx w).trans input)
+  have head : read.publicInput = header := (readObserver_header ctx prior).trans ((allocationObserver_header ctx w).trans input)
   exact ⟨c.events,head ▸ facts,carrier_event_bound ctx read okRead roomRead paidRead c,
     reads.trans_le (physical_read_bytes_bound ctx read okRead roomRead paidRead),ceiling,sealed,peaks⟩
 
