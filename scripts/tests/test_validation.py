@@ -36,6 +36,20 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
+    def test_focused_public_imports(self):
+        sources = {"SP1Clean.Semantics": "public import Sail",
+                   "SP1Clean.Circuits": "public import SP1Clean.Proofs.Chips.Add",
+                   "SP1Clean.Proofs.Chips.Add": "import Clean.Circuit.Basic",
+                   "SP1Clean.Machine": "import SP1Clean.Circuits",
+                   "SP1Clean.Export": "import SP1Clean.Machine\nimport Clean.Backends.Program"}
+        check_lean_default.check_entry_points(sources)
+        for area, dep in (("Semantics", "SP1Clean.Circuits"), ("Proofs.Chips.Add", "Sail"),
+                          ("Circuits", "LeanRV64D.Basic"), ("Machine", "Clean.Backends.Program"),
+                          ("Machine", "SP1Clean.Export"), ("Export", "SP1CleanTest.Core"),
+                          ("Export", "SP1Clean.Core"), ("Export", "SP1Clean.Missing")):
+            with self.subTest(area=area, dep=dep), self.assertRaises(ValueError):
+                check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
+
     def test_standalone_example_imports(self):
         for example in ("Counter", "Memory"):
             root = f"CleanArkLibTest.{example}"
