@@ -1,5 +1,6 @@
 module
 
+import ToClean.Air.ComponentOutput
 public import SP1Clean.Proofs.Completeness.Assembly
 public import SP1Clean.Soundness.ProtectedOrdinaryReceipt
 public import SP1Clean.Math.SP1Field
@@ -24,6 +25,19 @@ abbrev installedInstruction (id : InstructionChipId) : Component SP1Field :=
   ProtectedOrdinaryReceipt.component id
 
 namespace InstalledInstructionTables
+
+/-- Permission checks and the successor receipt preserve the original output cells. -/
+theorem rowOutput_eq (id : InstructionChipId) (env : Environment SP1Field) :
+    (installedInstruction id).rowOutput env = (supportedChipFor id).table.rowOutput env := by
+  let _ : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
+    (supportedChipFor (p := SP1Prime) id).kind.provableInputs
+  let _ : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Cols :=
+    (supportedChipFor (p := SP1Prime) id).kind.provableCols
+  rw [Component.rowOutput_eq]
+  change eval env ((ProtectedOrdinaryReceipt.provider (p := SP1Prime) id).output
+    (varFromOffset (installedInstruction id).Input 0) (size (installedInstruction id).Input)) = _
+  rw [ProtectedOrdinaryReceipt.provider_output]
+  rfl
 
 /-- Adding permissions and publishing a receipt leave the compiler's input contract unchanged. -/
 @[expose, reducible] def compiler (id : InstructionChipId) :

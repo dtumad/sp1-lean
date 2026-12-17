@@ -17,7 +17,7 @@ open SP1Clean.Semantics
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
 
 /-- Opcode represented by the literal input columns of each native instruction chip. -/
-def inputOpcode : (id : InstructionChipId) → (installedInstruction id).Input SP1Field → SP1Field
+@[expose] def inputOpcode : (id : InstructionChipId) → (installedInstruction id).Input SP1Field → SP1Field
   | .add, _ => 0
   | .addi, _ => 1
   | .addw, _ => 19

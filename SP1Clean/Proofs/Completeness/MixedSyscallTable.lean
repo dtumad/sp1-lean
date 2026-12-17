@@ -20,21 +20,30 @@ open WitnessGeneration
 
 /-- The released 65-column inactive instruction, with every selector and timestamp disabled. -/
 @[expose] def padding : SyscallInstrsChip.Inputs SP1Field :=
-  0
+  let access : Circuits.Types.RegisterAccessCols SP1Field := ⟨#v[0, 0, 0, 0], ⟨0, 0⟩⟩
+  { state := ⟨0, 0, 0, #v[0, 0, 0]⟩, op_a := 0, op_a_memory := access, op_a_0 := 0,
+    op_b := 0, op_b_memory := access, op_c := 0, op_c_memory := access, next_pc := #v[0, 0, 0],
+    is_halt := 0, op_a_value := #v[0, 0, 0, 0], syscall_id_bytes := ⟨#v[0, 0, 0, 0]⟩,
+    is_enter_unconstrained := ⟨0, 0⟩, is_hint_len := ⟨0, 0⟩, is_halt_zero := ⟨0, 0⟩,
+    is_commit := ⟨0, 0⟩, is_commit_deferred := ⟨0, 0⟩, digest_index_bits := #v[0, 0, 0, 0, 0, 0, 0, 0],
+    digest_word := #v[0, 0, 0, 0], op_b_cmp := ⟨0⟩, op_c_cmp := ⟨0⟩, is_real := 0 }
 
 /-- The original instruction-to-host component uses the all-zero ECALL input as its
 demand padding, at every shard height. -/
 theorem generation_padding : ∃ mode, HostCallLedger.producer.generation = .demand mode ∧ mode.padding = padding := by
-  exact ⟨_, rfl, rfl⟩
-
-private theorem padding_off : padding.is_real = 0 := by
+  refine ⟨_, rfl, ?_⟩
+  apply ProvableType.toElements_inj_iff.mp
+  change toElements (fromElements (M := SyscallInstrsChip.Inputs) (Vector.replicate _ (0 : SP1Field))) = toElements padding
+  rw [ProvableType.toElements_fromElements]
+  apply Vector.toList_inj.mp
+  simp only [Vector.toList_replicate, padding, circuit_norm, ProvableType.toElements_fields]
   decide +kernel
 
 private theorem padding_valid (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     HostCallLedger.producer.circuit.ProverAssumptions padding data hint := by
   let r := padding
   change SyscallInstrsChip.RowContract r ∧ SyscallCodeGuard.Spec ⟨r.op_a_memory.prev_value, r.is_real⟩
-  have off : r.is_real = 0 := padding_off
+  have off : r.is_real = 0 := rfl
   have halt : r.is_halt = 0 := rfl
   have commit : r.is_commit.result = 0 := rfl
   have deferred : r.is_commit_deferred.result = 0 := rfl
@@ -53,7 +62,7 @@ private theorem padding_valid (data : ProverData SP1Field) (hint : ProverHint SP
     SyscallInstrsChip.PulledFacts, off, halt, commit, deferred, a0, byte, b, c]
 
 /-- Physical ECALL inputs in chronological order, followed by the demand scheduler's suffix. -/
-def inputs (compiled : List MixedCompiledRow) : List (SyscallInstrsChip.Inputs SP1Field) :=
+@[expose] def inputs (compiled : List MixedCompiledRow) : List (SyscallInstrsChip.Inputs SP1Field) :=
   let live := compiled.filterMap MixedCompiledRow.syscallInput?
   live ++ List.replicate (demandPadding live.length) padding
 
@@ -63,7 +72,7 @@ theorem input_height (compiled : List MixedCompiledRow) :
   simp [inputs, add_demandPadding]
 
 /-- Clean's generated original instruction-to-host table. -/
-def table (compiled : List MixedCompiledRow) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+@[expose] def table (compiled : List MixedCompiledRow) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
     (fit : demandHeight (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length ≤ UInt64.size) : Table SP1Field :=
   let rows := inputs compiled
   Table.build HostCallLedger.producer rows (HostCallLedger.producer.inputData rows data) hint ((input_height compiled).trans_le fit)
@@ -101,7 +110,7 @@ theorem active (compiled : List MixedCompiledRow) (data evaluation : ProverData 
   rw [List.filter_map, List.map_map]
   simp only [Function.comp_def, get, inputs, List.filter_append, List.filter_replicate]
   rw [List.filter_eq_self.mpr (fun r member => decide_eq_true (live r member))]
-  simp [padding_off]
+  simp [show padding.is_real = 0 from rfl]
 
 /-- Every constructed row satisfies the installed circuit on a genuine mixed execution. -/
 theorem checked {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}

@@ -166,8 +166,7 @@ private theorem divRem_projected (env : Environment SP1Field) {c : DivRemContrac
 private theorem selected_of_spec (env : Environment SP1Field) (spec : (installedInstruction .divRem).Spec env)
     (real : ((installedInstruction .divRem).rowInput env).is_real = 1) :
     ∃ c, DivRemContract.Selected (Soundness.DivRemChip.physicalCols env) c := by
-  have out : (installedInstruction .divRem).rowOutput env = (supportedChipFor .divRem).table.rowOutput env := rfl
-  rw [Component.Spec, out] at spec
+  rw [Component.Spec, InstalledInstructionTables.rowOutput_eq .divRem] at spec
   change DivRemChip.Spec ((installedInstruction .divRem).rowInput env) ((supportedChipFor .divRem).table.rowOutput env) env.data at spec
   exact spec.2.selection real
 

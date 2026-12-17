@@ -35,10 +35,6 @@ private theorem ram_soundness_inputs (id : InstructionChipId) (e : id.Event) {ra
   case storeHalf => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, fun _ => storeLimb_isU64 _ _ (Nat.mod_lt _ (by decide))⟩
   case storeWord => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, fun _ => storeWordValue_isU64 _ _ _⟩
 
-private theorem generated_outputs (id : InstructionChipId) (env : Environment SP1Field) :
-    (installedInstruction id).rowOutput env = (supportedChipFor id).table.rowOutput env := by
-  cases id <;> rfl
-
 /-- The generated active Memory row satisfies its bundled spec in the generation data, with
 its original address and output columns recoverable in any evaluation of those committed cells. -/
 theorem active_memory_spec (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
@@ -53,7 +49,7 @@ theorem active_memory_spec (id : InstructionChipId) (e : id.Event) (valid : id.V
     (ram_soundness_inputs id e family data)).1
   change (installedInstruction id).circuit.Spec ((installedInstruction id).rowInput (Environment.fromArray cells data))
     ((installedInstruction id).rowOutput (Environment.fromArray cells data)) data at spec
-  rwa [(installedInstruction id).rowInput_buildRow input data data hint, generated_outputs id,
+  rwa [(installedInstruction id).rowInput_buildRow input data data hint, InstalledInstructionTables.rowOutput_eq id,
     Component.rowOutput_congr (supportedChipFor id).table (env := Environment.fromArray cells data)
       (env' := Environment.fromArray cells evaluation) rfl] at spec
 

@@ -16,7 +16,7 @@ namespace SP1Clean.TraceGen.MixedSyscallTable
 open Circuit Air.Flat Channels Soundness SyscallInstrsChip
 
 /-- The complete seven pulls, expressed on the decoded physical ECALL input. -/
-def publicPulls (r : Inputs SP1Field) : List (Interaction SP1Field) :=
+@[expose] def publicPulls (r : Inputs SP1Field) : List (Interaction SP1Field) :=
   let val := r.op_c_memory.prev_value
   let deferred := val[0] + (val[1] + (val[2] + val[3] * 65536) * 65536) * 65536
   [publicValuesChannel.pulledIfValue r.is_commit.result (PublicValueMsg.scalar 145 1),

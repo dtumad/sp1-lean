@@ -18,7 +18,8 @@ open Circuit Air.Flat Air.Flat.WitnessGeneration Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def indexOfFetch (image : ProgramImage) (valid : image.Valid) (fetch : ProgramMsg (ZMod p))
+/-- The physical ROM position of a covered fetch, before counting repeated uses. -/
+@[expose] def indexOfFetch (image : ProgramImage) (valid : image.Valid) (fetch : ProgramMsg (ZMod p))
     (fetched : fetch ∈ image.programRows) : Fin (height (p := p) image) :=
   ⟨(rows image).idxOf fetch, (List.idxOf_lt_length_iff.mpr ((rows_of_valid (p := p) image valid).symm ▸ fetched)).trans_le (length_le_height (p := p) image)⟩
 
@@ -48,7 +49,7 @@ private theorem message_indexOfFetch (image : ProgramImage) (valid : image.Valid
     (c.inputData_consistent inputs data)
 
 /-- Original physical indices, in fetch order, including every repeated occurrence. -/
-def fetchIndices (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
+@[expose] def fetchIndices (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
     (covered : ∀ m ∈ fetches, m ∈ image.programRows) : List (Fin (height (p := p) image)) :=
   fetches.attach.map fun ⟨m,used⟩ => indexOfFetch image valid m (covered m used)
 

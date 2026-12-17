@@ -52,7 +52,7 @@ theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : Prover
       (fun r => memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r)) := by
   intro t
   let narrow := t.projectPrefix SyscallInstrsChip.component
-    (by change SyscallInstrsChip.component.width ≤ HostCallLedger.producer.width; decide) rfl
+    (by change (SyscallInstrsChip.component (p := SP1Prime)).width ≤ (HostCallLedger.producer (p := SP1Prime)).width; decide) rfl
   rw [← MixedSyscallTable.all_inputs rows data t.data hint fit,List.flatMap_map,typedTableInteractionsWith_eq_flatMap t t.data]
   apply List.flatMap_congr
   intro row _
@@ -72,7 +72,7 @@ theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : Prover
 private def side (post : Bool) (r : SyscallInstrsChip.Inputs SP1Field) : List (MemoryMsg SP1Field) :=
   (SyscallInstrsChip.memoryPairs r).map (if post then Prod.snd else Prod.fst)
 
-private noncomputable def outputs (post : Bool) (xs : List (TypedInteraction memoryChannel)) : List (MemoryMsg SP1Field) :=
+private noncomputable def outputs (post : Bool) (xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))) : List (MemoryMsg SP1Field) :=
   if post then producedMessages xs else consumedMessages xs
 
 private theorem keep (post : Bool) (r : SyscallInstrsChip.Inputs SP1Field) (binary : r.is_real = 0 ∨ r.is_real = 1) :

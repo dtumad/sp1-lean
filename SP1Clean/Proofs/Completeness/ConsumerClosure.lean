@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Proofs.Completeness.CanonicalClosure
 public import SP1Clean.Proofs.Completeness.ChipLedger
 import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
 import SP1Clean.Soundness.TypedProgram
