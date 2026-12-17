@@ -59,7 +59,8 @@ observer reads at the canonical public header. -/
 @[expose] noncomputable def originalObserverBank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue :=
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
-  let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
+  let typed : WriteByteConsumers.Reads input := by
+    exact observerReads (ctx := ctx) execution bounds routed data hint packets prepared
   WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i used => (typed i used).2)
 
 /-- Complete the original provider window using the genuine physical requests, then attach
@@ -67,7 +68,8 @@ the read-only observer, immutable declarations and public header checks. -/
 @[expose] noncomputable def fundedWitness : EnsembleWitness (assembly ctx) :=
   let run := execution.1.mono bounds
   let input := WriteGeneratedByteClients.demand run routed ctx.rebasedHintQueue data hint ctx.header packets suffix
-  let typed := observerReads (ctx := ctx) execution bounds routed data hint packets prepared
+  let typed : WriteByteConsumers.Reads input := by
+    exact observerReads (ctx := ctx) execution bounds routed data hint packets prepared
   let original := supervisorFromReads run routed ctx.rebasedHintQueue data hint ctx.header packets input typed
   statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix prepared.registered)) data
 
@@ -149,7 +151,10 @@ theorem fundedWitness_declarations :
   let bank := WriteByteProviderInstallation.ofReaders ctx.image ctx.source ctx.target ctx.rebasedHintQueue data input (fun i m => (typed i m).2)
   let controls := WriteMixedControlTables.install run routed data bank
   let fixed := WriteMixedFixedResources.install run routed data hint packets controls
-  exact List.Perm.of_eq (installed_declaration_lanes run routed data hint ctx.header fixed packets suffix prepared.registered)
+  apply List.Perm.of_eq
+  refine (installed_declaration_lanes run routed data hint ctx.header fixed packets suffix prepared.registered).trans ?_
+  exact congrArg₂ List.append (CommitmentReaders.reads_congr run.1 data execution.1.1 false)
+    (CommitmentReaders.reads_congr run.1 data execution.1.1 true)
 
 /-- Every release statement execution in the fixed-provider preset gives physical rows for all
 118 tables at the public header, with all Byte requests and commitment declarations funded. -/

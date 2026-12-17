@@ -25,6 +25,12 @@ variable {limits : ResourceLimits} {image : ProgramImage} {source target : Execu
   (List.finRange 8).flatMap fun slot =>
     (WriteMixedHostTables.table run data (.bank d (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
 
+/-- Changing the resource limits does not change the scheduled bank messages. -/
+theorem reads_congr {other : ResourceLimits}
+    (second : AdmissibleExecution other SP1Prime image source target events) (d : Bool) :
+    reads run data d = reads second data d := by
+  simp only [reads, WriteMixedHostTables.bank_lane, WriteMixedHostTables.bankRows]
+
 private theorem reads_eq (d : Bool) :
     reads run data d = CommitBanks.declarationLedger d (WriteMixedHostTables.bankRows run d) data
       (WriteMixedHostTables.bankLaneFits run d) := by

@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Export.InstalledHintRows
 public import SP1Clean.Export.WriteMixedHostData
+public import SP1Clean.Export.CommitmentReaderLedger
 import ToClean.Air.TableEvaluation
 
 /-! # Commitment declarations in the native WRITE observer
@@ -47,10 +48,9 @@ variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.nati
 padding requests and repeated messages, for any data at the remaining physical slots. -/
 theorem installed_declaration_lanes :
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data remaining) packets
-    let lanes := fun deferred => (List.finRange 8).flatMap fun slot =>
-      (WriteMixedHostTables.table run.1 data (.bank deferred (some slot))).interactionsWith CommitmentDeclaration.channel.toRaw
-    (withPublicChecks (build w suffix reg)).interactionsWith CommitmentDeclaration.channel.toRaw = lanes false ++ lanes true := by
-  intro w lanes
+    (withPublicChecks (build w suffix reg)).interactionsWith CommitmentDeclaration.channel.toRaw =
+      CommitmentReaders.reads run.1 data false ++ CommitmentReaders.reads run.1 data true := by
+  intro w
   let pre := build w suffix reg
   rw [withPublicChecks_ledger pre CommitmentDeclaration.channel.toRaw declaration_registered (by decide), declaration_lanes pre]
   have perLane (d : Bool) (i : Fin 8) : (hintHostTable pre (declarationLane d i)).interactionsWith CommitmentDeclaration.channel.toRaw =
