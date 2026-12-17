@@ -267,8 +267,7 @@ as the inverse and byte-pull constraints are; active rows still owe the same low
 theorem assumptions_zero :
     Assumptions
       (⟨#v[0, 0, 0, 0], #v[0, 0, 0, 0], 0, 0, 0, 0⟩ : Inputs (ZMod p)) := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   refine ⟨hzero, hzero, Or.inl rfl, ?_, Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_, ?_⟩
   · norm_num [Word.toNat]
   · intro h

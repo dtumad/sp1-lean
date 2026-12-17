@@ -418,7 +418,7 @@ theorem completeness :
   · intro _
     rcases h_gate2 with hg0 | hg1
     · rw [hval2_on hg0]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
     · rw [hval2_off hg1]
       exact (AddOperation.spec_populate (h_pcU) h4U
         (input_is_real - input_adapter_op_a_0) hg1).1

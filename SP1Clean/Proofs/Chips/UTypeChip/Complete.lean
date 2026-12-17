@@ -147,7 +147,7 @@ vacuous; what survives is the two `isU64`s, the two zero flags, and — because 
 **ungated** — the decode relation, which the zero row satisfies as `RV64.lui 0 = 0`. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (uTypePaddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hword : wordOfNat (p := p) (luiImmNat 0) = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
     simp [wordOfNat, luiImmNat]

@@ -147,7 +147,7 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
 /-- The padding input satisfies the same contract, including its ungated arithmetic template. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (DivRemChip.paddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hflags : selectorFlags (DivRemChip.paddingInputs (p := p)).selectors =
       #v[0, 1, 0, 0, 0, 0, 0, 0] := selectorFlags_zero

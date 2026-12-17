@@ -33,14 +33,10 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
     address.addr_operation.value[2], value⟩
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem zero_u64 : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-  apply Word.isU64_of_cases <;> norm_num
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem address_assumptions (input : Word (ZMod p))
     (bound : Word.isU64 input) :
     AddressOperation.SoundnessAssumptions (addressInput input) :=
-  ⟨bound, zero_u64, Or.inr rfl⟩
+  ⟨bound, Word.isU64_zero, Or.inr rfl⟩
 
 private theorem key_reorder (a b c total : ℕ)
     (equal : a + 65536 * b + 65536 ^ 2 * c = total) :
@@ -184,7 +180,7 @@ theorem populate?_sound (address : ℕ) (input : Word (ZMod p))
       (by rw [found]; rfl)
     refine ⟨read.1, ?_, read.2⟩
     change Word.isU64 input ∧ _
-    refine ⟨read.1.1, zero_u64, Or.inr rfl, ?_,
+    refine ⟨read.1.1, Word.isU64_zero, Or.inr rfl, ?_,
       Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_, ?_⟩ <;>
       simp only [addressInput, show Word.toNat (#v[0, 0, 0, 0] : Word (ZMod p)) = 0 by
         simp [Word.toNat], read.2, ZMod.val_zero, mul_zero, add_zero,

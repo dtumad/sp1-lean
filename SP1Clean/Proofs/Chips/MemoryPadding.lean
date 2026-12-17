@@ -18,6 +18,6 @@ scoped macro (name := memoryPadding) "memory_padding" : tactic => `(tactic| (
     SP1Clean.Readers.ITypeReader.Spec, SP1Clean.Readers.ITypeReaderImmutable.Spec,
     SP1Clean.Readers.RegisterAccessCols.Spec, SP1Clean.Readers.RegisterAccessTimestamp.Spec,
     SP1Clean.TraceGen.zeroITypeReaderCols, SP1Clean.TraceGen.zeroAccessCols,
-    SP1Clean.TraceGen.zeroMemoryAccessCols, SP1Clean.Word.toNat, SP1Clean.TraceGen.zeroWord_isU64]))
+    SP1Clean.TraceGen.zeroMemoryAccessCols, SP1Clean.Word.toNat, SP1Clean.Word.isU64_zero]))
 
 end SP1Clean

@@ -65,7 +65,7 @@ two operand `isU64`s (ungated, since the prover needs them to witness the arithm
 row), which the zero word satisfies. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (addPaddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   exact ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl rfl, rfl, fun hr => absurd hr hne,
     fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne,

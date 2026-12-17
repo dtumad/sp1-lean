@@ -103,7 +103,7 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
 /-- The zero input satisfies the contract, including its ungated operand bounds. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (mulPaddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (mulPaddingInputs (p := p)).is_real = 0 := by simp [mulPaddingInputs]
   simp only [ProverAssumptions, hreal]

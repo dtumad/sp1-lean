@@ -211,7 +211,7 @@ theorem completeness :
       exact (AddOperation.spec_populate hA_U h_imm (input_is_real - input_adapter_op_a_0)
         (by rw [h0]; simpa using hr)).1
     · rw [hval_on h1]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
   · rw [hg0]; ring_nf
   · rw [hg1]; ring_nf
   · rw [hg2]; ring_nf

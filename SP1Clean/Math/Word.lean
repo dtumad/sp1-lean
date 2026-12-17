@@ -50,6 +50,10 @@ lemma isU64_of_cases [NeZero p] {w : Word (ZMod p)}
     (h2 : w[2].val < 2 ^ 16) (h3 : w[3].val < 2 ^ 16) : w.isU64 := by
   intro i; fin_cases i <;> simpa [isU64]
 
+/-- The inactive word satisfies the same limb bounds over every nontrivial modulus. -/
+lemma isU64_zero [NeZero p] : isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
+  isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+
 lemma lt_cases_of_isU64 [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
     w[0].val < 2 ^ 16 ∧ w[1].val < 2 ^ 16 ∧ w[2].val < 2 ^ 16 ∧ w[3].val < 2 ^ 16 :=
   ⟨hw 0, hw 1, hw 2, hw 3⟩

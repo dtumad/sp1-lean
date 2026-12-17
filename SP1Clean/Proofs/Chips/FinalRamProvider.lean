@@ -25,10 +25,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   ⟨MemoryBoundary.address record, #v[0, 0, 0, 0], 0, 0, 0, 1⟩
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem zero_u64 : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-  apply Word.isU64_of_cases <;> norm_num
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem ram_canonical (record : MemoryMsg (ZMod p)) (bound : Word.isU64 (MemoryBoundary.address record))
     (output : Circuits.Types.AddressOperation (ZMod p))
     (checked : AddressOperation.Spec (addressInput record) output) : MemoryBoundary.RamFinalSpec record := by
@@ -73,7 +69,7 @@ theorem canonical (record : MemoryMsg (ZMod p)) (bound : Word.isU64 (MemoryBound
   soundness := by
     circuit_proof_start [WordRangeCheck.circuit, AddressOperation.circuit, addressInput,
       MemoryBoundary.address]
-    have checked := (h_holds.2 ⟨h_holds.1 trivial, zero_u64, Or.inr rfl⟩).2.2.2 rfl
+    have checked := (h_holds.2 ⟨h_holds.1 trivial, Word.isU64_zero, Or.inr rfl⟩).2.2.2 rfl
     exact ⟨ram_canonical ⟨input_clk_high, input_clk_low, input_addr0, input_addr1, input_addr2, input_value⟩
       (h_holds.1 trivial) _ checked, rfl⟩
   completeness := by
@@ -159,7 +155,7 @@ theorem addressAssumptions_iff (record : MemoryMsg (ZMod p)) :
     · simpa only [Nat.mod_eq_of_lt upper] using address.2.2.2.2.2.2.2.2.symm
   · intro valid
     refine ⟨valid.1, ?_⟩
-    refine ⟨valid.1, zero_u64, Or.inr rfl, ?_, Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_, ?_⟩ <;>
+    refine ⟨valid.1, Word.isU64_zero, Or.inr rfl, ?_, Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_, ?_⟩ <;>
       simp only [addressInput, zeroNat, add_zero, ZMod.val_zero, mul_zero,
         Nat.mod_eq_of_lt (by have := valid.2.2.1; omega : Word.toNat (MemoryBoundary.address record) < 2 ^ 64),
         Nat.mod_eq_of_lt valid.2.2.1]

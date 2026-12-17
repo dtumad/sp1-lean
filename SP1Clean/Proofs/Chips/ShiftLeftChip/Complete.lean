@@ -112,7 +112,7 @@ and the `imm_c` conjuncts hold because a zero row's
 `imm_c` is `0`. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (shiftLeftPaddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (shiftLeftPaddingInputs (p := p)).is_real = 0 := by simp [shiftLeftPaddingInputs]
   simp only [ProverAssumptions, hreal]

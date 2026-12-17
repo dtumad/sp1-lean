@@ -71,7 +71,7 @@ vacuous — including the `op_c` reader gate, which on a zero row is `0 - 0`. Wh
 two operand `isU64`s and the two zero flags. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (addwPaddingInputs (p := p)) data hint := by
-  have hzero := zeroWord_isU64 (p := p)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   refine ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl rfl, rfl, Or.inl rfl,
     by simp [addwPaddingInputs, zeroALUTypeReaderCols],

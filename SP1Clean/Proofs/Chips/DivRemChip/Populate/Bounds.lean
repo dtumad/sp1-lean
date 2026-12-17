@@ -62,7 +62,7 @@ lemma populateRemComp_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 
 omit [Fact p.Prime] in
 /-- A four-limb literal word is `isU64` as soon as each limb's value is a u16. The shared
-`#v[…]`-getElem reduction behind `zeroWord_isU64` / `oneWord_isU64` / `signFill_isU64` /
+`#v[…]`-getElem reduction behind `Word.isU64_zero` / `oneWord_isU64` / `signFill_isU64` /
 `zeroFill_isU64`. -/
 private lemma vecLit_isU64 {a b c d : ZMod p} (ha : a.val < 2 ^ 16) (hb : b.val < 2 ^ 16)
     (hc : c.val < 2 ^ 16) (hd : d.val < 2 ^ 16) :
@@ -72,10 +72,6 @@ private lemma vecLit_isU64 {a b c d : ZMod p} (ha : a.val < 2 ^ 16) (hb : b.val 
       List.getElem_cons_succ] <;>
     assumption
 
-/-- The zero word is `isU64`. -/
-lemma zeroWord_isU64 : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-  vecLit_isU64 (by simp) (by simp) (by simp) (by simp)
-
 /-- The committed result `a` is `isU64` (all three branches). -/
 lemma populateA_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     Word.isU64 (populateA B C f) := by
@@ -83,7 +79,7 @@ lemma populateA_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   split
   · exact populateQuotient_isU64 B C f
   · split
-    exacts [populateRemainder_isU64 B C f, zeroWord_isU64]
+    exacts [populateRemainder_isU64 B C f, Word.isU64_zero]
 
 /-- A sign-fill word `#v[x, y, m·65535, m·65535]` is `isU64` for u16 `x`/`y` and boolean `m`. -/
 private lemma signFill_isU64 {x y m : ZMod p} (hx : x.val < 2 ^ 16) (hy : y.val < 2 ^ 16)

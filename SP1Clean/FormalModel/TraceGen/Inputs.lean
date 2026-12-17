@@ -434,10 +434,6 @@ SP1 pads every chip's trace to a power-of-two height with **zero** rows
 row carries almost no obligation. It is a separate builder rather than an event, because a padding
 row corresponds to no execution step. -/
 
-/-- The register and RAM blocks of every padding row use this word. -/
-theorem zeroWord_isU64 [NeZero p] : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-  Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
-
 /-- The all-zero register-access block of a padding row. -/
 @[expose] def zeroAccessCols : Circuits.Types.RegisterAccessCols (ZMod p) where
   prev_value := #v[0, 0, 0, 0]
