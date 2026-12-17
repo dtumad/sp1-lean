@@ -242,7 +242,6 @@ public import SP1Clean.FormalModel.TraceGen.Memory
 public import SP1Clean.FormalModel.TraceGen.MemoryRecord
 public import SP1Clean.FormalModel.TraceGen.Readers
 public import SP1Clean.Math.Address
-public import SP1Clean.Math.AddressLimbs
 public import SP1Clean.Math.Bitwise
 public import SP1Clean.Math.ByteWord
 public import SP1Clean.Math.SepticCertificate

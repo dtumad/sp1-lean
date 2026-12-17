@@ -24,11 +24,16 @@ def ofNat (address : ℕ) : fields 3 (ZMod p) :=
   #v[(address % 2 ^ 16 : ℕ), ((address / 2 ^ 16) % 2 ^ 16 : ℕ),
     ((address / 2 ^ 32) % 2 ^ 16 : ℕ)]
 
+/-- A literal all-zero address represents the zero vector over any field of cells. -/
+theorem zero_limbs {F : Type} [Zero F] : (#v[0,0,0] : fields 3 F) = 0 := by
+  ext i h
+  rw [Vector.getElem_zero]
+  have cases : i = 0 ∨ i = 1 ∨ i = 2 := by omega
+  rcases cases with rfl | rfl | rfl <;> rfl
+
 /-- Zero has three zero limbs. -/
 theorem ofNat_zero : ofNat (p := p) 0 = 0 := by
-  ext i inside
-  have cases : i = 0 ∨ i = 1 ∨ i = 2 := by omega
-  rcases cases with rfl | rfl | rfl <;> simp [ofNat]
+  simpa [ofNat] using zero_limbs (F := ZMod p)
 
 /-- Small offsets within the low limb, used for naturally aligned byte footprints. -/
 def offset {F : Type} [Add F] (address : fields 3 F) (index : F) : fields 3 F :=
