@@ -76,17 +76,16 @@ structure Program where
   verifier : Var Values SP1Field → List (AbstractInteraction SP1Field)
   memory : List (AbstractInteraction SP1Field)
 
-private def terms (c : BootClaim) (v : Var Values SP1Field) : BootVerifier.Terms :=
-  BootGuards.bind c v.queue v.high v.low v.retirement v.stop
-
 /-- Installation needs only the loaded claim and the public budget. -/
-def program (c : BootClaim) (l : Layout) : Program :=
+@[expose] def program (c : BootClaim) (l : Layout) : Program :=
+  let terms (v : Var Values SP1Field) : BootVerifier.Terms :=
+    BootGuards.bind c v.queue v.high v.low v.retirement v.stop
   let ref := context c [] (c.boot [])
   { parameters := wires c l.advice
     layout := blocks (assembly ref) (capacities ref l.tables)
     channels := (assembly ref).channels
-    row := fun v => RowInstallation.row (terms c v) (v.initial, v.final)
-    verifier := fun v => BootVerifier.interactions c (terms c v) []
+    row := fun v => RowInstallation.row (terms v) (v.initial, v.final)
+    verifier := fun v => BootVerifier.interactions c (terms v) []
     memory := BootChangePorts.ports (varFromOffset (FinalMemoryChange.Opening l.words) 0) }
 
 /-- Inspect the layout and the open equations directly at an ELF claim.
