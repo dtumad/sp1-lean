@@ -1,14 +1,16 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReader
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReader
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `LoadDouble` chip row as a `GeneralFormalCircuit`
@@ -25,6 +27,8 @@ the `op_a != x0` gate; the load *meaning* (`rd = memory_access.prev_value`) is c
 sub-`Spec` (its write value is the loaded word). The bus's cross-row offline-memory meaning
 (`prev_value = actual memory contents at the address`) is derived by
 `Soundness/TypedMemory.lean`. -/
+
+public section
 
 namespace SP1Clean.LoadDoubleChip
 
@@ -57,8 +61,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -70,7 +74,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.eval_eq_eval]; rfl
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- Compose the four column blocks as Clean sub-circuits and assemble the extracted `Columns`.
@@ -78,7 +82,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
 8-byte aligned); `MemoryAccess` is a read (`new_value = prev_value`) at the 48-bit address; `ITypeReader`
 writes the loaded word `memory_access.prev_value` to `op_a` (opcode `35 = LD`). The `op_a != x0` gate and
 the `is_real` binary gate are imposed directly. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let addr_op ← AddressOperation.circuit
@@ -141,7 +145,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 /-- Semantic contract, composed from the sub-circuits' `Spec`s. The `AddressOperation` address identity,
 the `MemoryAccess` timestamp monotonicity, the `ITypeReader` adapter facts (which carry the load meaning —
 `op_a`'s write value is `memory_access.prev_value`), the `op_a != x0` flag, and the `is_real`-binary fact. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
       ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
       cols.address_operation ∧

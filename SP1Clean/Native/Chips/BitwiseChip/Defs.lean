@@ -1,12 +1,14 @@
-import SP1Clean.Semantics.Specs.Chips.Bitwise
-import SP1Clean.Circuits.Gadgets.Bitwise
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ALUTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Bitwise
+public import SP1Clean.Circuits.Gadgets.Bitwise
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ALUTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Native Bitwise circuit
@@ -17,6 +19,8 @@ supply the State, Memory and Program interactions. The public RV64 contract live
 `Semantics/Specs/Chips/Bitwise`.
 -/
 
+public section
+
 namespace SP1Clean.BitwiseChip
 
 open Circuit
@@ -26,7 +30,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Build a Bitwise row from committed selectors and reader inputs. Only the sixteen byte
 columns are witnessed; activity has no independent cell or external hint. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let is_xor := input.isXor; let is_or := input.isOr; let is_and := input.isAnd

@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.AddwChip.Bridge
+public import SP1Clean.Alignment.Chips.AddwChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Addw — circuit-grounding contracts
@@ -7,6 +9,8 @@ import SP1Clean.Soundness.TypedMemory
 Small folded facts exposing Addw's state/adapter passthrough and its physical non-`x0` routing
 assertion.  These are structural circuit facts; arithmetic meaning remains in `AddwChip.Spec`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -64,7 +68,7 @@ theorem AddwChip.inputOutputAdapter (env : Environment (ZMod p)) :
   rw [AddwChip.directOutput_eq, AddwChip.eval_inputs, AddwChip.eval_columns]
 
 /-- The exact ALU reader input retained after Addw's three local result-witness cells. -/
-def AddwChip.aluTypeReaderInput (input : Var AddwChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def AddwChip.aluTypeReaderInput (input : Var AddwChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   let value : Vector (Expression (ZMod p)) 2 :=
     Vector.mapRange 2 fun i => var { index := offset + i }

@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Circuits.Channels.Channels
 import SP1Clean.Machine.Ledger.InteractionProjection
-import Clean.Air.FlatEnsemble
+public import Clean.Air.FlatEnsemble
 import ToClean.Air.TableBuild
 
 /-! # Typed views of evaluated Clean interactions
@@ -11,6 +13,8 @@ message type from the channel.  It is deliberately an adapter over Clean's value
 representation: erasing the wrapper gives `Operations.interactionValuesWith` definitionally up to
 the list's membership proofs.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -54,13 +58,13 @@ structure TypedInteraction (channel : Channel F Message) where
 namespace TypedInteraction
 
 /-- A typed wrapper for Clean's evaluated gated pull. -/
-def pulledIfValue (channel : Channel F Message) (enabled : F) (msg : Message F) :
+@[expose] def pulledIfValue (channel : Channel F Message) (enabled : F) (msg : Message F) :
     TypedInteraction channel where
   raw := channel.pulledIfValue enabled msg
   channel_eq := rfl
 
 /-- A typed wrapper for Clean's evaluated gated push. -/
-def pushedIfValue (channel : Channel F Message) (enabled : F) (msg : Message F) :
+@[expose] def pushedIfValue (channel : Channel F Message) (enabled : F) (msg : Message F) :
     TypedInteraction channel where
   raw := channel.pushedIfValue enabled msg
   channel_eq := rfl
@@ -79,11 +83,11 @@ theorem raw_injective {channel : Channel F Message} :
     (pushedIfValue channel enabled msg).raw = channel.pushedIfValue enabled msg := rfl
 
 /-- The original Clean multiplicity. -/
-def mult {channel : Channel F Message} (interaction : TypedInteraction channel) : F :=
+@[expose] def mult {channel : Channel F Message} (interaction : TypedInteraction channel) : F :=
   interaction.raw.mult
 
 /-- Recover the channel's typed message from the original evaluated array. -/
-noncomputable def message {channel : Channel F Message}
+@[expose] noncomputable def message {channel : Channel F Message}
     (interaction : TypedInteraction channel) : Message F :=
   fromElements ⟨interaction.raw.msg, by
     simpa only [interaction.channel_eq, Channel.toRaw_arity] using interaction.raw.same_size⟩
@@ -119,7 +123,7 @@ theorem message_eq_iff {channel : Channel F Message}
   rfl
 
 /-- Attach the channel equality to an evaluated abstract interaction. -/
-def eval (channel : Channel F Message) (env : Environment F) (interaction : AbstractInteraction F)
+@[expose] def eval (channel : Channel F Message) (env : Environment F) (interaction : AbstractInteraction F)
     (channel_eq : interaction.channel = channel.toRaw) : TypedInteraction channel where
   raw := interaction.eval env
   channel_eq := by simpa only [AbstractInteraction.eval_channel] using channel_eq
@@ -130,7 +134,7 @@ def eval (channel : Channel F Message) (env : Environment F) (interaction : Abst
 
 /-- Evaluating an exact syntactic channel pull produces its canonical typed value.  Factoring this
 generically avoids re-normalizing large concrete message structures in every chip proof. -/
-theorem eval_pulledIf (channel : Channel F Message) (env : Environment F)
+private theorem eval_pulledIf (channel : Channel F Message) (env : Environment F)
     (enabled : Expression F) (msg : Message (Expression F)) :
     eval channel env (channel.pulledIf enabled msg).toRaw rfl =
       pulledIfValue channel (Expression.eval env enabled) (Eval.eval env msg) := by
@@ -156,7 +160,7 @@ theorem guarantee_of_requirements {channel : Channel F Message}
 end TypedInteraction
 
 /-- The exact interactions emitted by `ops` on `channel`, with their message type recovered. -/
-noncomputable def typedInteractionValuesWith (ops : Operations F)
+@[expose] noncomputable def typedInteractionValuesWith (ops : Operations F)
     (channel : Channel F Message) (env : Environment F) : List (TypedInteraction channel) :=
   (ops.interactionsWith channel.toRaw).attach.map fun interaction =>
     TypedInteraction.eval channel env interaction.1
@@ -202,7 +206,7 @@ theorem typedInteractionValuesWith_congr (ops : Operations F)
   exact Operations.interactionValuesWith_congr cells
 
 /-- Typed channel interactions emitted by every physical row of a Clean table. -/
-noncomputable def typedTableInteractionsWith (table : Table F) (channel : Channel F Message) :
+@[expose] noncomputable def typedTableInteractionsWith (table : Table F) (channel : Channel F Message) :
     List (TypedInteraction channel) :=
   table.table.flatMap fun row =>
     typedInteractionValuesWith table.component.operations channel (table.environment row)
@@ -233,7 +237,7 @@ theorem typedTableInteractionsWith_eq_flatMap (table : Table F) (data : ProverDa
     typedInteractionValuesWith_raw]
 
 /-- Typed interactions on one channel across the verifier and every witness table. -/
-noncomputable def typedEnsembleInteractionsWith {PublicIO : TypeMap} [ProvableType PublicIO]
+@[expose] noncomputable def typedEnsembleInteractionsWith {PublicIO : TypeMap} [ProvableType PublicIO]
     {ensemble : Ensemble F PublicIO} (witness : EnsembleWitness ensemble)
     (channel : Channel F Message) : List (TypedInteraction channel) :=
   typedInteractionValuesWith ensemble.verifierOperations channel
@@ -264,13 +268,13 @@ variable {Message : TypeMap} [ProvableType Message]
 variable {channel : Channel (ZMod p) Message}
 
 /-- Active unit pushes, retaining typed messages and every repeated occurrence. -/
-noncomputable def producedMessages (interactions : List (TypedInteraction channel)) :
+@[expose] noncomputable def producedMessages (interactions : List (TypedInteraction channel)) :
     List (Message (ZMod p)) :=
   (interactions.filter fun interaction =>
     interaction.raw.direction = .push ∧ interaction.mult = 1).map TypedInteraction.message
 
 /-- Active unit pulls, using Clean's direction and multiplicity directly. -/
-noncomputable def consumedMessages (interactions : List (TypedInteraction channel)) :
+@[expose] noncomputable def consumedMessages (interactions : List (TypedInteraction channel)) :
     List (Message (ZMod p)) :=
   (interactions.filter fun interaction =>
     interaction.raw.direction = .pull ∧ interaction.mult = 1).map TypedInteraction.message

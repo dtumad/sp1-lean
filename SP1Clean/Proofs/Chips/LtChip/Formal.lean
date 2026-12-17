@@ -1,12 +1,17 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.LtChip.Defs
+public import SP1Clean.Native.Chips.LtChip.Defs
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
 import ToClean.Circuit.WitgenEval
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.LtChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+
+public section
 
 namespace SP1Clean.LtChip
 
@@ -17,12 +22,12 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Operands are 64-bit values; `is_real`-binary is proven from the in-circuit gate (so it lives in
 `Spec`), not assumed. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val
 
 /-- Honest operand bounds, boolean selectors/activity, the register or immediate row form,
 CPU clock bounds and prior-access timestamps. No external selector hint is needed. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
   (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
@@ -71,7 +76,6 @@ private lemma rv64_sltu_eq (x y : BitVec 64) :
   by_cases h : x.toNat < y.toNat <;> simp [RV64.sltu, BitVec.ult, h]
 
 omit [Fact (2 ^ 17 < p)] in
-set_option linter.unusedSectionVars false in
 /-- The `resultWord` `#v[bit, 0, 0, 0]` packs to the 64-bit `0/1` indicator carried by its low limb:
 when the compare `bit` is `if P then 1 else 0`, the word's `toBitVec64` is `if P then 1#64 else 0#64`. -/
 private lemma toBitVec64_bitWord (bit : ZMod p) (P : Prop) [Decidable P]
@@ -81,7 +85,6 @@ private lemma toBitVec64_bitWord (bit : ZMod p) (P : Prop) [Decidable P]
   by_cases hP : P <;> simp [hP, Word.toBitVec64, Word.toNat, ZMod.val_one, ZMod.val_zero]
 
 omit [Fact (2 ^ 17 < p)] in
-set_option linter.unusedSectionVars false in
 /-- A binary field element's `val` is a valid 16-bit limb. -/
 private lemma val_lt_of_bool {b : ZMod p} (h : b = 0 ∨ b = 1) : b.val < 2 ^ 16 := by
   have := bool_val_le h; omega
@@ -95,7 +98,6 @@ private lemma isU64_bitWord {b : ZMod p} (h : b = 0 ∨ b = 1) :
     (val_lt_of_bool (Or.inl rfl)) (val_lt_of_bool (Or.inl rfl))
 
 omit [Fact (2 ^ 17 < p)] in
-set_option linter.unusedSectionVars false in
 /-- A field element pinned to `if Q then 1 else 0` is binary (used in soundness to read the compare
 `bit`'s binary-ness off `LtOperationSigned.result_semantic`). -/
 private lemma bool_of_eq_ite {b : ZMod p} {Q : Prop} [Decidable Q]
@@ -105,7 +107,6 @@ private lemma bool_of_eq_ite {b : ZMod p} {Q : Prop} [Decidable Q]
   · exact Or.inl h
 
 omit [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)] in
-set_option linter.unusedSectionVars false in
 /-- Column 0 of a flattened `LtOperationSigned` column struct is its compare `bit` (peeling the
 `ProvableStruct` `toComponents`/`cast`/`append` tower). Used by completeness to read the witnessed bit
 out of the `populate`-pinned witness cell `env.get i₀`. -/
@@ -290,7 +291,7 @@ theorem completeness :
   exact witness_bit_bool hr _
 
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -303,7 +304,7 @@ def exposedStateInteractions (input : Var Inputs (ZMod p)) :
 
 /-- Exact Lt Byte-channel list: CPU clock checks, signed-MSB checks, selected-limb comparison
 and six register-timestamp checks. Rust comparisons account for released rows' operation-first order. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
   let opCGate := input.is_real - input.adapter.imm_c
@@ -359,7 +360,7 @@ gated by **`is_real - imm_c`** — an immediate does no register read — and ad
 `op_c[0]`).  The op_a write push carries the compare-bit word `[bit, 0, 0, 0]` (the witnessed
 `LtOperationSigned` block's cell 0, at `offset`).  Keeping this list
 beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -400,12 +401,12 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- The fetched opcode selected by the committed inputs: SLT = 9, SLTU = 10. -/
-def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isSlt * 9 + input.isSltu * 10
 
 /-- Exact Program fetch emitted by the ALU adapter, with the instruction opcode reconstructed from
 the two chip-owned variant flags. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], exposedOpcode input,
@@ -433,7 +434,7 @@ private theorem payload_congr (input : Var Inputs (ZMod p))
 /-- The unified `Lt` chip row as a `GeneralFormalCircuit`: flag-gated RV64 `slt`/`sltu` semantic contract,
 composing the witnessed signed-compare gadget and the immediate-capable register reader; output is the
 native `Columns` row. Soundness/completeness are proven and axiom-clean. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.lt", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -606,7 +607,7 @@ theorem lookups_empty :
     Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

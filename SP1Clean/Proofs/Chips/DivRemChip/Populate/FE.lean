@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.IRCtq
-import ToClean.Circuit.WitgenEval
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.IRCtq
+public import ToClean.Circuit.WitgenEval
+import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 
 /-! # `DivRemChip` — the per-site witness-IR payloads (A7c)
 
@@ -14,6 +17,8 @@ The dispatch calculus is `Populate/IR.lean`, the word bridges `Populate/IRWord.l
 128-bit product block `Populate/IRCtq.lean`; the sub-operation struct twins live beside their
 operations (`MulOperation.populateFEW`, `AddOperation.populateFW`,
 `IsZeroWordOperation.populateFE`, `IsEqualWordOperation.populateFE`). -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -44,32 +49,32 @@ private lemma feq_false (env : ProverEnvironment (ZMod p)) (x : Witgen.FExpr (ZM
 section Payloads
 
 /-- The signed-class selector `is_div + is_rem + is_divw + is_remw`. -/
-def signedSumF : Witgen.FExpr (ZMod p) := flagF selectors 0 + flagF selectors 2 + flagF selectors 4 + flagF selectors 5
+@[expose] def signedSumF : Witgen.FExpr (ZMod p) := flagF selectors 0 + flagF selectors 2 + flagF selectors 4 + flagF selectors 5
 
 /-- The W-class selector `is_divw + is_remw + is_divuw + is_remuw`. -/
-def wSumF : Witgen.FExpr (ZMod p) := flagF selectors 4 + flagF selectors 5 + flagF selectors 6 + flagF selectors 7
+@[expose] def wSumF : Witgen.FExpr (ZMod p) := flagF selectors 4 + flagF selectors 5 + flagF selectors 6 + flagF selectors 7
 
 /-- The 64-bit-class selector `is_div + is_divu + is_rem + is_remu`. -/
-def longSumF : Witgen.FExpr (ZMod p) := flagF selectors 0 + flagF selectors 1 + flagF selectors 2 + flagF selectors 3
+@[expose] def longSumF : Witgen.FExpr (ZMod p) := flagF selectors 0 + flagF selectors 1 + flagF selectors 2 + flagF selectors 3
 
 /-- The `quotient` word site. -/
-def quotFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def quotFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   wordFOfU64 (quotBitsU selectors (wordU B) (wordU C))
 
 /-- The `remainder` word site. -/
-def remFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def remFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   wordFOfU64 (remBitsU selectors (wordU B) (wordU C))
 
 /-- The `quotient_comp` word site. -/
-def quotCompFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def quotCompFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   wordFOfU64 (quotCompBitsU selectors (wordU B) (wordU C))
 
 /-- The `remainder_comp` word site. -/
-def remCompFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def remCompFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   wordFOfU64 (remCompBitsU selectors (wordU B) (wordU C))
 
 /-- The result word `a` site (quotient on the div classes, remainder on the rem classes). -/
-def aFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def aFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   Vector.ofFn fun i =>
     .ite (((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 1 + flagF selectors 4 + flagF selectors 6) =? (1 : ZMod p))
       (quotFE selectors B C)[i]
@@ -145,35 +150,35 @@ end PayloadEval
 section MsbSign
 
 /-- The shared `b_msb` cell site (raw-read limb 1 on the W classes, limb 3 otherwise). -/
-def bMsbFE (B : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def bMsbFE (B : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   .ite (((wSumF selectors)) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (.expr B[1])) (U16MSBOperation.populate_msbF (.expr B[3]))
 
 /-- The shared `c_msb` cell site. -/
-def cMsbFE (C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def cMsbFE (C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   .ite (((wSumF selectors)) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (.expr C[1])) (U16MSBOperation.populate_msbF (.expr C[3]))
 
 /-- The shared `rem_msb` cell site (on the populated remainder). -/
-def remMsbFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def remMsbFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   .ite (((wSumF selectors)) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (remFE selectors B C)[1]) (U16MSBOperation.populate_msbF (remFE selectors B C)[3])
 
 /-- The `quot_msb` cell site (W classes only; zero elsewhere). -/
-def quotMsbFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def quotMsbFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   .ite (((wSumF selectors)) =? (1 : ZMod p))
     (U16MSBOperation.populate_msbF (quotFE selectors B C)[1]) 0
 
 /-- `b_neg = is_signed_type · b_msb`. -/
-def bNegFE (B : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def bNegFE (B : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   (signedSumF selectors) * bMsbFE selectors B
 
 /-- `c_neg = is_signed_type · c_msb`. -/
-def cNegFE (C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def cNegFE (C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   (signedSumF selectors) * cMsbFE selectors C
 
 /-- `rem_neg = is_signed_type · rem_msb`. -/
-def remNegFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
+@[expose] def remNegFE (B C : Word (Expression (ZMod p))) : Witgen.FExpr (ZMod p) :=
   (signedSumF selectors) * remMsbFE selectors B C
 
 end MsbSign
@@ -315,24 +320,24 @@ end MsbSignEval
 section AbsPayloads
 
 /-- The `abs_c` word site. -/
-def absCFE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def absCFE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   Vector.ofFn fun i =>
     .ite (((signedSumF selectors)) =? (1 : ZMod p))
       (wordFOfU64 (absU (compU selectors (wordU C))))[i] (compF selectors C)[i]
 
 /-- The `abs_remainder` word site. -/
-def absRemFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def absRemFE (B C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   Vector.ofFn fun i =>
     .ite (((signedSumF selectors)) =? (1 : ZMod p))
       (wordFOfU64 (absU (remBitsU selectors (wordU B) (wordU C))))[i] (remCompFE selectors B C)[i]
 
 /-- The `abs_c` u64 value (for the `max_abs_c_or_1` zero test). -/
-def absCU (C : Word (Expression (ZMod p))) : Witgen.U64Expr (ZMod p) :=
+@[expose] def absCU (C : Word (Expression (ZMod p))) : Witgen.U64Expr (ZMod p) :=
   .ite (((signedSumF selectors)) =? (1 : ZMod p))
     (absU (compU selectors (wordU C))) (compU selectors (wordU C))
 
 /-- The `max_abs_c_or_1` word site (`Word(1)` exactly on `abs_c = 0`). -/
-def maxAbsFE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
+@[expose] def maxAbsFE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   #v[.ite (absCU selectors C =? (0 : ℕ)) 1 (absCFE selectors C)[0],
      .ite (absCU selectors C =? (0 : ℕ)) 0 (absCFE selectors C)[1],
      .ite (absCU selectors C =? (0 : ℕ)) 0 (absCFE selectors C)[2],
@@ -423,7 +428,7 @@ section ScalPayloads
 
 /-- The `is_overflow_b` result cell (the gated `IsEqualWordOperation` result, recomputed —
 `populateIsOverflow` reads it off the witnessed struct, which SP1 populates per-event). -/
-def ovbResFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
+@[expose] def ovbResFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
     Witgen.FExpr (ZMod p) :=
   .ite ((Witgen.FExpr.expr ir) =? (1 : ZMod p))
     (.ite (((wSumF selectors)) =? (1 : ZMod p))
@@ -439,7 +444,7 @@ def ovbResFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
     0
 
 /-- The `is_overflow_c` result cell. -/
-def ovcResFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
+@[expose] def ovcResFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Witgen.FExpr (ZMod p) :=
   .ite ((Witgen.FExpr.expr ir) =? (1 : ZMod p))
     (.ite (((wSumF selectors)) =? (1 : ZMod p))
@@ -456,12 +461,12 @@ def ovcResFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     0
 
 /-- `is_overflow = ovb.result · ovc.result · is_signed_type`. -/
-def isOverflowFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
+@[expose] def isOverflowFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
     Witgen.FExpr (ZMod p) :=
   ovbResFE selectors ir B * ovcResFE selectors ir C * (signedSumF selectors)
 
 /-- The seven scalar gate/sign cells site. -/
-def scalFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
+@[expose] def scalFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
     Vector (Witgen.FExpr (ZMod p)) 7 :=
   #v[isOverflowFE selectors ir B C, bNegFE selectors B,
      bNegFE selectors B * (1 - isOverflowFE selectors ir B C),
@@ -632,7 +637,7 @@ end ScalEval
 section CtqSite
 
 /-- The eight committed product limbs share their computational quotient and divisor. -/
-def ctqProgram (B C : Word (Expression (ZMod p))) :
+@[expose] def ctqProgram (B C : Word (Expression (ZMod p))) :
     Witgen.M (ZMod p) (Vector (Witgen.FExpr (ZMod p)) 8) := do
   let q ← quotCompBitsU selectors (wordU B) (wordU C)
   let c ← compU selectors (wordU C)
@@ -685,12 +690,12 @@ end CtqSite
 section IsC0Site
 
 /-- The `is_c_0` struct site (ungated, flat 11 cells). -/
-def isC0FE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 11 :=
+@[expose] def isC0FE (C : Word (Expression (ZMod p))) : Vector (Witgen.FExpr (ZMod p)) 11 :=
   (toElements (IsZeroWordOperation.populateFE (compF selectors C))).cast
     (show size Circuits.Types.IsZeroWordOperation = 11 from rfl)
 
 /-- The remainder-check gate cell `is_real · (1 − is_c_0.result)`. -/
-def ltGateFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
+@[expose] def ltGateFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Witgen.FExpr (ZMod p) :=
   Witgen.FExpr.expr ir * (1 - (IsZeroWordOperation.populateFE (compF selectors C)).result)
 
@@ -734,7 +739,7 @@ end IsC0Site
 section NegWordSites
 
 /-- The `c_neg_operation` value-word site (gated on `c_neg · is_real = 1`). -/
-def wCnegFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
+@[expose] def wCnegFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Vector (Witgen.FExpr (ZMod p)) 4 :=
   Vector.ofFn fun i =>
     .ite ((cNegFE selectors C * Witgen.FExpr.expr ir) =? (1 : ZMod p))
@@ -800,7 +805,7 @@ theorem wRnegProgram_eval_limb (env : ProverEnvironment (ZMod p))
   split_ifs <;> simp only [Witgen.eval_fields', Vector.getElem_map, Vector.getElem_replicate]
 
 /-- The three event/multiplicity cells. -/
-def miscFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
+@[expose] def miscFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
     Vector (Witgen.FExpr (ZMod p)) 3 :=
   #v[cNegFE selectors C * Witgen.FExpr.expr ir, remNegFE selectors B C * Witgen.FExpr.expr ir, ltGateFE selectors ir C]
 
@@ -1094,7 +1099,7 @@ section MulSites
 /-- The two gated multiplication blocks use Clean's shared witness programs. The computational
 quotient is evaluated once, and the divisor limbs are bound before the schoolbook product reuses
 them. `upper` selects the existing 64-bit/signed gate without changing the 45-cell layout. -/
-def mulProgram (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p)))
+@[expose] def mulProgram (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p)))
     (upper : Bool) : Witgen.M (ZMod p) (Circuits.Types.MulOperation (Witgen.FExpr (ZMod p))) := do
   let q ← quotCompBitsU selectors (wordU B) (wordU C)
   let c0 ← (compF selectors C)[0]
@@ -1263,7 +1268,7 @@ end MulSites
 section OvSites
 
 /-- The `is_overflow_b` struct payload (real rows; word-truncated on the W classes). -/
-def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
+@[expose] def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
     Circuits.Types.IsEqualWordOperation (Witgen.FExpr (ZMod p)) :=
   Witgen.gateFE ((Witgen.FExpr.expr ir) =? (1 : ZMod p))
     (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
@@ -1273,7 +1278,7 @@ def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
         (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])))
 
 /-- The `is_overflow_c` struct payload. -/
-def ovcFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
+@[expose] def ovcFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Circuits.Types.IsEqualWordOperation (Witgen.FExpr (ZMod p)) :=
   Witgen.gateFE ((Witgen.FExpr.expr ir) =? (1 : ZMod p))
     (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
@@ -1356,13 +1361,13 @@ end OvSites
 section CarrySite
 
 /-- Remainder addend: the committed limb below the word, the sign fill above it. -/
-def remAddendU (r : Word (Witgen.FExpr (ZMod p))) (sign : Witgen.FExpr (ZMod p))
+@[expose] def remAddendU (r : Word (Witgen.FExpr (ZMod p))) (sign : Witgen.FExpr (ZMod p))
     (k : ℕ) : Witgen.U64Expr (ZMod p) :=
   if h : k < 4 then Witgen.U64Expr.val (r[k]'h)
   else Witgen.U64Expr.val sign * 65535
 
 /-- Carry recursion for the product plus remainder. Its expression operands may name shared steps. -/
-def carryChainU (q c : Witgen.U64Expr (ZMod p))
+@[expose] def carryChainU (q c : Witgen.U64Expr (ZMod p))
     (r : Word (Witgen.FExpr (ZMod p))) (sign : Witgen.FExpr (ZMod p)) :
     ℕ → Witgen.U64Expr (ZMod p)
   | 0 => (ctqLimbU selectors q c 0 + remAddendU r sign 0) / 65536
@@ -1391,7 +1396,7 @@ theorem carryChainU_congr (ctx ctx' : Witgen.Ctx (ZMod p))
     simp only [carryChainU, circuit_norm, -Witgen.u64Wrap, hlimb (n + 1), haddend (n + 1), ih]
 
 /-- The eight carries share the quotient, divisor, remainder and sign calculation. -/
-def carryProgram (B C : Word (Expression (ZMod p))) :
+@[expose] def carryProgram (B C : Word (Expression (ZMod p))) :
     Witgen.M (ZMod p) (Vector (Witgen.FExpr (ZMod p)) 8) := do
   let q ← quotCompBitsU selectors (wordU B) (wordU C)
   let c ← compU selectors (wordU C)

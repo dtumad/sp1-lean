@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.TouchChains
+module
+
+public import SP1Clean.Soundness.TouchChains
 
 /-! # Timed grounding for the ordinary memory slice
 
@@ -56,6 +58,8 @@ Current scope, kept explicit rather than hidden behind a full-machine name:
   to the public initial clock) feeds `stateBalance_remaining_ge_eight`'s `t + 8` gap — the one fact
   the link derivation consumes — and `LiveOK`'s frontier-time bound (`timeNat m ≤ t` per `some`
   record) is re-established from each chain's last-push bound (`≤ t + 4 < t + 8`). -/
+
+public section
 
 namespace SP1Clean.Soundness.TimedGrounding
 
@@ -115,7 +119,7 @@ across it as soon as the two spellings agree on the ℕ time and the 64-bit pc i
 `timeNat_canonState`/`pcBits_canonState` supply on goodness-filtered rows. -/
 
 /-- Re-spell a row's State edge, keeping the fetch and the whole memory side. -/
-def stateRespell (r : RowFacts p) (pull push : StateMsg (ZMod p)) : RowFacts p :=
+@[expose] def stateRespell (r : RowFacts p) (pull push : StateMsg (ZMod p)) : RowFacts p :=
   { r with statePull := pull, statePush := push }
 
 /-! ## Per-key record lists -/
@@ -137,11 +141,11 @@ omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
     (stateRespell r pull push).statePush = push := rfl
 
 /-- All pulled prior messages of a batch at location `loc` (as a multiset — order is irrelevant). -/
-def pullsAt (rows : List (RowFacts p)) (loc : MemLoc) : Multiset (MemoryMsg (ZMod p)) :=
+@[expose] def pullsAt (rows : List (RowFacts p)) (loc : MemLoc) : Multiset (MemoryMsg (ZMod p)) :=
   (rows.map fun r => (↑(rowPullsAt r loc) : Multiset (MemoryMsg (ZMod p)))).sum
 
 /-- All pushed messages of a batch at location `loc`. -/
-def pushesAt (rows : List (RowFacts p)) (loc : MemLoc) : Multiset (MemoryMsg (ZMod p)) :=
+@[expose] def pushesAt (rows : List (RowFacts p)) (loc : MemLoc) : Multiset (MemoryMsg (ZMod p)) :=
   (rows.map fun r => (↑(rowPushesAt r loc) : Multiset (MemoryMsg (ZMod p)))).sum
 
 omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
@@ -201,7 +205,7 @@ lemma mem_listSum_map {α β : Type} (f : α → Multiset β) :
       · exact Or.inl hb
       · exact Or.inr ⟨a', ha', hb⟩
 
-lemma listSum_map_pop {α β : Type} (f : α → Multiset β) (l1 l2 : List α) (r : α) :
+private lemma listSum_map_pop {α β : Type} (f : α → Multiset β) (l1 l2 : List α) (r : α) :
     ((l1 ++ r :: l2).map f).sum = f r + ((l1 ++ l2).map f).sum := by
   simp only [List.map_append, List.map_cons, List.sum_append, List.sum_cons]
   rw [add_left_comm]

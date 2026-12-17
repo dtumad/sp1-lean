@@ -1,10 +1,14 @@
-import SP1Clean.Native.Chips.MulChip.Defs
-import SP1Clean.Proofs.CircuitProofStart
+module
+
+public import SP1Clean.Native.Chips.MulChip.Defs
+meta import SP1Clean.Proofs.CircuitProofStart
 
 /-! # Structural facts for the MUL chip
 
 The subcircuit-list position of MUL's retained R-type reader, kept out of the semantic proof so
 timestamp consumers do not depend on MUL's expensive arithmetic completeness theorem. -/
+
+public section
 
 namespace SP1Clean.MulChip
 

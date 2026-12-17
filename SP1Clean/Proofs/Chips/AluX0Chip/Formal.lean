@@ -1,14 +1,18 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.AluX0Chip.Defs
-import Clean.Air.Circuit
-import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Chips.AluX0Chip.Defs
+public import Clean.Air.Circuit
+public import Clean.Gadgets.Boolean
 
 /-! # `SP1Clean.AluX0Chip` — contract: `Assumptions` / soundness / completeness / `circuit`
 
 Verifier-side `Assumptions` are trivial (`True`) — soundness derives `is_real` binary and the
 reader contract purely from the in-circuit gates. -/
+
+public section
 
 namespace SP1Clean.AluX0Chip
 
@@ -40,14 +44,14 @@ lemma byteRowSpec_ltu_29_iff {op : ZMod p} :
     exact ⟨⟨by norm_num, by omega, by norm_num⟩, Or.inr trivial, fun _ => h, fun _ => trivial⟩
 
 /-- Completeness-facing projection of `byteRowSpec_ltu_29_iff`. -/
-lemma byteRowSpec_ltu_29 {op : ZMod p} (h : op.val < 29) :
+private lemma byteRowSpec_ltu_29 {op : ZMod p} (h : op.val < 29) :
     ByteRowSpec (⟨(4 : ZMod p), 1, op, 29⟩ : ByteRow (ZMod p)) :=
   byteRowSpec_ltu_29_iff.mpr h
 
 /-- Verifier-side `Assumptions` — trivial. `AluX0` discards its result, so there are no operand
 well-formedness obligations; `is_real` binary and the reader contract are derived in soundness from the
 in-circuit gates. -/
-def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
+@[expose] def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
 
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
@@ -76,7 +80,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
 /-- Honest prover-side row well-formedness: `is_real` binary, the two `op_a_0` forcing gates, the
 CPUState clock bounds + the immutable-ALU-reader contract, and the dynamic opcode in ALU range
 (`opcode < 29`, the LTU byte pull's witness — the honest prover only emits real ALU opcodes). -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   (isReal input = 0 ∨ isReal input = 1) ∧
   isReal input * (input.adapter.op_a_0 - 1) = 0 ∧
@@ -109,7 +113,7 @@ theorem completeness :
     rcases h_bin with h | h <;> rw [h] <;> simp
 
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -122,7 +126,7 @@ def exposedStateInteractions (input : Var Inputs (ZMod p)) :
 
 /-- Exact Byte-channel list: two CPU clock checks, the chip-owned opcode check, and the six
 register-timestamp checks emitted by the immutable ALU adapter. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
   let opCGate := input.is_real - input.adapter.imm_c
@@ -165,7 +169,7 @@ here — the result is discarded), op_b read-prior pull + read-back push at `clk
 (`is_real - imm_c`)-gated op_c pull/push pair at `clk + 2`, addressed by the low limb `op_c[0]` (an
 immediate does no register read).  No `RegisterWrite` push and no witness cells.  Keeping this list
 beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -187,7 +191,7 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (_offset : ℕ) :
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ]
 
 /-- Exact Program fetch emitted by the immutable ALU adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], input.opcode,
@@ -225,7 +229,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The `AluX0` chip row as a `GeneralFormalCircuit`: validates the ALU-into-`x0` program/register accesses
 and advances state (the result discarded); output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   -- `byteChannel` dropped (W11 Phase 0c): the off-gate LTU byte-pull `Requirements` is discharged by the
   -- inline `is_real` boolean gate in `main`; the residual buses (state/memory/program) are the readers'.
   { name := "sp1.native.alu_x0", main, elaborated,
@@ -338,7 +342,7 @@ theorem lookups_empty :
     Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

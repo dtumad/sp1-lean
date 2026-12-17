@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Specs.DivRem
+module
+
+public import SP1Clean.Semantics.Specs.DivRem
 import SP1Clean.Proofs.Chips.DivRemChip.Math
 
 /-! # `DivRemChip` — isolated arithmetic case proofs
@@ -15,6 +17,8 @@ share all arithmetic and differ only in the final `RoutedEvidence` equality sele
 pair.  Signed exceptional cases are explicit constructors, so divide-by-zero and overflow cannot be
 silently hidden in side assumptions.
 -/
+
+public section
 
 namespace SP1Clean.DivRemChip.Cases
 
@@ -256,7 +260,7 @@ theorem Signed32Evidence.total (rs1 rs2 : BitVec 64) :
 
 /-- Uniform evidence consumed by the chip integration proof.  Word variants retain their native
 32-bit quotient/remainder witnesses and expose only their sign-extended architectural results. -/
-def FamilyEvidence (family : Family) (rs1 rs2 quotient remainder : BitVec 64) : Prop :=
+@[expose] def FamilyEvidence (family : Family) (rs1 rs2 quotient remainder : BitVec 64) : Prop :=
   match family with
   | .signed64 => Signed64Evidence rs1 rs2 quotient remainder
   | .unsigned64 => Unsigned64Evidence rs1 rs2 quotient remainder
@@ -284,7 +288,7 @@ theorem FamilyEvidence.sound {family : Family} {rs1 rs2 quotient remainder : Bit
       exact Unsigned32Evidence.sound hcase
 
 /-- Arithmetic evidence plus the chip's final output-routing equality for one selected opcode. -/
-def RoutedEvidence (case : Case) (rs1 rs2 result : BitVec 64) : Prop :=
+@[expose] def RoutedEvidence (case : Case) (rs1 rs2 result : BitVec 64) : Prop :=
   ∃ quotient remainder,
     FamilyEvidence case.family rs1 rs2 quotient remainder ∧
       result = case.output.pick quotient remainder
@@ -297,7 +301,7 @@ theorem RoutedEvidence.sound {case : Case} {rs1 rs2 result : BitVec 64}
 
 /-- Evidence-shaped replacement for a raw per-op circuit proof.  The heavy integration layer only
 needs to establish this implication from the selected row's constraints. -/
-def EvidenceSpec {p : ℕ} [NeZero p] (case : Case) (isReal : ZMod p)
+@[expose] def EvidenceSpec {p : ℕ} [NeZero p] (case : Case) (isReal : ZMod p)
     (rs1 rs2 result : Word (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   isReal = 1 → case.flag cols = 1 →
     RoutedEvidence case (Word.toBitVec64 rs1) (Word.toBitVec64 rs2) (Word.toBitVec64 result)
@@ -310,7 +314,7 @@ theorem EvidenceSpec.sound {p : ℕ} [NeZero p] {case : Case} {isReal : ZMod p}
   fun hreal hflag => (h hreal hflag).sound
 
 /-- Evidence for all cases, in the same uniform shape as `DivRemContract.CasesSpec`. -/
-def EvidenceSpecs {p : ℕ} [NeZero p] (isReal : ZMod p)
+@[expose] def EvidenceSpecs {p : ℕ} [NeZero p] (isReal : ZMod p)
     (rs1 rs2 result : Word (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) : Prop :=
   ∀ case, EvidenceSpec case isReal rs1 rs2 result cols
 

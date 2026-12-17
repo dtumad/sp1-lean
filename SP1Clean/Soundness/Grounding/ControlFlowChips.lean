@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.Grounding.ITypeChips
-import SP1Clean.Alignment.Chips.JalrChip.Bridge
-import SP1Clean.Alignment.Chips.BranchChip.Bridge
+module
+
+public import SP1Clean.Soundness.Grounding.ITypeChips
+public import SP1Clean.Alignment.Chips.JalrChip.Bridge
+public import SP1Clean.Alignment.Chips.BranchChip.Bridge
 
 /-! # Control-flow chip grounding
 
@@ -10,6 +12,8 @@ retained reader.  Branch uses the immutable I-type layout and treats both regist
 sources.  This module keeps those two upstream layouts explicit instead of weakening them into a
 single permissive interaction schema.
 -/
+
+public section
 
 open LeanRV64D
 
@@ -86,7 +90,7 @@ theorem itypeWrite_zero_of_spec (input : Readers.ITypeReader.Inputs (ZMod p))
 
 /-- Wiring for an I-type row whose destination may be `x0`.  The source-B read-back remains at
 `+3`; the destination-slot push at `+4` is either the committed write or the canonical x0 value. -/
-theorem rowWiring_itypeDestination {view : Trace.RowView (ZMod p)}
+private theorem rowWiring_itypeDestination {view : Trace.RowView (ZMod p)}
     {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.destination view.adapter.op_a_0)
@@ -220,11 +224,11 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- JALR's descriptor in the supported Core registry. -/
-def jalrChipDescriptor : SupportedChip p :=
+@[expose] def jalrChipDescriptor : SupportedChip p :=
   ⟨.jalr, JalrChip.kind, JalrChip.circuit, JalrChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def jalrViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def jalrViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   JalrChip.rowView
     (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowInput env)
     (({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)).rowOutput env)
@@ -234,7 +238,7 @@ theorem jalrViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMo
       jalrViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalrChipDescriptor_table :
+private theorem jalrChipDescriptor_table :
     (jalrChipDescriptor (p := p)).table =
       ({ circuit := JalrChip.circuit (p := p), Assumptions := (JalrChip.circuit (p := p)).Assumptions, generation := JalrChip.generation } : Component (ZMod p)) := rfl
 
@@ -263,7 +267,7 @@ theorem jalrViewOf_adapter (env : Environment (ZMod p)) :
   ctrlViewProjection JalrChip.Inputs, JalrChip.circuit, JalrChip.generation, jalrViewOf, JalrChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalrViewOf_isReal (env : Environment (ZMod p)) :
+private theorem jalrViewOf_isReal (env : Environment (ZMod p)) :
     (jalrViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalrChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset JalrChip.Inputs 0) =
@@ -273,7 +277,7 @@ theorem jalrViewOf_isReal (env : Environment (ZMod p)) :
     congrArg (fun input : JalrChip.Inputs (ZMod p) => input.is_real) inputEq.symm
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalrViewOf_rdWrite (env : Environment (ZMod p)) :
+private theorem jalrViewOf_rdWrite (env : Environment (ZMod p)) :
     (jalrViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size JalrChip.Inputs + 4 + i }) : Word (Expression (ZMod p))) := by
@@ -319,7 +323,7 @@ theorem jalrChip_itypeMemoryInteractionShape :
     rfl
 
 /-- The retained JALR I-type reader after the two add words and LSB witness. -/
-def jalrChipITypeInput (input : Var JalrChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def jalrChipITypeInput (input : Var JalrChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ITypeReader.Inputs (ZMod p) :=
   let opAValue : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + 4 + i }
@@ -371,7 +375,7 @@ variable [Fact (2 ^ 25 < p)]
 
 /-- The exact four Memory interactions of an immutable I-type row: source A is read back at `+4`
 and source B at `+3`. -/
-noncomputable def immutableItypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
+@[expose] noncomputable def immutableItypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory),
@@ -580,7 +584,7 @@ theorem rowWiring_immutableItype {view : Trace.RowView (ZMod p)}
     exact hcontent
 
 /-- Immutable I-type touches ordered by their `+3`, `+4` push times. -/
-def immutableItypeTouches (view : Trace.RowView (ZMod p))
+@[expose] def immutableItypeTouches (view : Trace.RowView (ZMod p))
     (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
        StateMsg.timeNat rf.statePull + 3),
@@ -786,11 +790,11 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Branch's descriptor in the supported Core registry. -/
-def branchChipDescriptor : SupportedChip p :=
+@[expose] def branchChipDescriptor : SupportedChip p :=
   ⟨.branch, BranchChip.kind, BranchChip.circuit, BranchChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def branchViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def branchViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   BranchChip.rowView
     (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env)
     (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowOutput env)
@@ -800,7 +804,7 @@ theorem branchViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (Z
       branchViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem branchChipDescriptor_table :
+private theorem branchChipDescriptor_table :
     (branchChipDescriptor (p := p)).table =
       ({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)) := rfl
 
@@ -829,7 +833,7 @@ theorem branchViewOf_adapter (env : Environment (ZMod p)) :
   ctrlViewProjection BranchChip.Inputs, BranchChip.circuit, BranchChip.generation, branchViewOf, BranchChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
-theorem branchViewOf_isReal (env : Environment (ZMod p)) :
+private theorem branchViewOf_isReal (env : Environment (ZMod p)) :
     (branchViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) BranchChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
@@ -883,7 +887,7 @@ theorem branchChip_immutableItypeMemoryInteractionShape :
     rfl
 
 /-- Branch's immutable reader uses the committed opcode selectors. -/
-def branchChipITypeInput (input : Var BranchChip.Inputs (ZMod p)) :
+@[expose] def branchChipITypeInput (input : Var BranchChip.Inputs (ZMod p)) :
     Var Readers.ITypeReaderImmutable.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,

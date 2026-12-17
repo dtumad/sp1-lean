@@ -1,6 +1,11 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Signs
+module
+
+import SP1Clean.Math.WordEquality
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Signs
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 import SP1Clean.Circuits.Gadgets.LtUnsigned
+import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # `DivRemChip` populate value bundles — divide-by-zero, absolute values, `max(|c|,1)`, range
 
@@ -32,6 +37,8 @@ Statement deviations from the working notes: `isC0_one_quotient` and the divisor
 divisor-zero test through the matching `cComp_zero_iff_*` bridge); `maxAbs_limb0`/`maxAbs_limbk`
 need only `hC` (no flag facts). The alu-event definitional forms (E286/E288) are already covered
 by `Shapes.populateMisc_0/1` (`rfl`-lemmas), so no `alu_event_defs` is added here. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -282,7 +289,6 @@ private lemma remCompBits_eq_remBits {B C : Word (ZMod p)} {f : Vector (ZMod p) 
 /-! ## Word-level glue -/
 
 section
-set_option linter.unusedSectionVars false
 
 /-- A field element with zero `val` is zero. -/
 private lemma eq_zero_of_val' {x : ZMod p} (h : x.val = 0) : x = 0 := by
@@ -436,6 +442,7 @@ private lemma addPopulate_eq_zero_of_sum {x y : Word (ZMod p)} (hx : x.isU64) (h
 
 /-! ## §1 The `is_c_0` characterization and the divide-by-zero block (E230–E244) -/
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The `is_c_0` result in if-form, on the computational operand's limbs. -/
 lemma isC0_result_eq (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (isC0Witness C f).result
@@ -443,6 +450,7 @@ lemma isC0_result_eq (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
         then 1 else 0 :=
   isZeroWord_populate_result (cComp C f)
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The `is_c_0` result is boolean. -/
 lemma isC0_result_bool (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (isC0Witness C f).result = 0 ∨ (isC0Witness C f).result = 1 := by
@@ -451,6 +459,7 @@ lemma isC0_result_bool (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
   · exact Or.inr rfl
   · exact Or.inl rfl
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The remainder-check multiplicity is boolean whenever the row gate is boolean. -/
 lemma ltGate_bool (C : Word (ZMod p)) (f : Vector (ZMod p) 8) {ir : ZMod p}
     (hir : ir = 0 ∨ ir = 1) : ltGate ir C f = 0 ∨ ltGate ir C f = 1 := by
@@ -570,7 +579,6 @@ lemma isC0_one_quotient {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p
   rw [hquot, wordOfNat_val _ k hk, BitVec.toNat_allOnes]
   interval_cases k <;> omega
 
-set_option linter.unusedSimpArgs false in
 /-- The one-hot flags split into the three operand-width shapes the comp links case on:
 64-bit (no `W` flag), signed word (`divw`/`remw`), unsigned word (`divuw`/`remuw`). -/
 private lemma width_cases {f : Vector (ZMod p) 8}
@@ -616,7 +624,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       rw [ite_eq_right h45, ite_eq_right h67]
     unfold populateRemComp
     rw [hrc, hrb, hbc]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (wordOfBits_toBitVec64 _)
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (wordOfBits_toBitVec64 _)
   · -- signed word class
     have hc32 : (Word.toBitVec64 C).setWidth 32 = 0 := (cComp_zero_iff_signedW hC h45).mp hz
     have hrb : remBits B C f = ((Word.toBitVec64 B).setWidth 32).signExtend 64 := by
@@ -625,7 +633,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     have hrc : remCompBits B C f = remBits B C f := remCompBits_eq_remBits h67
     unfold populateRemComp
     rw [hrc, hrb]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
       (by rw [wordOfBits_toBitVec64, bComp_toBitVec64_signedW hB h45])
   · -- unsigned word class (the divisor-zero remainder is still the sign extension, but the
     -- computational form truncates it back to the zero extension = `bComp`)
@@ -639,7 +647,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       rw [ite_eq_left h67, hrb, setWidth32_signExtend]
     unfold populateRemComp
     rw [hrc]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
       (by rw [wordOfBits_toBitVec64, bComp_toBitVec64_unsignedW hB h45 h67])
 
 /-! ## §2 Abs ties (E247–E268) and the gated `AddOperation` zero-values (E270–E284) -/
@@ -671,7 +679,7 @@ lemma absC_eq_of_not_neg {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p)
     rw [ite_eq_left hsig, hcc]
     unfold bvAbs
     rw [ite_eq_right (by rw [hmsb]; exact Bool.false_ne_true)]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) hC (wordOfBits_toBitVec64 _)
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hC (wordOfBits_toBitVec64 _)
   · -- signed word class
     have hsig : f[0] + f[2] + f[4] + f[5] = 1 := sum4_eq_one_of_tail h0 h2 hcl
     have hW : f[4] + f[5] + f[6] + f[7] = 1 := sum4_eq_one_of_head h6 h7 hcl
@@ -699,7 +707,7 @@ lemma absC_eq_of_not_neg {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p)
     rw [ite_eq_left hsig]
     unfold bvAbs
     rw [ite_eq_right (by rw [hmsb]; exact Bool.false_ne_true)]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) (cComp_isU64 hC f)
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (cComp_isU64 hC f)
       (wordOfBits_toBitVec64 _)
   · -- unsigned classes: definitional
     have hsig : ¬(f[0] + f[2] + f[4] + f[5] = 1) := by rw [hcl]; exact zero_ne_one
@@ -920,7 +928,6 @@ lemma wRneg_value_zero {B C : Word (ZMod p)} {ir : ZMod p} {f : Vector (ZMod p) 
 
 /-! ## §3 The `max(1, |c|)` formula (E299–E305) -/
 
-set_option linter.unusedSectionVars false in
 /-- The `|c| = 0 ↔ cComp = 0` bridge: `bvAbs` preserves zeroness, so the committed `abs_c`
 vanishes exactly when the computational operand does. -/
 private lemma absC_toNat_zero_iff {C : Word (ZMod p)} (hC : C.isU64) (f : Vector (ZMod p) 8) :
@@ -974,7 +981,6 @@ lemma maxAbs_limbk {C : Word (ZMod p)} (hC : C.isU64) (f : Vector (ZMod p) 8)
 /-! ## §4 The remainder range fact (E307) -/
 
 section
-set_option linter.unusedSectionVars false
 
 /-- The populate-level limb scan: for `isU64` words in strict `toNat` order, the
 `U16CompareOperation` bit on the most-significant differing limb pair is `1`. Routed through
@@ -1183,7 +1189,6 @@ lemma ltBit_one_of_gate {B C : Word (ZMod p)} (hC : C.isU64) {ir : ZMod p}
 
 /-! ### Off-gate corollaries -/
 
-set_option linter.unusedSectionVars false
 
 /-- Off the remainder-check gate the `comparison_limbs` block is zero. -/
 lemma ltCl_zero_of_gate_ne {ir : ZMod p} (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}

@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.FormalModel.Contracts.SystemChips
+module
+
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.FormalModel.Contracts.SystemChips
 
 /-! # State-message canonicalization (W3 D2, external report Finding 2)
 
@@ -23,6 +25,8 @@ re-limbing preserves the time, so the instruction rows' strict `+8`/`+264` rank 
 canonicalization unchanged. Everything here is ensemble-independent; wiring it into the typed
 State decomposition is the cutover. -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Channels (StateMsg)
@@ -32,12 +36,12 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- The ℕ-decoded 48-bit pc value of a State message (the pre-truncation form of
 `StateMsg.pcBits`). -/
-def StateMsg.pcVal (m : StateMsg (ZMod p)) : ℕ :=
+@[expose] def StateMsg.pcVal (m : StateMsg (ZMod p)) : ℕ :=
   m.pc0.val + m.pc1.val * 2 ^ 16 + m.pc2.val * 2 ^ 32
 
 /-- Canonical re-limbing of a State message from its ℕ time and pc values: the clock split at
 `2^24`, the pc split into three 16-bit limbs. -/
-def canonState (m : StateMsg (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def canonState (m : StateMsg (ZMod p)) : StateMsg (ZMod p) :=
   ⟨((Semantics.StateMsg.timeNat m / 2 ^ 24 : ℕ) : ZMod p),
    ((Semantics.StateMsg.timeNat m % 2 ^ 24 : ℕ) : ZMod p),
    ((StateMsg.pcVal m % 2 ^ 16 : ℕ) : ZMod p),
@@ -45,7 +49,7 @@ def canonState (m : StateMsg (ZMod p)) : StateMsg (ZMod p) :=
    ((StateMsg.pcVal m / 2 ^ 32 : ℕ) : ZMod p)⟩
 
 /-- `canonState` is a function of the two semantic values. -/
-theorem canonState_congr {m m' : StateMsg (ZMod p)}
+private theorem canonState_congr {m m' : StateMsg (ZMod p)}
     (ht : Semantics.StateMsg.timeNat m = Semantics.StateMsg.timeNat m')
     (hpc : StateMsg.pcVal m = StateMsg.pcVal m') : canonState m = canonState m' := by
   simp only [canonState, ht, hpc]
@@ -148,12 +152,12 @@ lemma val_recombine {x y kz : ZMod p} {k : ℕ} (hkz : kz.val = k)
 
 /-- The State message a StateBump row pulls — the possibly-non-canonical incoming state
 (the ZMod-level mirror of the circuit's `pulledMsg`). -/
-def StateBumpChip.pulledMessage (r : Inputs (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def StateBumpChip.pulledMessage (r : Inputs (ZMod p)) : StateMsg (ZMod p) :=
   ⟨r.clk_high, r.clk_low, r.pc0, r.pc1, r.pc2⟩
 
 /-- The State message a StateBump row pushes — the canonically re-limbed state
 (the ZMod-level mirror of the circuit's `pushedMsg`). -/
-def StateBumpChip.pushedMessage (r : Inputs (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def StateBumpChip.pushedMessage (r : Inputs (ZMod p)) : StateMsg (ZMod p) :=
   ⟨r.next_clk_24_32 + r.next_clk_32_48 * 256, r.next_clk_0_16 + r.next_clk_16_24 * 65536,
     r.next_pc0, r.next_pc1, r.next_pc2⟩
 

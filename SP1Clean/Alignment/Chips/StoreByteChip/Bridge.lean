@@ -1,9 +1,12 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.StoreByteChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Native Sail bridge for StoreByte (SB)
 
@@ -11,6 +14,8 @@ import SP1Clean.Proofs.Sail.Advance
 emulation: write `nextPC = pc + 4` and the low byte of `rs2` into `mem[addr]`, via
 `SailMem.run_vmem_write_of_width_1`. Bytes have no alignment; the 8-byte read-modify-write
 `store_value` bus representation is a separate trace-level concern. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.StoreByteSail
@@ -21,13 +26,13 @@ open SP1Clean.SailMem
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-1 Sail `STORE`. -/
-noncomputable def spec_sb (imm : BitVec 12) (rs1 rs2 : BitVec 5) : SailM ExecutionResult := do
+@[expose] noncomputable def spec_sb (imm : BitVec 12) (rs1 rs2 : BitVec 5) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_STORE imm (.Regidx rs2) (.Regidx rs1) (width := 1)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the low byte of `data` (`= rs2[7:0]`) into
 `mem[addr]`, then retire. -/
-def sp1_sb (pc : BitVec 64) (addr : BitVec 64) (data : BitVec 8) : ArchSemSeqM exception ExecutionResult := do
+@[expose] def sp1_sb (pc : BitVec 64) (addr : BitVec 64) (data : BitVec 8) : ArchSemSeqM exception ExecutionResult := do
   modify fun st => { st with regs := st.regs.insert Register.nextPC (pc + 4#64) }
   modify fun st => { st with mem := (st.mem.insert addr.toNat data) }
   pure RETIRE_SUCCESS
@@ -162,14 +167,14 @@ private theorem extHashMap_get?_insert_ne (m : Std.ExtHashMap Nat (BitVec 8)) (k
 subcircuit output recovered from the committed columns, `value = inp.adapter.op_a_memory.prev_value`
 (rs2's register value word; `MemWrite.byteAt` takes its low byte, matching Sail's
 `extractLsb rs2_val 7 0`). `rdWrite` is `inp.store_value` (a don't-care for a `writesReg = false` row). -/
-def rowView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, inp.is_real, inp.store_value, 36,
     .store ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 1⟩⟩
 
 /-- StoreByte's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -185,7 +190,7 @@ def ramAccessView (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p)
 
 /-- The reconciled store byte-address as a `ℕ` (the three committed `AddressOperation` limbs). Used in
 `AdvanceReady`'s ROM-disjointness clause. -/
-def storeAddrNat (cols : StoreByteChip.Columns (ZMod p)) : ℕ :=
+@[expose] def storeAddrNat (cols : StoreByteChip.Columns (ZMod p)) : ℕ :=
   cols.address_operation.addr_operation.value[0].val
     + cols.address_operation.addr_operation.value[1].val * 2 ^ 16
     + cols.address_operation.addr_operation.value[2].val * 2 ^ 32
@@ -196,7 +201,7 @@ bounds supplied by the grounded Memory bus, and the low-pc-limb bound. Wrapped a
 come from the chip's `AddressOperation.Spec`, rather than being repeated as readiness hypotheses.
 Program-ROM preservation is a
 single execution-boundary `SailCodeMemoryCompatible` contract, not a store AIR precondition. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : StoreByteChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : StoreByteChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   (∀ idx : BitVec 5, (idx.toNat : ZMod p) = inp.adapter.op_a →
      s.get_reg? idx = some (Word.toBitVec64 inp.adapter.op_a_memory.prev_value)) ∧
@@ -308,7 +313,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
     ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2) haligned hinr
 
 /-- `ChipKind` registration for StoreByte (SB, opcode 36). -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "StoreByte"
   Inputs := StoreByteChip.Inputs
   Cols := StoreByteChip.Columns

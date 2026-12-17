@@ -1,19 +1,22 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReader
+module
+
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReader
 -- for `eval_registerAccessCols`: it is a lemma about the *shared* `Circuits.Types.RegisterAccessCols`
 -- struct (I-type and R-type readers both nest it), but it currently lives in the R-type reader's
 -- namespace. Moving it to `Native/Readers/RegisterAccessCols.lean` would rename it at ~15 call
 -- sites, so it stays put and I-type consumers import it here.
 import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The `Addi` chip row as a `GeneralFormalCircuit`
 
@@ -21,6 +24,8 @@ import Clean.Utils.Tactics.ProvableStructDeriving
 not a register read); reader is `Readers.ITypeReader.circuit` with opcode `1`.
 The `is_real`-gated semantic `Spec` (RV64 `add` identity on `cols.add_operation.value`) lives in
 `FormalModel/Contracts/Chips.lean`; soundness and completeness are fully proven. -/
+
+public section
 
 namespace SP1Clean.AddiChip
 
@@ -32,7 +37,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Compose the `CPUState`/`AddOperation`/`ITypeReader` sub-circuits, witness the ALU result word via
 `AddOperation.populateIR` (the exportable witness IR; `populate` remains its value-level anchor), gate `is_real`, and assemble the native `Columns` struct. The `ITypeReader`
 carries opcode `1` and the four `op_a_write_value` limbs. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let value ← witnessVectorIR 4 (AddOperation.populateIR input.op_b_val input.op_c_val)

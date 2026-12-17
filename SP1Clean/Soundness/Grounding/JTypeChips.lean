@@ -1,7 +1,9 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Soundness.GroundingAdapter
-import SP1Clean.Alignment.Chips.JalChip.Bridge
-import SP1Clean.Alignment.Chips.UTypeChip.Bridge
+public import SP1Clean.Soundness.GroundingAdapter
+public import SP1Clean.Alignment.Chips.JalChip.Bridge
+public import SP1Clean.Alignment.Chips.UTypeChip.Bridge
 
 /-! # Canonical J-type grounding
 
@@ -11,6 +13,8 @@ JAL and U-type rows share SP1's one-access `JTypeReader`: a destination prior pu
 than a syntactic copy of the prior-value column.  The generic `RowWiring` x0 arm records precisely
 that upstream behavior.
 -/
+
+public section
 
 open LeanRV64D
 
@@ -66,7 +70,7 @@ theorem jtypeWrite_zero_of_spec (input : Readers.JTypeReader.Inputs (ZMod p))
   simp [Word.toBitVec64, Word.toNat_def, z0, z1, z2, z3]
 
 /-- The exact two Memory interactions of a J-type row. -/
-noncomputable def jtypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
+@[expose] noncomputable def jtypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory),
@@ -129,7 +133,7 @@ theorem producedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
   exact producedMessages_jtypeTwo _ _
 
 /-- Wiring for the one-access J-type window, including its honest `rd = x0` push case. -/
-theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
+private theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.destination view.adapter.op_a_0)
     (op_a_0_binary : view.adapter.op_a_0 = 0 ∨ view.adapter.op_a_0 = 1)
@@ -222,13 +226,13 @@ theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts
     exact hcontent
 
 /-- The sole J-type touch, at the destination effect slot. -/
-def jtypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
+@[expose] def jtypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory,
        StateMsg.timeNat rf.statePull),
      rtypeWriteMessage view)]
 
 /-- Aligned carrier for the one-access J-type window. -/
-theorem rowAligned_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
+private theorem rowAligned_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (_real : view.is_real = 1)
     (opa_lt : view.adapter.op_a.val < 32)
@@ -345,7 +349,7 @@ theorem rowWiring_jtype_of_shape {chip : SupportedChip p}
   · rw [DecodedInstructionRow.ordinaryRowFacts_memPushes, produced]
 
 /-- The active J-type destination timestamp. -/
-def JTypeTimestampBound (view : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def JTypeTimestampBound (view : Trace.RowView (ZMod p)) : Prop :=
   ActiveTimestampBounds view.adapter.op_a_memory.access_timestamp.prev_low
     view.adapter.op_a_memory.access_timestamp.diff_low_limb
     (view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4)
@@ -474,11 +478,11 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- JAL's descriptor in the supported Core registry. -/
-def jalChipDescriptor : SupportedChip p :=
+@[expose] def jalChipDescriptor : SupportedChip p :=
   ⟨.jal, JalChip.kind, JalChip.circuit, JalChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def jalViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def jalViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   JalChip.rowView
     (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowInput env)
     (({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)).rowOutput env)
@@ -488,7 +492,7 @@ theorem jalViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod
       jalViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalChipDescriptor_table :
+private theorem jalChipDescriptor_table :
     (jalChipDescriptor (p := p)).table =
       ({ circuit := JalChip.circuit (p := p), Assumptions := (JalChip.circuit (p := p)).Assumptions, generation := JalChip.generation } : Component (ZMod p)) := rfl
 
@@ -552,7 +556,7 @@ theorem jalViewOf_adapter (env : Environment (ZMod p)) :
   jtypeViewProjection JalChip.Inputs, JalChip.circuit, JalChip.generation, jalViewOf, JalChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalViewOf_isReal (env : Environment (ZMod p)) :
+private theorem jalViewOf_isReal (env : Environment (ZMod p)) :
     (jalViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset JalChip.Inputs 0) =
@@ -562,7 +566,7 @@ theorem jalViewOf_isReal (env : Environment (ZMod p)) :
     congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real) inputEq.symm
 
 omit [Fact (2 ^ 25 < p)] in
-theorem jalViewOf_rdWrite (env : Environment (ZMod p)) :
+private theorem jalViewOf_rdWrite (env : Environment (ZMod p)) :
     (jalViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size JalChip.Inputs + 4 + i }) : Word (Expression (ZMod p))) := by
@@ -607,7 +611,7 @@ theorem jalChip_jtypeMemoryInteractionShape :
   imm_c_eq_one := by descriptorRfl jalChipDescriptor (p := p)
 
 /-- The exact J-type reader input retained after JAL's two four-limb witness vectors. -/
-def jalChipJTypeInput (input : Var JalChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def jalChipJTypeInput (input : Var JalChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.JTypeReader.Inputs (ZMod p) :=
   let opAValue : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + 4 + i }
@@ -663,11 +667,11 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- U-type's descriptor in the supported Core registry. -/
-def uTypeChipDescriptor : SupportedChip p :=
+@[expose] def uTypeChipDescriptor : SupportedChip p :=
   ⟨.uType, UTypeChip.kind, UTypeChip.circuit, UTypeChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def uTypeViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def uTypeViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   UTypeChip.rowView
     (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env)
     (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env)
@@ -677,7 +681,7 @@ theorem uTypeViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZM
       uTypeViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem uTypeChipDescriptor_table :
+private theorem uTypeChipDescriptor_table :
     (uTypeChipDescriptor (p := p)).table =
       ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)) := rfl
 
@@ -773,7 +777,7 @@ theorem uTypeViewOf_adapter (env : Environment (ZMod p)) :
   jtypeViewProjection UTypeChip.Inputs, UTypeChip.circuit, UTypeChip.generation, uTypeViewOf, UTypeChip.rowView
 
 omit [Fact (2 ^ 25 < p)] in
-theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
+private theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
     (uTypeViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
@@ -783,7 +787,7 @@ theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
     congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real) inputEq.symm
 
 omit [Fact (2 ^ 25 < p)] in
-theorem uTypeViewOf_rdWrite (env : Environment (ZMod p)) :
+private theorem uTypeViewOf_rdWrite (env : Environment (ZMod p)) :
     (uTypeViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size UTypeChip.Inputs + 3 + i }) : Word (Expression (ZMod p))) := by
@@ -828,7 +832,7 @@ theorem uTypeChip_jtypeMemoryInteractionShape :
   imm_c_eq_one := by descriptorRfl uTypeChipDescriptor (p := p)
 
 /-- The exact J-type reader input retained after U-type's seven witness cells. -/
-def uTypeChipJTypeInput (input : Var UTypeChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def uTypeChipJTypeInput (input : Var UTypeChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.JTypeReader.Inputs (ZMod p) :=
   let addValue : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + 3 + i }

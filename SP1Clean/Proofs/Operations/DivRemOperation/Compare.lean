@@ -1,8 +1,11 @@
+module
+
+import ToClean.Circuit.ComputableWitnesses
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Operations.DivRemOperation.Compare
+public import SP1Clean.Native.Operations.DivRemOperation.Compare
 import SP1Clean.Semantics.Specs.DivRem
-import SP1Clean.Circuits.Gadgets.DivRem.CompareContract
-import SP1Clean.Proofs.CircuitProofStart
+public import SP1Clean.Circuits.Gadgets.DivRem.CompareContract
+meta import SP1Clean.Proofs.CircuitProofStart
 
 /-! # `DivRemCompare` — the `FormalAssertion` bundle (soundness / completeness / contract)
 
@@ -21,6 +24,8 @@ heartbeat, then a distinct-rung pass): `completeness` cleared 39999 as found; `s
 40000 inside `hbin_rcm`'s `simp_all` and clears it once that closer is narrowed to a targeted
 `rw`/`simp`. Both ceilings were therefore removed — the plain default carries ≥5× headroom. -/
 
+public section
+
 namespace SP1Clean.DivRemCompare
 
 open Circuit
@@ -34,7 +39,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 `U16MSBOperation` operand limbs are 16-bit on theirs. This is the de-duplicated union of the
 composed sub-operations' preconditions, except that the remainder-check multiplicity is derived
 inside the bundle from `RemainderCheckGateSpec` and the `IsZeroWordOperation` result. -/
-def Assumptions (cols : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (cols : Inputs (ZMod p)) : Prop :=
   let bpv := cols.op_b_prev_value
   let cpv := cols.op_c_prev_value
   let irnw := cols.is_real_not_word
@@ -99,21 +104,19 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Co
 /-- The DivRem comparison/sign assertion cluster as a Clean-native `FormalAssertion`: fifteen
 composed sub-operation assertions over the committed row, no fresh witnesses, semantic contract
 `DivRemCompare.CompareSpec`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
-    computableWitnesses :=
-      FormalCircuitBase.computableWitnesses_unit_of_localLength_zero elaborated localLength_eq,
+    computableWitnesses := by
+      exact FormalCircuitBase.computableWitnesses_unit_of_localLength_zero elaborated localLength_eq,
     Assumptions := Assumptions,
     Spec := CompareSpec,
     soundness := soundness,
     completeness := completeness,
     channelsWithRequirements := [] }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

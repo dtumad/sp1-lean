@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
+public import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Bitwise — circuit-grounding contracts
@@ -8,6 +10,8 @@ Folded structural facts used by whole-machine grounding.  Arithmetic meaning rem
 `BitwiseChip.Spec`; this file only projects the retained reader, adapter/state passthrough, and the
 chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -31,7 +35,7 @@ structure BitwiseChip.ControlFacts (isXor isOr isAnd opA0 : ZMod p) : Prop where
   opA0Zero : opA0 = 0
 
 /-- The active-selector proposition consumed by Bitwise's `advanceReady`. -/
-def BitwiseChip.ActiveSelector (cols : BitwiseChip.Columns (ZMod p)) : Prop :=
+@[expose] def BitwiseChip.ActiveSelector (cols : BitwiseChip.Columns (ZMod p)) : Prop :=
   cols.is_and = 1 ∨ cols.is_or = 1 ∨ cols.is_xor = 1
 
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
@@ -147,12 +151,12 @@ theorem BitwiseChip.inputOutputAdapter (env : Environment (ZMod p)) :
 
 /-- The completed Bitwise view at one physical component row. Keeping this projection folded avoids
 normalizing the full witnessed arithmetic row in every structural theorem statement. -/
-noncomputable def BitwiseChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def BitwiseChip.physicalCols (env : Environment (ZMod p)) :
     BitwiseChip.Columns (ZMod p) :=
   ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed Bitwise view at one physical component row. -/
-noncomputable def BitwiseChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def BitwiseChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   BitwiseChip.rowView
     (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env)
@@ -212,7 +216,7 @@ theorem BitwiseChip.rowViewSelectorActive_of_constraints (env : Environment (ZMo
   simpa only [offset, circuit_norm] using active
 
 /-- The exact ALU reader input retained after Bitwise's sixteen byte witness cells. -/
-def BitwiseChip.aluTypeReaderInput (input : Var BitwiseChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def BitwiseChip.aluTypeReaderInput (input : Var BitwiseChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,

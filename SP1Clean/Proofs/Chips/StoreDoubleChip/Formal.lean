@@ -1,14 +1,18 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.StoreDoubleChip.Defs
-import Clean.Air.Circuit
+public import SP1Clean.Native.Chips.StoreDoubleChip.Defs
+public import Clean.Air.Circuit
 
 /-! # `SP1Clean.StoreDoubleChip` — `Assumptions` / soundness / completeness / `circuit`
 
 `Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
 in `Defs`; Sail bridge in `Bridge`.) -/
+
+public section
 
 namespace SP1Clean.StoreDoubleChip
 
@@ -20,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The register/immediate operands are genuine 64-bit values. Address validity, non-reservation,
 and eight-byte alignment follow from `AddressOperation` with three literal zero offset bits; the
 stored word's range follows from the immutable reader's source-register contract. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm
 
 -- Both proofs read `h_assumptions` / `h_holds` through `.1`/`.2` projections instead of a wide
@@ -67,7 +71,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
 
 /-- Prover-side row well-formedness (3-arg form): operand `isU64`s + address-fits bound + the reader
 clock/timestamp `Spec`s + `is_real` binary. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
     (input.is_real = 1 →
@@ -130,7 +134,7 @@ genuine reads, no `RegisterWrite`).  The RAM push is a **genuine write**: SD wri
 `adapter.op_a_memory.prev_value` verbatim (no `store_value` column, no read-modify-write).  Keeping
 this list beside `circuit` makes Clean's exposure interface the single structural source consumed by
 semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.memory_access.access_timestamp.prev_high,
@@ -190,7 +194,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- The `StoreDouble` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.store_double", main, elaborated,
     computableWitnesses := by
       intro n input env env'
@@ -292,7 +296,7 @@ theorem lookups_empty :
     Readers.RegisterAccessTimestamp.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

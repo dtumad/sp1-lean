@@ -1,13 +1,15 @@
-import SP1Clean.Semantics.Specs.Chips.Mul
-import SP1Clean.Circuits.Gadgets.Mul
-import ToClean.Circuit.WitnessCombinator
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Mul
+public import SP1Clean.Circuits.Gadgets.Mul
+public import ToClean.Circuit.WitnessCombinator
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 
 /-! # The `Mul` chip row as a `GeneralFormalCircuit`
 
@@ -19,6 +21,8 @@ gated by the flag-sum `is_real = is_mul + … + is_mulw` (`alu/mul/mod.rs:234`).
 The chip checks the five opcode selectors, their sum and the destination's x0 flag.
 The composed multiplication operation checks byte ranges and bounds the column sums. -/
 
+public section
+
 namespace SP1Clean.MulChip
 
 open Circuit
@@ -29,7 +33,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- Compose the `CPUState`/`RTypeReader` readers and the witnessed `MulOperation` as Clean sub-circuits.
 Witnesses result word `a`; derives activity from the input selectors and assembles `Columns`.
 `RTypeReader` carries the flag-weighted opcode (`E16–E23`). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let is_mul := input.isMul; let is_mulh := input.isMulh; let is_mulhu := input.isMulhu
@@ -85,11 +89,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 -- `↓` (pre-order): fires on the public projection before `simp` reduces the derived instance.
 @[circuit_norm ↓] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 49 := rfl
@@ -105,7 +107,7 @@ Selectors remain in the input; grounding uses this folded normalization boundary
 
 /-- The exact R-type reader input retained after MUL's 49 local cells.  Naming this value keeps
 downstream timestamp and structural proofs independent of the multiplication witness internals. -/
-def rTypeReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def rTypeReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + 45 + i }

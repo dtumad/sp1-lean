@@ -1,8 +1,10 @@
+module
+
 import ToClean.Circuit.ComputableWitnesses
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.SyscallInstrsChip.Defs
+public import SP1Clean.Native.Chips.SyscallInstrsChip.Defs
 import Clean.Utils.Tactics
 
 /-! # `SyscallInstrs` soundness and completeness
@@ -15,6 +17,8 @@ because SP1's bound is one: the `U16CompareOperation` decides whether `a0`'s lim
 below `0x7F00`, and when it is not, the two conditionals force limb 1 to *equal* the bound and
 limb 0 to vanish. Both branches keep the word's reduction under KoalaBear's modulus, which is what
 makes the committed exit code decode back to `a0`. -/
+
+public section
 
 namespace SP1Clean.SyscallInstrsChip
 
@@ -377,9 +381,9 @@ private theorem requirementsLawful (input_var : Var Inputs (ZMod p)) (i₀ : ℕ
 `ProverAssumptions` is the row contract; `Spec` is the row's meaning. `memoryChannel` is the one bus
 whose guarantee the row *requires* rather than supplies: the three register accesses pull a prior
 value the memory argument owns. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
-  computableWitnesses := FormalCircuitBase.computableWitnesses_unit_of_localLength_zero
-    elaborated localLength_eq
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+  computableWitnesses := by
+    exact FormalCircuitBase.computableWitnesses_unit_of_localLength_zero elaborated localLength_eq
   name := "sp1.native.syscall_instrs"
   main
   elaborated
@@ -390,21 +394,18 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   soundness := soundness
   completeness := completeness
   channelsWithRequirements := [memoryChannel.toRaw]
-  requirementsChannelsLawful := requirementsLawful
+  requirementsChannelsLawful := by exact requirementsLawful
 
-set_option linter.unusedSectionVars false in
 /-- The bundled `Spec` field, applied — the shape the ensemble's `weakSoundness` extraction needs. -/
 @[circuit_norm] lemma circuit_Spec_apply (input : Inputs (ZMod p)) (out : unit (ZMod p))
     (data : ProverData (ZMod p)) :
     (circuit (p := p)).Spec input out data = Spec input := rfl
 
-set_option linter.unusedSectionVars false in
 /-- The bundled `Assumptions` field, applied. -/
 @[circuit_norm] lemma circuit_Assumptions_apply (input : Inputs (ZMod p))
     (data : ProverData (ZMod p)) :
     (circuit (p := p)).Assumptions input data = True := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
 
@@ -484,7 +485,7 @@ theorem lookups_empty :
     Operations.toNested_toFlat, main_lookups]
 
 /-- State demand uses the same relative-clock hint layout as ordinary instructions. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name
     (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state) (·.is_real)
 

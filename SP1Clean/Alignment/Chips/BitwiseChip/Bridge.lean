@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
 import SP1Clean.Circuits.Gadgets.Bitwise
-import SP1Clean.Proofs.Chips.BitwiseChip.Formal
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for Bitwise (+ `ChipKind` registration)
@@ -11,6 +13,8 @@ emulation given the semantic fact and register/PC reads. `SailWrap.execute_RTYPE
 maps `.AND/.OR/.XOR → &&&/|||/^^^`. Six `bitwise_chip_reaches_sail_*` end-to-end lemmas
 (register + immediate forms) compose `BitwiseChip.Spec`'s opcode-gated conjuncts into the bridge. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.BitwiseSail
 
@@ -19,18 +23,17 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail R-type op. -/
-noncomputable def spec_bitwise (rs2 rs1 rd : regidx) (op : rop) : SailM Unit := do
+@[expose] noncomputable def spec_bitwise (rs2 rs1 rd : regidx) (op : rop) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd op
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd` (the
 reassembled result word's 64-bit value). -/
-def sp1_bitwise (rd : regidx) (pc : BitVec 64) (a_val : Vector (ZMod p) 8) : SailM Unit := do
+@[expose] def sp1_bitwise (rd : regidx) (pc : BitVec 64) (a_val : Vector (ZMod p) 8) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 (BitwiseU16Operation.resultWord a_val))
 
-set_option linter.unusedSimpArgs false in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_op`) plus the register/PC
 reads drive `spec_bitwise ≡ sp1_bitwise`, with no SP1Chips borrow. -/
 theorem correct_bitwise_native
@@ -50,12 +53,11 @@ theorem correct_bitwise_native
   simp [execute_RTYPE_eq_execute_RTYPE', execute_RTYPE', h_rs1, h_rs2, h_op]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail I-type op (ANDI/ORI/XORI). -/
-noncomputable def spec_bitwise_imm (imm : BitVec 12) (rs1 rd : regidx) (op : iop) : SailM Unit := do
+@[expose] noncomputable def spec_bitwise_imm (imm : BitVec 12) (rs1 rd : regidx) (op : iop) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ITYPE imm rs1 rd op
   pure ()
 
-set_option linter.unusedSimpArgs false in
 /-- Native Sail equivalence (ANDI): the chip's bitwise fact (`h_op`, with the immediate operand `op_c_val`
 bound to `sign_extend imm` via `h_dec`) drives `spec_bitwise_imm … ANDI ≡ sp1_bitwise`. The Sail `ANDI` arm
 `rX rs1 &&& immext` is the same body as `execute_RTYPE_pure … .AND`. -/
@@ -78,7 +80,6 @@ theorem correct_andi_native
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SP1Clean.Advance.execute_ITYPE', SP1Clean.Advance.execute_ITYPE_pure, h_rs1, harm]
 
-set_option linter.unusedSimpArgs false in
 /-- Native Sail equivalence (ORI): `h_op` + reads drive `spec_bitwise_imm … ORI ≡ sp1_bitwise`. -/
 theorem correct_ori_native
     (op_b_val op_c_val : Word (ZMod p)) (a_val : Vector (ZMod p) 8)
@@ -99,7 +100,6 @@ theorem correct_ori_native
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SP1Clean.Advance.execute_ITYPE', SP1Clean.Advance.execute_ITYPE_pure, h_rs1, harm]
 
-set_option linter.unusedSimpArgs false in
 /-- Native Sail equivalence (XORI): `h_op` + reads drive `spec_bitwise_imm … XORI ≡ sp1_bitwise`. -/
 theorem correct_xori_native
     (op_b_val op_c_val : Word (ZMod p)) (a_val : Vector (ZMod p) 8)
@@ -224,7 +224,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- **Bitwise's committed bus view** — the chip-agnostic `RowView` (opcode `is_xor·3 + is_or·4 + is_and·5`,
 the `pc+4` straight-line next-pc, the reassembled result word as `rdWrite`). Standalone so `BitwiseChip.advance`
 can be supplied *as* `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : BitwiseChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : BitwiseChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real,
     BitwiseU16Operation.resultWord cols.bitwise_operation.bitwise_operation.result,
@@ -329,7 +329,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BitwiseChip.Columns (ZMod p)) (d
 /-- **Bitwise's `ChipKind` registration.** Program-bus opcode `is_xor·3 + is_or·4 + is_and·5`;
 `advance`/`advanceReady` route to `BitwiseChip.advance`, the six-way register/immediate lift. The
 `bitwise_chip_reaches_sail_*` declarations remain local semantic helpers. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Bitwise"
   Inputs := BitwiseChip.Inputs
   Cols := BitwiseChip.Columns

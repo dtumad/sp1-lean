@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LtChip.Bridge
+public import SP1Clean.Alignment.Chips.LtChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Lt — circuit-grounding contracts
@@ -8,6 +10,8 @@ Folded structural facts used by whole-machine grounding. Arithmetic meaning rema
 `LtChip.Spec`; this file projects only the retained reader, adapter/state passthrough, and the
 chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -29,7 +33,7 @@ structure LtChip.ControlFacts (isSlt isSltu opA0 : ZMod p) : Prop where
   opA0Zero : opA0 = 0
 
 /-- The exact one-hot selector proposition consumed by Lt's `advanceReady`. -/
-def LtChip.ActiveSelector (cols : LtChip.Columns (ZMod p)) : Prop :=
+@[expose] def LtChip.ActiveSelector (cols : LtChip.Columns (ZMod p)) : Prop :=
   (cols.is_slt = 1 ∧ cols.is_sltu = 0) ∨ (cols.is_slt = 0 ∧ cols.is_sltu = 1)
 
 private theorem LtChip.controlExpressions_subset_constraints
@@ -126,12 +130,12 @@ theorem LtChip.inputOutputAdapter (env : Environment (ZMod p)) :
   rw [LtChip.directOutput_eq, LtChip.eval_inputs, LtChip.eval_columns]
 
 /-- The completed Lt columns at one physical component row. -/
-noncomputable def LtChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LtChip.physicalCols (env : Environment (ZMod p)) :
     LtChip.Columns (ZMod p) :=
   ({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed Lt row view at one physical component row. -/
-noncomputable def LtChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def LtChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   LtChip.rowView
     (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput env)
     (LtChip.physicalCols env)
@@ -188,7 +192,7 @@ theorem LtChip.rowViewSelectorActive_of_constraints (env : Environment (ZMod p))
   simpa only [offset, circuit_norm] using active
 
 /-- The exact ALU reader input retained after Lt's ten comparison witness cells. -/
-def LtChip.aluTypeReaderInput (input : Var LtChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def LtChip.aluTypeReaderInput (input : Var LtChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,

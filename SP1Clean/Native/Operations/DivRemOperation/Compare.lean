@@ -1,14 +1,16 @@
-import SP1Clean.Circuits.Gadgets.IsEqualWord
-import SP1Clean.Circuits.Gadgets.IsZeroWord
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Circuits.Gadgets.U16MSB
-import SP1Clean.Circuits.Gadgets.LtUnsigned
+module
+
+public import SP1Clean.Circuits.Gadgets.IsEqualWord
+public import SP1Clean.Circuits.Gadgets.IsZeroWord
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Circuits.Gadgets.U16MSB
+public import SP1Clean.Circuits.Gadgets.LtUnsigned
 import SP1Clean.Semantics.Specs.DivRem
-import SP1Clean.Circuits.Gadgets.DivRem.CompareContract
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+public import SP1Clean.Circuits.Gadgets.DivRem.CompareContract
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # `DivRemCompare` — the DivRem chip's comparison/sign assertion cluster
@@ -36,6 +38,8 @@ The assertion arguments are verbatim from the corresponding assertion blocks of
 `DivRemCompare.CompareSpec` (`Circuits/Gadgets/DivRem/CompareContract.lean`); the `FormalAssertion` bundle is
 `Proofs/Operations/DivRemOperation/Compare.lean`. -/
 
+public section
+
 namespace SP1Clean.DivRemCompare
 
 open Circuit
@@ -46,7 +50,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Emit the fifteen comparison/sign assertions of the DivRem row, each a true Clean `assertion`
 composition applied to the committed `cols` fields. No witnesses, no direct interactions — all
 channel activity (the sub-operations' byte-range pulls) lives inside the composed subcircuits. -/
-def main (cols : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (cols : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let bpv := cols.op_b_prev_value
   let cpv := cols.op_c_prev_value
   let irnw := cols.is_real_not_word
@@ -90,12 +94,10 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

@@ -1,13 +1,17 @@
-import SP1Clean.Soundness.RowView
-import SP1Clean.Semantics.Sail.GuestProgram
-import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Semantics.Sail.SailPlatform
+module
+
+public import SP1Clean.Soundness.RowView
+public import SP1Clean.Semantics.Sail.GuestProgram
+public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.Sail.SailPlatform
 
 /-! # Refinement at a row boundary
 
 `RefinesAt` and `RowEffect` use the chip-independent `Trace.RowView`. Grounding can therefore
 refer to one official Sail step before the machine chooses a circuit descriptor.
 -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.Soundness
@@ -22,11 +26,11 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 /-! ## PC limbs ↔ the Sail 64-bit PC -/
 
 /-- The 64-bit PC a row's state-bus **receive** key carries (its current pc). -/
-def rcvPcOf (sa : StateAccess (ZMod p)) : BitVec 64 :=
+@[expose] def rcvPcOf (sa : StateAccess (ZMod p)) : BitVec 64 :=
   pcBitsOfVals sa.pc[0].val sa.pc[1].val sa.pc[2].val
 
 /-- The 64-bit PC a row's state-bus **send** key carries (its committed next pc). -/
-def sndPcOf (sa : StateAccess (ZMod p)) : BitVec 64 :=
+@[expose] def sndPcOf (sa : StateAccess (ZMod p)) : BitVec 64 :=
   pcBitsOfVals sa.next_pc[0].val sa.next_pc[1].val sa.next_pc[2].val
 
 /-! ## The refinement invariant and the per-row effect -/
@@ -38,7 +42,7 @@ rows from `s0`: the committed write (`rdWrite`) of the **most-recent** earlier *
 `rs1`/`rs2` read, not a destination — so their read register is not falsely pinned to `rdWrite`. The
 exact-value refinement of the old frame disjunction — `RefinesAt.frame` pins each register to this, so a
 row's committed operand columns (read-back register values) tie to the live Sail registers (W2's binding). -/
-def replayVal (s0 : SailState) (path : List (Trace.RowView (ZMod p))) (idx : BitVec 5) :
+@[expose] def replayVal (s0 : SailState) (path : List (Trace.RowView (ZMod p))) (idx : BitVec 5) :
     ℕ → Option (BitVec 64)
   | 0 => s0.get_reg? idx
   | i + 1 =>
@@ -52,11 +56,11 @@ def replayVal (s0 : SailState) (path : List (Trace.RowView (ZMod p))) (idx : Bit
 
 /-- The byte address a store's committed `MemWrite` targets — the three `AddressOperation` limbs
 recombined (`a0 + a1·2^16 + a2·2^32`). -/
-def _root_.SP1Clean.Trace.MemWrite.addrNat (mw : Trace.MemWrite (ZMod p)) : ℕ :=
+@[expose] def _root_.SP1Clean.Trace.MemWrite.addrNat (mw : Trace.MemWrite (ZMod p)) : ℕ :=
   mw.addr[0].val + mw.addr[1].val * 2 ^ 16 + mw.addr[2].val * 2 ^ 32
 
 /-- Byte `a` lies in the store's written range `[addrNat, addrNat + width)`. -/
-def _root_.SP1Clean.Trace.MemWrite.covers (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : Prop :=
+@[expose] def _root_.SP1Clean.Trace.MemWrite.covers (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : Prop :=
   mw.addrNat ≤ a ∧ a < mw.addrNat + mw.width
 
 instance (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : Decidable (mw.covers a) := by
@@ -64,7 +68,7 @@ instance (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : Decidable (mw.covers a) := b
 
 /-- The little-endian byte the store writes at a covered address — the low `width` bytes of `value`. (The
 high `8 - width` bytes of SP1's read-modify-write `store_value` never enter the invariant.) -/
-def _root_.SP1Clean.Trace.MemWrite.byteAt (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : BitVec 8 :=
+@[expose] def _root_.SP1Clean.Trace.MemWrite.byteAt (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : BitVec 8 :=
   (Word.toBitVec64 mw.value).extractLsb' (8 * (a - mw.addrNat)) 8
 
 /-- **The byte-address exact-replay value** — the memory twin of `replayVal`, folding the store rows'
@@ -72,7 +76,7 @@ committed `memWrite`s. The byte at address `a` after replaying the first `i` wal
 most-recent earlier *store* covering `a` wrote (`byteAt a`), or `s0`'s initial memory byte if none.
 Parallel to `RomLoaded` but INDUCTIVE (data memory is written by stores, ROM is not). `RefinesAt.mem` pins
 each byte to this; a load sources its committed byte from it. -/
-def memReplayVal (s0 : SailState) (path : List (Trace.RowView (ZMod p))) (a : ℕ) :
+@[expose] def memReplayVal (s0 : SailState) (path : List (Trace.RowView (ZMod p))) (a : ℕ) :
     ℕ → Option (BitVec 8)
   | 0 => s0.mem.get? a
   | i + 1 =>
@@ -154,7 +158,7 @@ structure RowEffect (_prog : GuestProgram) (r : Trace.RowView (ZMod p))
 register value equals the row's committed read-value column (`op_b`/`op_c` `prev_value`). This is what
 W7's `try_step` reduction consumes: the interpreter's `rs1`/`rs2` reads agree with the chip's columns, so
 the executed result matches the committed `rdWrite`. -/
-def ValueOperandsBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
+@[expose] def ValueOperandsBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
   (∀ idx : BitVec 5, r.adapter.imm_b = 0 → (idx.toNat : ZMod p) = r.adapter.op_b[0] →
       s.get_reg? idx = some (Word.toBitVec64 r.adapter.op_b_memory.prev_value)) ∧
   (∀ idx : BitVec 5, r.adapter.imm_c = 0 → (idx.toNat : ZMod p) = r.adapter.op_c[0] →
@@ -165,7 +169,7 @@ destination and ignore this fact.  Branches, stores, and the `rd = x0` chips use
 slot as a genuine source, so their `advanceReady` contract consumes it explicitly.  Keeping this
 separate from `ValueOperandsBound` preserves the upstream B/C operand convention while making the
 source-A dependency visible at the grounding boundary. -/
-def SourceAValueBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
+@[expose] def SourceAValueBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
   ∀ idx : BitVec 5, (idx.toNat : ZMod p) = r.adapter.op_a →
     s.get_reg? idx = some (Word.toBitVec64 r.adapter.op_a_memory.prev_value)
 

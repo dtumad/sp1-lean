@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.DivRemChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.DivRemChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.RV64Bridge
 import SP1Clean.Proofs.Sail.Advance
 
@@ -23,6 +25,8 @@ The chip `Spec` sources operands from **inputs** `op_b_val` (rs1) / `op_c_val` (
 the RV64 signature `f rs2_val rs1_val`. `advance` is the eight-way flag-dispatched transition.
 `DivRem` carries `Fact (2 ^ 24 < p)`; the bridge derives `Fact (2 ^ 17 < p)` locally. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.DivRemSail
 
@@ -31,60 +35,59 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `DIV` (signed 64-bit). -/
-noncomputable def spec_div (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_div (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIV rs2 rs1 rd false
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `DIVU` (unsigned 64-bit). -/
-noncomputable def spec_divu (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_divu (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIV rs2 rs1 rd true
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `REM` (signed 64-bit). -/
-noncomputable def spec_rem (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_rem (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REM rs2 rs1 rd false
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `REMU` (unsigned 64-bit). -/
-noncomputable def spec_remu (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_remu (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REM rs2 rs1 rd true
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `DIVW` (signed low-32, sext). -/
-noncomputable def spec_divw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_divw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIVW rs2 rs1 rd false
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `DIVUW` (unsigned low-32, sext). -/
-noncomputable def spec_divuw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_divuw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIVW rs2 rs1 rd true
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `REMW` (signed low-32, sext). -/
-noncomputable def spec_remw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_remw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REMW rs2 rs1 rd false
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `REMUW` (unsigned low-32, sext). -/
-noncomputable def spec_remuw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_remuw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REMW rs2 rs1 rd true
   pure ()
 
 /-- The SP1 chip emulation (opcode-agnostic for the eight divide/remainder variants): write
 `nextPC = pc + 4` and the result register `rd` (the divide/remainder result word's 64-bit value). -/
-def sp1_divrem (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_divrem (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (DIV): the chip's RV64 `div` fact plus the register/PC reads drive
 `spec_div ≡ sp1_divrem`, via `SailRV64.execute_DIV_eq` and `RV64.div_eq`. -/
@@ -104,9 +107,8 @@ theorem correct_div_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_DIV_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_div]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_div]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (DIVU): the chip's RV64 `divu` fact drives `spec_divu ≡ sp1_divrem`. -/
 theorem correct_divu_native
@@ -125,9 +127,8 @@ theorem correct_divu_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_DIV_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divu]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divu]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (REM): the chip's RV64 `rem` fact drives `spec_rem ≡ sp1_divrem`. -/
 theorem correct_rem_native
@@ -146,9 +147,8 @@ theorem correct_rem_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_REM_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_rem]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_rem]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (REMU): the chip's RV64 `remu` fact drives `spec_remu ≡ sp1_divrem`. -/
 theorem correct_remu_native
@@ -167,9 +167,8 @@ theorem correct_remu_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_REM_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remu]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remu]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (DIVW): the chip's RV64 `divw` fact drives `spec_divw ≡ sp1_divrem`. -/
 theorem correct_divw_native
@@ -188,9 +187,8 @@ theorem correct_divw_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_DIVW_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divw]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divw]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (DIVUW): the chip's RV64 `divuw` fact drives `spec_divuw ≡ sp1_divrem`. -/
 theorem correct_divuw_native
@@ -209,9 +207,8 @@ theorem correct_divuw_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_DIVW_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divuw]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_divuw]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (REMW): the chip's RV64 `remw` fact drives `spec_remw ≡ sp1_divrem`. -/
 theorem correct_remw_native
@@ -230,9 +227,8 @@ theorem correct_remw_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_REMW_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remw]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remw]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 24 < p)] in
 /-- Native Sail equivalence (REMUW): the chip's RV64 `remuw` fact drives `spec_remuw ≡ sp1_divrem`. -/
 theorem correct_remuw_native
@@ -251,7 +247,7 @@ theorem correct_remuw_native
   have hpcrun : (runSail (LeanRV64D.readReg Register.PC)) s = .ok pc s := by rw [run_readReg, h_pc]
   rw [SP1Clean.TryStepReduction.run_bind_of_run s _ pc hpcrun]
   simp [SailRV64.execute_REMW_eq, SailRV64.skeleton_binary, hb, Sail.run_rX_bits, Sail.run_wX_bits,
-    run_writeReg_bind, SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remuw]
+    SailState.get_reg?_insert_nextPC, h_rs1, h_rs2, h_remuw]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- End-to-end: from the chip `Spec`, the 8-way DIV/DIVU/REM/REMU/DIVW/DIVUW/REMW/REMUW Sail
@@ -320,7 +316,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- The DivRem RowView (shared by `kind.view` and `advance`): straight-line `pc+4` next-pc, the R-type
 adapter, `cols.a` as the divide/remainder write, opcode the flag-weighted R-type discriminant
 (DIV 15, DIVU 16, REM 17, REMU 18, DIVW 25, DIVUW 26, REMW 27, REMUW 28). -/
-def rowView (inp : Inputs (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.a,
     DivRemContract.encodedOpcode cols, .regWrite⟩
@@ -462,7 +458,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : DivRemChip.Columns (ZMod p)) (da
 
 /-- `ChipKind` registration for DivRem (DIV/DIVU/REM/REMU/DIVW/DIVUW/REMW/REMUW). `rs1`/`rs2`
 are sourced from inputs `op_b_val`/`op_c_val`. Carries `Fact (2 ^ 24 < p)`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "DivRem"
   Inputs := DivRemChip.Inputs
   Cols := DivRemChip.Columns

@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.AddrAddOperation.RawSpec
+module
+
+public import SP1Clean.Native.Operations.AddrAddOperation.RawSpec
 import SP1Clean.Native.Operations.AddrAddOperation.Populate
-import SP1Clean.Native.Operations.AddrAddOperation.Defs
-import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Operations.AddrAddOperation.Defs
+public import Clean.Gadgets.Boolean
 
 /-! # `AddrAddOperation` — the `FormalAssertion` (soundness / completeness / contract)
 
@@ -12,6 +14,8 @@ carry runs against `0`: its booleanity proves the address-fits fact in soundness
 recovers the same fact from the semantic `Spec`. The arithmetic core lives in `RawSpec`, the native
 circuit (`main`/`elaborated`) in `Defs`, and the `populate` witness in `Populate`. -/
 
+public section
+
 namespace SP1Clean.AddrAddOperation
 
 open Circuit
@@ -21,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Operand words fit in 64 bits and `is_real` is binary (discharged by the composing chip's gate).
 The address-fits fact is not an assumption: the AIR's boolean high carry against zero proves it. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.a ∧ Word.isU64 input.b ∧ (input.is_real = 0 ∨ input.is_real = 1)
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
@@ -77,7 +81,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
         rcases hc3 with h | h <;> rw [h] <;> simp
 
 /-- SP1's `AddrAddOperation::eval` as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
@@ -88,7 +92,6 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

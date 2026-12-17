@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SupportedMachine
+module
+
+public import SP1Clean.Soundness.SupportedMachine
 
 /-! # `ChipRegistry` — the auditable list of every capstone-wired chip
 
@@ -33,6 +35,8 @@ Every chip's `circuit` has complete soundness and completeness proofs. The compi
 policy and source guards in `scripts/run_audit.sh` reject `sorryAx` and unknown axioms; permitted
 logical, Sail and native-bitvector dependencies are described in `docs/assurance.md`. -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
@@ -41,7 +45,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- Every chip with a capstone-integration `ChipKind`. To wire a new chip, extend the neutral
 `InstructionChipId` enumeration, define its Sail-adjacent `kind`, and add the corresponding
 `supportedChipFor` case; do not add another independent list here. -/
-def allChipKinds : List (ChipKind p) :=
+@[expose] def allChipKinds : List (ChipKind p) :=
   (supportedChips (p := p)).map (·.kind)
 
 /-- Regression guard: the wired-chip count is inherited from the complete neutral identity list. -/

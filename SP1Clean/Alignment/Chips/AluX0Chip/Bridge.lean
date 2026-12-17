@@ -1,9 +1,11 @@
-import SP1Clean.Semantics.Sail.SailWrap
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
 import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.AluX0Chip.Formal
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
-import Clean.Air.FlatComponent
+public import Clean.Air.FlatComponent
 import SP1Clean.Proofs.Sail.RV64Bridge
 
 /-! # Native Sail bridge for `AluX0` (ALU-into-`x0`) + `ChipKind`
@@ -22,6 +24,8 @@ projection then identifies one of the official Core ALU instruction families, in
 and word-immediate form supported by SP1. Source-register facts are needed only so the Sail reads
 succeed; their values are discarded. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.AluX0Sail
 
@@ -31,25 +35,25 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The SP1 chip emulation for ALU-into-`x0`: advance `nextPC = pc + 4` and write nothing (the result is
 discarded, `wX 0` being a no-op). Opcode-independent — the same for all 29 covered ALU (21 ALU + 8 DIV/REM-into-x0) opcodes. -/
-noncomputable def sp1_aluX0 (pc : BitVec 64) : SailM Unit := do
+@[expose] noncomputable def sp1_aluX0 (pc : BitVec 64) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
 
 /-! ## Family spec functions (the real Sail execution, `rd = x0`) -/
 
 /-- RTYPE family (ADD/SUB/XOR/OR/AND/SLT/SLTU/SLL/SRL/SRA): advance `nextPC`, run `execute_RTYPE` into `x0`. -/
-noncomputable def spec_aluX0_rtype (op : rop) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_rtype (op : rop) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 (.Regidx 0#5) op
   pure ()
 
 /-- RTYPEW family (ADDW/SUBW/SLLW/SRLW/SRAW): advance `nextPC`, run `execute_RTYPEW` into `x0`. -/
-noncomputable def spec_aluX0_rtypew (op : ropw) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_rtypew (op : ropw) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPEW rs2 rs1 (.Regidx 0#5) op
   pure ()
 
 /-- ITYPE family (ADDI): advance `nextPC`, run `execute_ITYPE … iop.ADDI` into `x0`. -/
-noncomputable def spec_aluX0_addi (imm : BitVec 12) (rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_addi (imm : BitVec 12) (rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ITYPE imm rs1 (.Regidx 0#5) iop.ADDI
   pure ()
@@ -61,20 +65,19 @@ def mulOp_mulhu : mul_op := { result_part := .High, signed_rs1 := .Unsigned, sig
 def mulOp_mulhsu : mul_op := { result_part := .High, signed_rs1 := .Signed, signed_rs2 := .Unsigned }
 
 /-- MUL family (MUL/MULH/MULHU/MULHSU): advance `nextPC`, run `execute_MUL` into `x0`. -/
-noncomputable def spec_aluX0_mul (op : mul_op) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_mul (op : mul_op) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_MUL rs2 rs1 (.Regidx 0#5) op
   pure ()
 
 /-- MULW: advance `nextPC`, run `execute_MULW` into `x0`. -/
-noncomputable def spec_aluX0_mulw (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_mulw (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_MULW rs2 rs1 (.Regidx 0#5)
   pure ()
 
 /-! ## The five generic family-core lemmas (the no-op-write collapse) -/
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- RTYPE-into-`x0` ≡ `sp1_aluX0`: the `wX_bits 0#5` write is a no-op, so the (discarded) ALU result drops
 out — generic in `op : rop`. The reads only need to succeed (`h_rs1`/`h_rs2`), values unused. -/
@@ -90,7 +93,6 @@ theorem correct_aluX0_rtype (op : rop) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : B
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [execute_RTYPE_eq_execute_RTYPE', execute_RTYPE', h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- RTYPEW-into-`x0` ≡ `sp1_aluX0` (generic in `op : ropw`). -/
 theorem correct_aluX0_rtypew (op : ropw) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -105,7 +107,6 @@ theorem correct_aluX0_rtypew (op : ropw) (rs1 rs2 : BitVec 5) (rs1_val rs2_val :
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [execute_RTYPEW_eq_execute_RTYPEW', execute_RTYPEW', h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- ADDI-into-`x0` ≡ `sp1_aluX0`. -/
 theorem correct_aluX0_addi (imm : BitVec 12) (rs1 : BitVec 5) (rs1_val : BitVec 64)
@@ -120,7 +121,6 @@ theorem correct_aluX0_addi (imm : BitVec 12) (rs1 : BitVec 5) (rs1_val : BitVec 
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SP1Clean.Advance.execute_ITYPE', h_rs1]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL-into-`x0` ≡ `sp1_aluX0` (generic in `op : mul_op`), via `SailRV64.execute_MUL_eq`/`SailRV64.skeleton_binary`. -/
 theorem correct_aluX0_mul (op : mul_op) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -135,7 +135,6 @@ theorem correct_aluX0_mul (op : mul_op) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : 
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SailRV64.execute_MUL_eq, SailRV64.skeleton_binary, h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- MULW-into-`x0` ≡ `sp1_aluX0`, via `SailRV64.execute_MULW_eq`/`SailRV64.skeleton_binary`. -/
 theorem correct_aluX0_mulw (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -151,30 +150,29 @@ theorem correct_aluX0_mulw (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
   simp [SailRV64.execute_MULW_eq, SailRV64.skeleton_binary, h_rs1, h_rs2]
 
 /-- DIV family (DIV/DIVU): advance `nextPC`, run `execute_DIV` into `x0` (generic in `is_unsigned`). -/
-noncomputable def spec_aluX0_div (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_div (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIV rs2 rs1 (.Regidx 0#5) is_unsigned
   pure ()
 
 /-- REM family (REM/REMU): advance `nextPC`, run `execute_REM` into `x0` (generic in `is_unsigned`). -/
-noncomputable def spec_aluX0_rem (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_rem (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REM rs2 rs1 (.Regidx 0#5) is_unsigned
   pure ()
 
 /-- DIVW family (DIVW/DIVUW): advance `nextPC`, run `execute_DIVW` into `x0` (generic in `is_unsigned`). -/
-noncomputable def spec_aluX0_divw (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_divw (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_DIVW rs2 rs1 (.Regidx 0#5) is_unsigned
   pure ()
 
 /-- REMW family (REMW/REMUW): advance `nextPC`, run `execute_REMW` into `x0` (generic in `is_unsigned`). -/
-noncomputable def spec_aluX0_remw (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_aluX0_remw (is_unsigned : Bool) (rs2 rs1 : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_REMW rs2 rs1 (.Regidx 0#5) is_unsigned
   pure ()
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- DIV-into-`x0` ≡ `sp1_aluX0` (generic in `is_unsigned`), via `SailRV64.execute_DIV_eq`/`SailRV64.skeleton_binary`. -/
 theorem correct_aluX0_div (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -189,7 +187,6 @@ theorem correct_aluX0_div (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SailRV64.execute_DIV_eq, SailRV64.skeleton_binary, h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- REM-into-`x0` ≡ `sp1_aluX0` (generic in `is_unsigned`). -/
 theorem correct_aluX0_rem (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -205,7 +202,6 @@ theorem correct_aluX0_rem (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2
   cases is_unsigned <;>
     simp [SailRV64.execute_REM_eq, SailRV64.skeleton_binary, h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- DIVW-into-`x0` ≡ `sp1_aluX0` (generic in `is_unsigned`), via `SailRV64.execute_DIVW_eq`/`SailRV64.skeleton_binary`. -/
 theorem correct_aluX0_divw (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -220,7 +216,6 @@ theorem correct_aluX0_divw (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SailRV64.execute_DIVW_eq, SailRV64.skeleton_binary, h_rs1, h_rs2]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- REMW-into-`x0` ≡ `sp1_aluX0` (generic in `is_unsigned`). -/
 theorem correct_aluX0_remw (is_unsigned : Bool) (rs1 rs2 : BitVec 5) (rs1_val rs2_val : BitVec 64)
@@ -249,7 +244,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The AluX0 RowView (shared by `kind.view` and `advance`): straight-line `pc+4` next-pc, the
 ALU-type adapter, the zero word as the (discarded) `x0` write, the dynamic `opcode` column,
 `.noWrite` commit (rd = x0). -/
-def rowView (inp : Inputs (ZMod p)) (cols : AluX0Chip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : AluX0Chip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, #v[(0 : ZMod p), 0, 0, 0], cols.opcode, .noWrite⟩
 
@@ -257,7 +252,7 @@ def rowView (inp : Inputs (ZMod p)) (cols : AluX0Chip.Columns (ZMod p)) : Trace.
 The dynamic-opcode range is proved locally by the chip's Byte-table lookup and passed through the
 grounding contract. Its correlation with `imm_c` comes from the committed Program row itself; keeping
 that correlation out of this predicate avoids a second hand-maintained instruction table. -/
-def advanceReady (cols : AluX0Chip.Columns (ZMod p)) : Prop :=
+@[expose] def advanceReady (cols : AluX0Chip.Columns (ZMod p)) : Prop :=
   cols.adapter.op_a = 0 ∧ cols.state.pc[0].val < 2 ^ 16 ∧
   cols.opcode.val < 29
 
@@ -281,7 +276,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : AluX0Chip.Columns (ZMod p)) (dat
 /-- `AluX0`'s `ChipKind` registration. `view.wr` is the zero word (`x0` discards the result).
 `advance` covers the complete Core ALU range through the committed Program projection; source
 register facts are needed only to make the corresponding Sail reads succeed. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "AluX0"
   Inputs := AluX0Chip.Inputs
   Cols := AluX0Chip.Columns
@@ -295,11 +290,11 @@ def kind : Soundness.ChipKind p where
 open Air.Flat Circuit
 
 /-- The completed AluX0 columns at one physical component row. -/
-noncomputable def physicalCols (env : Environment (ZMod p)) : Columns (ZMod p) :=
+@[expose] noncomputable def physicalCols (env : Environment (ZMod p)) : Columns (ZMod p) :=
   ({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed AluX0 row view at one physical component row. -/
-noncomputable def physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   rowView (({ circuit := AluX0Chip.circuit (p := p), Assumptions := (AluX0Chip.circuit (p := p)).Assumptions, generation := AluX0Chip.generation } : Component (ZMod p)).rowInput env) (physicalCols env)
 
 omit [Fact (2 ^ 17 < p)] in

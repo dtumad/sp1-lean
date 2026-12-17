@@ -1,13 +1,18 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.MulChip.Defs
+public import SP1Clean.Native.Chips.MulChip.Defs
 import SP1Clean.Math.EvalVec
 import SP1Clean.Proofs.Chips.MulChip.Structural
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
 import ToClean.Circuit.WitgenEval
+import ToClean.Circuit.InteractionRecovery
 
 /-! # `SP1Clean.MulChip` — `Assumptions` / soundness / completeness / `circuit` -/
+
+public section
 
 namespace SP1Clean.MulChip
 
@@ -19,12 +24,12 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-- Soundness needs no input assumption: the arithmetic and reader subcircuits derive the
 operand bounds from their byte and memory channel contracts. -/
-def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
+@[expose] def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
 
 /-- Witness construction requires bounded operands, binary selectors with a binary sum,
 nonzero destination routing, and the clock, timestamp and decode bounds of the readers.
 Soundness derives these obligations from the circuit and its channel contracts. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
   (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
@@ -297,7 +302,7 @@ theorem completeness :
         evalWord4_of_cells (h_env_a 0) (h_env_a 1) (h_env_a 2) (h_env_a 3)
 
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -312,7 +317,7 @@ def exposedStateInteractions (input : Var Inputs (ZMod p)) :
 word `a` (cells `offset+45..48`, after the 45 `MulOperation` columns).
 Keeping this list beside `circuit` makes Clean's exposure interface the single structural source
 consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -352,13 +357,13 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- Program opcode encoded by the five committed input selectors. -/
-def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.isMul * 11 + input.isMulh * 12 + input.isMulhu * 13 +
     input.isMulhsu * 14 + input.isMulw * 24
 
 /-- Exact Program fetch emitted by the R-type adapter, with the instruction opcode reconstructed
 from the five chip-owned variant flags. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
@@ -387,7 +392,7 @@ private theorem payload_congr (input : Var Inputs (ZMod p))
 /-- The `Mul` chip row as a `GeneralFormalCircuit`: flag-gated RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw`
 semantic contract; output is the native `Columns` row. Soundness and completeness are both proved
 above (the former 4.31-migration completeness seam is closed). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.mul", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -548,7 +553,7 @@ theorem lookups_empty :
     U16MSBOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

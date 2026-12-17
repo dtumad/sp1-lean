@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Execution.Boot
-import SP1Clean.Semantics.Transition.MicroTime
+module
+
+public import SP1Clean.Semantics.Execution.Boot
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Native memory-boundary records
 
@@ -9,6 +11,8 @@ not assumptions supplied by a trace consumer. Final records share the canonical 
 their last-access meaning and both inventories' uniqueness are global balance arguments.
 -/
 
+public section
+
 namespace SP1Clean.MemoryBoundary
 
 open SP1Clean.Semantics SP1Clean.Channels
@@ -16,20 +20,20 @@ open SP1Clean.Semantics SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The field encoding of a Memory record's address as a full word. -/
-def address {R : Type} [Zero R] (message : MemoryMsg R) : Word R :=
+@[expose] def address {R : Type} [Zero R] (message : MemoryMsg R) : Word R :=
   #v[message.addr0, message.addr1, message.addr2, 0]
 
 /-- The encoded key is range checked and equals the decoded location's canonical address. -/
-def CanonicalKey (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def CanonicalKey (message : MemoryMsg (ZMod p)) : Prop :=
   Word.isU64 (address message) ∧
     Word.toNat (address message) = (MemoryMsg.locOf message).busAddress
 
 /-- Shared address contract for initial and final boundary records. -/
-def CanonicalSpec (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def CanonicalSpec (message : MemoryMsg (ZMod p)) : Prop :=
   (MemoryMsg.locOf message).CanonicalAddress ∧ CanonicalKey message
 
 /-- An authentic initial record at a canonical register or aligned RAM location. -/
-def InitialSpec (image : ProgramImage) (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def InitialSpec (image : ProgramImage) (message : MemoryMsg (ZMod p)) : Prop :=
   MemoryMsg.isU64 message ∧ MemoryMsg.ClkBound message ∧
     MemoryMsg.timeNat message = 0 ∧ (MemoryMsg.locOf message).CanonicalAddress ∧
       locContent image.initialSailState (MemoryMsg.locOf message) =
@@ -84,10 +88,10 @@ theorem ram_location_of_key (record : MemoryMsg (ZMod p)) (address : ℕ)
 
 /-- The local finalizer establishes only its canonical location. Values and timestamps are
 grounded from the global Memory ledger after both inventories' locations are known. -/
-def FinalSpec (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def FinalSpec (message : MemoryMsg (ZMod p)) : Prop :=
   CanonicalSpec message
 
-def FinalAtSpec (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def FinalAtSpec (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
   FinalSpec message ∧ Word.toNat (address message) = query
 
 end SP1Clean.MemoryBoundary

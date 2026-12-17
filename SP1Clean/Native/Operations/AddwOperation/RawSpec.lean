@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.Operations
-import SP1Clean.Math.Word
+module
+
+public import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Math.Word
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 
@@ -9,13 +11,15 @@ Two-limb carry-bool + range form `RawSpec`; `addwSemantics_of_carries` (forward)
 `carries_of_addwSemantics` (backward) are the soundness/completeness keystones, applying
 `toBitVec64_signExtend_word`. Faithful to `sp1/crates/core/machine/src/operations/addw.rs`. -/
 
+public section
+
 namespace SP1Clean.AddwOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The carry-bool + low-limb-range form of the two-limb add chain, against the witnessed
 low limbs `cols.value[0]`, `cols.value[1]`. -/
-def RawSpec (a b : Word (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def RawSpec (a b : Word (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   let c0 : ZMod p := (a[0] + b[0] - cols.value[0]) * 65536⁻¹
   let c1 : ZMod p := (a[1] + b[1] - cols.value[1] + c0) * 65536⁻¹
   (c0 = 0 ∨ c0 = 1) ∧ (c1 = 0 ∨ c1 = 1) ∧

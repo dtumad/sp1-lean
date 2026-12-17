@@ -1,7 +1,11 @@
-import SP1Clean.Soundness.TypedTime
+module
+
+public import SP1Clean.Soundness.TypedTime
 import SP1Clean.Soundness.StatePcClass
-import SP1Clean.Soundness.StateCanon
+public import SP1Clean.Soundness.StateCanon
 import SP1Clean.Soundness.GoodnessFilter
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # CPUState clock contracts for the supported instruction chips
 
@@ -10,6 +14,8 @@ are deliberately chip-level and syntactic: arithmetic gadgets may be reorganized
 the chip retains a CPU reader fed by the State columns and active-row selector exposed in its
 `RowView`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -225,7 +231,7 @@ theorem DivRemChip.cpuStateTimeContract :
   · intro env
     constructor <;>
       simp only [input, DivRemChip.circuit, DivRemChip.rowView, circuit_norm]
-    all_goals simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
 
 theorem AluX0Chip.cpuStateTimeContract :
     CircuitCPUStateTimeContract (p := p) (AluX0Chip.circuit (p := p)) AluX0Chip.rowView := by
@@ -236,7 +242,7 @@ theorem AluX0Chip.cpuStateTimeContract :
 
 /-- A supported descriptor's physical Byte guarantees force its active semantic State edge to
 advance by exactly eight natural-number ticks. -/
-def StateTimeConstraintShape (chip : SupportedChip p) : Prop :=
+@[expose] def StateTimeConstraintShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let env := Environment.fromArray physical data
     let row := chip.decodeRow data physical
@@ -1618,7 +1624,7 @@ built over the **canonicalized** edges:
 
 /-- The public verifier's own soundness contract bounds every committed boundary limb.
 Its Byte guarantees come from the finished channel; State and Exit guarantees are trivial. -/
-theorem witness_publicInput_limbBounds
+private theorem witness_publicInput_limbBounds
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     SP1StateBoundary.LimbBounds witness.publicInput := by
@@ -1916,7 +1922,7 @@ abbrev TrailRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] :=
   DecodedInstructionRow p ⊕ Array (ZMod p) ⊕ Array (ZMod p)
 
 /-- The canonicalized State edge of one trail row. -/
-noncomputable def trailCanonEdge (witness : EnsembleWitness (sp1Ensemble (p := p))) :
+@[expose] noncomputable def trailCanonEdge (witness : EnsembleWitness (sp1Ensemble (p := p))) :
     haveI : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
     TrailRow p → StateMsg (ZMod p) × StateMsg (ZMod p)
   | .inl decoded =>

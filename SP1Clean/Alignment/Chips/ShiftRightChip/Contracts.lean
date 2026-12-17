@@ -1,4 +1,6 @@
-import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.ShiftRightChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # ShiftRight — circuit-grounding contracts
@@ -7,6 +9,8 @@ Folded structural facts used by whole-machine grounding. Arithmetic meaning rema
 `ShiftRightChip.Spec`; this file projects only the retained reader, state/adapter passthrough, and
 the chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -24,7 +28,7 @@ structure ShiftRightChip.ControlFacts
   opA0Zero : opA0 = 0
 
 /-- The exact one-hot selector proposition consumed by ShiftRight's `advanceReady`. -/
-def ShiftRightChip.ActiveSelector (cols : ShiftRightChip.Columns (ZMod p)) : Prop :=
+@[expose] def ShiftRightChip.ActiveSelector (cols : ShiftRightChip.Columns (ZMod p)) : Prop :=
   (cols.is_srl = 1 ∧ cols.is_sra = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
   (cols.is_sra = 1 ∧ cols.is_srl = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
   (cols.is_srlw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_sraw = 0) ∨
@@ -187,12 +191,12 @@ theorem ShiftRightChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ShiftRightChip.eval_columns]
 
 /-- The completed ShiftRight columns at one physical component row. -/
-noncomputable def ShiftRightChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftRightChip.physicalCols (env : Environment (ZMod p)) :
     ShiftRightChip.Columns (ZMod p) :=
   ({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed ShiftRight row view at one physical component row. -/
-noncomputable def ShiftRightChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftRightChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ShiftRightChip.rowView
     (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput env)

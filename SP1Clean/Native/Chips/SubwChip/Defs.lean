@@ -1,13 +1,15 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.SubwOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Proofs.Operations.SubwOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The native SUBW chip row as a `GeneralFormalCircuit`
@@ -22,6 +24,8 @@ W-instruction: result is 2 limbs + sign bit (`subw_operation.value`/`subw_operat
 `RTypeReader` (unlike ADDW's `ALUTypeReader`); Program-bus opcode `20`. SUBW is **not commutative**:
 operand order `op_b_val - op_c_val` must match `execute_RTYPEW rs2 rs1 rd .SUBW`. -/
 
+public section
+
 namespace SP1Clean.SubwChip
 
 open Circuit
@@ -33,7 +37,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 struct. The `RTypeReader`'s four `op_a_write_value` limbs are the **sign-extended** W result
 `[value[0], value[1], msb·65535, msb·65535]`; the Program-bus opcode is `20`. Only the
 `SubwOperation` gadget witnesses; the two readers are `assertion`s over the threaded `state`/`adapter`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   -- The chip witnesses the result low limbs + sign bit via the operation's witness IR, then composes the

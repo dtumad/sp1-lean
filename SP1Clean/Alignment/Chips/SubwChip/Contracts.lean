@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.SubwChip.Bridge
+public import SP1Clean.Alignment.Chips.SubwChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Subw — circuit-grounding contracts
@@ -7,6 +9,8 @@ import SP1Clean.Soundness.TypedMemory
 Structural facts crossing the completed SUBW circuit boundary: adapter passthrough and the physical
 non-`x0` routing assertion.  Arithmetic meaning remains in `SubwChip.Spec`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

@@ -1,14 +1,16 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReaderImmutable
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `StoreByte` chip row as a `GeneralFormalCircuit`
@@ -20,6 +22,8 @@ the old value), `offset_bit[0]` the low/high byte within it. The new byte is `rs
 `ByteOpcode.U8Range` pairs splitting `op_a_memory.prev_value[0]` / `mem_limb`). The `increment` is the
 signed delta applied to the selected limb (`reg_low - mem_low` for the low byte, `256·(reg_low - mem_high)`
 for the high byte), and `store_value` adds it to the `offset_bit[1..2]`-selected limb, leaving the others. -/
+
+public section
 
 namespace SP1Clean.StoreByteChip
 
@@ -60,8 +64,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -79,23 +83,23 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.eval_eq_eval]; rfl
 
 
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- High byte of the register low limb: `(op_a_memory.prev_value[0] - register_low_byte)·256⁻¹`. -/
-@[reducible] def regHigh (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def regHigh (input : Inputs (ZMod p)) : ZMod p :=
   (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte) * (256 : ZMod p)⁻¹
 
 /-- High byte of the memory limb: `(mem_limb - mem_limb_low_byte)·256⁻¹`. -/
-@[reducible] def memHigh (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def memHigh (input : Inputs (ZMod p)) : ZMod p :=
   (input.mem_limb - input.mem_limb_low_byte) * (256 : ZMod p)⁻¹
 
 /-- The signed byte delta applied to the selected limb. -/
-@[reducible] def incr (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def incr (input : Inputs (ZMod p)) : ZMod p :=
   (input.register_low_byte - input.mem_limb_low_byte) * (1 - input.offset_bit[0])
     + 256 * (input.register_low_byte - memHigh input) * input.offset_bit[0]
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_real
   let regHigh := (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte)
     * Expression.const ((256 : ZMod p)⁻¹)
@@ -187,7 +191,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 
 /-- Semantic contract. The spine sub-`Spec`s, the (real-row-gated) byte bounds, the mem-limb selection,
 the increment identity, the read-modify-write equations, and the `is_real` binary. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], input.is_real⟩

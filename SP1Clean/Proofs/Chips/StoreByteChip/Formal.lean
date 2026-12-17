@@ -1,14 +1,18 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.StoreByteChip.Defs
-import Clean.Air.Circuit
+public import SP1Clean.Native.Chips.StoreByteChip.Defs
+public import Clean.Air.Circuit
 
 /-! # `SP1Clean.StoreByteChip` — `Assumptions` / soundness / completeness / `circuit`
 
 `Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
 in `Defs`; Sail bridge in `Bridge`.) -/
+
+public section
 
 namespace SP1Clean.StoreByteChip
 
@@ -20,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The register/immediate operands are genuine 64-bit values, and the committed RAM write is a
 valid 64-bit word on a real row. Address validity, non-reservation, and exact byte-offset
 decomposition follow from `AddressOperation`. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     (input.is_real = 1 → Word.isU64 input.store_value)
 
@@ -107,7 +111,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     h_bin⟩
 
 /-- Prover-side row well-formedness. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
     (input.is_real = 1 →
@@ -243,7 +247,7 @@ genuine reads, no `RegisterWrite`).  The RAM push is a **genuine write**: SB pus
 read-modify-write word `store_value` (the signed byte delta `increment` applied to the
 `offset_bit[1..2]`-selected limb of `memory_access.prev_value`, the other limbs kept).  Keeping this
 list beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.memory_access.access_timestamp.prev_high,
@@ -375,7 +379,7 @@ private theorem requirementsChannelsLawful_main (input : Var Inputs (ZMod p)) (o
       exact h_bool
 
 /-- The `StoreByte` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   -- `byteChannel` dropped (W11 Phase 0c): the two off-gate byte-pull `Requirements` (register/mem U8 pairs)
   -- are discharged by the inline `is_real` boolean gate in `main`; the residual buses are the readers'.
   { name := "sp1.native.store_byte", main, elaborated,
@@ -403,7 +407,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
     soundness := soundness, completeness := completeness,
-    requirementsChannelsLawful := requirementsChannelsLawful_main,
+    requirementsChannelsLawful := by exact requirementsChannelsLawful_main,
     exposedChannels := fun input offset =>
       expose stateChannel
         [ stateChannel.pulledIf input.is_real
@@ -482,7 +486,7 @@ theorem lookups_empty :
     Readers.RegisterAccessTimestamp.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
 

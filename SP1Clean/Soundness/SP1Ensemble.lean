@@ -1,19 +1,22 @@
-import SP1Clean.Soundness.WitnessDecode
+module
+
+import Std.Data.String.ToNat
+public import SP1Clean.Soundness.WitnessDecode
 import SP1Clean.Machine.Ledger.BalanceBridge
 import SP1Clean.Machine.Ledger.InteractionProjection
-import SP1Clean.Machine.Inventory.ProviderTableId
-import SP1Clean.Proofs.Chips.ByteChip.ByteChip
-import SP1Clean.Proofs.Chips.ByteChip.RangeChip
-import SP1Clean.Proofs.Chips.ProgramProviderChip
-import SP1Clean.Proofs.Chips.MemoryProviderChip
-import SP1Clean.Proofs.Chips.MemoryFinalizeChip
-import SP1Clean.Proofs.Chips.StateBumpChip.Formal
-import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
-import SP1Clean.Proofs.Chips.HaltChip.Formal
-import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
-import SP1Clean.FormalModel.Contracts.PublicValues
-import ToClean.Circuit.VerifierInteractions
-import Clean.Air.FlatEnsemble
+public import SP1Clean.Machine.Inventory.ProviderTableId
+public import SP1Clean.Proofs.Chips.ByteChip.ByteChip
+public import SP1Clean.Proofs.Chips.ByteChip.RangeChip
+public import SP1Clean.Proofs.Chips.ProgramProviderChip
+public import SP1Clean.Proofs.Chips.MemoryProviderChip
+public import SP1Clean.Proofs.Chips.MemoryFinalizeChip
+public import SP1Clean.Proofs.Chips.StateBumpChip.Formal
+public import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
+public import SP1Clean.Proofs.Chips.HaltChip.Formal
+public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
+public import SP1Clean.FormalModel.Contracts.PublicValues
+public import ToClean.Circuit.VerifierInteractions
+public import Clean.Air.FlatEnsemble
 
 /-! # The supported native SP1 machine as a plain Clean `Ensemble`
 
@@ -35,6 +38,8 @@ ordered execution and per-location memory history in addition to Clean's channel
 Semantic program/provider binding and syscall-row semantics do not follow from
 `Ensemble.Statement` alone; the installed assemblies establish them separately. Memory timestamp
 bounds are derived by the grounding proof. -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -66,8 +71,7 @@ per end, the two 16-bit `Range` checks (`clk_0_16`, `clk_32_48`), the `U8Range` 
 goodness-filter base case (the pushed initial State message is canonical by construction, with no
 `InitialBoundaryFacts` premise). The pulls are ungated (the boundary row is always live, gate `1`),
 matching the always-on State pair. -/
-@[circuit_norm]
-def sp1StateVerifierMain (pi : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose, circuit_norm] def sp1StateVerifierMain (pi : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   Channels.stateChannel.pull
     ⟨pi.final_clk_high, pi.final_clk_low, pi.final_pc0, pi.final_pc1, pi.final_pc2⟩
   Channels.stateChannel.push
@@ -147,7 +151,7 @@ theorem sp1StateVerifier_soundness :
 
 /-- The boundary row's prover obligation: the committed limbs really are in range (the honest
 public values are produced limb-wise from genuine 48-bit clocks and pcs). -/
-def sp1StateVerifierProverAssumptions (pi : SP1PublicIO (ZMod p))
+@[expose] def sp1StateVerifierProverAssumptions (pi : SP1PublicIO (ZMod p))
     (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop := pi.LimbBounds
 
 theorem sp1StateVerifier_completeness :
@@ -175,7 +179,7 @@ theorem sp1StateVerifier_completeness :
 /-- The SP1 boundary verifier as a `GeneralFormalCircuit`: pulls the public final state, pushes the
 public initial state, range-checks every committed limb on the Byte bus (`Spec = LimbBounds`), and
 exposes the loop-closing structural State pair. -/
-def sp1StateVerifier : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
+@[expose] def sp1StateVerifier : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := sp1StateVerifierMain
   elaborated := sp1StateVerifierElaborated
   Assumptions := fun _ _ => True
@@ -223,7 +227,7 @@ theorem sp1StateVerifierMain_exitInteractions (pi : Var SP1PublicIO (ZMod p)) (o
   simp [sp1StateVerifierMain, circuit_norm]
 
 /-- The same boundary contract through Clean's separate, interaction-only public verifier. -/
-def sp1StateVerifierProgram : Verifier.Program (ZMod p) SP1PublicIO where
+@[expose] def sp1StateVerifierProgram : Verifier.Program (ZMod p) SP1PublicIO where
   main input := Verifier.ofInteractions ((sp1StateVerifierMain input).operations 0).interactions (by
     intro interaction member env
     simp only [sp1StateVerifierMain, circuit_norm, List.mem_cons, List.not_mem_nil, or_false] at member
@@ -246,18 +250,18 @@ def sp1StateVerifierProgram : Verifier.Program (ZMod p) SP1PublicIO where
 /-- Stable cardinalities used by positional decoder and provider-partition proofs. The two complete
 counts come from the role-specific neutral inventories; the intermediate constants name semantic
 prefixes within the provider segment. -/
-def instructionTableCount : ℕ := InstructionChipId.count
+@[expose] def instructionTableCount : ℕ := InstructionChipId.count
 def byteProviderTableCount : ℕ := 6
 def rangeProviderTableCount : ℕ := 17
-def preprocessedProviderTableCount : ℕ := 24
-def nonBumpProviderTableCount : ℕ := 26
-def stateSilentProviderTableCount : ℕ := 27
+@[expose] def preprocessedProviderTableCount : ℕ := 24
+@[expose] def nonBumpProviderTableCount : ℕ := 26
+@[expose] def stateSilentProviderTableCount : ℕ := 27
 def providerTableCount : ℕ := ProviderTableId.count
 def ensembleTableCount : ℕ := NativeTableId.all.length
 
 /-- The complete fixed-width realization of SP1's preprocessed Range table, ordered by width
 `0, …, 16`. -/
-def sp1RangeProviderTables : List (Component (ZMod p)) :=
+@[expose] def sp1RangeProviderTables : List (Component (ZMod p)) :=
   RangeChip.allWidths.map fun width => { circuit := RangeChip.circuitFor width, Assumptions := (RangeChip.circuitFor width).Assumptions, generation := RangeChip.generation width }
 
 theorem sp1RangeProviderTables_length : (sp1RangeProviderTables (p := p)).length = 17 := by
@@ -266,7 +270,7 @@ theorem sp1RangeProviderTables_length : (sp1RangeProviderTables (p := p)).length
 /-- Layer-local realization of a neutral provider/boundary identity as its verified Clean table.
 Unlike the identity, this map deliberately imports circuits; it remains total and contains no
 instruction-routing cases. -/
-def providerTableFor : ProviderTableId → Component (ZMod p)
+@[expose] def providerTableFor : ProviderTableId → Component (ZMod p)
   | .byte .u8Range => { circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation }
   | .byte .msb => { circuit := ByteChip.MSB.circuit, Assumptions := (ByteChip.MSB.circuit).Assumptions, generation := ByteChip.MSB.generation }
   | .byte .andByte => { circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation }
@@ -285,7 +289,7 @@ def providerTableFor : ProviderTableId → Component (ZMod p)
 /-- The 30 boundary/provider tables: six Byte, 17 fixed-width Range, Program ROM, Memory
 init/finalize, MemoryBump, StateBump, Halt and SyscallInstrs. Pushers prove their guarantees
 in-circuit; balance supplies the consumers' Byte, Program and Memory requirements. -/
-def sp1ProviderTables : List (Component (ZMod p)) :=
+@[expose] def sp1ProviderTables : List (Component (ZMod p)) :=
   ProviderTableId.all.map (providerTableFor (p := p))
 
 /-- The identity-derived provider list reduces to the established physical witness order. This
@@ -327,7 +331,7 @@ theorem sp1ProviderTables_stateChannel_not_mem :
       MemoryBumpChip.circuit, circuit_norm]
 
 /-- Complete registry of channel identities used by the supported machine. -/
-def sp1Channels : List (RawChannel (ZMod p)) :=
+@[expose] def sp1Channels : List (RawChannel (ZMod p)) :=
   [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
      Channels.programChannel.toRaw, Channels.memoryChannel.toRaw,
      Channels.exitChannel.toRaw, Channels.syscallChannel.toRaw,
@@ -449,12 +453,36 @@ private theorem provider_channels (id : ProviderTableId) :
         [Channels.memoryChannel.toRaw] ⊆ _
       simp [sp1Channels]
 
+private def instructionNames :=
+  (sp1Tables (p := p)).map (fun t : Component (ZMod p) => t.circuit.name)
+
+private def providerNames :=
+  (sp1ProviderTables (p := p)).map (fun t : Component (ZMod p) => t.circuit.name)
+
+private theorem instructionNames_nodup : (instructionNames (p := p)).Nodup :=
+  of_decide_eq_true rfl
+
+private theorem providerNames_nodup : (providerNames (p := p)).Nodup := by
+  unfold providerNames sp1ProviderTables ProviderTableId.all
+  simp only [List.map_append, List.nodup_append]
+  refine ⟨⟨of_decide_eq_true rfl, ?_, of_decide_eq_true rfl⟩, of_decide_eq_true rfl,
+    of_decide_eq_true rfl⟩
+  -- Distinct widths give distinct names independently of how many widths are supported.
+  simp only [List.map_map]
+  refine List.Nodup.map ?_ (List.nodup_finRange 17)
+  intro i j same
+  exact Fin.ext (Nat.repr_injective ((String.append_right_inj "sp1.native.range.").mp same))
+
+private theorem table_names_disjoint :
+    ∀ a ∈ instructionNames (p := p), ∀ b ∈ providerNames (p := p), a ≠ b :=
+  of_decide_eq_true rfl
+
 /-- The 25 instruction and 30 provider/system tables, seven channels, and boundary verifier.
 State, Byte, Program, and Memory carry the ordinary instruction interactions. Exit binds the public
 exit code. SyscallInstrs also uses SP1's Syscall channel and the native PublicValues channel.
 The current soundness relation restricts SyscallInstrs to inactive rows, making the latter two
 ledgers empty. Its semantic boundary binding is an additional premise beyond `Statement`. -/
-def sp1Ensemble : Ensemble (ZMod p) SP1PublicIO where
+@[expose] def sp1Ensemble : Ensemble (ZMod p) SP1PublicIO where
   tables := sp1Tables ++ sp1ProviderTables
   channels := sp1Channels
   unique_channel_names := by exact of_decide_eq_true rfl
@@ -475,7 +503,9 @@ def sp1Ensemble : Ensemble (ZMod p) SP1PublicIO where
     simp only [sp1StateVerifierMain, circuit_norm] at member
     simp only [sp1Channels, List.mem_cons, List.not_mem_nil, or_false]
     aesop
-  unique_names := by exact of_decide_eq_true rfl
+  unique_names := by
+    rw [List.map_append, List.nodup_append]
+    exact ⟨instructionNames_nodup, providerNames_nodup, table_names_disjoint⟩
   verifier := sp1StateVerifierProgram
 
 @[circuit_norm] lemma sp1Ensemble_tables :

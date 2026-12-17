@@ -1,10 +1,12 @@
+module
+
 import ToClean.Circuit.SubcircuitProjection
-import Clean.Air.FlatComponent
-import ToClean.Air.HintIndex
-import SP1Clean.Native.Chips.HaltChip.Defs
+public import Clean.Air.FlatComponent
+public import ToClean.Air.HintIndex
+public import SP1Clean.Native.Chips.HaltChip.Defs
 import Clean.Utils.Tactics
-import Clean.Circuit.WitnessIRSugar
-import Clean.Gadgets.Boolean
+public import Clean.Circuit.WitnessIRSugar
+public import Clean.Gadgets.Boolean
 
 /-! # Halt table: soundness, completeness, and the bundled circuit
 
@@ -16,6 +18,8 @@ asserts and the three Memory read-prior pull guarantees; the read-back pushes' a
 requirements are discharged from the paired pulls plus the `CPUState`-derived clock discipline.
 Completeness replays the same facts from `ProverAssumptions := Spec` (an all-zero padding row
 satisfies it: selector `0`, every gated conjunct vacuous). -/
+
+public section
 
 namespace SP1Clean.HaltChip
 
@@ -123,7 +127,7 @@ theorem completeness :
 /-- Halt's exact Memory-channel interaction list: the three register read-prior/read-back pairs
 (`x5` at `+4`, `x10` at `+3`, `x11` at `+2`). Keeping this list beside `circuit` makes Clean's
 exposure interface the single structural source for the wiring layer's typed-memory grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real (memPullMsg input input.x5_memory 5),
     memoryChannel.pushedIf input.is_real (memPushMsg input input.x5_memory 5 4),
@@ -135,7 +139,7 @@ def exposedMemoryInteractions (input : Var Inputs (ZMod p)) :
 /-- The Halt system table as a `GeneralFormalCircuit`: the halting shard's ECALL witness row.
 `Assumptions := True` (everything is proved in-circuit or received from the buses);
 `ProverAssumptions := Spec` (an all-zero padding row satisfies it). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.halt"
   main
   elaborated
@@ -200,14 +204,11 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
       ← IsBool.iff_mul_sub_one, IsBool]
     tauto
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [memoryChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
 /-- The bundled `Spec` field, applied — the fold boundary the table-level `weakSoundness`
 extraction rewrites across so the discarded output argument (`Component.rowOutput`, which runs the
 composed `main`) is never normalized. -/
@@ -215,7 +216,6 @@ composed `main`) is never normalized. -/
     (data : ProverData (ZMod p)) :
     (circuit (p := p)).Spec input out data = Spec input := rfl
 
-set_option linter.unusedSectionVars false in
 /-- The bundled `Assumptions` field, applied. -/
 @[circuit_norm] lemma circuit_Assumptions_apply (input : Inputs (ZMod p))
     (data : ProverData (ZMod p)) :
@@ -286,7 +286,7 @@ theorem lookups_empty :
 /-- Exit demand creates the one halt row, including ordinary shards' zero-code padding.
 The optional private input is indexed by exit code; an absent input must not synthesize a
 zero-code padding response before a real host HALT runs. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   .demand {
     channel := Channels.exitChannel
     trigger := .pull

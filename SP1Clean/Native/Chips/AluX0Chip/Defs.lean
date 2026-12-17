@@ -1,12 +1,14 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ALUTypeReaderImmutable
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ALUTypeReaderImmutable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `AluX0` chip row as a `GeneralFormalCircuit`
@@ -15,6 +17,8 @@ Fast path for ALU instructions writing to `x0` (result discarded). Validates pro
 and advances state only; a single dynamic `opcode` column (range-checked `< 29`) covers every ALU opcode.
 Composes `CPUState` and `ALUTypeReaderImmutable` (op_a reads writing 0 to `x0`, op_c gated by
 `is_real - imm_c`), plus the LTU byte-range **pull** and `op_a_0 = is_real` forcing gates. -/
+
+public section
 
 namespace SP1Clean.AluX0Chip
 
@@ -35,14 +39,14 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- The umbrella `is_real` selector (a single column for `AluX0`, vs `LoadX0`'s seven-flag sum). -/
-@[reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_real
+@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_real
 
 /-- The committed ALU opcode fed to the reader's Program bus (a single dynamic column). -/
-@[reducible] def opcodeVal (input : Inputs (ZMod p)) : ZMod p := input.opcode
+@[expose, reducible] def opcodeVal (input : Inputs (ZMod p)) : ZMod p := input.opcode
 
 /-- Native AluX0-chip row in Rust field order, using shared native column blocks. -/
 structure Columns (F : Type) where
@@ -57,7 +61,7 @@ provable_struct_eval_lemmas Columns
 `ALUTypeReaderImmutable` adapter (op_a/op_b/op_c reads, op_c gated by `is_real - imm_c`), then impose the
 `is_real` binary gate and the two `op_a_0` forcing gates (`op_a = x0` on real rows). The opcode fed to the
 reader is the committed `opcode` column. Assembles the native `Columns` row. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   byteChannel.pullIf input.is_real (⟨4, 1, input.opcode, 29⟩ : ByteRow (Expression (ZMod p)))
@@ -104,7 +108,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 (op_a/op_b/op_c reads + the `op_a_0` read-zeroing — the discarded write), the `is_real`-binary fact, and the
 two `op_a_0` forcing gates (which pin `op_a = x0` on real rows). The CPUState advance is threaded but, like
 `LoadX0`, not surfaced in the contract (the Sail bridge derives the `pc + 4` step itself). -/
-def Spec (input : Inputs (ZMod p)) (_cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (_cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Readers.ALUTypeReaderImmutable.Spec
     ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
       input.state.pc, opcodeVal input⟩ ∧

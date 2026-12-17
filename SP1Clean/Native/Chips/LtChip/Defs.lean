@@ -1,12 +1,14 @@
-import SP1Clean.Semantics.Specs.Chips.Lt
-import SP1Clean.Circuits.Gadgets.LtSigned
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ALUTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Lt
+public import SP1Clean.Circuits.Gadgets.LtSigned
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ALUTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # Native less-than instruction circuit
@@ -16,6 +18,8 @@ Clean's witness IR constructs the ten comparison cells. Bundled CPU, ALU and reg
 circuits supply the reader contracts and State, Memory and Program interactions.
 -/
 
+public section
+
 namespace SP1Clean.LtChip
 
 open Circuit
@@ -24,7 +28,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Build a less-than row from reader inputs and committed selectors, without flag hints. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let is_slt := input.isSlt; let is_sltu := input.isSltu

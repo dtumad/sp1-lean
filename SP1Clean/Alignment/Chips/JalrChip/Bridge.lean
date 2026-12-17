@@ -1,9 +1,12 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.JalrChip.Formal
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
 import SP1Clean.Alignment.Chips.JalChip.Bridge
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Soundness.ChipRow
+import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for JALR (+ `ChipKind` registration)
 
@@ -11,6 +14,8 @@ import SP1Clean.Soundness.ChipRow
 LSB-clearing. Key non-obvious moves: `update_elp_state` is a no-op (`update_elp_state_of_isInitialized`);
 `jump_to (BitVec.update target 0 0#1)` retires via `jump_to_of_mod4_eq_zero` (LSB-clearing guarantees
 4-byte alignment). `JalrChip.kind.view` threads `next_pc = add_operation.value[0] - lsb` (LSB-cleared). -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.JalrSail
@@ -22,14 +27,14 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: stage `nextPC ← PC + 4`, then execute the Sail `JALR` (which reads that link address,
 reads rs1, jumps `PC ← (rs1 + sign_extend imm) & ~1`, and writes the link to `rd`). -/
-noncomputable def spec_jalr (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_jalr (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_JALR imm rs1 rd
   pure ()
 
 /-- The SP1 chip emulation: set `nextPC` to the committed LSB-cleared jump target word, and write the
 committed link word (`pc + 4`) to `rd` (x0-uniform via `wX_bits`). -/
-def sp1_jalr (rd : regidx) (next_pc_word op_a_word : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_jalr (rd : regidx) (next_pc_word op_a_word : Word (ZMod p)) : SailM Unit := do
   set_next_pc (Word.toBitVec64 next_pc_word)
   wX_bits rd (Word.toBitVec64 op_a_word)
 
@@ -132,7 +137,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The JALR RowView (standalone, so `kind.view` and `advance` share one definition without a cycle):
 the LSB-cleared 3-limb `next_pc` (`add_operation.value[0] - lsb`), the I-type adapter, `op_a_operation.value`
 as the `pc+4` link write, opcode 47. -/
-def rowView (inp : Inputs (ZMod p)) (cols : JalrChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : JalrChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state,
     #v[cols.add_operation.value[0] - cols.lsb, cols.add_operation.value[1], cols.add_operation.value[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.op_a_operation.value, 47,
@@ -227,7 +232,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : JalrChip.Columns (ZMod p)) (data
 /-- JALR's `ChipKind` registration. `view` threads the LSB-cleared `next_pc`, I-type adapter, opcode 47.
 `advance` derives both the LSB-clearing relation and target alignment from the chip `Spec`, then discharges
 the uniform `try_step` effect; `jalr_chip_reaches_sail` remains its local bridge helper. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Jalr"
   Inputs := JalrChip.Inputs
   Cols := JalrChip.Columns

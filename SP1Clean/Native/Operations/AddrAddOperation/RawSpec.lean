@@ -1,5 +1,7 @@
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Types.AddrAddOperation
+module
+
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Types.AddrAddOperation
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 
@@ -13,13 +15,15 @@ side condition supplies in the backward direction. The hand-maintained native ci
 `elaborated`) lives in `Defs`; the `populate` witness lives in `Populate`; the
 `FormalAssertion` contract (`Assumptions`/`Spec`/soundness/completeness/`circuit`) in `Formal`. -/
 
+public section
+
 namespace SP1Clean.AddrAddOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The carry-bool + limb-range form (the literal meaning of the extracted constraint list at
 `is_real = 1`), stated against the 3-limb result `value`. The high carry runs against `0`. -/
-def RawSpec (a b : Word (ZMod p)) (cols : Circuits.Types.AddrAddOperation (ZMod p)) : Prop :=
+@[expose] def RawSpec (a b : Word (ZMod p)) (cols : Circuits.Types.AddrAddOperation (ZMod p)) : Prop :=
   let c0 : ZMod p := (a[0] + b[0] - cols.value[0]) * 65536⁻¹
   let c1 : ZMod p := (a[1] + b[1] - cols.value[1] + c0) * 65536⁻¹
   let c2 : ZMod p := (a[2] + b[2] - cols.value[2] + c1) * 65536⁻¹

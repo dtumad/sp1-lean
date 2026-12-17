@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.JalChip.Formal
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.JalChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for JAL (+ `ChipKind` registration)
@@ -9,6 +11,8 @@ import SP1Clean.Proofs.Sail.Advance
 `correct_jal_native` proves the RISC-V `execute_JAL` execution agrees with `sp1_jal` given the chip's
 jump/link semantic facts and 4-byte alignment. `JalChip.kind.view` threads a **data-dependent**
 `next_pc = add_operation.value` — `RowView.next_pc` is computed data, not `pc + 4`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.JalSail
@@ -19,14 +23,14 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: stage `nextPC ← PC + 4`, then execute the Sail `JAL` (which reads that link address,
 jumps `PC ← PC + sign_extend imm`, and writes the link to `rd`). -/
-noncomputable def spec_jal (imm : BitVec 21) (rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_jal (imm : BitVec 21) (rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_JAL imm rd
   pure ()
 
 /-- The SP1 chip emulation: set `nextPC` to the committed jump target word, and write the committed link
 word (`pc + 4`) to `rd` (x0-uniform via `wX_bits`). -/
-def sp1_jal (rd : regidx) (_pc : BitVec 64) (next_pc_word op_a_word : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_jal (rd : regidx) (_pc : BitVec 64) (next_pc_word op_a_word : Word (ZMod p)) : SailM Unit := do
   set_next_pc (Word.toBitVec64 next_pc_word)
   wX_bits rd (Word.toBitVec64 op_a_word)
 
@@ -171,7 +175,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- **JAL's committed bus view** — the chip-agnostic `RowView` (opcode `46`, `next_pc = add_operation.value`
 the **data-dependent** jump target, `rdWrite = op_a_operation.value` the link `pc+4`). Standalone so
 `JalChip.advance` can be supplied *as* `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : JalChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : JalChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.add_operation.value[0], cols.add_operation.value[1], cols.add_operation.value[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.op_a_operation.value, 46,
     .destination cols.adapter.op_a_0⟩
@@ -255,7 +259,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : JalChip.Columns (ZMod p)) (data 
 /-- JAL's `ChipKind` registration. `view` threads `next_pc = add_operation.value` (the data-dependent
 jump target), J-type adapter, opcode 46. `advance` derives jump-target alignment from the chip `Spec`
 and consumes the committed decode directly; JAL reads no source registers. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Jal"
   Inputs := JalChip.Inputs
   Cols := JalChip.Columns

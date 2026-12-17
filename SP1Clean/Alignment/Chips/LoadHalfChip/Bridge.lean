@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for LoadHalf (LH / LHU)
@@ -14,6 +16,8 @@ emulation (write `nextPC = pc + 4` and the extended half into `rd`), via
 `lh_chip_reaches_sail` discharges the `extend_value` equation: `selected_half` and its high bit
 `msb` extend (sign for `LH`, zero for `LHU`) to `#v[selected_half, 65535·msb, 65535·msb,
 65535·msb]`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.LoadHalfSail
@@ -95,13 +99,13 @@ private lemma signExtend64_ofNat16_concat_of_ge_32768 [NeZero p]
 /-! ## The Sail bridge -/
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-2 Sail `LOAD`. -/
-noncomputable def spec_lh (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
+@[expose] noncomputable def spec_lh (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
     SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_LOAD imm (.Regidx rs1) (.Regidx rd) is_unsigned (width := 2)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the extended loaded word into `rd`. -/
-def sp1_lh (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
+@[expose] def sp1_lh (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits (.Regidx rd) val64
   pure RETIRE_SUCCESS
@@ -251,14 +255,14 @@ lemma loadHalf_hval (input : Inputs (ZMod p)) (isU : Bool)
 so `LoadHalfChip.advance` can be supplied *as* `kind.advance`. Straight-line `next_pc = pc+4`,
 ITypeReader adapter, `rdWrite = #v[selected_half, 65535·msb, 65535·msb, 65535·msb]`, opcode
 `is_lh·30 + is_lhu·33`, `commit = .regWrite`. -/
-def rowView (inp : Inputs (ZMod p)) (_cols : LoadHalfChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (_cols : LoadHalfChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, LoadHalfChip.isReal inp,
     #v[inp.selected_half, 65535 * inp.msb, 65535 * inp.msb, 65535 * inp.msb],
     inp.is_lh * 30 + inp.is_lhu * 33, .regWrite⟩
 
 /-- LoadHalf's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -277,7 +281,7 @@ LH/LHU one-hot, the loaded-limb bound (`selected_half < 2^16` — a genuine prec
 the committed limb as its two little-endian bytes; NOT in the chip `Spec`, which carries
 `U16MSBOperation.Spec` instead), the **2-byte alignment**, the address bounds, and the
 **two-byte memory-read binding**. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadHalfChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadHalfChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a ≠ 0 ∧
   (inp.state.pc[0]).val < 2 ^ 16 ∧
@@ -351,7 +355,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
       (fun hu => by rw [hu, one_mul] at h_lhu_gate; exact h_lhu_gate)
       (Or.inr ⟨hlhu, hlh, rfl⟩)
 
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "LoadHalf"
   Inputs := LoadHalfChip.Inputs
   Cols := LoadHalfChip.Columns

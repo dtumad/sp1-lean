@@ -1,4 +1,6 @@
-import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # ShiftLeft — circuit-grounding contracts
@@ -7,6 +9,8 @@ Folded structural facts used by whole-machine grounding. Arithmetic meaning rema
 `ShiftLeftChip.Spec`; this file projects only the retained reader, state/adapter passthrough, and
 the chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -22,7 +26,7 @@ structure ShiftLeftChip.ControlFacts
   opA0Zero : opA0 = 0
 
 /-- The exact one-hot selector proposition consumed by ShiftLeft's `advanceReady`. -/
-def ShiftLeftChip.ActiveSelector (cols : ShiftLeftChip.Columns (ZMod p)) : Prop :=
+@[expose] def ShiftLeftChip.ActiveSelector (cols : ShiftLeftChip.Columns (ZMod p)) : Prop :=
   (cols.is_sll = 1 ∧ cols.is_sllw = 0) ∨
     (cols.is_sllw = 1 ∧ cols.is_sll = 0)
 
@@ -144,12 +148,12 @@ theorem ShiftLeftChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ShiftLeftChip.eval_columns]
 
 /-- The completed ShiftLeft columns at one physical component row. -/
-noncomputable def ShiftLeftChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftLeftChip.physicalCols (env : Environment (ZMod p)) :
     ShiftLeftChip.Columns (ZMod p) :=
   ({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed ShiftLeft row view at one physical component row. -/
-noncomputable def ShiftLeftChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def ShiftLeftChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ShiftLeftChip.rowView
     (({ circuit := ShiftLeftChip.circuit (p := p), Assumptions := (ShiftLeftChip.circuit (p := p)).Assumptions, generation := ShiftLeftChip.generation } : Component (ZMod p)).rowInput env)

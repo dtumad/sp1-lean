@@ -1,11 +1,15 @@
+module
+
 import SP1Clean.Proofs.Chips.DivRemChip.Assembly
-import SP1Clean.Proofs.Chips.DivRemChip.Defs
+public import SP1Clean.Proofs.Chips.DivRemChip.Defs
 
 /-! # `DivRemChip` — shared signed-family evidence lemmas
 
 These small, circuit-independent lemmas isolate the two semantic facts shared by the signed 64-bit
 and signed word cases: the conditional two's-complement absolute-value witness and the conversion of
 the row's zero limb-sum constraint into a zero `BitVec`. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -34,7 +38,7 @@ lemma signedAbsBehavior {x abs negValue : Word (ZMod p)} {neg event : ZMod p}
 
 /-- Four genuine u16 limbs whose field sum is zero form the zero 64-bit word. This is the semantic
 readout needed from DivRem's `E228` sign constraint. -/
-lemma toBitVec64_eq_zero_of_limb_sum_eq_zero {w : Word (ZMod p)} (hw : w.isU64)
+private lemma toBitVec64_eq_zero_of_limb_sum_eq_zero {w : Word (ZMod p)} (hw : w.isU64)
     (hsum : w[0] + w[1] + w[2] + w[3] = 0) : w.toBitVec64 = 0#64 := by
   obtain ⟨h0, h1, h2, h3⟩ := Word.lt_cases_of_isU64 hw
   have hp : 2 ^ 24 < p := Fact.out
@@ -102,6 +106,7 @@ lemma signedAbs_of_asserts {x abs value : Word (ZMod p)} {neg event is_real : ZM
     · rw [he] at v3
       linear_combination -v3
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The Euclidean remainder-magnitude bound `|remainder| < |c|`, read off the raw `E299…E307` row
 equations on a nonzero divisor. `max(|c|, 1)` collapses to `|c|`, the range-check multiplicity is
 `1`, and the `LtOperationUnsigned` comparison bit is therefore forced. Shared verbatim by the

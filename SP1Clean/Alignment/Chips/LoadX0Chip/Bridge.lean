@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for LoadX0 (loads into x0)
@@ -18,6 +20,8 @@ the read merely has to succeed (via `run_vmem_read_of_width_N'`), after which th
 `wX_bits (.Regidx 0#5)` write collapse to nothing. Four width-core lemmas (1/2/4/8 bytes, each generic in
 `is_unsigned`) feed the seven per-opcode theorems `correct_loadX0_{lb,lbu,lh,lhu,lw,lwu,ld}`. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.LoadX0Sail
 
@@ -28,27 +32,27 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and return `RETIRE_SUCCESS` — the loaded word is
 discarded because the destination is `x0`. -/
-def sp1_loadX0 (pc : BitVec 64) : SailM ExecutionResult := do
+@[expose] def sp1_loadX0 (pc : BitVec 64) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   pure RETIRE_SUCCESS
 
 /-- The RISC-V spec for a load-into-`x0`: advance `nextPC`, then execute the Sail `LOAD` at the given
 width / sign mode. Each named opcode spec is an instance of this. -/
-noncomputable def specX0 (is_unsigned : Bool) (width : Nat)
+@[expose] noncomputable def specX0 (is_unsigned : Bool) (width : Nat)
     (imm : BitVec 12) (rs1 rd : BitVec 5) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_LOAD imm (.Regidx rs1) (.Regidx rd) is_unsigned width
 
 /-- The seven per-opcode specs, by width and sign mode. -/
-noncomputable def spec_loadX0_lb  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 1 imm rs1 rd
-noncomputable def spec_loadX0_lbu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  1 imm rs1 rd
-noncomputable def spec_loadX0_lh  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 2 imm rs1 rd
-noncomputable def spec_loadX0_lhu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  2 imm rs1 rd
-noncomputable def spec_loadX0_lw  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 4 imm rs1 rd
-noncomputable def spec_loadX0_lwu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  4 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lb  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 1 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lbu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  1 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lh  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 2 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lhu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  2 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lw  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 false 4 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_lwu (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  4 imm rs1 rd
 -- (`true` at width 8 is decoder-unreachable — `valid_load_encdec` forbids `(8, true)` — and
 -- inert: extension is the identity at 64 bits. The `kind.advance` path uses `loadOpcode 8 false`.)
-noncomputable def spec_loadX0_ld  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  8 imm rs1 rd
+@[expose] noncomputable def spec_loadX0_ld  (imm : BitVec 12) (rs1 rd : BitVec 5) := specX0 true  8 imm rs1 rd
 
 /-- Shared post-`nextPC`-write state bookkeeping: `isInitialized` / `isValidMemConfig` / the `rs1`
 register read all survive the `nextPC` insert (it is none of the config registers). -/
@@ -84,7 +88,7 @@ Each proves the read succeeds and the `x0` write is discarded, so `specX0 _ W im
 `sp1_loadX0 pc`. Generic in `is_unsigned` (the discarded `extend_value` mode). -/
 
 omit [Fact (2 ^ 17 < p)] in
-theorem loadX0_w1 (is_unsigned : Bool)
+private theorem loadX0_w1 (is_unsigned : Bool)
     (rs1_idx : BitVec 5) (imm : BitVec 12) (reg_val : BitVec 64) (data₀ : BitVec 8)
     (pc : BitVec 64) (s : SailState) (hs : SailState.isInitialized s)
     (hconfig : SailState.isValidMemConfig s hs)
@@ -116,7 +120,7 @@ theorem loadX0_w1 (is_unsigned : Bool)
     LeanRV64D.Functions.xlen_bytes, PreSail.sail_assert, show (FreeM.pure () : SailM Unit) = pure () from rfl, hread]
 
 omit [Fact (2 ^ 17 < p)] in
-theorem loadX0_w2 (is_unsigned : Bool)
+private theorem loadX0_w2 (is_unsigned : Bool)
     (rs1_idx : BitVec 5) (imm : BitVec 12) (reg_val : BitVec 64) (data₀ data₁ : BitVec 8)
     (pc : BitVec 64) (s : SailState) (hs : SailState.isInitialized s)
     (hconfig : SailState.isValidMemConfig s hs)
@@ -150,7 +154,7 @@ theorem loadX0_w2 (is_unsigned : Bool)
     LeanRV64D.Functions.xlen_bytes, PreSail.sail_assert, show (FreeM.pure () : SailM Unit) = pure () from rfl, hread]
 
 omit [Fact (2 ^ 17 < p)] in
-theorem loadX0_w4 (is_unsigned : Bool)
+private theorem loadX0_w4 (is_unsigned : Bool)
     (rs1_idx : BitVec 5) (imm : BitVec 12) (reg_val : BitVec 64)
     (data₀ data₁ data₂ data₃ : BitVec 8)
     (pc : BitVec 64) (s : SailState) (hs : SailState.isInitialized s)
@@ -190,7 +194,7 @@ theorem loadX0_w4 (is_unsigned : Bool)
     LeanRV64D.Functions.xlen_bytes, PreSail.sail_assert, show (FreeM.pure () : SailM Unit) = pure () from rfl, hread]
 
 omit [Fact (2 ^ 17 < p)] in
-theorem loadX0_w8 (is_unsigned : Bool)
+private theorem loadX0_w8 (is_unsigned : Bool)
     (rs1_idx : BitVec 5) (imm : BitVec 12) (reg_val : BitVec 64)
     (data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ : BitVec 8)
     (pc : BitVec 64) (s : SailState) (hs : SailState.isInitialized s)
@@ -454,12 +458,12 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 Straight-line `next_pc = pc+4`, ITypeReader adapter, the umbrella `isReal` selector, `rdWrite`
 the zero word (the `x0` destination discards the read), the weighted-selector `opcodeVal`, and
 `commit = .noWrite`. -/
-def rowView (inp : Inputs (ZMod p)) (_cols : LoadX0Chip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (_cols : LoadX0Chip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, isReal inp, #v[(0 : ZMod p), 0, 0, 0], opcodeVal inp, .noWrite⟩
 
 /-- LoadX0's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadX0Chip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadX0Chip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -479,7 +483,7 @@ low-pc-limb bound, and — since LoadX0 bundles seven load opcodes behind a weig
 disjunct carries only what its width-`N` no-write adapter consumes: the opcode value, the width-`N`
 alignment (widths ≥ 2), the wrapped-address bounds (`hi`/`lo`), and the **existence** of the `N` read
 bytes (the values are discarded, so they are existentially quantified rather than pinned to columns). -/
-def advanceReady (inp : Inputs (ZMod p)) (_cols : LoadX0Chip.Columns (ZMod p))
+@[expose] def advanceReady (inp : Inputs (ZMod p)) (_cols : LoadX0Chip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a = 0 ∧
   (inp.state.pc[0]).val < 2 ^ 16 ∧
@@ -626,7 +630,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadX0Chip.Columns (ZMod p))
 
 /-- `ChipKind` registration for LoadX0 (all seven load opcodes into `x0`). The loaded word is discarded;
 `advance` is the seven-way per-opcode no-register-write transition. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "LoadX0"
   Inputs := LoadX0Chip.Inputs
   Cols := LoadX0Chip.Columns

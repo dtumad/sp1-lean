@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.Operations
-import SP1Clean.Math.Word
+module
+
+public import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.Math.Word
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
 
@@ -10,13 +12,15 @@ complement `65535 - b[i]`), the forward `subwSemantics_of_carries`, and the conv
 `carries_of_subwSemantics` — the borrow-form analog of `AddwOperation`. Mirrors
 `sp1/crates/core/machine/src/operations/subw.rs`. -/
 
+public section
+
 namespace SP1Clean.SubwOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The borrow-bool + low-limb-range form of the two-limb subtract chain (carry init `1`,
 complement `65535 - b[i]`), against the witnessed low limbs `cols.value[0]`, `cols.value[1]`. -/
-def RawSpec (a b : Word (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def RawSpec (a b : Word (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   let c0 : ZMod p := (a[0] + 65535 - b[0] - cols.value[0] + 1) * 65536⁻¹
   let c1 : ZMod p := (a[1] + 65535 - b[1] - cols.value[1] + c0) * 65536⁻¹
   (c0 = 0 ∨ c0 = 1) ∧ (c1 = 0 ∨ c1 = 1) ∧

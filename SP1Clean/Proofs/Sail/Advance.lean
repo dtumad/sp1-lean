@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Semantics.Sail.SailMemoryExecute
 import SP1Clean.Semantics.Sail.SailControlExecute
-import SP1Clean.Semantics.Sail.SailArithmeticExecute
-import SP1Clean.Soundness.RowEffectDefs
-import SP1Clean.Semantics.ISA.RV64
-import SP1Clean.Semantics.Sail.SailPure
+public import SP1Clean.Semantics.Sail.SailArithmeticExecute
+public import SP1Clean.Soundness.RowEffectDefs
+public import SP1Clean.Semantics.ISA.RV64
+public import SP1Clean.Semantics.Sail.SailPure
 import SP1Clean.Semantics.Sail.SailExecuteDispatch
 
 /-! # Phase 4 — the uniform per-chip `advance` (Sail-step obligation)
@@ -15,6 +17,8 @@ into each chip's Sail-step obligation (`ChipKind.advance`, `Soundness/ChipRow.le
 The load-bearing goal is **uniformity**: one `sp1Effect` (a function of the committed `RowView`), one
 generic `advance_write_core` proof, and thin per-chip adapters — replacing the 25 bespoke per-chip
 Sail-step predicates so the audit surface is a single statement. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.Advance
@@ -28,11 +32,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The row's committed next-pc as a 64-bit value — data-dependent (straight-line `pc+4` or the control-flow
 target), read uniformly off the RowView's `next_pc` limbs via `sndPcOf (stateAccess v)`. -/
-def sndPcBV (v : Trace.RowView (ZMod p)) : BitVec 64 := sndPcOf (stateAccess v)
+@[expose] def sndPcBV (v : Trace.RowView (ZMod p)) : BitVec 64 := sndPcOf (stateAccess v)
 
 /-- The row's `rd` register index, inverting the committed `op_a = (rd.toNat : ZMod p)` (canonical for a
 real row where `rd.toNat < 32 < p`). -/
-def rdOf (v : Trace.RowView (ZMod p)) : regidx := .Regidx (BitVec.ofNat 5 v.adapter.op_a.val)
+@[expose] def rdOf (v : Trace.RowView (ZMod p)) : regidx := .Regidx (BitVec.ofNat 5 v.adapter.op_a.val)
 
 /-- **The single uniform SP1 chip effect** (a function of the committed `RowView`): commit the next-pc, then
 write `rd = op_a` with the committed `rdWrite`. Every register-writing family's `sp1_<op>` equals

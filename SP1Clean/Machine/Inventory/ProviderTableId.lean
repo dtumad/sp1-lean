@@ -7,7 +7,7 @@ public import SP1Clean.Semantics.ISA.InstructionChipId
 # Stable identities for native provider and boundary tables
 
 Instruction tables and provider tables have different semantic roles and therefore different
-identity types. `ProviderTableId` names the 29 non-instruction tables appended to the native
+identity types. `ProviderTableId` names the 30 non-instruction tables appended to the native
 ensemble without importing Clean components or proof-layer provider implementations.
 
 The seventeen Range tables are indexed rather than copied into seventeen constructors. This keeps

@@ -1,5 +1,9 @@
-import SP1Clean.Alignment.Chips.DivRemChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.DivRemChip.Bridge
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Soundness.TypedMemory
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # DivRem — circuit-grounding contracts
 
@@ -9,6 +13,8 @@ adapter passthrough, and the physical `op_a_0 = 0` routing assertion needed by w
 grounding.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -16,7 +22,7 @@ open Air.Flat Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The exact R-type reader input retained after DivRem's 210-cell witness prefix. -/
-def DivRemChip.rTypeReaderInput (input : Var DivRemChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def DivRemChip.rTypeReaderInput (input : Var DivRemChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let cols := DivRemChip.populatedRowAt input offset
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
@@ -48,6 +54,22 @@ private theorem DivRemChip.divRemCore_mem
   right; right; right; left
   simp only [DivRemChip.populateRow_output_eq, Nat.add_zero]
 
+/-- The retained arithmetic assertion inherits the parent constraints at the
+post-witness offset. Keep the witness variables abstract when opening the core. -/
+private theorem DivRemChip.coreShallow (input : Var DivRemChip.Inputs (ZMod p)) (offset : ℕ)
+    (env : Environment (ZMod p))
+    (rowConstraints : ((DivRemChip.main input).operations offset).ConstraintsHold env) :
+    ConstraintsHold.Shallow env
+      ((DivRemCore.main (DivRemChip.populatedRowAt input offset)).operations (offset + 210)) := by
+  let cols := DivRemChip.populatedRowAt input offset
+  have coreFlat := constraintsHoldFlat_subcircuit_of_mem env
+    ((DivRemChip.main input).operations offset)
+    (DivRemCore.circuit.toSubcircuit (offset + 210) cols)
+    (DivRemChip.divRemCore_mem input offset) rowConstraints
+  apply FlatOperation.shallowConstraints_of_constraintsHoldFlat
+  simpa only [DivRemCore.circuit, FormalAssertion.toSubcircuit,
+    Operations.toNested_toFlat] using coreFlat
+
 /-- DivRemCore's shallow constraint contract exposes the final physical routing assertion without
 normalizing either multiplication subcircuit or the byte-interaction tail. -/
 private theorem DivRemChip.opA0_eq_zero_of_coreShallowConstraints
@@ -64,10 +86,7 @@ private theorem DivRemChip.opA0_eq_zero_of_coreShallowConstraints
 /-- DivRem's completed circuit output is exactly the named folded witness layout. -/
 theorem DivRemChip.circuit_output_eq (input : Var DivRemChip.Inputs (ZMod p)) (offset : ℕ) :
     (DivRemChip.circuit (p := p)).output input offset =
-      DivRemChip.populatedRowAt input offset := by
-  change (DivRemChip.elaborated (p := p)).output input offset = _
-  rw [← DivRemChip.elaborated.output_eq, DivRemChip.main_output_eq_populateRow,
-    DivRemChip.populateRow_output_eq]
+      DivRemChip.populatedRowAt input offset := rfl
 
 /-- The completed circuit retains `DivRemChip.main` as its physical row program.  Naming this
 projection prevents contract constructors from unfolding the full circuit record during unification. -/
@@ -123,15 +142,7 @@ theorem DivRemChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
   let cols := DivRemChip.populatedRowAt input offset
   have rowConstraints : ((DivRemChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have coreFlat := constraintsHoldFlat_subcircuit_of_mem env
-    ((DivRemChip.main input).operations offset)
-    (DivRemCore.circuit.toSubcircuit (offset + 210) cols)
-    (DivRemChip.divRemCore_mem input offset) rowConstraints
-  have coreShallow : ConstraintsHold.Shallow env
-      ((DivRemCore.main cols).operations (offset + 210)) := by
-    apply FlatOperation.shallowConstraints_of_constraintsHoldFlat
-    simpa only [DivRemCore.circuit, FormalAssertion.toSubcircuit,
-      Operations.toNested_toFlat] using coreFlat
+  have coreShallow := DivRemChip.coreShallow input offset env rowConstraints
   have flagZero := DivRemChip.opA0_eq_zero_of_coreShallowConstraints env cols
     (offset + 210) coreShallow
   have inputEq : Eval.eval env input =
@@ -141,26 +152,33 @@ theorem DivRemChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
   rw [← inputEq, DivRemChip.eval_inputs, Readers.RTypeReader.eval_opA0]
   exact flagZero
 
+omit [Fact (2 ^ 24 < p)] in
+private theorem DivRemChip.rowViewOpA0 (inp : DivRemChip.Inputs (ZMod p))
+    (cols : DivRemChip.Columns (ZMod p)) (same : inp.adapter = cols.adapter)
+    (zero : inp.adapter.op_a_0 = 0) :
+    (DivRemChip.rowView inp cols).adapter.op_a_0 = 0 := by
+  change cols.adapter.op_a_0 = 0
+  rwa [← same]
+
 /-- Row-view form of DivRem's physical routing assertion. -/
 theorem DivRemChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
       ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
     (DivRemChip.rowView
       (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 := by
-  change (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
-  rw [← DivRemChip.inputOutputAdapter env]
-  exact DivRemChip.inputOpA0_eq_zero_of_constraints env constraints
+      (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 :=
+  DivRemChip.rowViewOpA0 _ _ (DivRemChip.inputOutputAdapter env)
+    (DivRemChip.inputOpA0_eq_zero_of_constraints env constraints)
 
 /-! ## Physical row view and the ECALL opcode exclusion -/
 
 /-- The completed DivRem columns at one physical component row. -/
-noncomputable def DivRemChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def DivRemChip.physicalCols (env : Environment (ZMod p)) :
     DivRemChip.Columns (ZMod p) :=
   ({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowOutput env
 
 /-- The completed DivRem row view at one physical component row. -/
-noncomputable def DivRemChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def DivRemChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   DivRemChip.rowView
     (({ circuit := DivRemChip.circuit (p := p), Assumptions := (DivRemChip.circuit (p := p)).Assumptions, generation := DivRemChip.generation } : Component (ZMod p)).rowInput env)
@@ -225,7 +243,6 @@ private theorem DivRemChip.encodedOpcode_ne_ecall {f0 f1 f2 f3 f4 f5 f6 f7 : ZMo
   have hvals := DivRemChip.flags_val_sum b0 b1 b2 b3 b4 b5 b6 b7 hsum
   intro h
   have hp := Fact.out (p := 2 ^ 17 < p)
-  have : NeZero p := ⟨by omega⟩
   have hcast : f0 * 16 + f1 * 18 + f2 * 15 + f3 * 17 + f4 * 25 + f5 * 27 + f6 * 26 + f7 * 28 =
       ((f0.val * 16 + f1.val * 18 + f2.val * 15 + f3.val * 17 + f4.val * 25 + f5.val * 27 +
         f6.val * 26 + f7.val * 28 : ℕ) : ZMod p) := by
@@ -250,15 +267,7 @@ theorem DivRemChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
   let cols := DivRemChip.populatedRowAt input offset
   have rowConstraints : ((DivRemChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have coreFlat := constraintsHoldFlat_subcircuit_of_mem env
-    ((DivRemChip.main input).operations offset)
-    (DivRemCore.circuit.toSubcircuit (offset + 210) cols)
-    (DivRemChip.divRemCore_mem input offset) rowConstraints
-  have coreShallow : ConstraintsHold.Shallow env
-      ((DivRemCore.main cols).operations (offset + 210)) := by
-    apply FlatOperation.shallowConstraints_of_constraintsHoldFlat
-    simpa only [DivRemCore.circuit, FormalAssertion.toSubcircuit,
-      Operations.toNested_toFlat] using coreFlat
+  have coreShallow := DivRemChip.coreShallow input offset env rowConstraints
   obtain ⟨hsum, b0, b1, b2, b3, b4, b5, b6, b7⟩ :=
     DivRemChip.selectionFacts_of_coreShallowConstraints env cols (offset + 210) coreShallow
   have outputEq : Eval.eval env ((DivRemChip.circuit (p := p)).output input offset) =

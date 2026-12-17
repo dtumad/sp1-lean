@@ -1,10 +1,14 @@
-import SP1Clean.Soundness.SP1Ensemble
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
 
 /-! # Selector binary facts from physical chip constraints
 
 The active-row selector is structural AIR data, not execution semantics.  This module derives it from
 the shallow top-level gate of each actual Clean chip, independently of the chip's semantic `Spec`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -13,7 +17,7 @@ open Air.Flat Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The physical constraints of a circuit force the selector exposed by its row view to be binary. -/
-def CircuitSelectorBinary {Input Output : TypeMap}
+@[expose] def CircuitSelectorBinary {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -26,7 +30,7 @@ def CircuitSelectorBinary {Input Output : TypeMap}
 
 /-- A supported descriptor's physical constraints force the selector of the row decoded from those
 same physical columns to be binary. -/
-def SelectorConstraintShape (chip : SupportedChip p) : Prop :=
+@[expose] def SelectorConstraintShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let env := Environment.fromArray physical data
     chip.table.operations.ConstraintsHold env →

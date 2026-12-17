@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.SP1Ensemble
-import SP1Clean.Soundness.BumpDecode
-import SP1ToMathlib.RankedGrounding
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
+public import SP1Clean.Soundness.BumpDecode
+public import SP1ToMathlib.RankedGrounding
 import SP1Clean.Soundness.TypedSelectors
-import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Typed State transitions emitted by instruction rows
 
@@ -10,6 +12,8 @@ The State edge of a row is read from the actual Clean interaction pair.  `RowVie
 semantic projection consumed by the existing Sail bridge; the lemmas in this module identify that
 projection with the emitted messages.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -19,47 +23,47 @@ open SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The State pull payload determined by a chip's shared CPU-state block. -/
-def cpuStatePullMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
+@[expose] def cpuStatePullMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
     (state : Circuits.Types.CPUState R) : StateMsg R :=
   ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536,
     state.pc[0], state.pc[1], state.pc[2]⟩
 
 /-- A State push payload with an explicit successor PC and clock increment. -/
-def cpuStateNextMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
+@[expose] def cpuStateNextMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
     (state : Circuits.Types.CPUState R) (nextPc : Vector R 3) (clkInc : R) : StateMsg R :=
   ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536 + clkInc,
     nextPc[0], nextPc[1], nextPc[2]⟩
 
 /-- The ordinary `pc + 4`, `clk + 8` specialization used by every non-control-flow core chip. -/
-def cpuStatePushMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
+@[expose] def cpuStatePushMessage {R : Type} [Add R] [Mul R] [OfNat R 65536]
     [OfNat R 8] [OfNat R 4] (state : Circuits.Types.CPUState R) : StateMsg R :=
   ⟨state.clk_high, state.clk_0_16 + state.clk_16_24 * 65536 + 8,
     state.pc[0] + 4, state.pc[1], state.pc[2]⟩
 
 /-- Current-state message denoted by a semantic row view. -/
-def statePullOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def statePullOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
   let access := stateAccess view
   ⟨access.clk_high, access.clk_low, access.pc[0], access.pc[1], access.pc[2]⟩
 
 /-- Successor-state message denoted by a semantic row view. -/
-def statePushOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def statePushOfView (view : Trace.RowView (ZMod p)) : StateMsg (ZMod p) :=
   let access := stateAccess view
   ⟨access.clk_high, access.clk_low + access.clk_inc,
     access.next_pc[0], access.next_pc[1], access.next_pc[2]⟩
 
 /-- Current-state message denoted by the existing semantic row view. -/
-def statePullMessage (row : ChipRow p) : StateMsg (ZMod p) := statePullOfView row.view
+@[expose] def statePullMessage (row : ChipRow p) : StateMsg (ZMod p) := statePullOfView row.view
 
 /-- Successor-state message denoted by the existing semantic row view. -/
-def statePushMessage (row : ChipRow p) : StateMsg (ZMod p) := statePushOfView row.view
+@[expose] def statePushMessage (row : ChipRow p) : StateMsg (ZMod p) := statePushOfView row.view
 
 /-- Public initial State message emitted by the boundary verifier. -/
-def initialBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def initialBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
   ⟨publicInput.init_clk_high, publicInput.init_clk_low, publicInput.init_pc0,
     publicInput.init_pc1, publicInput.init_pc2⟩
 
 /-- Public final State message consumed by the boundary verifier. -/
-def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (ZMod p) :=
   ⟨publicInput.final_clk_high, publicInput.final_clk_low, publicInput.final_pc0,
     publicInput.final_pc1, publicInput.final_pc2⟩
 
@@ -78,7 +82,7 @@ def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (Z
 /-- Exact State emissions for a typed circuit and its semantic row view.  This circuit-level form is
 the chip-local audit surface: it avoids dependent projections through `SupportedChip`, while the
 descriptor-level `StateEmissionShape` below remains the statement consumed by witness decoding. -/
-def CircuitStateEmissionShape {Input Output : TypeMap}
+@[expose] def CircuitStateEmissionShape {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -91,7 +95,7 @@ def CircuitStateEmissionShape {Input Output : TypeMap}
        stateChannel.pushedIfValue rowView.is_real (statePushOfView rowView)]
 
 /-- The raw State emission shape expected of one supported instruction row. -/
-def StateEmissionShape (chip : SupportedChip p) : Prop :=
+@[expose] def StateEmissionShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let row := chip.decodeRow data physical
     chip.table.operations.interactionValuesWith stateChannel.toRaw
@@ -102,7 +106,7 @@ def StateEmissionShape (chip : SupportedChip p) : Prop :=
 /-- The small circuit-local interface needed to identify actual Clean State interactions with the
 semantic row view.  Keeping `Input`, `Output`, `circuit`, and `view` explicit prevents Lean from
 unfolding an entire dependent `SupportedChip` descriptor for each field equation. -/
-def CircuitStateExposureContract {Input Output : TypeMap}
+@[expose] def CircuitStateExposureContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -361,7 +365,7 @@ theorem DecodedInstructionRow.stateInteractions_binary
   exact statePair_binary _ binary _ _
 
 /- Add is the first concrete check of the shared State-emission contract. -/
-theorem addChip_stateEmissionShape : StateEmissionShape
+private theorem addChip_stateEmissionShape : StateEmissionShape
     (⟨.add, AddChip.kind, AddChip.circuit, AddChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (AddChip.circuit (p := p)), AddChip.rowView
   all_goals
@@ -369,7 +373,7 @@ theorem addChip_stateEmissionShape : StateEmissionShape
     simp only [AddChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, AddChip.rowView, circuit_norm]
 
-theorem addiChip_stateEmissionShape : StateEmissionShape
+private theorem addiChip_stateEmissionShape : StateEmissionShape
     (⟨.addi, AddiChip.kind, AddiChip.circuit, AddiChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (AddiChip.circuit (p := p)), AddiChip.rowView
   all_goals
@@ -377,7 +381,7 @@ theorem addiChip_stateEmissionShape : StateEmissionShape
     simp only [AddiChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, AddiChip.rowView, circuit_norm]
 
-theorem addwChip_stateEmissionShape : StateEmissionShape
+private theorem addwChip_stateEmissionShape : StateEmissionShape
     (⟨.addw, AddwChip.kind, AddwChip.circuit, AddwChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (AddwChip.circuit (p := p)), AddwChip.rowView
   all_goals
@@ -385,7 +389,7 @@ theorem addwChip_stateEmissionShape : StateEmissionShape
     simp only [AddwChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, AddwChip.rowView, circuit_norm]
 
-theorem subChip_stateEmissionShape : StateEmissionShape
+private theorem subChip_stateEmissionShape : StateEmissionShape
     (⟨.sub, SubChip.kind, SubChip.circuit, SubChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (SubChip.circuit (p := p)), SubChip.rowView
   all_goals
@@ -393,7 +397,7 @@ theorem subChip_stateEmissionShape : StateEmissionShape
     simp only [SubChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, SubChip.rowView, circuit_norm]
 
-theorem subwChip_stateEmissionShape : StateEmissionShape
+private theorem subwChip_stateEmissionShape : StateEmissionShape
     (⟨.subw, SubwChip.kind, SubwChip.circuit, SubwChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (SubwChip.circuit (p := p)), SubwChip.rowView
   all_goals
@@ -401,7 +405,7 @@ theorem subwChip_stateEmissionShape : StateEmissionShape
     simp only [SubwChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, SubwChip.rowView, circuit_norm]
 
-theorem bitwiseChip_stateEmissionShape : StateEmissionShape
+private theorem bitwiseChip_stateEmissionShape : StateEmissionShape
     (⟨.bitwise, BitwiseChip.kind, BitwiseChip.circuit, BitwiseChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (BitwiseChip.circuit (p := p)), BitwiseChip.rowView
@@ -414,7 +418,7 @@ theorem bitwiseChip_stateEmissionShape : StateEmissionShape
       stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, BitwiseChip.rowView, circuit_norm]
 
-theorem ltChip_stateEmissionShape : StateEmissionShape
+private theorem ltChip_stateEmissionShape : StateEmissionShape
     (⟨.lt, LtChip.kind, LtChip.circuit, LtChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (LtChip.circuit (p := p)), LtChip.rowView
   · intros
@@ -425,7 +429,7 @@ theorem ltChip_stateEmissionShape : StateEmissionShape
     simp only [LtChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, LtChip.rowView, circuit_norm]
 
-theorem shiftLeftChip_stateEmissionShape : StateEmissionShape
+private theorem shiftLeftChip_stateEmissionShape : StateEmissionShape
     (⟨.shiftLeft, ShiftLeftChip.kind, ShiftLeftChip.circuit, ShiftLeftChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (ShiftLeftChip.circuit (p := p)), ShiftLeftChip.rowView
@@ -436,7 +440,7 @@ theorem shiftLeftChip_stateEmissionShape : StateEmissionShape
       statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
       ShiftLeftChip.rowView, circuit_norm]
 
-theorem shiftRightChip_stateEmissionShape : StateEmissionShape
+private theorem shiftRightChip_stateEmissionShape : StateEmissionShape
     (⟨.shiftRight, ShiftRightChip.kind, ShiftRightChip.circuit, ShiftRightChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (ShiftRightChip.circuit (p := p)), ShiftRightChip.rowView
@@ -447,7 +451,7 @@ theorem shiftRightChip_stateEmissionShape : StateEmissionShape
       statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
       ShiftRightChip.rowView, circuit_norm]
 
-theorem jalChip_stateEmissionShape : StateEmissionShape
+private theorem jalChip_stateEmissionShape : StateEmissionShape
     (⟨.jal, JalChip.kind, JalChip.circuit, JalChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStart (JalChip.circuit (p := p)), JalChip.rowView
   refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
@@ -462,7 +466,7 @@ theorem jalChip_stateEmissionShape : StateEmissionShape
       statePushOfView, stateAccess, cpuStatePullMessage, cpuStateNextMessage,
       JalChip.rowView, circuit_norm]
 
-theorem jalrChip_stateEmissionShape : StateEmissionShape
+private theorem jalrChip_stateEmissionShape : StateEmissionShape
     (⟨.jalr, JalrChip.kind, JalrChip.circuit, JalrChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStart (JalrChip.circuit (p := p)), JalrChip.rowView
   refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
@@ -478,7 +482,7 @@ theorem jalrChip_stateEmissionShape : StateEmissionShape
       statePushOfView, stateAccess, cpuStatePullMessage, cpuStateNextMessage,
       JalrChip.rowView, circuit_norm]
 
-theorem branchChip_stateEmissionShape : StateEmissionShape
+private theorem branchChip_stateEmissionShape : StateEmissionShape
     (⟨.branch, BranchChip.kind, BranchChip.circuit, BranchChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStart (BranchChip.circuit (p := p)), BranchChip.rowView
   refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
@@ -494,7 +498,7 @@ theorem branchChip_stateEmissionShape : StateEmissionShape
       cpuStatePullMessage, cpuStateNextMessage, BranchChip.rowView,
       circuit_norm]
 
-theorem uTypeChip_stateEmissionShape : StateEmissionShape
+private theorem uTypeChip_stateEmissionShape : StateEmissionShape
     (⟨.uType, UTypeChip.kind, UTypeChip.circuit, UTypeChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (UTypeChip.circuit (p := p)), UTypeChip.rowView
   · intros
@@ -505,7 +509,7 @@ theorem uTypeChip_stateEmissionShape : StateEmissionShape
     simp [UTypeChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, UTypeChip.rowView, circuit_norm]
 
-theorem loadDoubleChip_stateEmissionShape : StateEmissionShape
+private theorem loadDoubleChip_stateEmissionShape : StateEmissionShape
     (⟨.loadDouble, LoadDoubleChip.kind, LoadDoubleChip.circuit, LoadDoubleChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (LoadDoubleChip.circuit (p := p)), LoadDoubleChip.rowView
   all_goals
@@ -513,7 +517,7 @@ theorem loadDoubleChip_stateEmissionShape : StateEmissionShape
     simp only [LoadDoubleChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, LoadDoubleChip.rowView, circuit_norm]
 
-theorem loadByteChip_stateEmissionShape : StateEmissionShape
+private theorem loadByteChip_stateEmissionShape : StateEmissionShape
     (⟨.loadByte, LoadByteChip.kind, LoadByteChip.circuit, LoadByteChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStart (LoadByteChip.circuit (p := p)), LoadByteChip.rowView
@@ -526,7 +530,7 @@ theorem loadByteChip_stateEmissionShape : StateEmissionShape
       cpuStatePullMessage, cpuStatePushMessage, LoadByteChip.rowView, LoadByteChip.isReal,
       circuit_norm]
 
-theorem loadHalfChip_stateEmissionShape : StateEmissionShape
+private theorem loadHalfChip_stateEmissionShape : StateEmissionShape
     (⟨.loadHalf, LoadHalfChip.kind, LoadHalfChip.circuit, LoadHalfChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStart (LoadHalfChip.circuit (p := p)), LoadHalfChip.rowView
@@ -539,7 +543,7 @@ theorem loadHalfChip_stateEmissionShape : StateEmissionShape
       cpuStatePullMessage, cpuStatePushMessage, LoadHalfChip.rowView, LoadHalfChip.isReal,
       circuit_norm]
 
-theorem loadWordChip_stateEmissionShape : StateEmissionShape
+private theorem loadWordChip_stateEmissionShape : StateEmissionShape
     (⟨.loadWord, LoadWordChip.kind, LoadWordChip.circuit, LoadWordChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStart (LoadWordChip.circuit (p := p)), LoadWordChip.rowView
@@ -552,7 +556,7 @@ theorem loadWordChip_stateEmissionShape : StateEmissionShape
       cpuStatePullMessage, cpuStatePushMessage, LoadWordChip.rowView, LoadWordChip.isReal,
       circuit_norm]
 
-theorem loadX0Chip_stateEmissionShape : StateEmissionShape
+private theorem loadX0Chip_stateEmissionShape : StateEmissionShape
     (⟨.loadX0, LoadX0Chip.kind, LoadX0Chip.circuit, LoadX0Chip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStart (LoadX0Chip.circuit (p := p)), LoadX0Chip.rowView
   refine ⟨fun input _ => input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
@@ -566,7 +570,7 @@ theorem loadX0Chip_stateEmissionShape : StateEmissionShape
       cpuStatePullMessage, cpuStatePushMessage, LoadX0Chip.rowView, LoadX0Chip.isReal,
       circuit_norm]
 
-theorem storeByteChip_stateEmissionShape : StateEmissionShape
+private theorem storeByteChip_stateEmissionShape : StateEmissionShape
     (⟨.storeByte, StoreByteChip.kind, StoreByteChip.circuit, StoreByteChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (StoreByteChip.circuit (p := p)), StoreByteChip.rowView
   all_goals
@@ -575,7 +579,7 @@ theorem storeByteChip_stateEmissionShape : StateEmissionShape
       statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, StoreByteChip.rowView, circuit_norm]
 
-theorem storeHalfChip_stateEmissionShape : StateEmissionShape
+private theorem storeHalfChip_stateEmissionShape : StateEmissionShape
     (⟨.storeHalf, StoreHalfChip.kind, StoreHalfChip.circuit, StoreHalfChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (StoreHalfChip.circuit (p := p)), StoreHalfChip.rowView
   all_goals
@@ -583,7 +587,7 @@ theorem storeHalfChip_stateEmissionShape : StateEmissionShape
     simp only [StoreHalfChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, StoreHalfChip.rowView, circuit_norm]
 
-theorem storeWordChip_stateEmissionShape : StateEmissionShape
+private theorem storeWordChip_stateEmissionShape : StateEmissionShape
     (⟨.storeWord, StoreWordChip.kind, StoreWordChip.circuit, StoreWordChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (StoreWordChip.circuit (p := p)), StoreWordChip.rowView
   all_goals
@@ -591,7 +595,7 @@ theorem storeWordChip_stateEmissionShape : StateEmissionShape
     simp only [StoreWordChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, StoreWordChip.rowView, circuit_norm]
 
-theorem storeDoubleChip_stateEmissionShape : StateEmissionShape
+private theorem storeDoubleChip_stateEmissionShape : StateEmissionShape
     (⟨.storeDouble, StoreDoubleChip.kind, StoreDoubleChip.circuit, StoreDoubleChip.generation, rfl⟩ : SupportedChip p) := by
   stateExposureStandard (StoreDoubleChip.circuit (p := p)), StoreDoubleChip.rowView
   all_goals
@@ -599,7 +603,7 @@ theorem storeDoubleChip_stateEmissionShape : StateEmissionShape
     simp only [StoreDoubleChip.circuit, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, StoreDoubleChip.rowView, circuit_norm]
 
-theorem mulChip_stateEmissionShape : StateEmissionShape
+private theorem mulChip_stateEmissionShape : StateEmissionShape
     (⟨.mul, MulChip.kind, MulChip.circuit, MulChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (MulChip.circuit (p := p)), MulChip.rowView
@@ -610,7 +614,7 @@ theorem mulChip_stateEmissionShape : StateEmissionShape
       expose, statePullOfView, statePushOfView, stateAccess,
       cpuStatePullMessage, cpuStatePushMessage, MulChip.rowView, circuit_norm]
 
-theorem divRemChip_stateEmissionShape : StateEmissionShape
+private theorem divRemChip_stateEmissionShape : StateEmissionShape
     (⟨.divRem, DivRemChip.kind, DivRemChip.circuit, DivRemChip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (DivRemChip.circuit (p := p)), DivRemChip.rowView
@@ -621,9 +625,9 @@ theorem divRemChip_stateEmissionShape : StateEmissionShape
       Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
       statePullOfView, statePushOfView, stateAccess, cpuStatePullMessage, cpuStatePushMessage,
       DivRemChip.rowView, circuit_norm]
-    all_goals simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
 
-theorem aluX0Chip_stateEmissionShape : StateEmissionShape
+private theorem aluX0Chip_stateEmissionShape : StateEmissionShape
     (⟨.aluX0, AluX0Chip.kind, AluX0Chip.circuit, AluX0Chip.generation, rfl⟩ :
       SupportedChip p) := by
   stateExposureStandard (AluX0Chip.circuit (p := p)), AluX0Chip.rowView
@@ -709,7 +713,7 @@ theorem witness_providerStateInteractions_eq_nil
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the final-boundary State projection. -/
-theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
+private theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env
       (⟨input.final_clk_high, input.final_clk_low, input.final_pc0, input.final_pc1,
@@ -721,7 +725,7 @@ theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the initial-boundary State projection. -/
-theorem eval_initialBoundaryStateMessage (env : Environment (ZMod p))
+private theorem eval_initialBoundaryStateMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env
       (⟨input.init_clk_high, input.init_clk_low, input.init_pc0, input.init_pc1,
@@ -860,6 +864,7 @@ theorem typedEnsembleStateInteractions_eq
     List.flatMap_cons, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     stateBumpTable_typedState, haltTable_typedState, syscallInstrsTable_typedState]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Produced messages of flattened StateBump pairs are precisely the canonically re-limbed pushed
 messages of the active rows. -/
 theorem producedMessages_stateBumpTablePairs
@@ -888,6 +893,7 @@ theorem producedMessages_stateBumpTablePairs
       · rw [one, producedMessages_statePair_one]
         simp [one]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Consumed messages of flattened StateBump pairs are precisely the possibly-non-canonical pulled
 messages of the active rows. -/
 theorem consumedMessages_stateBumpTablePairs
@@ -1036,6 +1042,7 @@ theorem witness_syscallInstrsRows_haltSelectorBinary
   rw [crossing]
   exact binary
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Produced messages of flattened Halt pairs are the halted pushes of the active rows. -/
 theorem producedMessages_haltTablePairs
     (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
@@ -1061,6 +1068,7 @@ theorem producedMessages_haltTablePairs
       · rw [one, producedMessages_statePair_one]
         simp [one]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Produced messages of flattened syscall pairs are the `(clk + 264, next_pc)` pushes of the
 active rows. Same induction as the Halt table's; the two differ only in the pushed pc. -/
 theorem producedMessages_syscallInstrsTablePairs
@@ -1089,6 +1097,7 @@ theorem producedMessages_syscallInstrsTablePairs
       · rw [one, producedMessages_statePair_one]
         simp [one]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Consumed messages of flattened syscall pairs are the pre-syscall pulls of the active rows. -/
 theorem consumedMessages_syscallInstrsTablePairs
     (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
@@ -1116,6 +1125,7 @@ theorem consumedMessages_syscallInstrsTablePairs
       · rw [one, consumedMessages_statePair_one]
         simp [one]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Consumed messages of flattened Halt pairs are the pre-syscall pulls of the active rows. -/
 theorem consumedMessages_haltTablePairs
     (data : ProverData (ZMod p)) (rows : List (Array (ZMod p)))
@@ -1299,7 +1309,7 @@ theorem realDecodedStateMessages_perm
   exact messagePerm
 
 /-- The semantic State edge carried by one deterministically decoded instruction row. -/
-noncomputable def decodedStateEdge (data : ProverData (ZMod p))
+@[expose] noncomputable def decodedStateEdge (data : ProverData (ZMod p))
     (decoded : DecodedInstructionRow p) : StateMsg (ZMod p) × StateMsg (ZMod p) :=
   (statePullMessage (decoded.toChipRow data), statePushMessage (decoded.toChipRow data))
 

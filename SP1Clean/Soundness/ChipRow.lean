@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.RowView
+module
+
+public import SP1Clean.Soundness.RowView
 import SP1Clean.Semantics.Sail.SailWrap
 import SP1Clean.Math.Word
-import SP1Clean.Soundness.RowEffectDefs
+public import SP1Clean.Soundness.RowEffectDefs
 
 /-! # `ChipKind` / `ChipRow` — the heterogeneous trace row, dispatched by *value*
 
@@ -20,6 +22,8 @@ auto-generalizing `p` from a `variable` block breaks inference of the dependent 
 `view.is_real` is the **input** selector (`inp.is_real`): the chip commits it into the `is_real` column and
 gates every bus emission by it, and it is exactly what the chip `Spec`'s gated identity and the Sail bridge
 key on — so the bus gating, the semantic clause, and the Sail step all reference one selector. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.Soundness
@@ -93,18 +97,18 @@ structure ChipRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] where
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The chip-agnostic bus view (projects through `r.kind`). -/
-def ChipRow.view (r : ChipRow p) : Trace.RowView (ZMod p) := r.kind.view r.inputs r.cols
+@[expose] def ChipRow.view (r : ChipRow p) : Trace.RowView (ZMod p) := r.kind.view r.inputs r.cols
 
 /-- The optional physical RAM-access projection registered by a load/store row. -/
-def ChipRow.ramAccess (r : ChipRow p) : Option (Trace.RamAccessView (ZMod p)) :=
+@[expose] def ChipRow.ramAccess (r : ChipRow p) : Option (Trace.RamAccessView (ZMod p)) :=
   r.kind.ramAccess r.inputs r.cols
 
 /-- The row's `is_real` selector (= the input selector the buses gate on). -/
-def ChipRow.is_real (r : ChipRow p) : ZMod p := r.view.is_real
+@[expose] def ChipRow.is_real (r : ChipRow p) : ZMod p := r.view.is_real
 
 /-- The per-row in-circuit contract — the chip's verified `Spec`, the hypothesis the capstone consumes.
 (`data`-first arg order keeps `r.chipSpec data` working by dot notation.) -/
-def ChipRow.chipSpec (data : ProverData (ZMod p)) (r : ChipRow p) : Prop :=
+@[expose] def ChipRow.chipSpec (data : ProverData (ZMod p)) (r : ChipRow p) : Prop :=
   r.kind.chipSpec r.inputs r.cols data
 
 end SP1Clean.Soundness
