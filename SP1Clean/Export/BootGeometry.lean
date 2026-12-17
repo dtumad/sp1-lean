@@ -21,15 +21,6 @@ def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
 abbrev SlotInput (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :=
   fields (SlotEnsemble.width (Payload.assembly ctx) (capacities ctx caps))
 
-private theorem same_widths {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
-    {keep : RawChannel F → Prop} {a b : Ensemble F P} (same : Ensemble.SameRows keep a b) :
-    b.tables.map Component.width = a.tables.map Component.width := by
-  apply List.ext_getElem
-  · simp only [List.length_map, same.length]
-  · intro i _ right
-    rw [List.getElem_map, List.getElem_map]
-    exact (same.slot ⟨i, by simpa only [List.length_map] using right⟩).width.symm
-
 -- Compare the input and witness counts separately. Computing their sum too early
 -- makes reduction recurse through large RAM and payload widths.
 private def dimensions {F : Type} [FiniteField F] (c : Component F) :=
@@ -93,8 +84,8 @@ private theorem native_widths (ctx other : InstalledAssembly.Context) :
     (NativeShard.assembly ctx).tables.map Component.width =
       (NativeShard.assembly other).tables.map Component.width := by
   simp only [original_components, List.map_append]
-  rw [same_widths (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)),
-    same_widths (WriteSourceRegistry.sameRows other.image other.source other.target (finish other))]
+  rw [(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).widths,
+    (WriteSourceRegistry.sameRows other.image other.source other.target (finish other)).widths]
   exact congrArg₂ List.append (congrArg₂ List.append (supervisor_widths ctx other) (widths_eq rfl)) (widths_eq rfl)
 
 private theorem spatial_widths (ctx other : InstalledAssembly.Context) :
@@ -116,8 +107,8 @@ private theorem counted_widths (ctx other : InstalledAssembly.Context)
   unfold withEventCounter
   rw [(ProgramCounterInstallation.appended _ _ _ _).tables,
     (ProgramCounterInstallation.appended _ _ _ _).tables, List.map_append, List.map_append,
-    same_widths (ProgramCounterInstallation.decoration _ _ _),
-    same_widths (ProgramCounterInstallation.decoration _ _ _)]
+    (ProgramCounterInstallation.decoration _ _ _).widths,
+    (ProgramCounterInstallation.decoration _ _ _).widths]
   rw [spatial_widths ctx other]
   simp only [List.map_cons, List.map_nil, counter_width, events]
 
@@ -126,22 +117,24 @@ private theorem host_widths (ctx other : InstalledAssembly.Context)
     (HostResources.assembly ctx).tables.map Component.width =
       (HostResources.assembly other).tables.map Component.width := by
   rw [(HostResources.appended ctx).tables, (HostResources.appended other).tables,
-    List.map_append, List.map_append, same_widths (HostResources.retained ctx),
-    same_widths (HostResources.retained other)]
+    List.map_append, List.map_append, (HostResources.retained ctx).widths,
+    (HostResources.retained other).widths]
   unfold HostResources.readPrefix
-  rw [same_widths (CumulativeInstallation.retained _ _), same_widths (CumulativeInstallation.retained _ _)]
+  rw [(CumulativeInstallation.retained _ _).widths, (CumulativeInstallation.retained _ _).widths]
   exact congrArg₂ List.append (counted_widths ctx other events) (widths_eq rfl)
 
 private theorem prefix_widths (ctx other : InstalledAssembly.Context)
     (events : ctx.limits.events = other.limits.events) :
     (HintPeaks.prior ctx).tables.map Component.width =
       (HintPeaks.prior other).tables.map Component.width := by
-  change ((HostResources.assembly ctx).tables.set 109 (HostResources.allocationSeal ctx)).map _ =
-    ((HostResources.assembly other).tables.set 109 (HostResources.allocationSeal other)).map _
+  change ((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val
+      (HostResources.allocationSeal ctx)).map _ =
+    ((HostResources.assembly other).tables.set (HostResources.sealSlot other).index.val
+      (HostResources.allocationSeal other)).map _
   rw [List.map_set, List.map_set, host_widths ctx other events]
   have seals : [HostResources.allocationSeal ctx].map Component.width =
       [HostResources.allocationSeal other].map Component.width := widths_eq rfl
-  exact congrArg (List.set _ 109) (List.cons.inj seals).1
+  exact congrArg (List.set _ (HostResources.sealSlot ctx).index.val) (List.cons.inj seals).1
 
 private theorem payload_widths (ctx other : InstalledAssembly.Context) :
     (Payload.extra ctx).map Component.width = (Payload.extra other).map Component.width := by
@@ -154,10 +147,10 @@ theorem table_widths_eq (ctx other : InstalledAssembly.Context)
     (Payload.assembly ctx).tables.map Component.width =
       (Payload.assembly other).tables.map Component.width := by
   rw [(Payload.appended ctx).tables, (Payload.appended other).tables,
-    List.map_append, List.map_append, same_widths (Payload.preserved ctx), same_widths (Payload.preserved other)]
+    List.map_append, List.map_append, (Payload.preserved ctx).widths, (Payload.preserved other).widths]
   unfold Payload.prior
   rw [(HintPeaks.appended ctx).tables, (HintPeaks.appended other).tables,
-    List.map_append, List.map_append, same_widths (HintPeaks.preserved ctx), same_widths (HintPeaks.preserved other)]
+    List.map_append, List.map_append, (HintPeaks.preserved ctx).widths, (HintPeaks.preserved other).widths]
   exact congrArg₂ List.append (congrArg₂ List.append (prefix_widths ctx other events) (widths_eq rfl))
     (payload_widths ctx other)
 

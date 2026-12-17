@@ -144,8 +144,8 @@ attribute [local irreducible] SpatialReads.assembly
 
 private theorem counter_layout (ctx : InstalledAssembly.Context) :
     (SpatialReads.withEventCounter ctx).tables =
-      (SpatialReads.assembly ctx).tables.set 6 (FixedProgramProvider.EventCount.component
-        (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.image) ++
+      (SpatialReads.assembly ctx).tables.set (SpatialReads.programSlot ctx).index.val
+        (FixedProgramProvider.EventCount.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx)) ctx.image) ++
       [WeightedCounter.component (ProgramCounterInstallation.name (SpatialReads.assembly ctx))
         ctx.limits.events] := by
   unfold SpatialReads.withEventCounter
@@ -157,8 +157,9 @@ attribute [local irreducible] SpatialReads.withEventCounter
 
 private theorem host_layout (ctx : InstalledAssembly.Context) :
     (HostResources.assembly ctx).tables =
-      (((SpatialReads.withEventCounter ctx).tables.set 106 (CumulativeBudget.ReadSource.component
-        (HostResources.names ctx))).set 63 (CumulativeBudget.HintSource.component (HostResources.names ctx))) ++
+      (((SpatialReads.withEventCounter ctx).tables.set (SpatialReads.dispatchSlot ctx).index.val
+        (CumulativeBudget.ReadSource.component (HostResources.names ctx))).set (HostResources.prefixHint ctx).index.val
+        (CumulativeBudget.HintSource.component (HostResources.names ctx))) ++
         [CumulativeBudget.additionComponent (HostResources.names ctx),
          CumulativeBudget.terminalComponent (HostResources.names ctx) (HostResources.limits ctx) (by decide)] := by
   rw [(HostResources.appended ctx).tables]
@@ -169,8 +170,9 @@ attribute [local irreducible] HostResources.assembly
 
 private theorem hint_layout (ctx : InstalledAssembly.Context) :
     (HintPeaks.assembly ctx).tables =
-      (((HostResources.assembly ctx).tables.set 109 (HostResources.allocationSeal ctx)).set
-        114 HintNodeOccupancy.AllocationSource.component) ++ HintPeaks.extra ctx := by
+      (((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val
+        (HostResources.allocationSeal ctx)).set (HintPeaks.allocator ctx).index.val
+        HintNodeOccupancy.AllocationSource.component) ++ HintPeaks.extra ctx := by
   rw [(HintPeaks.appended ctx).tables]
   refine congrArg₂ List.append ?_ rfl
   rfl
@@ -206,7 +208,8 @@ private theorem peaks (same : Agree 0 (HostResources.assembly (context c hs t)).
     (HostResources.assembly (reference c)).tables) :
     Agree 0 (HintPeaks.assembly (context c hs t)).tables (HintPeaks.assembly (reference c)).tables := by
   rw [hint_layout, hint_layout]
-  refine Agree.append 123 ?_ ?_ (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by decide)) same)) ?_
+  refine Agree.append 123 ?_ ?_
+    (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by exact of_decide_eq_true rfl)) same)) ?_
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · unfold HintPeaks.extra

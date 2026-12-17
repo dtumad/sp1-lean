@@ -49,13 +49,8 @@ def marked : Ensemble (ZMod p) P :=
     · obtain rfl := List.mem_singleton.mp extra
       exact List.mem_cons_of_mem _ List.mem_cons_self)
 
-private theorem marked_names : (marked base slot).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) := by
-  change (base.tables.set slot.index.val (ReadSource.component (names base))).map _ = _
-  rw [List.map_set]
-  have same : (ReadSource.component (p := p) (names base)).circuit.name = base.tables[slot.index.val].circuit.name := by
-    rw [slot.component_eq]; rfl
-  rw [same,← List.getElem_map (f := fun t : Component (ZMod p) => t.circuit.name),List.set_getElem_self]
-  simp
+private theorem marked_names : (marked base slot).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) :=
+  slot.set_names (ReadSource.component (names base)) rfl
 
 /-- The same two new components serve the entire fixed resource registry. -/
 def extra {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : List (Component (ZMod p)) :=

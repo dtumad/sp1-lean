@@ -36,6 +36,11 @@ theorem seal_channels : (allocationSeal ctx).circuit.channels ⊆ (assembly ctx)
 def withAllocationLimit : Ensemble F SP1PublicIO :=
   (assembly ctx).replaceComponent (sealSlot ctx) (allocationSeal ctx) rfl (seal_channels ctx)
 
+/-- Widening the queue seal leaves its key and the whole name registry unchanged. -/
+theorem allocation_names :
+    (withAllocationLimit ctx).tables.map (·.circuit.name) = (assembly ctx).tables.map (·.circuit.name) :=
+  (sealSlot ctx).set_names (allocationSeal ctx) rfl
+
 theorem allocation_table_count : (withAllocationLimit ctx).tables.length = 123 :=
   (List.length_set ..).trans (table_count ctx)
 

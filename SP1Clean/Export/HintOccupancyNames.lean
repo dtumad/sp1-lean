@@ -128,26 +128,19 @@ private theorem spatial_tables (n : NewName) : n.text ∉ (SpatialReads.assembly
   rw [← OrderedGaps.original_prefix,← List.map_append,List.take_append_drop]
   exact native_tables ctx n
 
-private theorem avoid_set {α : Type} {x v : α} {xs : List α} (i : ℕ) (old : x ∉ xs) (diff : x ≠ v) : x ∉ xs.set i v := by
-  induction xs generalizing i with
-  | nil => cases i <;> simp
-  | cons a tail ih =>
-    cases i <;> simp_all
-
 private theorem event_tables (n : NewName) : n.text ∉ (withEventCounter ctx).tables.map (·.circuit.name) := by
-  change n.text ∉ (((SpatialReads.assembly ctx).tables.set 6 _ ++ [_]).map _)
-  rw [List.map_append,List.mem_append,not_or,List.map_set]
-  exact ⟨avoid_set _ (spatial_tables ctx n) (by cases n <;> exact of_decide_eq_true rfl),
-    fun mem => program_name ctx n (List.mem_singleton.mp mem)⟩
+  unfold withEventCounter
+  rw [(ProgramCounterInstallation.appended _ _ _ _).tables, List.map_append,
+    (ProgramCounterInstallation.decoration _ _ _).names, List.mem_append, not_or]
+  exact ⟨spatial_tables ctx n, fun mem => program_name ctx n (List.mem_singleton.mp mem)⟩
 
 /-- Fresh relative to every physical component, including all three generated budget tables. -/
 theorem absent_tables (n : NewName) : n.text ∉ (withAllocationLimit ctx).tables.map (·.circuit.name) := by
-  change n.text ∉ (((((withEventCounter ctx).tables.set 106 _ ++ [_,_]).set 63 _).set 109 _).map _)
-  rw [List.map_set,List.map_set,List.map_append,List.map_set]
-  apply avoid_set _ _ (by cases n <;> exact of_decide_eq_true rfl)
-  apply avoid_set _ _ (by cases n <;> exact of_decide_eq_true rfl)
-  rw [List.mem_append,not_or]
-  refine ⟨avoid_set _ (event_tables ctx n) (by cases n <;> exact of_decide_eq_true rfl),?_⟩
+  rw [allocation_names, (HostResources.appended ctx).tables, List.map_append,
+    (HostResources.retained ctx).names]
+  unfold readPrefix
+  rw [(CumulativeInstallation.retained _ _).names, List.mem_append, not_or]
+  refine ⟨event_tables ctx n,?_⟩
   change n.text ∉ [(HostResources.names ctx).charges,(HostResources.names ctx).totals]
   simp only [List.mem_cons,List.not_mem_nil,or_false,not_or]
   exact ⟨charge_name ctx n,total_name ctx n⟩

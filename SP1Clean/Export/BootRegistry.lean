@@ -40,15 +40,6 @@ private theorem closed_step {a b : Shard} {x y : ClosedVerifier Fp}
     (x.install a ha).channels.map entry = (y.install b hb).channels.map entry :=
   verifier stem same
 
-private theorem same_names {keep : RawChannel Fp → Prop} {a b : Shard}
-    (same : Ensemble.SameRows keep a b) :
-    b.tables.map (·.circuit.name) = a.tables.map (·.circuit.name) := by
-  apply List.ext_getElem
-  · simp only [List.length_map, same.length]
-  · intro i _ right
-    rw [List.getElem_map, List.getElem_map]
-    exact (same.slot ⟨i, by simpa only [List.length_map] using right⟩).name.symm
-
 private abbrev finish (ctx : InstalledAssembly.Context) :=
   SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
@@ -191,8 +182,8 @@ private theorem counted_tables :
       (NativeShard.SpatialReads.withEventCounter other).tables.map (·.circuit.name) := by
   unfold NativeShard.SpatialReads.withEventCounter
   rw [(ProgramCounterInstallation.appended _ _ _ _).tables, (ProgramCounterInstallation.appended _ _ _ _).tables,
-    List.map_append, List.map_append, same_names (ProgramCounterInstallation.decoration _ _ _),
-    same_names (ProgramCounterInstallation.decoration _ _ _)]
+    List.map_append, List.map_append, (ProgramCounterInstallation.decoration _ _ _).names,
+    (ProgramCounterInstallation.decoration _ _ _).names]
   exact congrArg₂ List.append (spatial_tables ctx other image) (congrArg (fun n => [n]) (pc_name ctx other image))
 
 attribute [local irreducible] NativeShard.SpatialReads.withEventCounter
@@ -208,10 +199,10 @@ private theorem host_tables :
       (NativeShard.SpatialReads.HostResources.assembly other).tables.map (·.circuit.name) := by
   rw [(NativeShard.SpatialReads.HostResources.appended ctx).tables,
     (NativeShard.SpatialReads.HostResources.appended other).tables, List.map_append, List.map_append,
-    same_names (NativeShard.SpatialReads.HostResources.retained ctx),
-    same_names (NativeShard.SpatialReads.HostResources.retained other)]
+    (NativeShard.SpatialReads.HostResources.retained ctx).names,
+    (NativeShard.SpatialReads.HostResources.retained other).names]
   unfold NativeShard.SpatialReads.HostResources.readPrefix
-  rw [same_names (CumulativeInstallation.retained _ _), same_names (CumulativeInstallation.retained _ _)]
+  rw [(CumulativeInstallation.retained _ _).names, (CumulativeInstallation.retained _ _).names]
   exact congrArg₂ List.append (counted_tables ctx other image)
     (congrArg (fun n : CumulativeBudget.Names => [n.charges, n.totals]) (host_names ctx other image))
 
@@ -227,19 +218,15 @@ attribute [local irreducible] NativeShard.SpatialReads.HostResources.assembly
 private theorem seal_tables :
     (NativeShard.SpatialReads.HintPeaks.prior ctx).tables.map (·.circuit.name) =
       (NativeShard.SpatialReads.HintPeaks.prior other).tables.map (·.circuit.name) := by
-  change ((NativeShard.SpatialReads.HostResources.assembly ctx).tables.set 109
-      (NativeShard.SpatialReads.HostResources.allocationSeal ctx)).map _ =
-    ((NativeShard.SpatialReads.HostResources.assembly other).tables.set 109
-      (NativeShard.SpatialReads.HostResources.allocationSeal other)).map _
-  have installed (x : InstalledAssembly.Context) :
-      (NativeShard.SpatialReads.HostResources.allocationSeal x).circuit.name = HostHintSnapshot.Seal.name := rfl
-  rw [List.map_set, List.map_set, installed, installed, host_tables ctx other image]
+  unfold NativeShard.SpatialReads.HintPeaks.prior
+  rw [NativeShard.SpatialReads.HostResources.allocation_names,
+    NativeShard.SpatialReads.HostResources.allocation_names, host_tables ctx other image]
 
 /-- Every physical table retains its original public data key in registry order. -/
 theorem table_names :
     (assembly ctx).tables.map (·.circuit.name) = (assembly other).tables.map (·.circuit.name) := by
   rw [(appended ctx).tables, (appended other).tables, List.map_append, List.map_append,
-    same_names (preserved ctx), same_names (preserved other)]
+    (preserved ctx).names, (preserved other).names]
   unfold prior
   rw [(NativeShard.SpatialReads.HintPeaks.appended ctx).tables,
     (NativeShard.SpatialReads.HintPeaks.appended other).tables, List.map_append, List.map_append,

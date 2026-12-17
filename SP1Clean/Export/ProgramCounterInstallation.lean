@@ -39,13 +39,8 @@ def decorated (name : String) (fresh : name ∉ base.channels.map (·.name)) : E
 
 omit [Fact (2 < p)] in
 theorem table_names (name : String) (fresh : name ∉ base.channels.map (·.name)) :
-    (decorated base image slot name fresh).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) := by
-  change (base.tables.set slot.index.val (EventCount.component name image)).map _ = _
-  rw [List.map_set]
-  have same : (EventCount.component (p := p) name image).circuit.name = base.tables[slot.index.val].circuit.name := by
-    rw [slot.component_eq]; rfl
-  rw [same, ← List.getElem_map (f := fun t : Component (ZMod p) => t.circuit.name), List.set_getElem_self]
-  simp
+    (decorated base image slot name fresh).tables.map (·.circuit.name) = base.tables.map (·.circuit.name) :=
+  slot.set_names (EventCount.component name image) rfl
 
 /-- The single bounded responder is installed alongside its weighted ROM sender. -/
 def install (name : String) (limit : ℕ)

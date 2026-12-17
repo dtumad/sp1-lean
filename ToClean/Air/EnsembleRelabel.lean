@@ -73,6 +73,26 @@ theorem symm : Ensemble.SameRows keep b a :=
   ⟨same.length.symm, same.verifier.symm, fun i => (same.slot ⟨i.val, same.length.symm ▸ i.isLt⟩).symm⟩
 
 include same in
+private theorem map_eq {α : Type*} (f : Component F → α)
+    (preserves : ∀ {x y : Component F}, Component.SameRows keep x y → f x = f y) :
+    b.tables.map f = a.tables.map f := by
+  apply List.ext_getElem
+  · simp only [List.length_map, same.length]
+  · intro i _ right
+    rw [List.getElem_map, List.getElem_map]
+    exact (preserves (same.slot ⟨i, by simpa only [List.length_map] using right⟩)).symm
+
+include same in
+/-- An in-place decoration keeps every data key in its original position. -/
+theorem names : b.tables.map (·.circuit.name) = a.tables.map (·.circuit.name) :=
+  same.map_eq (·.circuit.name) (fun row => row.name)
+
+include same in
+/-- An in-place decoration preserves the physical width of each row in order. -/
+theorem widths : b.tables.map Component.width = a.tables.map Component.width :=
+  same.map_eq Component.width (fun row => row.width)
+
+include same in
 /-- Row-local lookup inventories agree in every physical slot. -/
 theorem lookupFree (free : LookupFree a.tables) : LookupFree b.tables := by
   intro c member

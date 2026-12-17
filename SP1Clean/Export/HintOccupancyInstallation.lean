@@ -37,14 +37,8 @@ def marked : Ensemble F SP1PublicIO :=
       exact List.mem_cons_self)
 
 /-- Issuing allocation tickets preserves the entire preceding table-name registry. -/
-theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).tables.map (·.circuit.name) := by
-  let slot := allocator ctx
-  change ((prior ctx).tables.set slot.index.val AllocationSource.component).map _ = _
-  rw [List.map_set]
-  have same : (AllocationSource.component (p := SP1Prime)).circuit.name = (prior ctx).tables[slot.index.val].circuit.name := by
-    rw [slot.component_eq]; rfl
-  rw [same,← List.getElem_map (f := fun t : Component F => t.circuit.name),List.set_getElem_self]
-  simp
+theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).tables.map (·.circuit.name) :=
+  (allocator ctx).set_names AllocationSource.component rfl
 
 /-- The fixed public suffixes and the independently padded fresh allocations. -/
 def extra : List (Component F) := [source ctx.source.host.io.hints,stepComponent ctx.limits]
