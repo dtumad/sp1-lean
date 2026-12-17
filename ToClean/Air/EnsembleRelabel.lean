@@ -1,9 +1,7 @@
 module
 
 public import ToClean.Air.ComponentReplacement
-public import ToClean.Air.EnsembleProjection
-public import ToClean.Air.LookupFree
-public import ToClean.Air.TableSlot
+public import ToClean.Air.AppendedTables
 
 /-! # Transporting physical witnesses between row-preserving ensembles
 
@@ -142,6 +140,13 @@ theorem rows (w : EnsembleWitness b) (i : Fin a.tables.length) :
     ((same.transport w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
       (w.tables[i.val]'(by rw [← EnsembleWitness.same_length, ← same.length]; exact i.isLt)).table :=
   w.projectPrefix_getElem_rows_of_width_eq _ _ _ i (same.slot i).width
+
+/-- Removing a suffix and restoring the original publishers preserves every prefix row array. -/
+theorem project_rows {whole : Ensemble F Public} {extra : List (Component F)}
+    (layout : Ensemble.AppendedTables b whole extra) (w : EnsembleWitness whole) (i : Fin a.tables.length) :
+    ((same.transport (layout.project w)).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
+      (w.tables[i.val]'(by rw [← w.same_length]; exact i.isLt.trans_le (same.length.le.trans layout.prefix_length))).table :=
+  (same.rows (layout.project w) i).trans (layout.rows w ⟨i.val,same.length ▸ i.isLt⟩)
 
 /-- The entire ordered physical row inventory is identical after decoration or erasure. -/
 theorem arrays (w : EnsembleWitness b) : (same.transport w).tables.map Table.table = w.tables.map Table.table := by

@@ -32,25 +32,9 @@ theorem read_cells (w : EnsembleWitness (prior ctx)) (i : Fin 121) (other : 109 
     ((HintPeaks.readWitness ctx w).tables[i.val]'(by
       rw [← EnsembleWitness.same_length,withCumulativeResources_count]; omega)).table =
       (w.tables[i.val]'(by rw [← w.same_length,HintPeaks.table_count]; omega)).table := by
-  let marked := (HintPeaks.appended ctx).project w
-  let projected := HintPeaks.project ctx w
-  let old := HostResources.allocationObserver ctx projected
-  let read := HintPeaks.readWitness ctx w
-  have first := HostResources.readObserver_rows ctx old ⟨i.val,by rw [withEventCounter_count]; omega⟩
-  have second := HostResources.allocationObserver_rows ctx projected ⟨i.val,by rw [HostResources.table_count]; omega⟩
-    other
-  have third := congrArg (fun ts => ts[i.val]?) ((HintPeaks.preserved ctx).arrays marked)
-  have priorCount : (HintPeaks.prior ctx).tables.length = 123 := HostResources.allocation_table_count ctx
-  have markedCount : (HintPeaks.marked ctx).tables.length = 123 := (HintPeaks.preserved ctx).length ▸ priorCount
-  have last := (HintPeaks.appended ctx).rows w ⟨i.val,by rw [markedCount]; omega⟩
-  change (read.tables.map Table.table)[i.val]? = (old.tables.map Table.table)[i.val]? at first
-  change (old.tables.map Table.table)[i.val]? = (projected.tables.map Table.table)[i.val]? at second
-  change (projected.tables.map Table.table)[i.val]? = (marked.tables.map Table.table)[i.val]? at third
-  have joined := first.trans (second.trans third)
-  have a : i.val < read.tables.length := by rw [← read.same_length,withCumulativeResources_count]; omega
-  have b : i.val < marked.tables.length := by rw [← marked.same_length,markedCount]; omega
-  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem a,List.getElem?_eq_getElem b,Option.map_some,Option.map_some] at joined
-  exact (Option.some.inj joined).trans last
+  exact (HostResources.allocation_read_rows ctx (HintPeaks.project ctx w) i other).trans
+    ((HintPeaks.preserved ctx).project_rows (HintPeaks.appended ctx) w
+      ⟨i.val,by rw [HostResources.allocation_table_count]; omega⟩)
 
 /-- An original payload publisher sees exactly the rows decoded by the native CPU or
 word observer, including duplicate rows and zero selectors. -/

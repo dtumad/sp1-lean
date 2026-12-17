@@ -27,7 +27,7 @@ theorem supervisor_build_rows (w : EnsembleWitness (base image source target fin
   let layout := appended image source target finish
   let same := sameRows image source target finish
   let j : Fin (withSources image source target finish).tables.length := ⟨i.val,same.length ▸ i.isLt⟩
-  have projected := (same.rows (layout.project pre) i).trans (layout.rows pre j)
+  have projected := same.project_rows layout pre i
   refine Eq.trans ?_ (build_cells w suffix reg i)
   rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem (by rw [← EnsembleWitness.same_length]; exact i.isLt),
     List.getElem?_eq_getElem (by rw [← EnsembleWitness.same_length]; exact j.isLt.trans_le layout.prefix_length),

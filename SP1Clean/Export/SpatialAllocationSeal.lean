@@ -104,6 +104,24 @@ theorem allocationObserver_rows (w : EnsembleWitness (withAllocationLimit ctx)) 
   simp only [List.getElem?_map,List.getElem?_eq_getElem oldBound,List.getElem?_eq_getElem physical,Option.map_some]
   exact congrArg some (original.trans unchanged)
 
+/-- The combined allocation and read observers retain every event-counter prefix array
+outside the strengthened seal, including padding and repeated occurrences. -/
+theorem allocation_read_rows (w : EnsembleWitness (withAllocationLimit ctx)) (i : Fin 121)
+    (other : (sealSlot ctx).index.val ≠ i.val) :
+    ((readObserver ctx (allocationObserver ctx w)).tables[i.val]'(by
+      rw [← EnsembleWitness.same_length,withCumulativeResources_count]; omega)).table =
+      (w.tables[i.val]'(by rw [← w.same_length,allocation_table_count]; omega)).table := by
+  let prior := allocationObserver ctx w
+  let read := readObserver ctx prior
+  have cells : (read.tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? :=
+    (readObserver_rows ctx prior ⟨i.val,by rw [withEventCounter_count]; exact i.isLt⟩).trans
+      (allocationObserver_rows ctx w ⟨i.val,by rw [table_count]; omega⟩ other)
+  have a : i.val < read.tables.length := by rw [← read.same_length,withCumulativeResources_count]; omega
+  have b : i.val < w.tables.length := by rw [← w.same_length,allocation_table_count]; omega
+  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem a,List.getElem?_eq_getElem b,
+    Option.map_some,Option.map_some] at cells
+  exact Option.some.inj cells
+
 /-- The original decoder receives the unchanged ten-cell input from the strengthened row. -/
 theorem allocationObserver_seal (w : EnsembleWitness (withAllocationLimit ctx)) :
     ((sealSlot ctx).table (allocationObserver ctx w)).table =

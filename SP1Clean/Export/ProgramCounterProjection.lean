@@ -64,7 +64,7 @@ theorem project_header {limit : ℕ} (w : EnsembleWitness (assembly base image s
 theorem project_rows {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) (i : Fin base.tables.length) :
     ((project base image slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
       (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base image slot limit).prefix_length; rw [← (decoration base image slot).length]; exact i.isLt)).table := by
-  exact ((decoration base image slot).rows _ i).trans ((appended base image slot limit).rows w ⟨i.val,(decoration base image slot).length ▸ i.isLt⟩)
+  exact (decoration base image slot).project_rows (appended base image slot limit) w i
 
 /-- Every previously registered channel retains its complete signed ledger. -/
 theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit))

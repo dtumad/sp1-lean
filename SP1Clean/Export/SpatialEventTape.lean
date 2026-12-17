@@ -38,16 +38,16 @@ attribute [local irreducible] HostResources.assembly SpatialReads.assembly Nativ
 private theorem carrier_calls (w : EnsembleWitness (withCumulativeResources ctx))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (c : GroundingCarrier (cpuBoundary (hostObserver ctx w))) :
-    (callsOfRows (originalTable ctx w 58).table).Perm (c.events.filterMap ExecutionEvent.syscall?) := by
+    (callsOfRows (originalTable ctx w (publisherIndex (.host .ecall))).table).Perm (c.events.filterMap ExecutionEvent.syscall?) := by
   let old := supervisor (observed (hostObserver ctx w))
   let hw := hostWitness old
   have h := replay_inputs ctx w checked fit raw
   have legacy := HostHintReadTerminal.legacy_rows_nil (cpuBoundary (hostObserver ctx w))
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints _ h.checked))
-  have rows := (ecall_rows old).trans (supervisor_cells ctx w 58 (by decide))
+  have rows := (ecall_rows old).trans (supervisor_cells ctx w (publisherIndex (.host .ecall)) (by decide))
   have inventory := (c.exhaustive.map ExecutionRow.event).filterMap ExecutionEvent.syscall?
   refine List.Perm.trans (List.Perm.of_eq ?_) inventory.symm
-  change callsOfRows (originalTable ctx w 58).table =
+  change callsOfRows (originalTable ctx w (publisherIndex (.host .ecall))).table =
     ((LocalCore.executionRows (HostLocalCore.localWitness hw)).map ExecutionRow.event).filterMap ExecutionEvent.syscall?
   rw [LocalCore.executionRows, legacy, ← HostLocalCore.hostCallTable_projection hw, ← rows]
   have ordinary : ((LocalCore.activeInstructionRows (HostLocalCore.localWitness hw)).filterMap
@@ -59,24 +59,18 @@ private theorem carrier_calls (w : EnsembleWitness (withCumulativeResources ctx)
 
 namespace HostResources
 
+/-- The allocation-bounded registry retains the WRITE publisher for the original ECALL table. -/
+theorem ecall_at :
+    (withAllocationLimit ctx).tables[(publisherIndex (.host .ecall)).val]? =
+      some (WriteSourceRegistry.publisher (.host .ecall)) := by
+  rw [allocation_retains ctx (by decide), retains_spatial ctx (by decide) (by decide) (by decide) (by decide),
+    spatial_component_at ctx (publisherIndex (.host .ecall)) (by decide)]
+  exact WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.host .ecall)
+
 /-- Match the proposed labels to the physical ECALL cells of the supplied allocation-bounded witness. -/
 @[expose] def checkTape (w : EnsembleWitness (withAllocationLimit ctx)) (candidate : List ExecutionEvent) : Bool :=
-  let table := w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)
+  let table := (TableSlot.ofGetElem? (ecall_at ctx)).table w
   EventTape.check ctx.source.clock ctx.target.clock (callsOfRows table.table) candidate
-
-private theorem allocation_cells (w : EnsembleWitness (withAllocationLimit ctx)) :
-    (originalTable ctx (readObserver ctx (allocationObserver ctx w)) 58).table =
-      (w.tables[58]'(by rw [← w.same_length, allocation_table_count]; decide)).table := by
-  let prior := allocationObserver ctx w
-  let read := readObserver ctx prior
-  have cells : (read.tables.map Table.table)[58]? = (w.tables.map Table.table)[58]? :=
-    (readObserver_rows ctx prior ⟨58,by rw [withEventCounter_count]; decide⟩).trans
-      (allocationObserver_rows ctx w ⟨58,by rw [table_count]; decide⟩ (by change 109 ≠ 58; decide))
-  have a : 58 < read.tables.length := by rw [← read.same_length,withCumulativeResources_count]; decide
-  have b : 58 < w.tables.length := by rw [← w.same_length,allocation_table_count]; decide
-  rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem a,List.getElem?_eq_getElem b,
-    Option.map_some,Option.map_some] at cells
-  exact Option.some.inj cells
 
 /-- For a raw accepting witness the Boolean check recognizes exactly execution of the supplied tape
 between the two complete endpoints. The checker uses no candidate ordinary successor or host reply. -/
@@ -91,7 +85,11 @@ theorem checkTape_iff (w : EnsembleWitness (withAllocationLimit ctx)) (checked :
   obtain ⟨c,facts,_⟩ := execution_facts ctx read okRead roomRead paidRead
   have path := facts.executes.2
   have calls := carrier_calls ctx read okRead roomRead paidRead c
-  rw [allocation_cells ctx w] at calls
+  have cells : (originalTable ctx read (publisherIndex (.host .ecall))).table =
+      ((TableSlot.ofGetElem? (ecall_at ctx)).table w).table :=
+    allocation_read_rows ctx w ⟨(publisherIndex (.host .ecall)).val,by decide⟩
+      (by change (109 : ℕ) ≠ (publisherIndex (.host .ecall)).val; decide)
+  rw [cells] at calls
   have matchTape := EventTape.check_iff path calls candidate
   exact matchTape.trans ⟨fun same => same ▸ path, fun other => (other.deterministic_of_final_clock path rfl).1⟩
 

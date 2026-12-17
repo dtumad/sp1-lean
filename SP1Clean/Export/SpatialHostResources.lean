@@ -134,11 +134,7 @@ theorem project_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).ta
   let pre := (appended ctx).project w
   let old := (retained ctx).transport pre
   let j : Fin (readPrefix ctx).tables.length := ⟨i.val,Nat.lt_of_lt_of_eq i.isLt read.length⟩
-  let k : Fin (sources ctx).tables.length := ⟨j.val,Nat.lt_of_lt_of_eq j.isLt (retained ctx).length⟩
-  have a := read.rows old i
-  have b := (retained ctx).rows pre j
-  have d := (appended ctx).rows w k
-  exact a.trans (b.trans d)
+  exact (read.rows old i).trans ((retained ctx).project_rows (appended ctx) w j)
 
 /-- Earlier ledgers retain their complete ordered lists, including every disabled occurrence. -/
 theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
