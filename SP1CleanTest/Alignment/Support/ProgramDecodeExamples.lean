@@ -18,7 +18,7 @@ open LeanRV64D
 namespace SP1CleanTest.ProgramDecode
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.Soundness.Target
+open SP1Clean SP1Clean.Semantics
 open SP1Clean.ProgramChip (ProgramRow)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
@@ -26,7 +26,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
 
 /-! ## The R-type example -/
-
 
 /-- A one-instruction guest program: `ADD x1, x2, x3` (`0x003100B3`) at pc `0x10000` — the base of the SP1
 code window `[2^16, 2^48)`, so it satisfies `rom_in_window`; the word's low two bits are `0b11`
@@ -58,7 +57,6 @@ def addRow : ProgramRow (ZMod p) :=
     imm_c := 0 }
 
 /-! ## The other families -/
-
 
 /-- Any committed row with pc limbs `(0, 1, 0)` keys the ROM at `0x10000` — the shared
 `pcBitsOfRow` computation of every example row. Not a `rfl`: the pc-limb casts sit under

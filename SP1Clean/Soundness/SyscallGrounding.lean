@@ -20,7 +20,6 @@ namespace SP1Clean.Soundness
 
 open SP1Clean.Machine
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -55,7 +54,7 @@ theorem RowWiring.advance_at {kind : ChipKind p}
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)
@@ -108,7 +107,7 @@ theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)
@@ -231,7 +230,7 @@ theorem ordinaryFrameFact_of_advanceOnTrajectory {kind : ChipKind p}
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
-    (decode : Target.decodedInROM program (programAccess (kind.view inp cols)).toRow)
+    (decode : Semantics.decodedInROM program (programAccess (kind.view inp cols)).toRow)
     (ready : ∀ s : SailState, ValueOperandsBound (kind.view inp cols) s →
       SourceAValueBound (kind.view inp cols) s → MemoryPullsBound rf s →
         kind.advanceReady inp cols program s)

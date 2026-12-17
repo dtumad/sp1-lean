@@ -5,7 +5,7 @@ import SP1Clean.Math.SP1Field
 /-! # Sparse replay across a host call, ordinary RAM, branches and jumps -/
 
 namespace SP1CleanTest.Core.SparseTape
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 /-- Guest program covering a hint read, a RAM copy, a taken branch and linked jumps. -/
 def image : ProgramImage where

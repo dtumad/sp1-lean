@@ -8,7 +8,7 @@ These folds also cover inhibited counting, 64-bit wraparound and local paths wit
 -/
 
 namespace SP1Clean.FormalModel.Shard.Executes
-open Semantics Machine Soundness.Target LeanRV64D
+open Semantics Machine LeanRV64D
 
 private theorem bookkeeping_at {p : ℕ} {image : ProgramImage}
     {source target : ExecutionSnapshot} {events : List ExecutionEvent}

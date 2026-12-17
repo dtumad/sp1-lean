@@ -9,7 +9,7 @@ physical group, even when the descriptor is ignored or the occupied byte window 
 -/
 
 namespace SP1Clean.WriteEffects.Witness
-open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
 private abbrev F := ZMod SP1Prime
 
 private def selectedOwner (route : WriteRoute) (dispatch : Dispatch F) : fields 3 F :=

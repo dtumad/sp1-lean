@@ -10,7 +10,7 @@ for an unaligned empty buffer. Every call consumes the ordinary ECALL clock dura
 -/
 
 namespace SP1Clean.TraceGen.WriteObservations
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- A successful observation returns x12 and the complete ordered word slice read by WRITE. -/
 abbrev Packet := BitVec 64 × List (BitVec 64)

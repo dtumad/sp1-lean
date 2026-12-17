@@ -14,7 +14,7 @@ The verifier's setup therefore uses only the source snapshot and the slot budget
 @[expose] public section
 
 namespace SP1Clean.FinalMemoryChange
-open Circuit Semantics Soundness.Target
+open Circuit Semantics
 
 /-- An occupancy flag and a register-or-RAM key. -/
 abbrev ReadKey := ProvablePair field Key

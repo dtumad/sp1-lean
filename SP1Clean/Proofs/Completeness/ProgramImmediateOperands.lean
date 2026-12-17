@@ -8,7 +8,7 @@ select their A and B registers in the order specified by the ROM projection.
 -/
 
 namespace SP1Clean.TraceGen.InstructionEvent
-open Circuit Semantics Soundness.Target LeanRV64D InstructionProgram
+open Circuit Semantics LeanRV64D InstructionProgram
 private abbrev F := ZMod SP1Prime
 
 attribute [local simp] packed_pc packed_register packed_zero packed_word

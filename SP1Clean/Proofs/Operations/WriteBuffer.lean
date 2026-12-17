@@ -8,7 +8,7 @@ byte address. A header pins both ends by exact unwrapped addition of its origina
 -/
 
 namespace SP1Clean.WriteBuffer
-open Circuit Soundness.Target
+open Circuit Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

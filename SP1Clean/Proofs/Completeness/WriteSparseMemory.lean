@@ -37,7 +37,7 @@ private theorem same_snapshot {snapshot : MemorySnapshot} {key : ℕ} {l r : Mem
 /-- The initial record at a finalizer's key uses zero local time and the authentic source
 snapshot value. The original three address limbs are preserved exactly. -/
 def genesis (snapshot : MemorySnapshot) (r : Terminal (ZMod p)) : MemoryMsg (ZMod p) :=
-  { r.record with clk_high := 0, clk_low := 0, value := Target.bitVecToWord (snapshot.read (MemoryMsg.locOf r.record)) }
+  { r.record with clk_high := 0, clk_low := 0, value := Semantics.bitVecToWord (snapshot.read (MemoryMsg.locOf r.record)) }
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Every genuine finalizer has the exact canonical key of its decoded location. -/
@@ -54,8 +54,8 @@ theorem Terminal.Valid.canonical {r : Terminal (ZMod p)} (valid : r.Valid) : Mem
 private theorem genesis_spec (snapshot : MemorySnapshot) (r : Terminal (ZMod p)) (valid : r.Valid) :
     MemoryBoundary.SnapshotAtSpec snapshot r.key (genesis snapshot r) := by
   have canonical := valid.canonical
-  exact ⟨⟨Target.isU64_bitVecToWord _, by simp [MemoryMsg.ClkBound, genesis], by simp [MemoryMsg.timeNat, clkNat, genesis],
-    canonical.1, (Target.toBitVec64_bitVecToWord _).symm, canonical.2⟩, valid.1⟩
+  exact ⟨⟨Semantics.isU64_bitVecToWord _, by simp [MemoryMsg.ClkBound, genesis], by simp [MemoryMsg.timeNat, clkNat, genesis],
+    canonical.1, (Semantics.toBitVec64_bitVecToWord _).symm, canonical.2⟩, valid.1⟩
 
 private def activeInput (snapshot : MemorySnapshot) (ram : Bool) (previous : ℕ) (r : Terminal (ZMod p)) :
     (source (p := p) snapshot ram).Input (ZMod p) :=
@@ -81,8 +81,8 @@ private theorem active_source (snapshot : MemorySnapshot) (ram : Bool) (previous
   change c.circuit.Spec (c.rowInput env) (c.rowOutput env) data at spec
   rw [hd] at spec
   have bound := valid.key_lt
-  have decoded : Word.toNat (Target.bitVecToWord (p := p) (BitVec.ofNat 64 (r.key + 1))) = r.key + 1 := by
-    rw [← Word.toBitVec64_toNat (Target.isU64_bitVecToWord _), Target.toBitVec64_bitVecToWord,
+  have decoded : Word.toNat (Semantics.bitVecToWord (p := p) (BitVec.ofNat 64 (r.key + 1))) = r.key + 1 := by
+    rw [← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   cases ram
   case false =>

@@ -43,7 +43,7 @@ def image (actions : List Action) : ProgramImage :=
   ⟨actions.zipIdx.map (fun (action, index) =>
     (BitVec.ofNat 64 (131072 + 4 * index), action.encoding)), 131072, []⟩
 
-private def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 structure Construction where
   current : ExecutionSnapshot
@@ -71,7 +71,7 @@ def addi (construction : Construction) (destination source : BitVec 5)
     sail := retiredSnapshot before.sail executed.regs (pc + 4)
     clock := before.clock + 8 }
   let decoded := LeanRV64D.instruction.ITYPE (immediate, .Regidx source, .Regidx destination, .ADDI)
-  let some routeKey := Target.instructionRouteKey decoded | throw "ADDI route missing"
+  let some routeKey := Semantics.instructionRouteKey decoded | throw "ADDI route missing"
   let view : SP1TransitionView := {
     pc, word := (Action.addi destination source immediate).encoding, decoded
     routeKey, chipId := .addi
@@ -84,7 +84,7 @@ def addi (construction : Construction) (destination source : BitVec 5)
     touched := construction.touched ++ [.reg source, .reg destination]
     consumers := construction.consumers ++ bumpSeeds (.ofOrdinary compiled) ++ [⟨8, (toElements event.toAddiInputs).toList⟩] }
 
-def ecall (construction : Construction) (policy : HostPolicy) (program : Target.GuestProgram) :
+def ecall (construction : Construction) (policy : HostPolicy) (program : Semantics.GuestProgram) :
     Except String Construction := do
   let before := construction.current
   let some (after, event) := before.hostStep? policy program | throw "semantic host step failed"

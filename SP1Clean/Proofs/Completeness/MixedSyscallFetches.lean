@@ -11,7 +11,7 @@ at each additional physical row.
 -/
 
 namespace SP1Clean.TraceGen
-open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 private abbrev F := ZMod SP1Prime
 
 /-- The released ECALL reader and ROM agree on all PC limbs, register fields and flags. -/
@@ -77,7 +77,6 @@ private theorem row_program (env : Environment F) :
   rw [Channel.eval_pulledIf]
   rw [HostCallLedger.input,← eval_varFromOffset_valueFromOffset]
   simp only [SyscallInstrsChip.programMsg,SyscallInstrsChip.programMessage,circuit_norm]
-
 
 /-- One complete physical pull per generated ECALL input, followed by every zero-multiplicity padding pull. -/
 theorem program_ledger (compiled : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F) (fit) :

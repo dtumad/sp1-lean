@@ -24,7 +24,7 @@ theorem syscall_program_committed_of_balance {image : ProgramImage} {source : Ex
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {physical : Array (ZMod p)} (member : physical ∈ (systemTable witness 3).table)
     (real : (syscallInstrsRow witness.data physical).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (syscallInstrsRow witness.data physical))) := by
   let row := syscallInstrsRow witness.data physical
   let message := SyscallInstrsChip.programMessage row
@@ -46,7 +46,7 @@ theorem syscall_program_committed {image : ProgramImage} {source : ExecutionSnap
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     {physical : Array (ZMod p)} (member : physical ∈ (systemTable witness 3).table)
     (real : (syscallInstrsRow witness.data physical).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (syscallInstrsRow witness.data physical))) :=
   syscall_program_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) member real

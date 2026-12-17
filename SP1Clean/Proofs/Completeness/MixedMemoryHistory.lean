@@ -12,7 +12,7 @@ per-location boundary construction selects the first and final records.
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 private abbrev F := ZMod SP1Prime
 

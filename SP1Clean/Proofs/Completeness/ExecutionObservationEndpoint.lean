@@ -9,7 +9,7 @@ retirement counter, including empty and host-only segments.
 -/
 
 namespace SP1Clean.TraceGen
-open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

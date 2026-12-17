@@ -105,7 +105,7 @@ theorem targetHeight (state : WitnessGeneration.ComponentState (ZMod p))
 
 /-- Separately rounding the two word demands and the call demand preserves these bounds for
 every real execution, even before any physical tables have been generated. -/
-theorem demand_bounds {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem demand_bounds {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent}
     (path : ExecutionPath policy program source events target) :
     let lengths := events.filterMap HintReadDemand.length?

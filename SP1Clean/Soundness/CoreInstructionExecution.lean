@@ -9,13 +9,13 @@ ordinary replay guard without assuming an execution step or inspecting instructi
 
 namespace SP1Clean.Soundness
 
-open Target SP1Clean.Semantics LeanRV64D LeanRV64D LeanRV64D.Functions
+open SP1Clean.Semantics LeanRV64D LeanRV64D.Functions
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The instruction-chip projection cannot be the officially decoded ECALL word. -/
-theorem Target.decodedInROM.notEcall {program : GuestProgram} {row : ProgramChip.ProgramRow (ZMod p)}
+theorem _root_.SP1Clean.Semantics.decodedInROM.notEcall {program : GuestProgram} {row : ProgramChip.ProgramRow (ZMod p)}
     (decoded : decodedInROM program row) {state : SailState}
     (configured : SailConfigured state)
     (atPc : state.regs.get? Register.PC = some (pcBitsOfRow row)) :

@@ -17,7 +17,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem write_charge {policy : HostPolicy} {program : Target.GuestProgram} {before after : ExecutionState}
+private theorem write_charge {policy : HostPolicy} {program : Semantics.GuestProgram} {before after : ExecutionState}
     {call : CoreSyscallEvent} {length : BitVec 64} (step : ExecutionStep policy program before (.syscall call) after)
     (code : call.rawCode = SyscallKind.write.code) (x12 : before.sail.get_reg? 12 = some length) :
     before.eventResources policy (.syscall call) .readBytes = length.toNat := by
@@ -28,7 +28,7 @@ private theorem write_charge {policy : HostPolicy} {program : Target.GuestProgra
       simp only [ExecutionState.eventResources,HostState.eventResources,ran,HostState.executionResources]).trans
       (HostExecution.readByteCount_write (SyscallKind.code_injective code) x12)
 
-private theorem other_charge {policy : HostPolicy} {program : Target.GuestProgram} {before after : ExecutionState}
+private theorem other_charge {policy : HostPolicy} {program : Semantics.GuestProgram} {before after : ExecutionState}
     {call : CoreSyscallEvent} (step : ExecutionStep policy program before (.syscall call) after)
     (code : call.rawCode ≠ SyscallKind.write.code) :
     before.eventResources policy (.syscall call) .readBytes = 0 := by

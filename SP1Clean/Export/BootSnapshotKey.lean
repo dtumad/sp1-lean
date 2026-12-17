@@ -10,7 +10,7 @@ fit in one field cell when checked against the same bound as incoming words.
 -/
 
 namespace SP1Clean.Export.BootSnapshotKey
-open Semantics Semantics.HintQueue Soundness.Target BootSnapshotOrder
+open Semantics Semantics.HintQueue BootSnapshotOrder
 
 /-- The low address limbs of the byte length. -/
 def threeLow {F : Type} (w : Word F) : fields 3 F := #v[w[0], w[1], w[2]]

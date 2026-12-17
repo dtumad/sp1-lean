@@ -32,7 +32,7 @@ theorem program_pull_committed (valid : image.Valid)
     (message : ProgramMsg (ZMod p)) (interaction : Interaction (ZMod p))
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull) (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
   apply LocalCore.program_pull_committed_of_balance valid (localWitness witness)
     (localWitness_constraints witness constraints) ?_
     message interaction ?_ active payload
@@ -64,7 +64,7 @@ theorem hostCall_program_committed (valid : image.Valid)
     (silent : ∀ component ∈ auxiliary, programChannel.toRaw ∉ component.circuit.channels)
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     (env : Environment (ZMod p)) (member : env ∈ HostCallLedger.activeRows (hostCallTable witness) witness.data) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (SyscallInstrsChip.programMessage (HostCallLedger.input env))) := by
   have real := HostCallLedger.activeRows_is_real _ _ _ member
   obtain ⟨mapped, _⟩ := List.mem_filter.mp member

@@ -8,7 +8,7 @@ the per-position compiler use the same displaced Memory timestamps, including ac
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 private theorem ordinary_cut (events : List ExecutionEvent) {rank : ℕ}
     (bound : rank < events.countP ExecutionEvent.isOrdinary) :

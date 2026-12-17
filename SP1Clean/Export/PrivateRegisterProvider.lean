@@ -12,7 +12,7 @@ register as fallback. The signed count is carried unchanged into the native chan
 -/
 
 namespace SP1Clean.Export.PrivateRegisterProvider
-open Circuit Semantics Soundness.Target FinalMemoryChange
+open Circuit Semantics FinalMemoryChange
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

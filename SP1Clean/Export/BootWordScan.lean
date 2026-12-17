@@ -15,7 +15,7 @@ The node table carries the length, so the incoming word keys omit it.
 @[expose] public section
 
 namespace SP1Clean.Export.BootWordScan
-open Semantics Semantics.HintQueue Soundness.Target BootWordOrder BootWordKey
+open Semantics Semantics.HintQueue BootWordOrder BootWordKey
 open Air.Flat Gadgets.ByteChunks PackedRows
 
 /-- The shared window interpreted as a four-limb SP1 word. -/

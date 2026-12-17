@@ -161,9 +161,9 @@ theorem decode_reservedHint {word : BitVec 32} {i : instruction}
 
 /-- Every successful parse belongs to the existing routed instruction image or is ECALL. -/
 theorem decode_supported {word : BitVec 32} {i : instruction} (decoded : decode word = some i) :
-    (word = SP1Clean.Soundness.Target.ECALL_ENC ∧ i = .ECALL ()) ∨
-      SP1Clean.Soundness.Target.instructionImageOK i = true ∧
-        (SP1Clean.Soundness.Target.instructionRouteKey i).isSome = true := by
+    (word = SP1Clean.Semantics.ECALL_ENC ∧ i = .ECALL ()) ∨
+      SP1Clean.Semantics.instructionImageOK i = true ∧
+        (SP1Clean.Semantics.instructionRouteKey i).isSome = true := by
   unfold decode register immediate at decoded
   repeat' first
     | contradiction
@@ -175,14 +175,14 @@ theorem decode_supported {word : BitVec 32} {i : instruction} (decoded : decode 
       first
       | exact Or.inl ⟨by assumption, rfl⟩
       | apply Or.inr
-        simp [SP1Clean.Soundness.Target.instructionImageOK,
-        SP1Clean.Soundness.Target.instructionRouteKey, SP1Clean.Soundness.Target.mulOpCanonical,
-        SP1Clean.Soundness.Target.loadWidthOK, SP1Clean.Soundness.Target.storeWidthOK]
+        simp [SP1Clean.Semantics.instructionImageOK,
+        SP1Clean.Semantics.instructionRouteKey, SP1Clean.Semantics.mulOpCanonical,
+        SP1Clean.Semantics.loadWidthOK, SP1Clean.Semantics.storeWidthOK]
 
 /-- Uniform parser/Sail agreement, proved by `SailDecode.instructionDecode_agrees`.
 This proposition is not an axiom or a field of checked program inputs. -/
 def AgreesWithSail : Prop :=
-  ∀ word i, decode word = some i → SP1Clean.Soundness.Target.ConfiguredDecode word i
+  ∀ word i, decode word = some i → SP1Clean.Semantics.ConfiguredDecode word i
 
 end InstructionDecode
 end SP1Clean.Semantics

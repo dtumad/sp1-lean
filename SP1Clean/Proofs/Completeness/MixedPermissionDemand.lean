@@ -13,7 +13,7 @@ All other instructions and host calls issue no byte-write permission.
 
 namespace SP1Clean.TraceGen.MixedPermissionDemand
 
-open Circuit Air.Flat WitnessGeneration Semantics Soundness.Target Machine FormalModel.Shard
+open Circuit Air.Flat WitnessGeneration Semantics Machine FormalModel.Shard
 
 /-- Byte sequence of one original store input, including stores of unchanged bytes. -/
 def store : MixedCompiledRow → List ℕ

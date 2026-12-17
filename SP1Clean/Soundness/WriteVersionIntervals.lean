@@ -10,7 +10,7 @@ where present. Repeated probes can select the same interval without consuming it
 
 namespace SP1Clean.Soundness.WriteObservationHistory
 
-open Semantics Target
+open Semantics
 open Channels (MemoryMsg)
 
 variable {p : ℕ}

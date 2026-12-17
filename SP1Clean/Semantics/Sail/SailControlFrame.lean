@@ -29,7 +29,7 @@ end SP1Clean.BranchSail
 
 namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- A control-flow successor register contains the selected four-byte-aligned address. -/
 def AlignedPC (observed : Option (BitVec 64)) (destination : BitVec 64) : Prop :=

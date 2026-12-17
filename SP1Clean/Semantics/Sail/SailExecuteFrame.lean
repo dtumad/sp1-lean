@@ -14,7 +14,7 @@ Instruction families discharge its direct-execution and preservation obligations
 
 namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction
+open SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- Initialization supplies an actual value for every architectural GPR, including x0. -/
 theorem initialized_gpr (source : SailState) (initialized : source.isInitialized) (index : BitVec 5) :

@@ -11,7 +11,7 @@ ordinary instructions by their existing route, and compares each full host event
 -/
 
 namespace SP1Clean.TraceGen.SparseTape
-open SP1Clean.Semantics Machine Soundness.Target LeanRV64D Advance FormalModel.Shard ExecutionSnapshot
+open SP1Clean.Semantics Machine LeanRV64D Advance FormalModel.Shard ExecutionSnapshot
 
 private theorem families {i : instruction} (routed : (instructionRouteId i).isSome = true) :
     ArithmeticInstruction i ∨ ControlFlowInstruction i ∨ SailSnapshot.MemoryInstruction i := by

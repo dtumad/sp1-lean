@@ -25,7 +25,7 @@ def edges (hint : Option HintHandlers.Row) (opening : Option (Open F)) : List (S
 def stateAt (events : List ExecutionEvent) (cut : Nat) (store : Store × Nat) : State F :=
   State.encode ((events.take cut).foldl advanceQueueClock 0) store.2 store.1.size
 
-private theorem unchanged {current next : ExecutionState} {program : Soundness.Target.GuestProgram} {host : HostPolicy}
+private theorem unchanged {current next : ExecutionState} {program : Semantics.GuestProgram} {host : HostPolicy}
     {call : CoreSyscallEvent} (step : ExecutionStep host program current (.syscall call) next)
     (noWrite : call.rawCode ≠ SyscallKind.write.code) (noRead : call.rawCode ≠ SyscallKind.hintRead.code)
     (cursor : Store × Nat) : advance? current.host next.host cursor (.syscall call) = some cursor := by

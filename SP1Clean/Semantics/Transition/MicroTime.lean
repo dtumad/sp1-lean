@@ -30,7 +30,6 @@ Reading a location's content at a micro-time from a trajectory (`microValue`) li
 namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ}

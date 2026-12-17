@@ -9,7 +9,7 @@ the unique order compatible with the signed cursor ledger, including on empty ta
 -/
 
 namespace SP1Clean.HostHintSnapshot
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Multiset.RankedGrounding
+open Circuit Air.Flat Semantics Semantics.HintQueue Multiset.RankedGrounding
 open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 

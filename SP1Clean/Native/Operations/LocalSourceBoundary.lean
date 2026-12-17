@@ -11,7 +11,7 @@ no physical table. State limb bounds and ordered Memory boundaries belong to the
 
 namespace SP1Clean.LocalSourceBoundary
 
-open Circuit Air.Flat Semantics Soundness
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -21,9 +21,9 @@ def main (image : ProgramImage) (source : ExecutionSnapshot)
   assertZero (.const (if checkExecutionSource image source then 0 else 1))
   assertZero (input.init_clk_high - .const (source.clock / 2 ^ 24 : ℕ))
   assertZero (input.init_clk_low - .const (source.clock % 2 ^ 24 : ℕ))
-  assertZero (input.init_pc0 - .const (Target.bitVecToWord source.pc)[0])
-  assertZero (input.init_pc1 - .const (Target.bitVecToWord source.pc)[1])
-  assertZero (input.init_pc2 - .const (Target.bitVecToWord source.pc)[2])
+  assertZero (input.init_pc0 - .const (Semantics.bitVecToWord source.pc)[0])
+  assertZero (input.init_pc1 - .const (Semantics.bitVecToWord source.pc)[1])
+  assertZero (input.init_pc2 - .const (Semantics.bitVecToWord source.pc)[2])
   let stopped : Expression (ZMod p) := .const (if source.host.exitCode = none then 0 else 1)
   assertZero (stopped * (input.final_clk_high - input.init_clk_high))
   assertZero (stopped * (input.final_clk_low - input.init_clk_low))

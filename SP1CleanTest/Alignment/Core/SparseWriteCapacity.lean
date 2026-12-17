@@ -13,7 +13,7 @@ remain small. The proof handles the large zero buffer pointwise.
 -/
 
 namespace SP1CleanTest.Alignment.Core.SparseWriteCapacity
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard SP1Clean.Export
 
 private def byteCount : ℕ := 8 * (2 ^ 24 + 1)

@@ -18,7 +18,7 @@ or syscall at the head of a nonempty trace. There is no direction for padding.
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D PFunctor
+open SP1Clean.Machine SP1Clean.Semantics LeanRV64D PFunctor
 
 /-- Dependent directions are precisely valid next steps of the concrete stateful core. -/
 structure ExecutionDirection (policy : HostPolicy) (program : GuestProgram)

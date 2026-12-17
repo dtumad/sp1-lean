@@ -13,7 +13,7 @@ word. An active span can use one row precisely when every aligned word in it has
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- The field payload of a constant-word RAM interval, with full-width byte endpoints. -/
 structure WordIntervalRow (F : Type) where

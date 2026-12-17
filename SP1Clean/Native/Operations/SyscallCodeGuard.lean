@@ -27,7 +27,7 @@ private theorem canonical_iff (word : Word (ZMod p)) :
     ext i hi
     interval_cases i <;> rfl
   rw [eta]
-  simp [SyscallKind.all, SyscallKind.encode, SyscallKind.code, Soundness.Target.bitVecToWord,
+  simp [SyscallKind.all, SyscallKind.encode, SyscallKind.code, Semantics.bitVecToWord,
     Array.mk.injEq]
   tauto
 

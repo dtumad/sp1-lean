@@ -9,7 +9,7 @@ ranges. Genesis includes clock zero and the final version includes the largest c
 
 namespace SP1Clean.WriteProbe
 
-open Semantics Soundness.Target Soundness.WriteObservationHistory
+open Semantics Soundness.WriteObservationHistory
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

@@ -12,7 +12,7 @@ The other control data are two 64-bit words and one Boolean.
 -/
 
 namespace SP1Clean.Export.BootExecution
-open Circuit Gadgets Semantics Machine FormalModel BootClaim Soundness.Target
+open Circuit Gadgets Semantics Machine FormalModel BootClaim
 
 private abbrev Fp := ZMod SP1Prime
 private theorem byte_lt : 2^8 < SP1Prime := by decide

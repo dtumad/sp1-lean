@@ -29,7 +29,7 @@ def image : ProgramImage := ⟨[(131072, 0x00000073)], 131072, []⟩
 def bytes (length : ℕ) : Bytes := (List.range length).map fun i => BitVec.ofNat 8 (19 * i + 3)
 
 /-- Initial RAM contents, chosen to expose missing writes and incorrect zero padding. -/
-def oldWord : Word Fp := Soundness.Target.bitVecToWord (BitVec.allOnes 64)
+def oldWord : Word Fp := Semantics.bitVecToWord (BitVec.allOnes 64)
 
 /-- Construct the indexed hint word and its actual RAM update at the destination address. -/
 def row (address : ℕ) (actual : Bytes) (index : ℕ) : Row :=
@@ -83,7 +83,7 @@ def boundaries (address : ℕ) (actual : Bytes) : Ledger :=
       let key := Address.ofNat (p := SP1Prime) (address + 8 * index)
       Channels.memoryChannel.push (const ⟨0, 0, key[0], key[1], key[2], oldWord⟩)
       Channels.memoryChannel.pull (const ⟨0, 2, key[0], key[1], key[2],
-        Soundness.Target.bitVecToWord (after.readWord (address + 8 * index))⟩)) []).2
+        Semantics.bitVecToWord (after.readWord (address + 8 * index))⟩)) []).2
 
 /-- Check all supplied transfer rows against source membership, byte permissions and semantic
 endpoints. Omitting one requested permission exercises the unbalanced-demand rejection. -/

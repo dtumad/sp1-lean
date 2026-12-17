@@ -13,7 +13,7 @@ prefix of the original mixed tape.
 
 namespace SP1Clean.TraceGen.HintHandlers
 
-open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard Soundness.Target
+open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
 
 /-- A single active physical receiver input before distribution to the three demand tables. -/

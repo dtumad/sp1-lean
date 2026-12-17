@@ -13,7 +13,7 @@ tests retain both ledgers; they do not assert whole-ensemble balance or host-cal
 
 namespace SP1CleanTest.Core.HostRamAccess
 
-open Circuit SP1Clean SP1Clean.HostRamAccessChip SP1Clean.Soundness.Target
+open Circuit SP1Clean SP1Clean.HostRamAccessChip SP1Clean.Semantics
 
 private abbrev Fp := ZMod SP1Prime
 

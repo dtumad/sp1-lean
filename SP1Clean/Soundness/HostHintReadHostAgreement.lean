@@ -73,7 +73,7 @@ private theorem queue_terminal
     (queueExhaustive : path.Perm (HostQueueOrder.activeRows (queueTables witness)))
     (queueWalk : Multiset.Walk.IsWalk HostQueueOrder.edge initial final path)
     (history : HostHintQueueHistory.History source.host.io.hints final upper path)
-    (policy : HostPolicy) (program : Target.GuestProgram) (target : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (target : ExecutionState)
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
     HintQueue.decode? upper (Address.toNat final.head) = some target.host.io.hints := by
   have projected := HostQueueCPUReplay.cpu_projection witness interface constraints calls bytes ordering specs

@@ -7,7 +7,7 @@ import SP1Clean.Export.NativeCumulativeSoundness
 /-! # A one-byte stdout write distinguishes independent public read limits -/
 
 namespace SP1CleanTest.Alignment.ReadBudget
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard SP1Clean.Export SP1Clean.Soundness
 
 private def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩

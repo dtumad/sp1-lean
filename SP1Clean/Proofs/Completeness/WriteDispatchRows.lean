@@ -11,7 +11,7 @@ host prefix. A direct hint receives the next permanent identity from the allocat
 
 namespace SP1Clean.WriteEffects
 
-open Semantics Machine FormalModel.Shard TraceGen Soundness Soundness.Target
+open Semantics Machine FormalModel.Shard TraceGen Soundness
 
 private abbrev F := ZMod SP1Prime
 
@@ -153,7 +153,6 @@ theorem dispatchRow_valid (fd address length : BitVec 64) (clk previousClock : N
   · exact AddressSum.spec_ofNat (address.toNat-1) length.toNat (by omega)
   · exact AddressSum.spec_ofNat _ _ offsetFit
   · exact AddressSum.spec_ofNat _ _ counterFit
-
 
 private theorem counter_after {route : WriteRoute} {host next : HostState} {bytes : Bytes}
     (effect : route.Effect host bytes next) (earlier : WriteStreams) :

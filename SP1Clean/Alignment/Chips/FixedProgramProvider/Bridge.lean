@@ -19,7 +19,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Computed membership names the actual ROM instruction and its official Sail decode. -/
 theorem programRow_committed {image : ProgramImage} (valid : image.Valid)
     {message : Channels.ProgramMsg (ZMod p)} (member : message ∈ image.programRows) :
-    Soundness.Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (Semantics.rowOfMsg message) := by
   obtain ⟨entry, member, decoded⟩ := (image.mem_programRows message).mp member
   obtain ⟨row, decodedRow, messageEq⟩ := Option.map_eq_some_iff.mp decoded
@@ -36,7 +36,7 @@ theorem spec_committed {image : ProgramImage} (valid : image.Valid)
     {input : Input (ZMod p)} {data : ProverData (ZMod p)}
     (spec : (circuit image).Spec input () data)
     (active : input.2 ≠ 0) :
-    Soundness.Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (Semantics.rowOfMsg input.1) := by
   apply programRow_committed valid
   exact (circuit_spec image input () data).mp spec active
@@ -50,7 +50,7 @@ theorem table_committed {image : ProgramImage} (valid : image.Valid)
     (row : Array (ZMod p)) (member : row ∈ table.table)
     (active : (valueFromOffset Input 0
       (table.environment row)).2 ≠ 0) :
-    Soundness.Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (Semantics.rowOfMsg (valueFromOffset Input 0
         (table.environment row)).1) := by
   have spec := (table_spec_and_requirements image

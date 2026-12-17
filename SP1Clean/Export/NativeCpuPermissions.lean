@@ -32,7 +32,7 @@ theorem native_permission_balance (fit : w.InteractionsFit .logUp) (raw : Extern
 each active instruction. Its write set belongs to the committed image's writable intervals. -/
 theorem native_instruction_authorization (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {row : DecodedInstructionRow SP1Prime} (live : ExecutionRow.instruction row ∈ LocalCore.executionRows (cpuCore w)) :
-    Target.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
+    Soundness.RowWriteAuthorized image (row.toChipRow (cpuBoundary w).data).view := by
   let host := nativeHost w
   have seen := supervisor_constraints _ ((observed_constraints w).mp checked)
   have localOK := HostHintQueueBoundary.projected_constraints _ (HostFinalMemory.baseWitness_constraints _

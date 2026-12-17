@@ -49,7 +49,7 @@ structure WindowAligned (newer original : RowFacts p) : Prop where
 omit [Fact (2 ^ 17 < p)] in
 /-- Currency of matched reads gives currency of the original operands, including mixed read
 micro-times. The old record's low-clock bound is supplied independently of its value truth. -/
-theorem WindowAligned.pullCurrency {program : Target.GuestProgram} {traj : Trajectory}
+theorem WindowAligned.pullCurrency {program : Semantics.GuestProgram} {traj : Trajectory}
     {initial : SailState} {timeline : Timeline} {newer original : RowFacts p}
     (aligned : WindowAligned newer original)
     (state : LocalStateTruth program traj timeline newer.statePull)
@@ -72,7 +72,7 @@ theorem WindowAligned.pullCurrency {program : Target.GuestProgram} {traj : Traje
 
 omit [Fact (2 ^ 17 < p)] in
 /-- A mixed row's step proof survives semantic alignment. -/
-theorem WindowAligned.stepFact {program : Target.GuestProgram} {traj : Trajectory}
+theorem WindowAligned.stepFact {program : Semantics.GuestProgram} {traj : Trajectory}
     {initial : SailState} {timeline : Timeline} {newer original : RowFacts p}
     (aligned : WindowAligned newer original)
     (step : LocalStepFact program traj initial timeline original) :
@@ -86,7 +86,7 @@ theorem WindowAligned.stepFact {program : Target.GuestProgram} {traj : Trajector
 
 omit [Fact (2 ^ 17 < p)] in
 /-- A mixed row's frame proof survives semantic alignment. -/
-theorem WindowAligned.frameFact {program : Target.GuestProgram} {traj : Trajectory}
+theorem WindowAligned.frameFact {program : Semantics.GuestProgram} {traj : Trajectory}
     {initial : SailState} {timeline : Timeline} {newer original : RowFacts p}
     (aligned : WindowAligned newer original)
     (frame : FrameFact program traj initial timeline original) :

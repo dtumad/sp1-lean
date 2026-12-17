@@ -16,7 +16,7 @@ final record. Decoding is a left inverse on all semantic locations, including lo
 
 namespace SP1Clean.FinalMemoryChange
 
-open Circuit Semantics Soundness
+open Circuit Semantics
 
 /-- An explicit register/RAM tag and the complete address word. -/
 structure Key (F : Type) where
@@ -41,7 +41,7 @@ omit [Fact p.Prime] in
 /-- Canonical tagged encoding, independent of the Memory bus's reserved address window. -/
 def encode (loc : MemLoc) : Key (ZMod p) :=
   ⟨match loc with | .reg _ => 0 | .ram _ => 1,
-    Target.bitVecToWord (BitVec.ofNat 64 loc.busAddress)⟩
+    Semantics.bitVecToWord (BitVec.ofNat 64 loc.busAddress)⟩
 
 /-- Decode the location kind before interpreting its numeric address. -/
 def decode (key : Key (ZMod p)) : MemLoc :=
@@ -53,7 +53,7 @@ variable [Fact (2 ^ 17 < p)]
 theorem decode_encode (loc : MemLoc) : decode (encode (p := p) loc) = loc := by
   cases loc with
   | reg index =>
-      simp only [decode, encode, MemLoc.busAddress, ↓reduceIte, Target.toBitVec64_bitVecToWord]
+      simp only [decode, encode, MemLoc.busAddress, ↓reduceIte, Semantics.toBitVec64_bitVecToWord]
       have bound : index.toNat < 2 ^ 64 := lt_trans index.isLt (by decide)
       congr 1
       apply BitVec.eq_of_toNat_eq
@@ -61,7 +61,7 @@ theorem decode_encode (loc : MemLoc) : decode (encode (p := p) loc) = loc := by
       rw [Nat.mod_eq_of_lt bound, Nat.mod_eq_of_lt index.isLt]
   | ram cell =>
       simp only [decode, encode, MemLoc.busAddress, one_ne_zero, ↓reduceIte,
-        Target.toBitVec64_bitVecToWord]
+        Semantics.toBitVec64_bitVecToWord]
       have bound : cell.toNat * 8 < 2 ^ 64 := by have := cell.isLt; omega
       congr 1
       apply BitVec.eq_of_toNat_eq

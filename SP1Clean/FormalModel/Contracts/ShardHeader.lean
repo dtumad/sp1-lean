@@ -8,7 +8,7 @@ segment, while the commitment fields encode the verifier's immutable statement.
 -/
 
 namespace SP1Clean.SP1StateBoundary
-open Semantics Soundness.Target
+open Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 

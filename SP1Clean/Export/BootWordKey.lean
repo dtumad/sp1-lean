@@ -13,7 +13,7 @@ and the final-word flag unchanged.
 @[expose] public section
 
 namespace SP1Clean.Export.BootWordKey
-open Semantics Semantics.HintQueue Soundness.Target BootWordOrder
+open Semantics Semantics.HintQueue BootWordOrder
 
 /-- Canonical address limbs and enough room to recover each coordinate from one field cell. -/
 def Small (r : WordRecord Fp) : Prop :=

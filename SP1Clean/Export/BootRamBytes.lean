@@ -11,7 +11,7 @@ interval count.
 -/
 
 namespace SP1Clean.Export.BootRamBytes
-open Semantics Soundness.Target FinalMemoryChange Circuit PrivateRamByte BootRamEdges
+open Semantics FinalMemoryChange Circuit PrivateRamByte BootRamEdges
 private abbrev Fp := ZMod SP1Prime
 
 /-- Extra advice local to one edit. -/

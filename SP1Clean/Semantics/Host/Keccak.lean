@@ -14,7 +14,7 @@ The address check in SyscallAddrOperation uses a strict upper bound on the end.
 
 namespace SP1Clean.Semantics.Keccak
 
-open LeanRV64D Machine Soundness.Target Specs.Keccak256
+open LeanRV64D Machine Semantics Specs.Keccak256
 
 /-- The complete supervisor code in x5. -/
 def code : BitVec 64 := 0x00010109
@@ -133,6 +133,5 @@ theorem step?_eq_some_iff (source next : ExecutionSnapshot) (policy : HostPolicy
     | none => simp [step?, pc, ptr]
     | some ptr' =>
       simp [step?, pc, ptr, ite_eq_iff, and_assoc]
-
 
 end SP1Clean.Semantics.Keccak

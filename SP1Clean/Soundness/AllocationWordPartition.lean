@@ -4,7 +4,7 @@ import SP1ToMathlib.MultisetWalk.Allocation
 /-! # Grounding complete immutable word walks in physical seed occurrences -/
 
 namespace SP1Clean.WriteAllocation.Words
-open Semantics Soundness
+open Semantics
 private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 

@@ -60,7 +60,6 @@ Current scope, kept explicit rather than hidden behind a full-machine name:
 namespace SP1Clean.Soundness.TimedGrounding
 
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
 

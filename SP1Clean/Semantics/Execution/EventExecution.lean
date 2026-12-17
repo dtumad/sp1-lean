@@ -16,8 +16,6 @@ open LeanRV64D
 
 namespace SP1Clean.Machine
 
-open SP1Clean.Soundness.Target
-
 /-- Stable label of one semantic step. -/
 inductive ExecutionEvent
   | ordinary

@@ -19,7 +19,7 @@ intended for each already-replayed prefix of the mixed grounding induction.
 
 namespace SP1Clean.Semantics
 
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Observable queue actions carried by a call label; WRITE's allocated bytes need a richer label. -/
 def queueCallEvent? (code arg2 result : BitVec 64) : Option HintQueue.Event :=

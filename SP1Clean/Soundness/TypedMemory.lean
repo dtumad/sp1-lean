@@ -109,7 +109,7 @@ def CircuitRegisterOperandPullAt {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p)) :
     Prop :=
@@ -133,7 +133,7 @@ structure CircuitRegisterOperandPullShape {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop) :
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop) :
     Prop where
   opB : CircuitRegisterOperandPullAt circuit view selector ready
     (fun adapter => adapter.imm_b) (fun adapter => adapter.op_b[0])
@@ -194,7 +194,7 @@ theorem circuitRegisterOperandPullAt_of_exposure {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p))
     (contract : CircuitRegisterOperandPullContractAt circuit view selector
@@ -246,7 +246,7 @@ theorem circuitRegisterOperandPullShape_of_exposure {Input Output : TypeMap}
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
     (selector : Input (ZMod p) → ZMod p)
-    (ready : Input (ZMod p) → Output (ZMod p) → Target.GuestProgram → SailState → Prop)
+    (ready : Input (ZMod p) → Output (ZMod p) → Semantics.GuestProgram → SailState → Prop)
     (contract : CircuitRegisterOperandPullContract circuit view selector) :
     CircuitRegisterOperandPullShape circuit view selector ready :=
   ⟨circuitRegisterOperandPullAt_of_exposure circuit view selector ready _ _ _ contract.opB,
@@ -352,7 +352,7 @@ structure RegisterOperandPulls (decoded : DecodedInstructionRow p)
 
 /-- Instantiate the chip-level exact-interaction contract for one retained physical row. -/
 theorem registerOperandPulls_of_shape (decoded : DecodedInstructionRow p)
-    (data : ProverData (ZMod p)) (program : Target.GuestProgram) (state : SailState)
+    (data : ProverData (ZMod p)) (program : Semantics.GuestProgram) (state : SailState)
     (shape : RegisterOperandPullShape decoded.chip)
     (constraints : decoded.chip.table.operations.ConstraintsHold (decoded.environment data))
     (ready : (decoded.toChipRow data).kind.advanceReady

@@ -14,15 +14,15 @@ open Circuit Air.Flat Semantics TraceGen Channels Soundness
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Encode the ordered verifier cursor in its four little-endian 16-bit limbs. -/
-def cursor (n : ℕ) : Word (ZMod p) := Target.bitVecToWord (BitVec.ofNat 64 n)
+def cursor (n : ℕ) : Word (ZMod p) := Semantics.bitVecToWord (BitVec.ofNat 64 n)
 
 private theorem cursor_value {n : ℕ} (fits : n < 2 ^ 64) : Word.toNat (cursor (p := p) n) = n := by
-  rw [cursor, ← Word.toBitVec64_toNat (Target.isU64_bitVecToWord _), Target.toBitVec64_bitVecToWord,
+  rw [cursor, ← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem cursor_zero : cursor (p := p) 0 = OrderedMemoryEnsemble.startKey := by
-  norm_num [cursor, Target.bitVecToWord, OrderedMemoryEnsemble.startKey]
+  norm_num [cursor, Semantics.bitVecToWord, OrderedMemoryEnsemble.startKey]
 
 /-- The actual outgoing cursor after all active register and RAM rows. -/
 def lastCursor {F : Type} (previous : ℕ) : List (Terminal F) → ℕ
@@ -49,7 +49,7 @@ theorem terminalInput_valid (name : String) (rows : List (Terminal (ZMod p)))
       (OrderedBoundaryEnd.populate (cursor (lastCursor 0 rows)) OrderedMemoryEnsemble.endKey) data hint := by
   have last := lastCursor_bound rows 0 (by decide) bounded
   apply OrderedBoundaryEnd.populate_assumptions
-  · exact Target.isU64_bitVecToWord _
+  · exact Semantics.isU64_bitVecToWord _
   · have : Fact (1 < p) := ⟨(Fact.out (p := p.Prime)).one_lt⟩
     apply Word.isU64_of_cases <;> norm_num [OrderedMemoryEnsemble.endKey, ZMod.val_one]
   · rw [cursor_value (by omega), OrderedMemoryEnsemble.endKey_toNat]

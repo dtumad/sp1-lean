@@ -5,7 +5,7 @@ import SP1Clean.FormalModel.ShardRetirement
 /-! # The complete execution supplies the public verifier's boundary facts -/
 
 namespace SP1Clean.FormalModel.Shard
-open Semantics Machine Soundness.Target OrdinaryObservation
+open Semantics Machine OrdinaryObservation
 open LeanRV64D (Register)
 
 variable {p : ℕ} {limits : ResourceLimits} {image : ProgramImage}

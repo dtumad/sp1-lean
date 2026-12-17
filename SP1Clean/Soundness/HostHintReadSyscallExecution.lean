@@ -112,7 +112,7 @@ private theorem control_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
       StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical)) := by
     rw [sameEvent]; rfl
@@ -138,7 +138,7 @@ private theorem control_step (valid : image.Valid)
     execution.effect.state, current.clock + Machine.syscallSchedule.duration⟩
   have step : ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current event.event next := by
     have stepped := HostState.step_of_run atPc (show (image.toGuestProgram valid).fetchWord
-      (StateMsg.pcBits (event.facts witness.data).statePull) = some Target.ECALL_ENC by rwa [sourcePc])
+      (StateMsg.pcBits (event.facts witness.data).statePull) = some Semantics.ECALL_ENC by rwa [sourcePc])
       ran current.clock
     rw [sourcePc, label] at stepped
     rw [sameEvent]

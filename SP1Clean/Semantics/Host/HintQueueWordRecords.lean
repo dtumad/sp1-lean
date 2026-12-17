@@ -17,7 +17,7 @@ omitted, never wrapped; completeness states the needed position bound explicitly
 
 namespace SP1Clean.Semantics.HintQueue
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure WordRecord (F : Type) where
   pointer : fields 3 F

@@ -3,25 +3,16 @@ import SP1Clean.Semantics.Sail.GuestProgram
 import SP1Clean.Semantics.ISA.Decode
 import SP1Clean.Semantics.Sail.SailPlatform
 
-/-! # The refinement invariant and per-row effect (`RowView`-level, below `ChipRow`)
+/-! # Refinement at a row boundary
 
-The definitions in this module (`RefinesAt`/`RowEffect`/`ValueOperandsBound`/`replayVal`/
-`rcvPcOf`/`sndPcOf`) are **permanent, live-path interface** — the `ChipKind.advance` field and the
-timed-grounding engine state their obligations against them.
-
-`RefinesAt`/`RowEffect`/`replayVal`/`rcvPcOf`/`sndPcOf` are all stated over the chip-agnostic
-`Trace.RowView` (never `ChipRow`), so a `ChipKind.advance` field can reference `RowEffect`/`SailStep`
-without an import cycle through the registry. `SailStep`/`RomLoaded`/`SailConfigured` already live in
-`Semantics/`. (Their frozen Eulerian-walk consumers — `WalkOf`/`TargetObligations` in the former
-`TargetVm.lean` — were retired 2026-08 with the rest of the legacy path; the live consumers are the
-grounding contracts, `Soundness/GroundingAdapter.lean` / `Machine/Grounding/Contracts.lean`.) Namespace
-`SP1Clean.Soundness.Target` is unchanged (decoupled from path), so every `RefinesAt`/`RowEffect`/
-`rcvPcOf`/… reference resolves as before. -/
+`RefinesAt` and `RowEffect` use the chip-independent `Trace.RowView`. Grounding can therefore
+refer to one official Sail step before the machine chooses a circuit descriptor.
+-/
 
 open LeanRV64D
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Soundness
 
-open SP1Clean
+open SP1Clean.Semantics
 open Sail LeanRV64D LeanRV64D.Functions
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -162,9 +153,7 @@ structure RowEffect (_prog : GuestProgram) (r : Trace.RowView (ZMod p))
 /-- **The value half of `OperandsBound`.** For each register source operand (`imm = 0`), the live Sail
 register value equals the row's committed read-value column (`op_b`/`op_c` `prev_value`). This is what
 W7's `try_step` reduction consumes: the interpreter's `rs1`/`rs2` reads agree with the chip's columns, so
-the executed result matches the committed `rdWrite`. (Relocated here from `Soundness/ValueBound.lean` so the
-Phase-4 `advance` composition — and eventually a `ChipKind.advance` field — sits below `ChipRow`; namespace
-`SP1Clean.Soundness.Target` unchanged so every reference resolves as before.) -/
+the executed result matches the committed `rdWrite`. -/
 def ValueOperandsBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
   (∀ idx : BitVec 5, r.adapter.imm_b = 0 → (idx.toNat : ZMod p) = r.adapter.op_b[0] →
       s.get_reg? idx = some (Word.toBitVec64 r.adapter.op_b_memory.prev_value)) ∧
@@ -180,4 +169,4 @@ def SourceAValueBound (r : Trace.RowView (ZMod p)) (s : SailState) : Prop :=
   ∀ idx : BitVec 5, (idx.toNat : ZMod p) = r.adapter.op_a →
     s.get_reg? idx = some (Word.toBitVec64 r.adapter.op_a_memory.prev_value)
 
-end SP1Clean.Soundness.Target
+end SP1Clean.Soundness

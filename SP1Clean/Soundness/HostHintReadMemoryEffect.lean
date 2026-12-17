@@ -334,7 +334,7 @@ theorem GroundingCarrier.hintRead_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (event.facts witness.data).statePull) at atPc
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
@@ -454,7 +454,7 @@ theorem GroundingCarrier.hintLength_step (valid : image.Valid)
   have fetched := (committed.ecall_of_opcode rfl).1
   change (image.toGuestProgram valid).fetchWord
     (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage (HostCallLedger.input physical))) =
-      some Target.ECALL_ENC at fetched
+      some Semantics.ECALL_ENC at fetched
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (event.facts witness.data).statePull) at atPc
   have sourcePc : StateMsg.pcBits (event.facts witness.data).statePull =
@@ -585,11 +585,11 @@ private theorem hint_frame [Fact (2 ^ 17 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem syscall_state_push (row : SyscallInstrsChip.Inputs (ZMod p))
-    (program : Target.GuestProgram) (trajectory : Trajectory) (next : SailState) (timeline : Timeline) (n : ℕ)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (next : SailState) (timeline : Timeline) (n : ℕ)
     (after : trajectory (n + 1) = some next)
     (time : StateMsg.timeNat (syscallRowFacts row).statePush = timeline.start (n + 1))
     (pc : next.regs.get? LeanRV64D.Register.PC = some (syscallEventOfRow row).nextPc)
-    (loaded : Target.RomLoaded program next) (configured : Target.SailConfigured next) :
+    (loaded : Semantics.RomLoaded program next) (configured : Semantics.SailConfigured next) :
     LocalStateTruth program trajectory timeline (syscallRowFacts row).statePush :=
   ⟨n + 1, next, after, time, pc, loaded, configured⟩
 

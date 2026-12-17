@@ -45,6 +45,6 @@ theorem populate_contents (previous : HostHintQueue.State (ZMod p)) (bytes : Byt
       (∀ record ∈ nodeWordRows (p := p) (Address.toNat input.node.pointer) bytes,
         record.Binds next ∧ record.pointer = input.node.pointer) ∧ Extends store next := by
   apply append_contents_of_spec _ (populate_spec previous bytes store hints current capacity) store hints current bytes
-  exact SP1Clean.Soundness.Target.toBitVec64_bitVecToWord _
+  exact SP1Clean.Semantics.toBitVec64_bitVecToWord _
 
 end SP1Clean.HintNodeAllocate

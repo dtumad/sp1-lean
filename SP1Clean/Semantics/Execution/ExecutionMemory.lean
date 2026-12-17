@@ -14,7 +14,7 @@ cut without using an AIR witness or the final-memory grounding conclusion.
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Native memory encodings cannot write outside the represented Sail memory domain. -/
 theorem instructionMemoryEncoded.outside_permission {decoded : LeanRV64D.instruction}

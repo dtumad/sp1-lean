@@ -18,7 +18,7 @@ construction. Concrete one-instruction examples for every supported family are t
 @[expose] public section
 
 open LeanRV64D
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
 open SP1Clean.ProgramChip (ProgramRow)
@@ -1520,7 +1520,6 @@ theorem decodesJalr {prog : GuestProgram} {row : ProgramRow (ZMod p)}
   obtain ⟨rs1⟩ := rs1r; obtain ⟨rd⟩ := rdr
   exact ⟨w, imm, rs1, rd, hfetch, hrun, ha, hb, hc⟩
 
-
 /-! ## DivRem (DIV/DIVU/REM/REMU/DIVW/DIVUW/REMW/REMUW) decode inversions + producers (SC Phase
 4) -/
 
@@ -2216,7 +2215,6 @@ theorem decodesLoad' {prog : GuestProgram} {row : ProgramRow (ZMod p)}
   obtain ⟨rs1⟩ := rs1r; obtain ⟨rd⟩ := rdr
   exact ⟨w, imm, rs1, rd, hfetch, hrun, ha, hb, hc⟩
 
-
 /-! ## STORE decode inversion + producer (SC Phase 4 · Phase 3b) -/
 
 -- The two `storeOpcode` lemmas below are kept in this section (with the STORE inversion that
@@ -2498,5 +2496,4 @@ theorem decodesStore' {prog : GuestProgram} {row : ProgramChip.ProgramRow (ZMod 
   obtain ⟨rs2⟩ := rs2r; obtain ⟨rs1⟩ := rs1r
   exact ⟨w, imm, rs2, rs1, hfetch, hrun, ha, hb, hc⟩
 
-
-end SP1Clean.Soundness.Target
+end SP1Clean.Semantics

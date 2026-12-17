@@ -42,7 +42,7 @@ private theorem hint_eq {request : HintReadTransfers.Request} {j : ℕ} {f g : A
   have key : a.loc.busAddress = dest := fields.2.1
   have time : a.previous = f (.ram (request.cell j)) := stamp
   have value : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := by
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Target.isU64_bitVecToWord _)
+    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Semantics.isU64_bitVecToWord _)
     rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     rfl
   have recordEq : a.pulledEntry.toMemoryMsg (p := SP1Prime) = r.1.ram.prior := by
@@ -95,7 +95,6 @@ theorem hint_origin {image : ProgramImage} {source target : ExecutionSnapshot} {
       rw [stamp]
       exact (Nat.le_of_lt_succ (bounded _)).trans_lt fits
     · simp [HintReadTransfers.rowsAt?, atEvent, isRead] at used
-
 
 /-- Every unit receipt in a compiled HINT_READ word table has two bounded split clocks, at
 arbitrary evaluation data. The physical input gate excludes every disabled padding row. -/

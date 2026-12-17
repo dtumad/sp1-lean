@@ -4,7 +4,7 @@ import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 
 namespace SP1Clean.TraceGen
 
-open Machine Semantics Soundness.Target FormalModel.Shard
+open Machine Semantics FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 omit [Fact p.Prime] in

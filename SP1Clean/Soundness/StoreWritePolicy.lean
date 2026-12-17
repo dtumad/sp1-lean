@@ -13,7 +13,7 @@ live base-register observation and address arithmetic. No target-memory differen
 so a same-value write cannot disappear from the permission obligation.
 -/
 
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Soundness
 
 open Semantics LeanRV64D
 
@@ -64,11 +64,11 @@ theorem store_permittedAt {image : ProgramImage} {program : GuestProgram}
   rw [effective, size]
   omega
 
-end SP1Clean.Soundness.Target
+end SP1Clean.Soundness
 
 namespace SP1Clean.StoreByteChip
 
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Semantics LeanRV64D
+open SP1Clean.Soundness SP1Clean.Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -92,10 +92,9 @@ theorem write_permittedAt (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
 
 end SP1Clean.StoreByteChip
 
-
 namespace SP1Clean.StoreHalfChip
 
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Semantics LeanRV64D
+open SP1Clean.Soundness SP1Clean.Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -119,10 +118,9 @@ theorem write_permittedAt (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
 
 end SP1Clean.StoreHalfChip
 
-
 namespace SP1Clean.StoreWordChip
 
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Semantics LeanRV64D
+open SP1Clean.Soundness SP1Clean.Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -146,10 +144,9 @@ theorem write_permittedAt (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
 
 end SP1Clean.StoreWordChip
 
-
 namespace SP1Clean.StoreDoubleChip
 
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Semantics LeanRV64D
+open SP1Clean.Soundness SP1Clean.Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

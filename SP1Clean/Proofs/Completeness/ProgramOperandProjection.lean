@@ -9,7 +9,7 @@ operand packing. The resulting fetch agrees with the verifier-fixed ROM at the s
 -/
 
 namespace SP1Clean.TraceGen
-open Circuit Semantics Soundness.Target Machine LeanRV64D
+open Circuit Semantics Machine LeanRV64D
 private abbrev F := ZMod SP1Prime
 
 private theorem event_program {id : InstructionChipId} {decoded : instruction} {stamped : List StampedTouch}

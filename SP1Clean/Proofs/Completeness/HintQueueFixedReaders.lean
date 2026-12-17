@@ -12,7 +12,7 @@ one count on the actual resource provider and every source/padding row remains p
 -/
 
 namespace SP1Clean.TraceGen.HintQueueReaders
-open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard Soundness.Target
+open Circuit Air.Flat Semantics HintQueue Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
 
 /-- Split by immutable pointer identity, retaining all occurrences within each side. -/

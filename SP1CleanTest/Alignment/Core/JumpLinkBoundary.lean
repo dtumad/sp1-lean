@@ -16,7 +16,7 @@ requires `2^48`, while the three-limb link constraint enforces a value strictly 
 -/
 
 namespace SP1CleanTest.Core.JumpLinkBoundary
-open SP1Clean SP1Clean.Machine SP1Clean.Semantics SP1Clean.Soundness.Target LeanRV64D LeanRV64D.Functions Circuit
+open SP1Clean SP1Clean.Machine SP1Clean.Semantics LeanRV64D LeanRV64D.Functions Circuit
 
 private def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
 private def image (word : BitVec 32) : ProgramImage := ⟨[(lastPc, word)], lastPc, []⟩

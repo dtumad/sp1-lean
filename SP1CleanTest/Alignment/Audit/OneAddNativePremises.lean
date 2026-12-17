@@ -80,7 +80,7 @@ theorem interactions_exact :
 remaining concrete Program-provider seam is specifically evaluation of the generated official
 decoder on `0x003100B3`, rather than an SP1 opcode/operand projection mismatch. -/
 theorem program_projection :
-    Soundness.Target.instrToProgramRow' (p := SP1Prime) #v[0, 1, 0]
+    Semantics.instrToProgramRow' (p := SP1Prime) #v[0, 1, 0]
         (.RTYPE (.Regidx 3#5, .Regidx 2#5, .Regidx 1#5, .ADD)) =
       some (SP1CleanTest.ProgramDecode.addRow (p := SP1Prime)) := by
   rfl

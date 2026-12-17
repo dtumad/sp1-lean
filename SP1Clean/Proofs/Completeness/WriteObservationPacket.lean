@@ -10,7 +10,7 @@ Its result consumes neither a guest Memory record nor any observation allowance.
 
 namespace SP1Clean.TraceGen.WriteObservations
 
-open Semantics Machine Soundness.Target Soundness.WriteObservationHistory
+open Semantics Machine Soundness.WriteObservationHistory
 
 variable {p : ℕ} [Fact p.Prime]
 

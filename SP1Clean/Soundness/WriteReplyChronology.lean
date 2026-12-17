@@ -4,7 +4,7 @@ import SP1ToMathlib.RankedGrounding
 /-! # Absolute reply ordinals of a chronological WRITE dispatcher walk -/
 
 namespace SP1Clean.WriteEffects
-open Soundness Semantics
+open Semantics
 private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 

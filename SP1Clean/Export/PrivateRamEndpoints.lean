@@ -11,7 +11,7 @@ is one past RAM. Its successor and the order check enforce a nonempty interval.
 -/
 
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target FinalMemoryChange
+open Circuit Semantics FinalMemoryChange
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

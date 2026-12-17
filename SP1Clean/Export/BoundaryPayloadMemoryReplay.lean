@@ -10,7 +10,7 @@ the actual Memory location identifies their sum with the reached Sail state's su
 -/
 
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine Soundness.Target
+open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
 open TraceGen.MemoryHistoryAccess
 private abbrev F := ZMod SP1Prime
 variable {p : ℕ} [NeZero p]

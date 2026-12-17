@@ -134,7 +134,7 @@ theorem RealizedMemoryReplay.wordAt_cpu_prefix (replay : RealizedMemoryReplay w 
   induction n with
   | zero =>
     have sourceValid := (LocalCore.public_contract_of_byte (cpuCore w) h.cpu.sourceChecks h.cpu.verifierByte).2.1
-    simpa only [wordAt,List.take_zero,List.foldl_nil,Target.toBitVec64_bitVecToWord] using
+    simpa only [wordAt,List.take_zero,List.foldl_nil,Semantics.toBitVec64_bitVecToWord] using
       (initial_word replay h c loc).trans (sourceValid.memory.locContent_of_address_lt loc bound)
   | succ n ih =>
     have lt : n < c.ordered.length := by omega

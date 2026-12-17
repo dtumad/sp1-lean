@@ -9,7 +9,7 @@ same coordinates to the public split, including simultaneous crossings at a sysc
 -/
 
 namespace SP1Clean.TraceGen
-open Machine Semantics FormalModel.Shard Soundness.Target
+open Machine Semantics FormalModel.Shard
 
 namespace StateRecord
 
@@ -119,7 +119,6 @@ theorem admissibleExecution_syscallPushedState {limits : ResourceLimits} {p : �
     have registers := exec.matchesStates dispatched atPc current.clock
     exact syscallPushedState_valid law.2.2.1 (Executes.pc_at execution before registers.1)
       (Executes.pc_at execution after registers.2.2.2.2.1) phase time
-
 
 private theorem ordinary_limbs (r : RoutedEvent) :
     r.rawPushState.clkHigh = r.clock / 2 ^ 24 ∧ r.rawPushState.clkLow = r.clock % 2 ^ 24 + 8 ∧

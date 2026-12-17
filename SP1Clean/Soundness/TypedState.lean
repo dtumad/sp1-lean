@@ -65,15 +65,15 @@ def finalBoundaryStateMessage (publicInput : SP1PublicIO (ZMod p)) : StateMsg (Z
 
 @[simp] theorem statePullMessage_pcBits (row : ChipRow p) :
     Semantics.StateMsg.pcBits (statePullMessage row) =
-      Target.rcvPcOf (stateAccess row.view) := by
+      Soundness.rcvPcOf (stateAccess row.view) := by
   simp only [Semantics.StateMsg.pcBits, Semantics.pcBits, statePullMessage, statePullOfView,
-    Target.rcvPcOf, Target.pcBitsOfVals, stateAccess]
+    Soundness.rcvPcOf, Semantics.pcBitsOfVals, stateAccess]
 
 @[simp] theorem statePushMessage_pcBits (row : ChipRow p) :
     Semantics.StateMsg.pcBits (statePushMessage row) =
-      Target.sndPcOf (stateAccess row.view) := by
+      Soundness.sndPcOf (stateAccess row.view) := by
   simp [Semantics.StateMsg.pcBits, Semantics.pcBits, statePushMessage, statePushOfView,
-    Target.sndPcOf, Target.pcBitsOfVals, stateAccess]
+    Soundness.sndPcOf, Semantics.pcBitsOfVals, stateAccess]
 
 /-- Exact State emissions for a typed circuit and its semantic row view.  This circuit-level form is
 the chip-local audit surface: it avoids dependent projections through `SupportedChip`, while the
@@ -193,7 +193,6 @@ theorem stateEmissionShape_of_circuitExposure (kind : ChipKind p)
   exact @circuitStateEmissionShape_of_exposure p _ kind.Inputs kind.Cols
     kind.provableInputs kind.provableCols circuit kind.view contract
 
-
 /-- Registry boilerplate: reduce a descriptor's State-emission goal to the four exposure-contract
 field goals for one chip circuit. -/
 local macro "stateExposureStart " circuit:term ", " rowView:term : tactic =>
@@ -210,7 +209,6 @@ local macro "stateExposureStandard " circuit:term ", " rowView:term : tactic =>
     stateExposureStart $circuit:term, $rowView:term
     refine ⟨fun input _ => input.is_real, fun input _ => cpuStatePullMessage input.state,
       fun input _ => cpuStatePushMessage input.state, ?_, ?_, ?_, ?_⟩))
-
 
 /-- Lift a chip's raw emission contract to the proof-carrying typed decoder. -/
 theorem DecodedInstructionRow.stateInteractions_eq

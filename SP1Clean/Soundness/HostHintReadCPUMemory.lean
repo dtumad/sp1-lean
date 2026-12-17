@@ -291,7 +291,7 @@ theorem read_call_code [Fact (2 ^ 17 < p)]
     (same : HostCallChip.message wrapper = input.call) (spec : HostHintReadChip.Spec input) :
     (syscallEventOfRow wrapper).rawCode = SyscallKind.hintRead.code := by
   change Word.toBitVec64 (HostCallChip.message wrapper).code = _
-  rw [same, spec.1, HostHintReadChip.codeWord, Target.toBitVec64_bitVecToWord]
+  rw [same, spec.1, HostHintReadChip.codeWord, Semantics.toBitVec64_bitVecToWord]
 
 private theorem wordsAt_nil_of_not_read
     (witness : EnsembleWitness (ensemble image source HostCallReceivers.available resources channels names channelNames tableChannels))

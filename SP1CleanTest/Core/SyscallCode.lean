@@ -31,7 +31,7 @@ theorem supportedCodes :
 /-- Unsupported low codes, dispatched-to-core codes, upper-limb aliases, and nonboolean gates fail. -/
 theorem rejectedCodes :
     ([1, 4, 5, 0x01010005, 0x100000002, 0x100000003, 0x1000000f1, 0x100000000000002] :
-      List (BitVec 64)).all (fun code => !accepts ⟨Soundness.Target.bitVecToWord code, 1⟩) = true ∧
+      List (BitVec 64)).all (fun code => !accepts ⟨Semantics.bitVecToWord code, 1⟩) = true ∧
     accepts ⟨#v[2, 0, 0, 0], 2⟩ = false ∧
     accepts ⟨#v[2, 65536, 0, 0], 1⟩ = false := by native_decide
 

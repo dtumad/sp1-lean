@@ -22,7 +22,7 @@ binding into an ensemble relation or claim certified AIR composition.
 
 namespace SP1Clean.Semantics
 
-open LeanRV64D SP1Clean.Soundness.Target
+open LeanRV64D SP1Clean.Semantics
 
 /-- All nontrivial fields of the official Sail state, with sparse native RAM. -/
 structure SailSnapshot where

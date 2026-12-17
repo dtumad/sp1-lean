@@ -78,7 +78,7 @@ theorem Endpoint.realize_eq {source target : ExecutionSnapshot} {final : HostHin
 /-- Equal authenticated clocks force an empty execution and identify the complete supplied target. -/
 theorem Endpoint.empty_of_equal_clock {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
     {header : SP1PublicIO (ZMod p)} {events : List ExecutionEvent} {actual : ExecutionState}
-    {policy : HostPolicy} {program : Target.GuestProgram}
+    {policy : HostPolicy} {program : Semantics.GuestProgram}
     (endpoint : Endpoint source target final header events actual)
     (path : ExecutionPath policy program source.realize events actual) (boundary : SailBoundary.Spec source target header)
     (host : HostHintTarget.Spec source.host target.host (Address.toNat final.head))

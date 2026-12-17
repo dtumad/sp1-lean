@@ -10,7 +10,7 @@ witness cells. Its verifier adapter adds fourteen interactions on a fresh channe
 
 namespace SP1Clean.SailBoundary
 
-open Circuit Air.Flat Semantics Soundness.Target
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 

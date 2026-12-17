@@ -5,7 +5,7 @@ import SP1Clean.Semantics.Specs.U16toU8Bytes
 /-! # Matching the historical PublicValues payload of an executed commitment -/
 
 namespace SP1Clean.TraceGen.CommitBanks
-open Circuit Air.Flat Channels Machine Semantics Soundness.Target HostCommitChip
+open Circuit Air.Flat Channels Machine Semantics HostCommitChip
 
 private abbrev F := ZMod SP1Prime
 private abbrev ch := publicValuesChannel (p := SP1Prime)

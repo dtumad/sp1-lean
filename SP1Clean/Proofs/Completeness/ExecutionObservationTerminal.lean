@@ -8,7 +8,7 @@ supplied snapshots, also when the incoming nextPC is absent or exceeds the three
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target OrdinaryObservation
+open Semantics Machine FormalModel.Shard OrdinaryObservation
 open LeanRV64D (Register)
 
 private theorem terminalInput_start {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] {s : SailSnapshot} :
@@ -167,7 +167,6 @@ private theorem receipt_pc_bounds {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (
   rcases row with ⟨id, event⟩
   cases id <;> first | exact straight _ | exact control _
 
-
 /-- The chronological history retains the last unnormalized successor limbs exactly. -/
 theorem history_last_pc {p : ℕ} [Fact p.Prime] (initial : State (ZMod p))
     (earlier : List RoutedEvent) (last : RoutedEvent) :
@@ -192,7 +191,6 @@ theorem observationHistory_pc_bounds {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)
     dsimp only
     rw [history_last_pc]
     exact receipt_pc_bounds last
-
 
 /-- The honest physical terminal input is valid exactly in the modes accepting this tape's
 ordinary count. In every such mode it constructs a table satisfying the installed constraints

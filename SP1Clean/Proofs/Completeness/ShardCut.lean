@@ -9,7 +9,7 @@ inherits the admitted final PC, which may lie outside the ROM.
 -/
 
 namespace SP1Clean.TraceGen.SparseTape
-open Semantics Machine Soundness.Target LeanRV64D FormalModel.Shard
+open Semantics Machine LeanRV64D FormalModel.Shard
 variable {p : Nat} {image : ProgramImage} {source middle target : ExecutionSnapshot} {rest : List ExecutionEvent}
 
 private theorem cut_pc (path : ExecutionPath (policy p image) image.program middle.realize rest target.realize)

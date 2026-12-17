@@ -10,7 +10,7 @@ ties all cells of the two blocks together. Only consecutive ranks are compared.
 -/
 
 namespace SP1Clean.Export.BootChangeOrder
-open Air.Flat Circuit Semantics FinalMemoryChange Soundness.Target
+open Air.Flat Circuit Semantics FinalMemoryChange
 private abbrev Fp := ZMod SP1Prime
 
 private def transfer : Channel Fp Entry where

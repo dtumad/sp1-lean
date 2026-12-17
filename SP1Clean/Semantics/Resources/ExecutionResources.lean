@@ -15,7 +15,7 @@ choices of intermediate states. Failed tapes have a total observation, but are e
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Every real event consumes at least one ordinary eight-tick window. -/
 theorem event_count_le_ticks (events : List ExecutionEvent) :

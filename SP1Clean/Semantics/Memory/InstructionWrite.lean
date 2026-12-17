@@ -20,7 +20,7 @@ normal retirement or resources. `ExecutionWritePolicy` lifts it to occurrences i
 
 namespace SP1Clean.Semantics.InstructionWrite
 
-open LeanRV64D SP1Clean.Semantics SP1Clean.Soundness.Target
+open LeanRV64D SP1Clean.Semantics
 
 /-- The exact write spans of a supported ordinary instruction, including same-value stores.
 Successful non-store instructions have an empty inventory; failure is distinct from no writes. -/

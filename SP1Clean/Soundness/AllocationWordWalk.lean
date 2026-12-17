@@ -4,7 +4,7 @@ import SP1ToMathlib.MultisetWalk
 /-! # The byte semantics of a complete immutable allocation-word walk -/
 
 namespace SP1Clean.WriteAllocation.Words
-open Semantics Semantics.HintQueue Soundness
+open Semantics Semantics.HintQueue
 private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 

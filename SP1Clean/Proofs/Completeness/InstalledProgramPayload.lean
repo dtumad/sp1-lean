@@ -3,6 +3,8 @@ import SP1Clean.Proofs.Completeness.InstructionProgramOpcode
 /-! # Physical instruction Program messages -/
 
 namespace SP1Clean.TraceGen.InstructionProgram
+
+open SP1Clean.Semantics
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
@@ -108,7 +110,6 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     have eq := aluX0ViewOf_opcode env
     rw [eval_varFromOffset_valueFromOffset] at eq
     exact eq
-
 
 private theorem selected_sum {cols : DivRemChip.Columns F} {c : DivRemContract.Case}
     (selected : DivRemContract.Selected cols c) :

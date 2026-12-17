@@ -10,7 +10,7 @@ when normalizing the raw push changes its limbs; MemoryBump rows retain their ro
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- Bump inputs at one tape position, before any table bucketing or padding. -/
 structure MixedBumpInput where

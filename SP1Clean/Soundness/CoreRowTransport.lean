@@ -32,8 +32,8 @@ private theorem syscall_readsInWindow (row : SyscallInstrsChip.Inputs (ZMod p))
     omega
 
 theorem syscall_readsInWindow_of_committed (row : SyscallInstrsChip.Inputs (ZMod p))
-    (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
+    (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
     ReadsInWindow (syscallRowFacts row) := by
   have shape := (committed.ecall_of_opcode rfl).2
   exact syscall_readsInWindow row
@@ -173,7 +173,7 @@ theorem ExecutionCarrier.stateBalance
 /-- Step/frame facts for the complete physical event footprint survive every carrier rewrite. -/
 theorem ExecutionCarrier.engineFacts
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
     (steps : ∀ event ∈ events,
       LocalStepFact program trajectory initial timeline (facts event) ∧
       FrameFact program trajectory initial timeline (facts event)) :
@@ -189,7 +189,7 @@ theorem ExecutionCarrier.engineFacts
 actual read times. This does not assert truth at the original prior record's historical timestamp. -/
 theorem ExecutionCarrier.originalCurrency
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    {program : Target.GuestProgram} {trajectory : Trajectory} {initial : SailState}
+    {program : Semantics.GuestProgram} {trajectory : Trajectory} {initial : SailState}
     (grounded : ∀ row ∈ carrier.rows, Grounded program trajectory initial carrier.timeline row) :
     ∀ event ∈ events, LocalStateTruth program trajectory carrier.timeline (facts event).statePull ∧
       ∀ pull ∈ (facts event).memPulls, MemoryMsg.isU64 pull.1 ∧ MemoryMsg.ClkBound pull.1 ∧
@@ -206,7 +206,7 @@ theorem ExecutionCarrier.originalCurrency
 The final value assertion concerns the original physical frontier at the outgoing State time. -/
 theorem ExecutionCarrier.ground
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState)
     (initialState : LocalStateTruth program trajectory carrier.timeline incoming)
     (initialMemory : LiveOK trajectory initial carrier.timeline (StateMsg.timeNat incoming) initialFrontier)
     (steps : ∀ event ∈ events,

@@ -9,7 +9,7 @@ bound and the change in value are checked locally. This does not order edits.
 -/
 
 namespace SP1Clean.Export.BootChangeRows
-open Air.Flat Circuit Semantics Soundness.Target FinalMemoryChange BootChangeSource
+open Air.Flat Circuit Semantics FinalMemoryChange BootChangeSource
 private abbrev Fp := ZMod SP1Prime
 
 private theorem aligned_iff (a : Word Fp) (addr : Word.isU64 a) (tag : Fp) (binary : IsBool tag) :

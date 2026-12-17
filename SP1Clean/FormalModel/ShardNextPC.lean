@@ -9,7 +9,7 @@ nextPC from its endpoints, including HALT and a trailing suffix of host calls.
 -/
 
 namespace SP1Clean.FormalModel.Shard.Executes
-open Semantics Machine Soundness.Target LeanRV64D
+open Semantics Machine LeanRV64D
 
 /-- The outgoing register entry follows the actual ordinary and host labels of the execution. -/
 theorem nextPC {characteristic : ℕ} {image : ProgramImage}

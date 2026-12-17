@@ -13,7 +13,7 @@ last word of each buffer, including the mandatory padding of an empty or aligned
 
 namespace SP1Clean.HostHintSnapshot
 
-open Semantics Semantics.HintQueue Soundness.Target
+open Semantics Semantics.HintQueue
 
 /-- The next fixed ordinal and private node identities at a queue-word boundary. -/
 structure Cursor (F : Type) where

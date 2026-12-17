@@ -14,7 +14,7 @@ The five-bit register bound also makes the natural and field x0 tests agree.
 public section
 
 namespace SP1Clean.TraceGen.InstructionEvent
-open Semantics Soundness.Target LeanRV64D
+open Semantics LeanRV64D
 
 /-- Retaining the three physical PC limbs agrees with the fixed ROM encoding. -/
 theorem packed_pc (clock : ℕ) (pc : BitVec 64) :

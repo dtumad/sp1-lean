@@ -7,7 +7,7 @@ partial or empty padded word is checked against the same decoded byte list as ev
 -/
 
 namespace SP1Clean.WriteAllocation.Words
-open Circuit Semantics Semantics.HintQueue Soundness.Target
+open Circuit Semantics Semantics.HintQueue
 private abbrev F := ZMod SP1Prime
 
 private def lanes (r : Row F) := r.payload.bytes.map (fun byte => BitVec.ofNat 8 byte.val)

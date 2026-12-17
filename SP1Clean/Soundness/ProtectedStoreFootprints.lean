@@ -42,13 +42,13 @@ theorem byte_write_authorized_of_row {image : ProgramImage}
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.byte, Assumptions := (ProtectedStore.byte).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)))
     (active : (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
-    Target.RowWriteAuthorized image (StoreByteChip.rowView
+    Soundness.RowWriteAuthorized image (StoreByteChip.rowView
       (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowInput env)
       (({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
-  apply Target.write_authorized_of_permissions image _ (by change 1 ≤ 2 ^ 16; decide)
+  apply Soundness.write_authorized_of_permissions image _ (by change 1 ≤ 2 ^ 16; decide)
   intro index
   let input : Var StoreByteChip.Inputs (ZMod p) := varFromOffset StoreByteChip.Inputs 0
   let address := ((StoreByteChip.circuit input).output (size StoreByteChip.Inputs)).address_operation.addr_operation.value
@@ -92,13 +92,13 @@ theorem half_write_authorized_of_row {image : ProgramImage}
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.half, Assumptions := (ProtectedStore.half).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)))
     (active : (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
-    Target.RowWriteAuthorized image (StoreHalfChip.rowView
+    Soundness.RowWriteAuthorized image (StoreHalfChip.rowView
       (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowInput env)
       (({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
-  apply Target.write_authorized_of_permissions image _ (by change 2 ≤ 2 ^ 16; decide)
+  apply Soundness.write_authorized_of_permissions image _ (by change 2 ≤ 2 ^ 16; decide)
   intro index
   let input : Var StoreHalfChip.Inputs (ZMod p) := varFromOffset StoreHalfChip.Inputs 0
   let address := ((StoreHalfChip.circuit input).output (size StoreHalfChip.Inputs)).address_operation.addr_operation.value
@@ -141,13 +141,13 @@ theorem word_write_authorized_of_row {image : ProgramImage}
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.word, Assumptions := (ProtectedStore.word).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)))
     (active : (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
-    Target.RowWriteAuthorized image (StoreWordChip.rowView
+    Soundness.RowWriteAuthorized image (StoreWordChip.rowView
       (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowInput env)
       (({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
-  apply Target.write_authorized_of_permissions image _ (by change 4 ≤ 2 ^ 16; decide)
+  apply Soundness.write_authorized_of_permissions image _ (by change 4 ≤ 2 ^ 16; decide)
   intro index
   let input : Var StoreWordChip.Inputs (ZMod p) := varFromOffset StoreWordChip.Inputs 0
   let address := ((StoreWordChip.circuit input).output (size StoreWordChip.Inputs)).address_operation.addr_operation.value
@@ -190,13 +190,13 @@ theorem double_write_authorized_of_row {image : ProgramImage}
       WritePermissionProvider.Permitted image (eval env address))
     (component : rowComponent = ({ circuit := ProtectedStore.double, Assumptions := (ProtectedStore.double).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)))
     (active : (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env).is_real = 1) :
-    Target.RowWriteAuthorized image (StoreDoubleChip.rowView
+    Soundness.RowWriteAuthorized image (StoreDoubleChip.rowView
       (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowInput env)
       (({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).rowOutput env)) := by
   intro write same
   change some _ = some write at same
   obtain rfl := Option.some.inj same
-  apply Target.write_authorized_of_permissions image _ (by change 8 ≤ 2 ^ 16; decide)
+  apply Soundness.write_authorized_of_permissions image _ (by change 8 ≤ 2 ^ 16; decide)
   intro index
   let input : Var StoreDoubleChip.Inputs (ZMod p) := varFromOffset StoreDoubleChip.Inputs 0
   let address := ((StoreDoubleChip.circuit input).output (size StoreDoubleChip.Inputs)).address_operation.addr_operation.value

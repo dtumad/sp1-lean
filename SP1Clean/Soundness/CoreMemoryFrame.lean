@@ -106,7 +106,7 @@ theorem ExecutionCarrier.frame_of_no_push
     {incoming outgoing : StateMsg (ZMod p)}
     {initialFrontier physicalFinal : MemLoc → Option (MemoryMsg (ZMod p))}
     (carrier : ExecutionCarrier facts events incoming outgoing initialFrontier physicalFinal)
-    {program : Target.GuestProgram} {trajectory : Trajectory} {initial : SailState}
+    {program : Semantics.GuestProgram} {trajectory : Trajectory} {initial : SailState}
     (current : ∀ event ∈ events,
       LocalStateTruth program trajectory carrier.timeline (facts event).statePull ∧
       ∀ pull ∈ (facts event).memPulls, MemoryMsg.isU64 pull.1 ∧ MemoryMsg.ClkBound pull.1 ∧

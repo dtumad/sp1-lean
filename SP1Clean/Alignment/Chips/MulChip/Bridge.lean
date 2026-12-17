@@ -31,7 +31,6 @@ open Sail LeanRV64D LeanRV64D.Functions
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-
 /-- The `MUL` `mul_op`: low 64 bits, signed × signed. -/
 def mulOp_mul : mul_op := { result_part := .Low, signed_rs1 := .Signed, signed_rs2 := .Signed }
 /-- The `MULH` `mul_op`: high 64 bits, signed × signed. -/
@@ -216,10 +215,9 @@ namespace SP1Clean.MulChip
 
 open SP1Clean.MulSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
 
 /-- The Mul RowView (shared by `kind.view` and `advance`): straight-line `pc+4` next-pc, the R-type
 adapter, `cols.a` as the multiply write, opcode the flag-weighted R-type discriminant

@@ -78,8 +78,8 @@ theorem alignedFacts_of_touches (original : RowFacts p) (touches : List (Touch p
     rw [zipped]
     exact slot
 
-theorem syscall_operands_of_committed (row : SyscallInstrsChip.Inputs (ZMod p)) (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
+theorem syscall_operands_of_committed (row : SyscallInstrsChip.Inputs (ZMod p)) (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (rowOfMsg (SyscallInstrsChip.programMessage row))) :
     row.op_a = 5 ∧ row.op_b = 10 ∧ row.op_c = 11 := by
   have shape := (committed.ecall_of_opcode rfl).2
   exact ⟨congrArg (fun r : ProgramChip.ProgramRow (ZMod p) => r.op_a) shape,
@@ -141,8 +141,8 @@ theorem ordinary_aligned (data : ProverData (ZMod p)) (row : DecodedInstructionR
     (chipMem : row.chip ∈ supportedChips) (active : (row.toChipRow data).is_real = 1)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
     (byte : row.chip.table.operations.ChannelGuarantees byteChannel.toRaw (row.environment data))
-    (program : Target.GuestProgram)
-    (committed : Target.committedInROM program (programAccess (row.toChipRow data).view).toRow) :
+    (program : Semantics.GuestProgram)
+    (committed : Semantics.committedInROM program (programAccess (row.toChipRow data).view).toRow) :
     ∃ aligned, AlignedFacts aligned ((ExecutionRow.instruction row).facts data) := by
   have decode := committed.decoded_of_opcode_ne
     (supportedChip_fetchDiscriminantShape row.chip chipMem data row.physical checked byte active)

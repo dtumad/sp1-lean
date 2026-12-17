@@ -10,7 +10,7 @@ The second call consumes the guest bytes written by the first.
 -/
 
 namespace SP1CleanTest.Core.Keccak
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 private def once : Vector (BitVec 64) 25 := #v[
   0xF1258F7940E1DDE7, 0x84D5CCF933C0478A, 0xD598261EA65AA9EE, 0xBD1547306F80494D, 0x8B284E056253D057,

@@ -22,8 +22,8 @@ private abbrev Fp := ZMod SP1Prime
 private def target : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
 
 private def record (address clock : ℕ) : Channels.MemoryMsg Fp :=
-  let word := Target.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
-  ⟨0, clock, word[0], word[1], word[2], Target.bitVecToWord 0⟩
+  let word := Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
+  ⟨0, clock, word[0], word[1], word[2], Semantics.bitVecToWord 0⟩
 
 private def consumers : List (Component Fp) :=
   [SP1CleanTest.Core.ComponentExport.component (FinalRegisterValue.circuit target), SP1CleanTest.Core.ComponentExport.component (FinalRamValue.circuit target)]

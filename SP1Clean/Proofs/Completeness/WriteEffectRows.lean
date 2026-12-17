@@ -10,7 +10,7 @@ ordered payload and, for a hook, the same supplied reply as the released dispatc
 -/
 
 namespace SP1Clean.WriteEffects
-open Semantics Soundness Soundness.Target Machine FormalModel.Shard TraceGen
+open Semantics Soundness Machine FormalModel.Shard TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

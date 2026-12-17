@@ -31,7 +31,7 @@ theorem RowWiring.valueOperandsBound_of_pullCurrency
       Semantics.LocalValueAt traj initial tl (Semantics.MemoryMsg.locOf mp.1) mp.2 mp.1.value)
     (htraj : traj n = some state)
     (rowTime : StateMsg.timeNat rf.statePull = tl.start n) :
-    Target.ValueOperandsBound view state := by
+    Soundness.ValueOperandsBound view state := by
   constructor
   · intro index immediate indexEq
     obtain ⟨mp, hmp, location, value⟩ := wiring.opB_pull index immediate indexEq
@@ -52,7 +52,7 @@ theorem RowWiring.sourceAValueBound_of_pullCurrency
       Semantics.LocalValueAt traj initial tl (Semantics.MemoryMsg.locOf mp.1) mp.2 mp.1.value)
     (htraj : traj n = some state)
     (rowTime : StateMsg.timeNat rf.statePull = tl.start n) :
-    Target.SourceAValueBound view state := by
+    Soundness.SourceAValueBound view state := by
   intro index indexEq
   obtain ⟨mp, hmp, location, value⟩ := wiring.opA_pull index indexEq
   have current := curr mp hmp
@@ -82,14 +82,14 @@ theorem ChipGroundingContracts.engineFactsLocal_of_rowEffect
     (decoded : DecodedInstructionRow p) (hchip : decoded.chip = chip)
     (staticInputs : DecodedRowStaticInputs decoded proverData)
     (real : (decoded.toChipRow proverData).is_real = 1)
-    (program : Target.GuestProgram)
-    (decode : Target.decodedInROM program
+    (program : Semantics.GuestProgram)
+    (decode : Semantics.decodedInROM program
       (programAccess (decoded.toChipRow proverData).view).toRow)
     (trajectory : Semantics.Trajectory) (initial : SailState) (tl : Semantics.Timeline)
     (codeMemoryCompatible : ∀ {m : ℕ} {st nx : SailState},
       trajectory m = some st →
-        Target.RowEffect program (decoded.toChipRow proverData).view st nx →
-          Target.RomLoaded program st → Target.RomLoaded program nx)
+        Soundness.RowEffect program (decoded.toChipRow proverData).view st nx →
+          Semantics.RomLoaded program st → Semantics.RomLoaded program nx)
     (timeStep : ∀ n, StateMsg.timeNat (decoded.ordinaryRowFacts proverData).statePull = tl.start n →
       tl.start (n + 1) = tl.start n + 8)
     (step : Semantics.LocalStateTruth program trajectory tl

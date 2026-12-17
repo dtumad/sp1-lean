@@ -13,7 +13,7 @@ of the pending reply's buffer list. HINT_READ consumes the unpadded queue item.
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- The retired event consumes and produces these numbers of encoded bytes.
 Keeping the two sides in naturals also describes a change that reduces the payload. -/

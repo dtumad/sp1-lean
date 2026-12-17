@@ -9,7 +9,7 @@ public import ToClean.PolyFun.Trace
 @[expose] public section
 
 namespace SP1Clean.Semantics.Keccak
-open Machine Soundness.Target PFunctor PFunctor.DynSystem
+open Machine Semantics PFunctor PFunctor.DynSystem
 
 /-- The native profile checks the instruction encoding at the source of each actual step. -/
 structure Direction (policy : HostPolicy) (program : GuestProgram) (source : ExecutionState) where

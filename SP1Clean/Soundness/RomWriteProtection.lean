@@ -8,7 +8,7 @@ Permission for those written bytes therefore preserves instruction memory, inclu
 an eight-byte RAM cell with writable data. No property of unrelated interpreter steps is needed.
 -/
 
-namespace SP1Clean.Soundness.Target
+namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
 
@@ -90,4 +90,4 @@ theorem RowEffect.romLoaded_of_writePermission {image : ProgramImage} (valid : i
   have frame := effect.readOnly_of_writePermission permitted _ readonly
   exact frame.trans (loaded pc word fetched index)
 
-end SP1Clean.Soundness.Target
+end SP1Clean.Soundness

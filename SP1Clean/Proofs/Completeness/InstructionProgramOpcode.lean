@@ -8,6 +8,8 @@ canonical native opcode route.
 -/
 
 namespace SP1Clean.TraceGen.InstructionProgram
+
+open SP1Clean.Semantics
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)

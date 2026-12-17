@@ -10,7 +10,7 @@ register leaves its initial value unchanged.
 -/
 
 namespace SP1Clean.FormalModel.BootClaim
-open Semantics Machine Soundness.Target LeanRV64D
+open Semantics Machine LeanRV64D
 
 /-- The only register values the prover supplies for the final Sail state. -/
 structure BootRegisters where

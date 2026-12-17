@@ -11,7 +11,7 @@ An omitted zero-filled RAM region would make the completeness direction fail.
 -/
 
 namespace SP1Clean.Export.BootChangeSource
-open Air.Flat Circuit Semantics Soundness.Target FinalMemoryChange
+open Air.Flat Circuit Semantics FinalMemoryChange
 private abbrev Fp := ZMod SP1Prime
 
 /-- A register/RAM tag and a half-open range of byte addresses with a common word. -/

@@ -258,7 +258,7 @@ namespace SP1Clean.LoadWordChip
 open SP1Clean.LoadWordSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -350,7 +350,7 @@ private lemma loadOpcode_pin_four (isU : Bool) (w' : word_width) (u' : Bool)
     (h : (loadOpcode w' u').toNat = (loadOpcode 4 isU).toNat) : w' = 4 ∧ u' = isU := by
   simp only [loadOpcode] at h
   cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Soundness.Opcode.toNat, beq_iff_eq]
+    simp_all [SP1Clean.Semantics.Opcode.toNat, beq_iff_eq]
 
 /-- **`LoadWordChip.advance`** — the per-LoadWord-row `try_step` lift (SC Phase 4). 2-way LW/LWU
 flag dispatch fixing `isU`; each branch derives the opcode (31/34 = LW/LWU) and the

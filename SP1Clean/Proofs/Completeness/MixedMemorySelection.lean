@@ -10,7 +10,7 @@ clock preserves coverage. When the sequence is exhausted, the final Memory bound
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target MemoryHistoryAccess
+open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
 /-- An occupied location at an authentic CPU cut has either a later compiled predecessor or a
 nonempty finalizer interval. Both choices use the value of the genuine Sail state at that cut. -/

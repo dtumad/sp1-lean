@@ -24,7 +24,7 @@ def dispatchDelta (d : Dispatch F) : ℤ :=
   let change := d.route.payloadChange d.request.header.length.toNat
   (change.produced : ℤ) - change.consumed
 
-private theorem nonwrite {policy : HostPolicy} {program : Target.GuestProgram} {a b : ExecutionState} {e : ExecutionEvent}
+private theorem nonwrite {policy : HostPolicy} {program : Semantics.GuestProgram} {a b : ExecutionState} {e : ExecutionEvent}
     (step : ExecutionStep policy program a e b) (safe : HostFrameSafe e) :
     (b.host.payloadCost : ℤ) + hintDebit e = a.host.payloadCost := by
   cases step with

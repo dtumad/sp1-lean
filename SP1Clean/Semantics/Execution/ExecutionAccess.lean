@@ -14,7 +14,7 @@ supplies the address domain. No successful compiler call is assumed.
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target Semantics LeanRV64D
+open Machine Semantics LeanRV64D
 
 /-- Reading eight present bytes always materializes the existing Memory-bus word projection. -/
 theorem ramWord64?_isSome_of_present (state : SailState) (address : BitVec 64)
@@ -167,6 +167,5 @@ theorem ExecutionStep.project_ordinary {policy : HostPolicy} {program : GuestPro
   have next := step.frame configured loaded
   exact encoded.project configured next.1 incoming (fun address inside =>
     step.memory_present configured loaded address (incoming address inside))
-
 
 end SP1Clean.Semantics

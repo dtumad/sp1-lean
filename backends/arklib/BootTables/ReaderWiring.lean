@@ -9,7 +9,7 @@ occurrence, including the eight authenticated bytes of a word.
 -/
 
 namespace SP1Clean.Export.BootTables.ReaderWiring
-open Air.Flat Circuit Semantics Soundness Soundness.Target Gadgets Channels
+open Air.Flat Circuit Semantics Soundness Gadgets Channels
 open CleanArkLib.TableSystem.Wiring
 private abbrev F := ZMod SP1Prime
 

@@ -10,7 +10,7 @@ disconnected additional word rows cannot survive. No word verifier supplies that
 -/
 
 namespace SP1Clean.WriteBuffer
-open Circuit Air.Flat Soundness Multiset.RankedGrounding
+open Circuit Air.Flat Multiset.RankedGrounding
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

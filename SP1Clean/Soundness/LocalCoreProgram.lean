@@ -80,7 +80,7 @@ theorem program_pull_committed_of_balance {image : ProgramImage} (valid : image.
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
   NativeCore.program_pull_committed_of_sources valid witness constraints
     balanced
     (by intro data emitted member
@@ -97,7 +97,7 @@ theorem program_pull_committed {image : ProgramImage} (valid : image.Valid) {sou
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) :=
   program_pull_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) message interaction member active payload
 
@@ -124,7 +124,7 @@ theorem program_row_committed {image : ProgramImage} {source : ExecutionSnapshot
     (row : Array (ZMod p)) (member : row ∈ (programTable witness).table)
     (active : (valueFromOffset FixedProgramProvider.Preprocessed.Input 0
       (Environment.fromArray row witness.data)).2 ≠ 0) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (rowOfMsg (valueFromOffset FixedProgramProvider.Preprocessed.Input 0
         (Environment.fromArray row witness.data)).1) := by
   have tableMem := List.getElem_mem (programIndex_bound witness)

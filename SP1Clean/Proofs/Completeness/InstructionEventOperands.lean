@@ -14,7 +14,7 @@ to relate the packed register and immediate operands to the committed ROM.
 public section
 
 namespace SP1Clean.TraceGen.InstructionEvent
-open Sail LeanRV64D LeanRV64D.Functions Semantics Soundness.Target
+open Sail LeanRV64D LeanRV64D.Functions Semantics
 
 /-- Preserve the decoded immediate width: branches use thirteen bits, while I-type and memory
 operands use twelve. Narrowing before sign extension changes valid branch targets. -/

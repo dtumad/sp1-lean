@@ -15,7 +15,7 @@ timestamp comes from the incoming Memory frontier, and the displaced word comes 
 
 namespace SP1Clean.TraceGen.HintReadTransfers
 
-open Semantics Machine FormalModel.Shard HintQueue Soundness.Target
+open Semantics Machine FormalModel.Shard HintQueue
 open HintReadWordChip (RowInput)
 
 private abbrev F := ZMod SP1Prime

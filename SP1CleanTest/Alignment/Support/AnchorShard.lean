@@ -32,7 +32,7 @@ namespace SP1Clean.Audit.AnchorShard
 
 open Air.Flat Circuit
 open SP1Clean SP1Clean.TraceGenTests
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.TraceGen
+open SP1Clean.Soundness SP1Clean.Semantics SP1Clean.TraceGen
 open SP1Clean.Channels (stateChannel byteChannel programChannel memoryChannel exitChannel)
 open Sail LeanRV64D LeanRV64D.Functions
 

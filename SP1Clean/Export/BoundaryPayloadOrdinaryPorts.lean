@@ -157,8 +157,8 @@ All register operand and destination records have zero RAM cost under their ROM-
 theorem ordinary_ram_row (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
     (registered : row.chip = supportedChipFor id)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
-    (active : (row.toChipRow data).is_real = 1) {program : Target.GuestProgram}
-    (decode : Target.decodedInROM program (programAccess (row.toChipRow data).view).toRow) (cut : ℕ) :
+    (active : (row.toChipRow data).is_real = 1) {program : Semantics.GuestProgram}
+    (decode : Semantics.decodedInROM program (programAccess (row.toChipRow data).view).toRow) (cut : ℕ) :
     let chip := row.toChipRow data
     let cost (r : Trace.RamAccessView F) := recordCost (ramPushMessage chip.view r) - recordCost (ramPriorMessage r)
     rowRamBefore cut (row.ordinaryRowFacts data) =

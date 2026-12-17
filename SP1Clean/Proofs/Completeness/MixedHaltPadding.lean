@@ -106,7 +106,7 @@ theorem program_ledger (source target : ExecutionSnapshot) (data : ProverData F)
 
 /-- On the full execution tape the physical padding and the genuine HALT complement one
 another, producing precisely the public header's exit code. -/
-theorem receipt {policy : HostPolicy} {program : Target.GuestProgram} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
+theorem receipt {policy : HostPolicy} {program : Semantics.GuestProgram} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (path : ExecutionPath policy program source.realize events target.realize) :
     (inputs source target).map (fun _ => (0 : BitVec 32)) ++ events.filterMap (hostExitAfter none) =
       [(SP1StateBoundary.haltCode source target).getD 0] := by

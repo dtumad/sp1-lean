@@ -13,7 +13,7 @@ these same lemmas, while semantic fixtures and frame proofs can use them without
 
 namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.SailMem
+open SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-- **The JAL execute stage reaches `Retire_Success`.** `execute (.JAL …)` reads the staged `nextPC` (the
 link `pc+4`), then `jump_to (pc + signExtend imm)` **overwrites** `nextPC` with the (4-aligned) target, then

@@ -7,7 +7,7 @@ counter determine both the outgoing normalized state and the next incoming state
 -/
 
 namespace SP1Clean.TraceGen
-open Machine Semantics FormalModel.Shard Soundness.Target
+open Machine Semantics FormalModel.Shard
 
 /-- The input-side State record on either kind of mixed instruction. -/
 def MixedCompiledRow.pulledState : MixedCompiledRow → StateRecord

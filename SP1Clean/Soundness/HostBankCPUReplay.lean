@@ -439,13 +439,13 @@ private theorem final_bank (deferred : Bool) (host target : HostState) :
       target.bank deferred := by
   cases deferred <;> simp [HostCommitBoundary.final, HostCommitEnsemble.sourceValues,
     HostCommitChip.State.apply, HostCommitChip.State.decode, HostState.bank,
-    Vector.map_map, Function.comp_def, Target.toBitVec64_bitVecToWord]
+    Vector.map_map, Function.comp_def, Semantics.toBitVec64_bitVecToWord]
 
 /-- A bank's chronological executed calls fix its value along the genuine mixed CPU replay. -/
 theorem bank_of_replay (deferred : Bool)
     {cpu : List (ExecutionRow p)} (data : ProverData (ZMod p)) {calls : List (HostCallChip.Message (ZMod p))}
     (projected : cpu.filterMap (stampedCPU deferred data) = calls.map label)
-    (policy : HostPolicy) (context : HostReadContext) (program : Target.GuestProgram)
+    (policy : HostPolicy) (context : HostReadContext) (program : Semantics.GuestProgram)
     (target : ExecutionState) (executed : calls.foldlM (HostCommitBank.executeCall deferred policy context) source.host =
       some ((HostCommitBoundary.final (HostCommitEnsemble.sourceValues (p := p) deferred bankFinal)).apply deferred source.host))
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
@@ -468,7 +468,7 @@ theorem replay_bank (deferred : Bool)
     (exhaustive : cpu.Perm (LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness))))
     (walk : Multiset.Walk.IsWalk (ExecutionRow.canonEdge witness.data)
       (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) cpu)
-    (policy : HostPolicy) (characteristic : policy.characteristic = p) (program : Target.GuestProgram)
+    (policy : HostPolicy) (characteristic : policy.characteristic = p) (program : Semantics.GuestProgram)
     (target : ExecutionState)
     (replay : replayEvents? policy program source.realize (cpu.map ExecutionRow.event) = some target) :
     target.host.bank deferred = bankFinal.bank deferred := by

@@ -35,7 +35,7 @@ structure SyscallReplay (valid : image.Valid) (c : GroundingCarrier (cpuBoundary
   paired : c.pairedTrajectory valid i.val = some current
   running : current.host.exitCode = none
   pc : current.sail.regs.get? LeanRV64D.Register.PC = some (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row))
-  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Target.ECALL_ENC
+  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Semantics.ECALL_ENC
   registers : (HostReadContext.ofSail current.sail).register 5 = some (Word.toBitVec64 (HostCallChip.message row).code) ∧
     (HostReadContext.ofSail current.sail).register 10 = some (Word.toBitVec64 (HostCallChip.message row).arg1) ∧
     (HostReadContext.ofSail current.sail).register 11 = some (Word.toBitVec64 (HostCallChip.message row).arg2)

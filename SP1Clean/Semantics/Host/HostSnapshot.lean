@@ -14,7 +14,7 @@ including bookkeeping; the native memory-policy window is explicit.
 
 namespace SP1Clean.Semantics
 
-open LeanRV64D SP1Clean.Soundness.Target SP1Clean.Machine
+open LeanRV64D SP1Clean.Semantics SP1Clean.Machine
 
 /-- Sparse observations agree with every partial observation made by the Sail adapter. -/
 def SailSnapshot.readContext (snapshot : SailSnapshot) : HostReadContext where

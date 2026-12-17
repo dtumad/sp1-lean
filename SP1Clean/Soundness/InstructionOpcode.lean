@@ -8,7 +8,7 @@ Program ledger.
 
 namespace SP1Clean.Soundness
 
-open Semantics Target LeanRV64D
+open Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime]
 

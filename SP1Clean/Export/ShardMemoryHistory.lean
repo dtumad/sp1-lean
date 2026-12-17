@@ -33,7 +33,7 @@ private theorem retirements_of_batches {image : ProgramImage} {pieces batches}
 
 private theorem refresh_of_execution {image : ProgramImage} {source target : ExecutionSnapshot} {events}
     (executes : Executes SP1Prime image source target events) : (registerRefresh? target).isSome := by
-  have configured : Soundness.Target.SailConfigured target.sail.skeleton := configured_with_memory executes.frame.1 ∅
+  have configured : Semantics.SailConfigured target.sail.skeleton := configured_with_memory executes.frame.1 ∅
   exact registerRefresh?_isSome (source := target) configured.init
 
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly

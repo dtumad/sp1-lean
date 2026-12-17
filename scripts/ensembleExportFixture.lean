@@ -227,7 +227,6 @@ private def installedFabricatedReference : IO Json := do
     SP1CleanTest.Alignment.StoppedAssembly.header ⟨input, rfl⟩ false
   return Json.mkObj [("cases", toJson [sample]), ("inventory", installedInventory context)]
 
-
 private def programReference (image : SP1Clean.Semantics.ProgramImage) {n : ℕ}
     (requests : SP1CleanTest.Core.ProgramExport.Requests n (ZMod SP1Clean.SP1Prime)) : IO Json := do
   match SP1CleanTest.Core.ProgramExport.generate image requests with
@@ -311,7 +310,7 @@ private def exportEnsembleFixture : IO Unit := do
   IO.FS.createDirAll out
   let shared ← IO.mkRef ({} : SP1CleanTest.Alignment.SharedAssemblyExport.State)
   SP1CleanTest.Alignment.MixedAssemblyExport.write shared out
-  let opcodes := SP1Clean.Soundness.Opcode.all.map fun opcode => Json.mkObj [
+  let opcodes := SP1Clean.Semantics.Opcode.all.map fun opcode => Json.mkObj [
     ("constructor", toJson (reprStr opcode)), ("discriminant", toJson opcode.toNat)]
   IO.FS.writeFile (out / "opcodes.reference.json") ((toJson opcodes).compress ++ "\n")
   let context := SP1Clean.Audit.BranchEnsemble.context SP1Clean.Audit.BranchEnsemble.target

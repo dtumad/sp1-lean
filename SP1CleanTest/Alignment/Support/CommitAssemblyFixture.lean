@@ -36,7 +36,7 @@ def prepare (allSlots deferred : Bool) (slot : Fin 8 := 0) (value : BitVec 32 :=
     if stop then [.addi 5 0 0, .addi 10 0 0, .ecall] else []
   let incoming : ExecutionSnapshot := {
     sail := {
-      registers := (((Target.configuredState 131072).regs.insert .x5 (if deferred then 26 else 16)).insert
+      registers := (((Semantics.configuredState 131072).regs.insert .x5 (if deferred then 26 else 16)).insert
         .x10 (BitVec.ofNat 64 slot.val)).insert .x11 (value.setWidth 64)
       memory := (HostProgram.image actions).initialMemory }
     host := {}, clock := 9 }

@@ -89,7 +89,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 def encodeGap (edge : ℕ × ℕ) : Word (ZMod p) × Word (ZMod p) := (cursor edge.1,cursor edge.2)
 
 private theorem decode_cursor {n : ℕ} (h : n < 2^64) : Word.toNat (cursor (p := p) n) = n := by
-  rw [cursor, ← Word.toBitVec64_toNat (Target.isU64_bitVecToWord _), Target.toBitVec64_bitVecToWord,
+  rw [cursor, ← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt h]
 
 private theorem decode_edge (rows : List (Terminal (ZMod p))) (bounded : ∀ r ∈ rows,r.key < 2^48)
@@ -106,8 +106,8 @@ theorem encoded_edge_mem (rows : List (Terminal (ZMod p))) (bounded : ∀ r ∈ 
   have src := (mem_sourceEdges 0 rows _).mpr used
   have dec := decode_edge rows bounded _ src
   refine List.mem_map.mpr ⟨_,src,Prod.ext ?_ ?_⟩
-  · exact Word.eq_of_toNat_eq (Target.isU64_bitVecToWord _) lo (congrArg Prod.fst dec)
-  · exact Word.eq_of_toNat_eq (Target.isU64_bitVecToWord _) hi (congrArg Prod.snd dec)
+  · exact Word.eq_of_toNat_eq (Semantics.isU64_bitVecToWord _) lo (congrArg Prod.fst dec)
+  · exact Word.eq_of_toNat_eq (Semantics.isU64_bitVecToWord _) hi (congrArg Prod.snd dec)
 
 /-- Distinct active physical rows keep distinct eight-limb messages in the field. -/
 theorem encoded_edges_unique (rows : List (Terminal (ZMod p)))

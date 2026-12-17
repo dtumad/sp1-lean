@@ -12,7 +12,7 @@ The resulting complete Program messages supply the counted fixed ROM provider.
 
 namespace SP1Clean.TraceGen.MixedProgramFetches
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels
 
 private abbrev F := ZMod SP1Prime
 

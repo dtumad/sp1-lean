@@ -32,8 +32,8 @@ structure InstructionGroundingInputs (valid : image.Valid) (row : DecodedInstruc
     (data : ProverData (ZMod p)) : Prop where
   static : DecodedRowStaticInputs row data
   real : (row.toChipRow data).is_real = 1
-  decoded : Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow data).view).toRow
-  permission : Target.RowWritePermitted image (row.toChipRow data).view
+  decoded : Semantics.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow data).view).toRow
+  permission : Soundness.RowWritePermitted image (row.toChipRow data).view
   duration : StateMsg.timeNat (row.ordinaryRowFacts data).statePush =
     StateMsg.timeNat (row.ordinaryRowFacts data).statePull + 8
 
@@ -43,7 +43,7 @@ theorem instruction_grounding_inputs (valid : image.Valid) (core : EnsembleWitne
     (data : ProverData (ZMod p)) (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core)
     (programBalance : core.BalancedChannel programChannel.toRaw) {row : DecodedInstructionRow p}
     (member : ExecutionRow.instruction row ∈ LocalCore.executionRows core)
-    (permission : Target.RowWritePermitted image (row.toChipRow data).view) :
+    (permission : Soundness.RowWritePermitted image (row.toChipRow data).view) :
     InstructionGroundingInputs valid row data := by
   have active : row ∈ LocalCore.instructionRows core ∧ (row.toChipRow core.data).is_real = 1 := by
     simpa [LocalCore.executionRows, LocalCore.activeInstructionRows] using member
@@ -90,7 +90,7 @@ private theorem trajectory_ordinary (valid : image.Valid)
     {row : DecodedInstructionRow p}
     (member : ExecutionRow.instruction row ∈
       LocalCore.executionRows (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))
-    (decoded : Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow)
+    (decoded : Semantics.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow)
     (pull : LocalStateTruth (image.toGuestProgram valid) (carrier.trajectory valid) carrier.timeline
       (row.ordinaryRowFacts witness.data).statePull)
     (n : ℕ) (time : StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePull = carrier.timeline.start n) :
@@ -101,7 +101,7 @@ private theorem trajectory_ordinary (valid : image.Valid)
   change (carrier.pairedTrajectory valid n).map ExecutionState.sail = some state at present
   obtain ⟨whole, paired, sail⟩ := Option.map_eq_some_iff.mp present
   have atPc : whole.sail.regs.get? LeanRV64D.Register.PC =
-      some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) := by
+      some (Semantics.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) := by
     rw [sail, program_pc_eq_statePull]
     exact pc
   have notEcall := decoded.notEcall (by rwa [sail]) atPc
@@ -166,13 +166,13 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
     (time : StateMsg.timeNat (row.ordinaryRowFacts witness.data).statePull = carrier.timeline.start n) :
     ∃ next, ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
       InstructionWrite.PermittedAt image.readOnly (image.toGuestProgram valid) current.sail ∧
       DecodedRowStaticInputs row witness.data ∧ DecodedRowDynamicInputs row witness.data (image.toGuestProgram valid) current.sail ∧
       (row.toChipRow witness.data).is_real = 1 ∧
-      Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
-      current.sail.regs.get? LeanRV64D.Register.PC = some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
-      Target.SailConfigured current.sail := by
+      Semantics.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
+      current.sail.regs.get? LeanRV64D.Register.PC = some (Semantics.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
+      Semantics.SailConfigured current.sail := by
   have contracts := supportedChip_groundingContracts row.chip evidence.static.registered
   have guard := contracts.routingLocal witness.data row rfl evidence.static.constraints evidence.real _ evidence.decoded
   have migrated : (row.toChipRow witness.data).kind.advance.isSome = true := contracts.migrated
@@ -195,7 +195,7 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
     evidence.real (evidence.static.chipSpec inputs) evidence.decoded ready before time pc rom configured
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.2⟩)
   have atPc : current.sail.regs.get? LeanRV64D.Register.PC =
-      some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) := by
+      some (Semantics.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) := by
     rw [program_pc_eq_statePull]
     exact pc
   have operands := wiring.valueOperandsBound_of_pullCurrency

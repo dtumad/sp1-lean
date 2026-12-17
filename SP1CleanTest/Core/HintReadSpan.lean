@@ -18,7 +18,7 @@ open Circuit Air.Flat SP1Clean Semantics HostChecks
 
 private abbrev Fp := ZMod SP1Prime
 
-private def word (value : ℕ) : Word Fp := Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs Fp :=
   SP1Clean.HintReadSpan.populate (Address.ofNat address) (word length)

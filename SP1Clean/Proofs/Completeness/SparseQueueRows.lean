@@ -12,7 +12,7 @@ The chronological output distinguishes absent handlers from empty replies that o
 -/
 
 namespace SP1Clean.TraceGen.SparseQueue
-open Semantics Machine FormalModel.Shard Soundness.Target WriteEffects WriteAllocation HintQueue
+open Semantics Machine FormalModel.Shard WriteEffects WriteAllocation HintQueue
 
 /-- The finite data carried from one mixed event to the next. -/
 structure Cursor where

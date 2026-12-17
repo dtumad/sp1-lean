@@ -8,7 +8,7 @@ pointer and index. A typed read determines its canonical payload from the common
 -/
 
 namespace SP1Clean.TraceGen.HintQueueReaders
-open Semantics HintQueue Machine FormalModel.Shard Soundness.Target
+open Semantics HintQueue Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
 
 /-- Canonical node record at a zero-based permanent store index. -/

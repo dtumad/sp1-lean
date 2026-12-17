@@ -16,7 +16,7 @@ deterministic step, including the updated RAM word of a store.
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
 open Circuit Air.Flat Channels Semantics Soundness FormalModel.Shard
-open Soundness.Target
+open Semantics Soundness
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 

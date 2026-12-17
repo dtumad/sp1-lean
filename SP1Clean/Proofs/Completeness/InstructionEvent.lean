@@ -34,7 +34,6 @@ namespace SP1Clean.TraceGen
 
 open Sail LeanRV64D LeanRV64D.Functions
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 
 open InstructionEvent
 
@@ -717,7 +716,6 @@ theorem compileInstructionEvent?_frontier_bounded_next {view : SP1TransitionView
     compileInstructionEvent?_components generated
   exact scheduleAccessPlan_outgoing_bounded_next accesses bounded
 
-
 private theorem regidx_decide_x0 (rd : regidx) :
     decide ((regidxBits rd).toNat = 0) = regidxIsX0 rd := by
   cases rd with
@@ -943,12 +941,12 @@ theorem compileInstructionEvent?_rtype_valid
     simp only [InstructionChipId.route, InstructionRoute.claims, RdGuard.holds,
       Bool.and_eq_true, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at claimed
     rcases claimed.1 with h | h | h | h | h <;>
-      simp [RTypeEvent.IsMul, valid.2, h, Soundness.Opcode.toNat]
+      simp [RTypeEvent.IsMul, valid.2, h, Semantics.Opcode.toNat]
   · refine ⟨valid.1, ?_⟩
     simp only [InstructionChipId.route, InstructionRoute.claims, RdGuard.holds,
       Bool.and_eq_true, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at claimed
     rcases claimed.1 with h | h | h | h | h | h | h | h <;>
-      simp [RTypeEvent.IsDivRem, valid.2, h, Soundness.Opcode.toNat]
+      simp [RTypeEvent.IsDivRem, valid.2, h, Semantics.Opcode.toNat]
 
 private theorem compiled_x0_pulled {program : GuestProgram} {located : Machine.LocatedTransition} {view : SP1TransitionView}
     {frontier : AccessFrontier} {clk : ℕ} {result : CompiledInstructionEvent}
@@ -961,7 +959,7 @@ private theorem compiled_x0_pulled {program : GuestProgram} {located : Machine.L
   rw [← compileInstructionEvent?_stamped_touches generated]
   exact List.mem_map_of_mem member
 
-private theorem aluX0_opcode_lt {opcode : Soundness.Opcode}
+private theorem aluX0_opcode_lt {opcode : Semantics.Opcode}
     (claimed : InstructionChipId.aluX0.route.claims opcode true = true) : opcode.toNat < 29 := by
   cases opcode <;> first | decide | contradiction
 
@@ -1002,10 +1000,10 @@ theorem compileInstructionEvent?_alu_valid
   all_goals have valid := aluTypeEvent?_wellFormed keyEq prior phase pcBound ordered constructed
   · exact valid.2.1 claimed.2
   all_goals refine ⟨valid.2.1 claimed.2, ?_⟩
-  · rcases claimed.1 with h | h | h <;> simp [ALUTypeEvent.IsBitwise, valid.1, h, Soundness.Opcode.toNat]
-  · rcases claimed.1 with h | h <;> simp [ALUTypeEvent.IsLt, valid.1, h, Soundness.Opcode.toNat]
-  · rcases claimed.1 with h | h <;> simp [ALUTypeEvent.IsShiftLeft, valid.1, h, Soundness.Opcode.toNat]
-  · rcases claimed.1 with h | h | h | h <;> simp [ALUTypeEvent.IsShiftRight, valid.1, h, Soundness.Opcode.toNat]
+  · rcases claimed.1 with h | h | h <;> simp [ALUTypeEvent.IsBitwise, valid.1, h, Semantics.Opcode.toNat]
+  · rcases claimed.1 with h | h <;> simp [ALUTypeEvent.IsLt, valid.1, h, Semantics.Opcode.toNat]
+  · rcases claimed.1 with h | h <;> simp [ALUTypeEvent.IsShiftLeft, valid.1, h, Semantics.Opcode.toNat]
+  · rcases claimed.1 with h | h | h | h <;> simp [ALUTypeEvent.IsShiftRight, valid.1, h, Semantics.Opcode.toNat]
 
 private theorem jTypeEvent?_adapter_fields {decoded : instruction} {stamped : List StampedTouch}
     {clk pc : ℕ} {key : InstructionRouteKey} {event : JTypeEvent}
@@ -1039,8 +1037,8 @@ private theorem jTypeEvent?_adapter_fields {decoded : instruction} {stamped : Li
           Nat.two_pow_pos _, a.touch.pulled.isLt, ?_, aTime⟩, rfl, fun h => ?_⟩
         · intro zero
           exact congrArg BitVec.toNat (prior ((regidx_decide_x0 rd).symm.trans (decide_eq_true zero)) a (by simp) aSlot)
-        · change Soundness.Opcode.JAL.toNat = 48 ∨ Soundness.Opcode.JAL.toNat = 49 at h
-          simp [Soundness.Opcode.toNat] at h
+        · change Semantics.Opcode.JAL.toNat = 48 ∨ Semantics.Opcode.JAL.toNat = 49 at h
+          simp [Semantics.Opcode.toNat] at h
       · contradiction
     · contradiction
   · contradiction
@@ -1080,18 +1078,18 @@ theorem compileInstructionEvent?_control_valid_of_targets
       wf.b_lt, wf.prevA_eq_zero, wf.prevTsA_lt, wf.prevTsB_lt⟩, ?_, target⟩
     simp only [InstructionChipId.route, InstructionRoute.claims, RdGuard.holds, Bool.and_true,
       List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at claimed
-    rcases claimed with h | h | h | h | h | h <;> simp [ITypeEvent.IsBranch, opcode, h, Soundness.Opcode.toNat]
+    rcases claimed with h | h | h | h | h | h <;> simp [ITypeEvent.IsBranch, opcode, h, Semantics.Opcode.toNat]
   · obtain ⟨wf, opcode, imm⟩ := jTypeEvent?_adapter_fields keyEq prior phase pcBound ordered constructed
     have supported : event.IsUType := by
       simp only [InstructionChipId.route, InstructionRoute.claims, RdGuard.holds, Bool.and_true,
         List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at claimed
-      rcases claimed with h | h <;> simp [JTypeEvent.IsUType, opcode, h, Soundness.Opcode.toNat]
+      rcases claimed with h | h <;> simp [JTypeEvent.IsUType, opcode, h, Semantics.Opcode.toNat]
     exact ⟨⟨wf.clk_mod, wf.pc_lt, wf.opA_lt, supported, wf.immB_lt, wf.immC_lt,
       wf.prevA_lt, wf.prevA_eq_zero, wf.prevTsA_lt⟩, imm supported⟩
 
 /-- Byte accesses impose no additional address alignment. The remaining variants require the
 decoded width. Only opcodes from the native load/store image use this projection. -/
-private def memoryAlignment : Soundness.Opcode → ℕ
+private def memoryAlignment : Semantics.Opcode → ℕ
   | .LH | .LHU | .SH => 2
   | .LW | .LWU | .SW => 4
   | .LD | .SD => 8
@@ -1223,7 +1221,7 @@ theorem compileInstructionEvent?_memory_valid
     simp only [InstructionChipId.route, InstructionRoute.claims, RdGuard.holds, Bool.and_eq_true,
       Bool.not_eq_true', Bool.and_true, List.contains_iff_mem, List.mem_cons, List.not_mem_nil, or_false] at claimed
   · refine ⟨load_wellFormed wf (decide_eq_false_iff_not.mp (dest.trans claimed.2)), ?_⟩
-    rcases claimed.1 with h | h <;> simp [opcode, h, Soundness.Opcode.toNat]
+    rcases claimed.1 with h | h <;> simp [opcode, h, Semantics.Opcode.toNat]
   · refine ⟨load_wellFormed wf (decide_eq_false_iff_not.mp (dest.trans claimed.2)), ?_⟩
     rcases claimed.1 with h | h <;> simpa only [h, memoryAlignment] using aligned
   · refine ⟨load_wellFormed wf (decide_eq_false_iff_not.mp (dest.trans claimed.2)), ?_⟩
@@ -1232,7 +1230,7 @@ theorem compileInstructionEvent?_memory_valid
       by simpa only [claimed.1, memoryAlignment] using aligned⟩
   · refine ⟨loadX0_wellFormed wf (of_decide_eq_true (dest.trans claimed.2)), ?_⟩
     rcases claimed.1 with h | h | h | h | h | h | h <;>
-      simp [MemoryEvent.IsLoad, opcode, h, Soundness.Opcode.toNat] <;>
+      simp [MemoryEvent.IsLoad, opcode, h, Semantics.Opcode.toNat] <;>
       simpa only [h, memoryAlignment, MemoryEvent.Aligned] using aligned
   · exact wf
   · exact ⟨wf, by simpa only [claimed, memoryAlignment] using aligned⟩
@@ -1261,7 +1259,6 @@ theorem compileInstructionEvent?_branch_immediate
       rfl
     · contradiction
   · contradiction
-
 
 /-- A compiled JAL uses the decoded sign-extended immediate and incoming PC. -/
 theorem compileInstructionEvent?_jal_fields {view : SP1TransitionView} {frontier : AccessFrontier} {clk : ℕ}
@@ -1532,7 +1529,7 @@ theorem compileInstructionEvent?_predecessors {program : GuestProgram} {located 
 @[expose] def RoutedEvent.storeBytes (row : RoutedEvent) : List ℕ :=
   row.storeSpan?.toList.flatMap (fun span => List.range' span.address span.length)
 
-private def storeSize : Soundness.Opcode → Option ℕ
+private def storeSize : Semantics.Opcode → Option ℕ
   | .SB => some 1 | .SH => some 2 | .SW => some 4 | .SD => some 8 | _ => none
 
 private theorem memoryEvent?_store_avoids {mask : ℕ → Bool} {source : SailState} {decoded : instruction}

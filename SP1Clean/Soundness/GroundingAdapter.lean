@@ -31,7 +31,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -58,15 +58,15 @@ theorem pcBits_statePushOfView (view : Trace.RowView (ZMod p)) :
 content).  Naming it lets the adapter theorems take the payload as an ordinary hypothesis. -/
 def ChipKind.AdvancePayload (kind : ChipKind p) : Prop :=
   ∀ (inp : kind.Inputs (ZMod p)) (cols : kind.Cols (ZMod p)) (data : ProverData (ZMod p))
-      (prog : Target.GuestProgram) (s : SailState),
+      (prog : Semantics.GuestProgram) (s : SailState),
     (kind.view inp cols).is_real = 1 →
     kind.chipSpec inp cols data →
-    Target.SailConfigured s → Target.RomLoaded prog s →
-    s.regs.get? Register.PC = some (Target.rcvPcOf (stateAccess (kind.view inp cols))) →
-    Target.ValueOperandsBound (kind.view inp cols) s →
-    Target.decodedInROM prog (programAccess (kind.view inp cols)).toRow →
+    Semantics.SailConfigured s → Semantics.RomLoaded prog s →
+    s.regs.get? Register.PC = some (Soundness.rcvPcOf (stateAccess (kind.view inp cols))) →
+    Soundness.ValueOperandsBound (kind.view inp cols) s →
+    Semantics.decodedInROM prog (programAccess (kind.view inp cols)).toRow →
     kind.advanceReady inp cols prog s →
-    ∃ s', Target.SailStep s s' ∧ Target.RowEffect prog (kind.view inp cols) s s'
+    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (kind.view inp cols) s s'
 
 /-- Extract the named payload from a migrated registry entry. -/
 theorem ChipKind.advancePayload_of_migrated {kind : ChipKind p}

@@ -19,7 +19,7 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
 private abbrev Fp := ZMod SP1Prime
 
-private def word (value : ℕ) : Word Fp := Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,

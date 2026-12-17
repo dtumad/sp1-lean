@@ -9,7 +9,7 @@ therefore requires at least eight or sixteen public bytes respectively, at any h
 -/
 
 namespace SP1CleanTest.Alignment.HintWriteBudget
-open SP1Clean SP1Clean.Semantics SP1Clean.Machine FormalModel.Shard SP1Clean.Soundness.Target
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine FormalModel.Shard
 open SP1Clean.Export LeanRV64D
 
 private def image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩

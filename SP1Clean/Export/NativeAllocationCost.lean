@@ -19,7 +19,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : Ensembl
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem write_allocations {policy : HostPolicy} {program : Target.GuestProgram} {current next : ExecutionState}
+private theorem write_allocations {policy : HostPolicy} {program : Semantics.GuestProgram} {current next : ExecutionState}
     {call : CoreSyscallEvent} (step : ExecutionStep policy program current (.syscall call) next)
     (code : call.rawCode = SyscallKind.write.code) :
     current.eventResources policy (.syscall call) .allocatedHints = next.host.io.hints.length - current.host.io.hints.length := by

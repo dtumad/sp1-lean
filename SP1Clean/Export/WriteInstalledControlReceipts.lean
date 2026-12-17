@@ -47,7 +47,7 @@ private theorem selected_compiled (compiled : List MixedCompiledRow) (k : Contro
     | syscall frontier base call =>
       simp only [List.filterMap_cons, MixedCompiledRow.syscallInput?, List.map_cons,
         List.filter_cons, ControlHandlers.instructionMessage?, syscallInstruction_eventMessage]
-      rw [show Word.toBitVec64 (eventHostMessage (p := SP1Prime) call).code = call.rawCode from Target.toBitVec64_bitVecToWord _]
+      rw [show Word.toBitVec64 (eventHostMessage (p := SP1Prime) call).code = call.rawCode from Semantics.toBitVec64_bitVecToWord _]
       cases k.accepts call.rawCode <;> simp [ih]
 
 /-- The raw registered receiver position of each control handoff. -/

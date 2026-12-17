@@ -94,7 +94,7 @@ theorem instructionRows_program_committed_of_balance {image : ProgramImage} {sou
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {row : DecodedInstructionRow p} (member : row ∈ instructionRows witness)
     (active : (row.toChipRow witness.data).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (programAccess (row.toChipRow witness.data).view).toRow := by
   have chipMem := mem_chip_of_mem_decodeInstructionTables member
   have emitted := supportedChip_programEmissionShape row.chip chipMem witness.data row.physical
@@ -114,7 +114,7 @@ theorem instructionRows_program_committed {image : ProgramImage} {source : Execu
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels)
     {row : DecodedInstructionRow p} (member : row ∈ instructionRows witness)
     (active : (row.toChipRow witness.data).is_real = 1) :
-    Target.committedInROM (image.toGuestProgram valid)
+    Semantics.committedInROM (image.toGuestProgram valid)
       (programAccess (row.toChipRow witness.data).view).toRow :=
   instructionRows_program_committed_of_balance valid witness constraints
     (balanced _ (by simp [ensemble, PublicVerifier.install, baseEnsemble, sp1Ensemble_channels])) member active

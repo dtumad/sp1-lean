@@ -24,7 +24,7 @@ limits belong to the native profile layered over this relation; no AIR correctne
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean.Machine SP1Clean.Semantics LeanRV64D
 
 /-- A complete local semantic boundary. The host exit code is the sole terminal-status flag. -/
 structure ExecutionState where

@@ -8,7 +8,6 @@ public import SP1Clean.Semantics.Memory.MemorySupport
 @[expose] public section
 
 namespace SP1Clean.Semantics.MemorySnapshot
-open Soundness.Target
 /-- A changed cell contains a live byte at one endpoint. Registers contribute at most 32
 additional tagged locations, even when a live RAM byte has a low address. -/
 theorem changes_length_le_support (source target : MemorySnapshot) :

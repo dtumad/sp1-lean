@@ -11,7 +11,7 @@ once, so per-call table heights do not inflate the installed ledgers or the reso
 
 namespace SP1Clean.WriteBuffer
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness
 
 variable {p : ℕ} [Fact p.Prime]
 

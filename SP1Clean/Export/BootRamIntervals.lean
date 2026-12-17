@@ -11,7 +11,7 @@ maximality checks then recover every interval, including all zero-valued runs.
 @[expose] public section
 
 namespace SP1Clean.Export.BootRamEdges
-open Semantics Soundness.Target
+open Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 variable {lo : Nat} {prev : Option (BitVec 8)} {rs : List MemoryInterval}

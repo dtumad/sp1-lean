@@ -4,7 +4,7 @@ import SP1ToMathlib.MultisetWalk
 /-! # Semantic byte and reply prefixes on a physical WRITE tape -/
 
 namespace SP1Clean.WriteEffects
-open Semantics Soundness
+open Semantics
 private abbrev F := ZMod SP1Prime
 
 /-- Replay the external byte counts and consumed reply ordinals of an actual dispatch

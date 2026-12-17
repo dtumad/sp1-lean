@@ -10,7 +10,7 @@ constraints, channel guarantees and literal ledgers.
 -/
 
 namespace SP1Clean.TraceGen
-open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation Soundness.Target
+open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

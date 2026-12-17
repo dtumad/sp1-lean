@@ -8,7 +8,7 @@ public import SP1Clean.Semantics.Host.Keccak
 @[expose] public section
 
 namespace SP1Clean.Semantics.ExecutionSnapshot
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Retire a Keccak label through its supervisor adapter and all other labels through the core interpreter. -/
 def supervisorStep? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot)

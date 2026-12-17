@@ -8,7 +8,7 @@ HINT_READ word also updates its aligned RAM cell at the host transfer's actual r
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 open MemoryHistoryAccess
 
 /-- At each genuine event position, its original physical transfers produce the complete outgoing

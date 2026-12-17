@@ -9,7 +9,7 @@ A mandatory padding word exists even for empty and aligned inputs.
 -/
 
 namespace SP1Clean.HostHintQueue.PrivateSource
-open Circuit Gadgets Semantics Semantics.HintQueue Soundness.Target
+open Circuit Gadgets Semantics Semantics.HintQueue
 private abbrev Fp := ZMod SP1Prime
 variable {nodes bytes : Nat}
 

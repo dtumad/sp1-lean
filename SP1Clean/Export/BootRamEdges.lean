@@ -18,7 +18,7 @@ in this comparison.
 @[expose] public section
 
 namespace SP1Clean.Export.BootRamEdges
-open Circuit Semantics Soundness.Target
+open Circuit Semantics
 
 variable {p : Nat} [Fact p.Prime]
 

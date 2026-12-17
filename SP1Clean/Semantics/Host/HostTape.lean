@@ -13,7 +13,7 @@ calls. The empty block preserves the source, including a stopped host.
 @[expose] public section
 
 namespace SP1Clean.Semantics.ExecutionSnapshot
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Replay a consecutive block of host calls from finite data, preserving the complete sparse
 snapshot for the next ordinary instruction. -/

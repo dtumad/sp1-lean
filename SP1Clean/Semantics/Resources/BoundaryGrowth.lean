@@ -15,7 +15,7 @@ the actual write span give the exact change in live RAM and complete boundary pa
 
 namespace SP1Clean.Semantics
 
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Count live bytes inside one write footprint, clipped to the represented Sail RAM. -/
 def ExecutionState.liveBytesIn (state : ExecutionState) (base size : ℕ) : ℕ :=

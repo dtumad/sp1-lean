@@ -5,7 +5,7 @@ import SP1CleanTest.Core.ComponentExport
 /-! # Clean Rust export of the physical SP1 permutation row -/
 
 namespace SP1CleanTest.Core.KeccakExport
-open ComponentExport SP1Clean SP1Clean.Native.Keccak SP1Clean.Semantics SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open ComponentExport SP1Clean SP1Clean.Native.Keccak SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 
 local instance : Fact (2 ^ 16 < SP1Clean.SP1Prime) := ⟨by decide⟩
 

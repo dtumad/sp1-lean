@@ -15,7 +15,7 @@ selected destinations fail their event contract.
 -/
 
 namespace SP1CleanTest.Core.CompilerBoundary
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean SP1Clean.Semantics
 open SP1Clean.TraceGen LeanRV64D LeanRV64D.Functions
 
 private def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
@@ -55,7 +55,7 @@ theorem lastSlot_jal_executes (rd : BitVec 5) :
 private def lastEvent (rd : ℕ) : JTypeEvent where
   clk := 1
   pc := 2 ^ 48 - 4
-  opcode := Soundness.Opcode.JAL.toNat
+  opcode := Semantics.Opcode.JAL.toNat
   opA := rd
   immB := 0
   immC := 0
@@ -106,7 +106,7 @@ theorem lastEvent_valid_iff (rd : ℕ) : InstructionChipId.jal.Valid (lastEvent 
       fun writes => (writes rfl).elim⟩
 
 private def lastJalr (rd : ℕ) : ITypeEvent :=
-  ⟨1, 2 ^ 48 - 4, Soundness.Opcode.JALR.toNat, rd, 1, 0, 2 ^ 48 - 4, 0, 0, 0⟩
+  ⟨1, 2 ^ 48 - 4, Semantics.Opcode.JALR.toNat, rd, 1, 0, 2 ^ 48 - 4, 0, 0, 0⟩
 
 /-- On the last fetch slot JALR can discard the link while jumping back to itself. -/
 theorem lastJalr_targets_iff (rd : ℕ) : (lastJalr rd).JalrTargets ↔ rd = 0 := by

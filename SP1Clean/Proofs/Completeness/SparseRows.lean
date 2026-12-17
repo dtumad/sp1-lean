@@ -10,7 +10,7 @@ incoming frontier and genuine host event as the semantic mixed compiler.
 -/
 
 namespace SP1Clean.TraceGen.SparseTape
-open SP1Clean.Semantics Machine Soundness.Target LeanRV64D FormalModel.Shard ExecutionSnapshot
+open SP1Clean.Semantics Machine LeanRV64D FormalModel.Shard ExecutionSnapshot
 
 /-- Route one ordinary instruction or ECALL and advance its actual access timestamps. -/
 def compileRow? (program : GuestProgram) (source next : ExecutionSnapshot) (frontier : AccessFrontier) :

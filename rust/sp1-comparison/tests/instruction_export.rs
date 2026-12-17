@@ -71,7 +71,7 @@ fn complete_native_opcode_alphabet_matches_released_sp1() {
         .map(Opcode::from_usize)
         .map(|opcode| {
             serde_json::json!({
-                "constructor": format!("SP1Clean.Soundness.Opcode.{opcode:?}"),
+                "constructor": format!("SP1Clean.Semantics.Opcode.{opcode:?}"),
                 "discriminant": opcode as u8,
             })
         })

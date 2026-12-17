@@ -12,7 +12,7 @@ The constructor computes comparison columns from the semantic input word.
 
 namespace SP1Clean.BoundedWord
 
-open Circuit SP1Clean.Soundness.Target
+open Circuit SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

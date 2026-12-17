@@ -14,7 +14,7 @@ stream fills the incoming budget. It remains unchanged throughout and is measure
 -/
 
 namespace SP1CleanTest.Core.BoundaryPayload
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target SP1Clean.Machine
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine
 open LeanRV64D LeanRV64D.Functions
 
 private def image : ProgramImage := ⟨[(65536, 0x00110023), (65540, 0x00010023)], 65536, []⟩

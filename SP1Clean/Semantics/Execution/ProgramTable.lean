@@ -20,7 +20,7 @@ This table is not yet wired into the released machine theorem.
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Soundness.Target SP1Clean.ProgramChip SP1Clean.Channels
+open SP1Clean.Semantics SP1Clean.ProgramChip SP1Clean.Channels
 
 deriving instance DecidableEq for ProgramMsg
 

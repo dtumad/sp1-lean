@@ -26,7 +26,7 @@ private def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs Fp)
     (toElements input).toList corrupt
 
 private def word (value : ℕ) : Word Fp :=
-  Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
+  Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message Fp :=
   ⟨0, clock, codeWord deferred, slotWord slot, word value, codeWord deferred⟩

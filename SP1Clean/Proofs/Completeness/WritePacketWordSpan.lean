@@ -9,7 +9,7 @@ unaligned empty byte slices. The complete address projection preserves their ord
 
 namespace SP1Clean.WriteBuffer
 
-open Semantics Machine TraceGen Soundness.Target FormalModel.Shard
+open Semantics Machine TraceGen FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime]
 

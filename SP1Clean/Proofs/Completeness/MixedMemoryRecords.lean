@@ -11,7 +11,7 @@ boundary's genesis frontier.
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Semantics Machine FormalModel.Shard Soundness.Target MemoryHistoryAccess
+open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
 private abbrev F := ZMod SP1Prime
 
@@ -303,6 +303,5 @@ theorem record_chronology {image : ProgramImage} {source target : ExecutionSnaps
     MemoryRecordChronology (stream image source events rows) ∧ ∀ r ∈ stream image source events rows, r.previous < r.current := by
   obtain ⟨_, _, transfers, strict⟩ := records run routed
   exact ⟨transfers.chronology, strict⟩
-
 
 end SP1Clean.TraceGen.MixedMemoryHistory

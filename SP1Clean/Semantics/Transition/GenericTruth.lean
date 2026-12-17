@@ -23,7 +23,7 @@ namespace SP1Clean.Semantics
 
 open Sail LeanRV64D LeanRV64D.Functions
 open LeanRV64D
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

@@ -185,7 +185,7 @@ theorem duplicateAndForgedHandoff :
 private def installed : Table Fp :=
   let image : ProgramImage := ⟨[(65536, 0x73)], 65536, []⟩
   let source : ExecutionSnapshot :=
-    { sail := { registers := (Soundness.Target.configuredState 65536).regs, memory := image.initialMemory }
+    { sail := { registers := (Semantics.configuredState 65536).regs, memory := image.initialMemory }
       host := {}, clock := 1 }
   let padding := { (row 2) with is_real := 0 }
   (instructionTable [padding, row 2, padding]).withComponent

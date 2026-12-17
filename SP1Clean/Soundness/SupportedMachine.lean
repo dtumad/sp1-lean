@@ -39,6 +39,8 @@ supported subset into a monolithic full-machine descriptor. -/
 
 namespace SP1Clean.Soundness
 
+open SP1Clean.Semantics
+
 open Air.Flat
 
 variable {p : ℕ} [Fact p.Prime]

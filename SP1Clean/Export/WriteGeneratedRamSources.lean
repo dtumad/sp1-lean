@@ -11,7 +11,7 @@ row provides the full previous timestamp and displaced word.
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
-open WriteProbe WriteProbe.AccessInventory Soundness.Target TraceGen.OrdinaryMemory
+open WriteProbe WriteProbe.AccessInventory Semantics TraceGen.OrdinaryMemory
 
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)

@@ -110,7 +110,7 @@ theorem history_spec (source : SailSnapshot) (events : List RoutedEvent)
   · change IsBool (flagFor (p := p) source)
     unfold flagFor
     split <;> simp [IsBool]
-  · exact Soundness.Target.isU64_bitVecToWord _
+  · exact Semantics.isU64_bitVecToWord _
   · change (0 : ZMod p).val < 2 ^ 24
     simp
   · change (0 : ZMod p).val < 2 ^ 24

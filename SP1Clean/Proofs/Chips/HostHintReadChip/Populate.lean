@@ -13,7 +13,7 @@ strict event-clock order remain resource conditions of the enclosing compiler.
 
 namespace SP1Clean.HostHintReadChip
 
-open Semantics Semantics.HintQueue Soundness.Target
+open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

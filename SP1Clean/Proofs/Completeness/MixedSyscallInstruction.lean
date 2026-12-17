@@ -12,7 +12,7 @@ uses the raw successor limbs; the separate StateBump carries those limbs when ne
 
 namespace SP1Clean.TraceGen
 
-open Machine Semantics Soundness.Target FormalModel.Shard
+open Machine Semantics FormalModel.Shard
 
 /-- One of the three scheduled register touches, in the physical C/B/A order. -/
 def syscallRegisterTouch (frontier : AccessFrontier) (call : CoreSyscallEvent) (index : Fin 3) : StampedTouch :=

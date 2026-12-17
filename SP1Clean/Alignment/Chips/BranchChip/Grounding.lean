@@ -8,7 +8,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -180,6 +180,5 @@ theorem branchChip_immutableITypeGroundingData :
 theorem branchChip_groundingContracts :
     ChipGroundingContracts (branchChipDescriptor (p := p)) :=
   branchChip_immutableITypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

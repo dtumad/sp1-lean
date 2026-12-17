@@ -6,7 +6,7 @@ import SP1Clean.FormalModel.ShardRelease
 /-! # Ordinary instruction inputs at actual cuts of a released mixed shard -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 private theorem projected_memory_encoding {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}
     (projected : projectSP1Transition? program located = some view) (configured : SailConfigured located.source)

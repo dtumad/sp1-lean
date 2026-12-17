@@ -16,8 +16,8 @@ private theorem image_valid : image.Valid := by native_decide
 /-- An accepted finite input constructs a configured boot state with its ROM loaded and zeroed
 registers. -/
 theorem checkedImage_boot :
-    SP1Clean.Soundness.Target.SailConfigured image.initialSailState ∧
-      SP1Clean.Soundness.Target.RomLoaded (image.toGuestProgram image_valid) image.initialSailState ∧
+    SP1Clean.Semantics.SailConfigured image.initialSailState ∧
+      SP1Clean.Semantics.RomLoaded (image.toGuestProgram image_valid) image.initialSailState ∧
       SP1Clean.Machine.RegistersZero image.initialSailState :=
   ⟨image.initialSailState_configured, image.initialSailState_romLoaded image_valid,
     image.initialSailState_registersZero⟩

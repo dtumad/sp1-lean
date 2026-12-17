@@ -22,13 +22,13 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 /-- Canonical field words for the selected bank of the actual incoming host. -/
 def sourceValues (deferred : Bool) (source : HostState) : Vector (Word (ZMod p)) 8 :=
   (if deferred then source.deferred else source.committed).map fun value =>
-    Target.bitVecToWord (value.setWidth 64)
+    Semantics.bitVecToWord (value.setWidth 64)
 
 /-- Installing the source bank changes no part of the actual incoming host state. -/
 theorem source_apply (deferred : Bool) (source : HostState) :
     (HostCommitBoundary.start (sourceValues (p := p) deferred source)).apply deferred source = source := by
   cases deferred <;> simp [HostCommitBoundary.start, sourceValues, State.apply, State.decode,
-    Vector.map_map, Function.comp_def, Target.toBitVec64_bitVecToWord]
+    Vector.map_map, Function.comp_def, Semantics.toBitVec64_bitVecToWord]
 
 def ensemble (deferred : Bool) (source : HostState) (auxiliary : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))

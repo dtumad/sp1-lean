@@ -14,7 +14,7 @@ supplied snapshot, independently of prover data or the instruction trace.
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure RegisterSnapshotRow (F : Type) where
   index : F

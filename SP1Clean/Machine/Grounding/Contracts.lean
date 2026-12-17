@@ -35,7 +35,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -138,8 +138,8 @@ def ChipReadinessContract (chip : SupportedChip p) : Prop :=
       decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
       DecodedRowOpenSoundnessInputs decoded witness.data →
       ∀ (state : SailState),
-      Target.ValueOperandsBound (decoded.toChipRow witness.data).view state →
-      Target.SourceAValueBound (decoded.toChipRow witness.data).view state →
+      Soundness.ValueOperandsBound (decoded.toChipRow witness.data).view state →
+      Soundness.SourceAValueBound (decoded.toChipRow witness.data).view state →
       MemoryPullsBound (decoded.ordinaryRowFacts witness.data) state →
         (decoded.toChipRow witness.data).kind.advanceReady
           (decoded.toChipRow witness.data).inputs (decoded.toChipRow witness.data).cols
@@ -171,8 +171,8 @@ def ChipReadinessLocalContract (chip : SupportedChip p) : Prop :=
       decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
       DecodedRowOpenSoundnessInputs decoded proverData →
       ∀ (state : SailState),
-      Target.ValueOperandsBound (decoded.toChipRow proverData).view state →
-      Target.SourceAValueBound (decoded.toChipRow proverData).view state →
+      Soundness.ValueOperandsBound (decoded.toChipRow proverData).view state →
+      Soundness.SourceAValueBound (decoded.toChipRow proverData).view state →
       MemoryPullsBound (decoded.ordinaryRowFacts proverData) state →
         (decoded.toChipRow proverData).kind.advanceReady
           (decoded.toChipRow proverData).inputs (decoded.toChipRow proverData).cols

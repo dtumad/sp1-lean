@@ -14,7 +14,7 @@ on the eligibility flag or the message emitted at its supplied weight.
 -/
 
 namespace SP1Clean.Export.BootTables.ProviderWiring
-open Air.Flat Circuit Semantics Soundness Gadgets
+open Air.Flat Circuit Semantics Gadgets
 open CleanArkLib.TableSystem.Wiring
 private abbrev F := ZMod SP1Prime
 

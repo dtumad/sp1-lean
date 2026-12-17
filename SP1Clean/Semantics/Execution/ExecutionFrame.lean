@@ -18,7 +18,7 @@ No circuit row, compiler readiness or separately supplied intermediate invariant
 @[expose] public section
 
 namespace SP1Clean.Semantics
-open Machine Soundness.Target LeanRV64D LeanRV64D.Functions
+open Machine Semantics LeanRV64D LeanRV64D.Functions
 
 /-- Every byte of a fetched image word belongs to the image's protected region. -/
 theorem ProgramImage.readOnly_of_fetch (image : ProgramImage) (valid : image.Valid)

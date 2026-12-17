@@ -9,7 +9,7 @@ its actual incoming Sail observations. No extra RAM access or guest event is int
 
 namespace SP1Clean.WriteBuffer
 
-open Soundness Soundness.Target Semantics Machine TraceGen
+open Soundness Semantics Machine TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

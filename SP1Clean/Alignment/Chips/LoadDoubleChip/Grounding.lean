@@ -9,7 +9,7 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel)
@@ -313,7 +313,6 @@ noncomputable def loadDoubleChip_loadMemoryInteractionShape :
     chipShapeAccessEq
   interactions := loadDoubleChip_typedMemoryInteractions_eq
 
-
 end
 
 variable [Fact (2 ^ 25 < p)]
@@ -558,6 +557,5 @@ theorem loadDoubleChip_loadMemoryGroundingData :
 theorem loadDoubleChip_groundingContracts :
     ChipGroundingContracts (loadDoubleChipDescriptor (p := p)) :=
   loadDoubleChip_loadMemoryGroundingData.toContracts
-
 
 end SP1Clean.Soundness

@@ -60,7 +60,7 @@ structure ChipKind (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] where
   for register-writing chips, or the active-operation flag for multi-op chips), and any pc-limb bounds not
   already in the `Spec`. Defaults to `True`; each migrated chip overrides it with exactly what its `advance`
   proof consumes. Folds the chip's own read/decode preconditions internally. -/
-  advanceReady : Inputs (ZMod p) → Cols (ZMod p) → Target.GuestProgram → SailState → Prop :=
+  advanceReady : Inputs (ZMod p) → Cols (ZMod p) → Semantics.GuestProgram → SailState → Prop :=
     fun _ _ _ _ => True
   /-- **The chip's uniform `advance` obligation** (SC Phase 4 — the semantic model core): in a state `s`
   refining this row (`SailConfigured`, ROM loaded, the committed pc, and the operand-value bound) with the
@@ -72,15 +72,15 @@ structure ChipKind (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] where
   by `allChipKinds_migrated`; there is no fallback semantic path. `PLift` lifts the obligation `Prop` into
   a `Type` that `Option` accepts. -/
   advance : Option (PLift (∀ (inp : Inputs (ZMod p)) (cols : Cols (ZMod p)) (data : ProverData (ZMod p))
-      (prog : Target.GuestProgram) (s : SailState),
+      (prog : Semantics.GuestProgram) (s : SailState),
     (view inp cols).is_real = 1 →
     chipSpec inp cols data →
-    Target.SailConfigured s → Target.RomLoaded prog s →
-    s.regs.get? Register.PC = some (Target.rcvPcOf (stateAccess (view inp cols))) →
-    Target.ValueOperandsBound (view inp cols) s →
-    Target.decodedInROM prog (programAccess (view inp cols)).toRow →
+    Semantics.SailConfigured s → Semantics.RomLoaded prog s →
+    s.regs.get? Register.PC = some (Soundness.rcvPcOf (stateAccess (view inp cols))) →
+    Soundness.ValueOperandsBound (view inp cols) s →
+    Semantics.decodedInROM prog (programAccess (view inp cols)).toRow →
     advanceReady inp cols prog s →
-    ∃ s', Target.SailStep s s' ∧ Target.RowEffect prog (view inp cols) s s')) := none
+    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (view inp cols) s s')) := none
 
 /-- A committed trace row: a chip `kind` together with that chip's inputs + committed column struct. The
 dependent `inputs`/`cols` fields take their types from `kind`, so a `List (ChipRow p)` freely interleaves

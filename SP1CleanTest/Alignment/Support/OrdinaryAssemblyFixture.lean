@@ -36,7 +36,7 @@ def image : ProgramImage :=
 /-- Source values are independent of the generated circuit rows. -/
 def source : ExecutionSnapshot where
   sail := {
-    registers := ((Target.configuredState 131072).regs.insert .x1 65536).insert .x2 3
+    registers := ((Semantics.configuredState 131072).regs.insert .x1 65536).insert .x2 3
     memory := image.initialMemory }
   host := {}
   clock := 9
@@ -90,8 +90,8 @@ def instructionSeed (routed : RoutedEvent) : Except String Seed := do
 /-- The canonical compiler owns routing and all displaced timestamps, including aliases. -/
 def compile (step : Step) (frontier : AccessFrontier) : Except String CompiledInstructionEvent := do
   let some pc := step.source.sail.registers.get? .PC | throw "absent ordinary PC"
-  let some routeKey := Target.instructionRouteKey step.decoded | throw "missing route key"
-  let some chipId := Target.instructionRouteId step.decoded | throw "missing route"
+  let some routeKey := Semantics.instructionRouteKey step.decoded | throw "missing route key"
+  let some chipId := Semantics.instructionRouteId step.decoded | throw "missing route"
   let view : SP1TransitionView := {
     pc, word := step.word, decoded := step.decoded, routeKey, chipId
     accessPlan? := instructionAccessPlan? step.decoded (observed step.source.sail) (observed step.target.sail) }

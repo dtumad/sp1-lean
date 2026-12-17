@@ -25,9 +25,9 @@ theorem check_iff (read : ℕ → Option (BitVec 8)) (pc : BitVec 64) (word : Bi
   simp only [check, decide_eq_true_eq]
 
 /-- Loaded immutable code discharges the check at any committed instruction address. -/
-theorem check_of_romLoaded {program : SP1Clean.Soundness.Target.GuestProgram}
+theorem check_of_romLoaded {program : SP1Clean.Semantics.GuestProgram}
     {state : SailState} {pc : BitVec 64} {word : BitVec 32}
-    (loaded : SP1Clean.Soundness.Target.RomLoaded program state)
+    (loaded : SP1Clean.Semantics.RomLoaded program state)
     (fetched : program.fetchWord pc = some word) :
     check state.mem.get? pc word = true :=
   (check_iff _ _ _).mpr (loaded pc word fetched)

@@ -14,7 +14,7 @@ registers and bytes. Both sparse replay and the per-chip advancement proofs use 
 @[expose] public section
 
 namespace SP1Clean.Advance
-open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.SailMem
+open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-- **The width-1 `execute_LOAD` reaches `Retire_Success`.** From the quiescent memory config, the `rs1`
 read (`reg_val`), the address bounds, and the single memory byte `data₀` at `reg_val + signExtend imm`,

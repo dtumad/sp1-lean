@@ -9,7 +9,7 @@ the decoded store width, and the full padded HINT_READ write.
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness Soundness.Target LeanRV64D
+open Semantics Machine FormalModel.Shard Soundness LeanRV64D
 
 private theorem aligned_store_cell {base : BitVec 64} {imm : BitVec 12} {width : word_width}
     (valid : storeWidthOK width = true) (aligned : (memoryEffectiveAddress base imm).toNat % width.toNat = 0)

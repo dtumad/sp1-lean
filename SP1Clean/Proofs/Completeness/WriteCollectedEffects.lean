@@ -8,7 +8,7 @@ observed aligned word determine the receiver inputs, including reads shared by d
 -/
 
 namespace SP1Clean.WriteEffects.Witness
-open Semantics Machine FormalModel.Shard TraceGen Soundness.Target WriteAllocation
+open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
 private abbrev F := ZMod SP1Prime
 
 /-- All aligned words of this actual entry, including boundary words of a partial slice. -/

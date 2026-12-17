@@ -9,7 +9,7 @@ pieces. Reconstructing the packet takes one pass over the ordered WRITE batch.
 
 namespace SP1Clean.WritePacket
 
-open Circuit Air.Flat Semantics Machine Soundness.Target TraceGen FormalModel.Shard
+open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

@@ -8,7 +8,6 @@ namespace SP1Clean.Soundness
 
 open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
@@ -71,6 +70,5 @@ theorem ltChip_aluTypeGroundingData :
 theorem ltChip_groundingContracts :
     ChipGroundingContracts (ltChipDescriptor (p := p)) :=
   ltChip_aluTypeGroundingData.toContracts
-
 
 end SP1Clean.Soundness

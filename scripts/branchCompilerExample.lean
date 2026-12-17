@@ -6,7 +6,7 @@ This computes the compiler result and its actual Clean row. Full official Sail r
 proved by the imported `joined` theorem; the driver does not execute the noncomputable Sail model.
 -/
 
-open Lean Circuit SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target
+open Lean Circuit SP1Clean SP1Clean.Soundness
 open SP1Clean.Audit.BranchCompilerRoundTrip
 
 /-- Compute and check the compiler event and generated local row, then print their actual values. -/

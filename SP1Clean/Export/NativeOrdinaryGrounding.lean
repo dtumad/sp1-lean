@@ -45,7 +45,7 @@ theorem native_instruction_step (valid : image.Valid) (c : GroundingCarrier (cpu
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value) :
     ∃ next, c.pairedTrajectory valid (i.val + 1) = some next ∧
       ExecutionStep (FormalModel.Shard.policy SP1Prime image) (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow (cpuBoundary w).data).view current.sail next.sail := by
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow (cpuBoundary w).data).view current.sail next.sail := by
   have member := c.exhaustive.mem_iff.mp (atRow ▸ List.getElem_mem i.isLt)
   have time := native_carrier_clock (w := w) c i
   rw [atRow] at time

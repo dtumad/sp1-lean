@@ -9,7 +9,7 @@ in chronological order, retaining each label's absolute clock, operands, and tap
 
 namespace SP1Clean.WriteBuffer
 
-open Semantics Machine FormalModel.Shard TraceGen Soundness.Target
+open Semantics Machine FormalModel.Shard TraceGen
 
 variable {p : ℕ} [Fact p.Prime]
 

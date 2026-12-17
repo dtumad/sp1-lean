@@ -32,7 +32,7 @@ private theorem write_count (earlier : WriteStreams) {source target : HostState}
   | _ => simp [advance,record,ofStreams,route,WriteStreams.append,WriteStreams.ofEvent,size]
 
 /-- Every real mixed step preserves the running-count invariant at the next host state. -/
-theorem advance_correct {host : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem advance_correct {host : HostPolicy} {program : Semantics.GuestProgram}
     {current next : ExecutionState} {event : ExecutionEvent} (step : ExecutionStep host program current event next)
     {packet : Option WriteObservations.Packet} (observed : WriteObservations.packetAt? current.sail event = some packet)
     {origin : HostState} {earlier : WriteStreams} (prior : earlier.Binds origin current.host) :

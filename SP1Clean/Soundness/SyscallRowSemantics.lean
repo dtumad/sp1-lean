@@ -30,7 +30,7 @@ open LeanRV64D
 namespace SP1Clean.Soundness
 
 open SP1Clean.Machine
-open SP1Clean.Soundness.Target (GuestProgram)
+open SP1Clean.Semantics (GuestProgram)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -339,7 +339,6 @@ theorem rowLaw_of_spec_and_pulledFacts (spec : SyscallInstrsChip.Spec r)
     · rw [arg2_syscallEventOfRow, hdisp.2, ZMod.val_zero]
       simp only [BitVec.toNat_ofNat]
       omega
-
 
 end Arms
 

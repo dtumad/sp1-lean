@@ -21,7 +21,7 @@ open LeanRV64D
 namespace SP1Clean.Machine
 
 open LeanRV64D
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- A real syscall instruction row, before interpreting its raw id as a Rust enum value. -/
 structure CoreSyscallEvent where

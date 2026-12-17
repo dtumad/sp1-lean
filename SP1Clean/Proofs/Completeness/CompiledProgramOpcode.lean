@@ -12,7 +12,7 @@ transition was projected from Sail, this selects an opcode of the physical chip.
 public section
 
 namespace SP1Clean.TraceGen.InstructionEvent
-open LeanRV64D Semantics Soundness Soundness.Target
+open LeanRV64D Semantics Soundness
 
 private theorem packed_opcode {id : InstructionChipId} {decoded : instruction} {stamped : List StampedTouch}
     {clock pc op : ℕ} {e : id.Event} (built : instructionEventFor? id decoded stamped clock pc op = some e) :

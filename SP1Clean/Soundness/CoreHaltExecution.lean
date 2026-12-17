@@ -57,7 +57,7 @@ theorem HaltChip.registers_of_currency (row : HaltChip.Inputs (ZMod p))
 /-- Checked row data and grounded observations produce the complete HALT step, including the
 new exit status. The field characteristic is explicitly the host policy's characteristic. -/
 theorem HaltChip.executionStep_of_currency (row : HaltChip.Inputs (ZMod p))
-    (policy : HostPolicy) (field : policy.characteristic = p) (program : Target.GuestProgram)
+    (policy : HostPolicy) (field : policy.characteristic = p) (program : Semantics.GuestProgram)
     (source : ExecutionState)
     (zero : Word.toBitVec64 row.x5_memory.prev_value = 0)
     (high : row.x10_memory.prev_value[1] = 0 ∧ row.x10_memory.prev_value[2] = 0 ∧
@@ -65,7 +65,7 @@ theorem HaltChip.executionStep_of_currency (row : HaltChip.Inputs (ZMod p))
     (running : source.host.exitCode = none)
     (clock : source.clock = StateMsg.timeNat (HaltChip.statePulledMessage row))
     (pc : source.sail.regs.get? Register.PC = some (StateMsg.pcBits (HaltChip.statePulledMessage row)))
-    (fetch : program.fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Target.ECALL_ENC)
+    (fetch : program.fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Semantics.ECALL_ENC)
     {trajectory : Trajectory} {initial : SailState} {timeline : Timeline} {n : ℕ}
     (before : trajectory n = some source.sail)
     (time : StateMsg.timeNat (HaltChip.statePulledMessage row) = timeline.start n)

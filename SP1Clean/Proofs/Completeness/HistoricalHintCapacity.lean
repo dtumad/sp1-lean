@@ -28,7 +28,7 @@ private theorem padded_byte_bounds (hints : List Bytes) :
 /-- Under any numeric preset, all historical raw bytes and all mandatory padded words fit
 within the sum of the live boundary-payload allowance and the cumulative RAM write allowance.
 This applies to the actual store produced by the mixed replay, including at an empty cut. -/
-theorem historical_hint_budget {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem historical_hint_budget {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent} {limits : ResourceLimits} {cursor : Store × ℕ}
     (path : ExecutionPath policy program source events target)
     (built : storeAfter? policy program source events (ofList source.host.io.hints) = some cursor)

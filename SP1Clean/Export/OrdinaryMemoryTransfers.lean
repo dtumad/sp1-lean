@@ -10,7 +10,7 @@ each compressed previous timestamp from the scheduler's window refresh.
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
 open Circuit Air.Flat Channels Semantics Soundness TraceGen FormalModel.Shard
-open TraceGen.OrdinaryMemory Soundness.Target Machine
+open TraceGen.OrdinaryMemory Semantics Machine
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 

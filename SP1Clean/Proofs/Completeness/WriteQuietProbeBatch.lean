@@ -75,7 +75,7 @@ theorem packetOpening_reads {image : ProgramImage} {source target : ExecutionSna
     let openings := packetOpenings source.sail.memory (QuietWordIntervals.touchedCells stream) (terminals.map SparseBoundary.Terminal.key).toArray batch
     ∀ o ∈ openings, (∀ q ∈ o.probes, WriteProbe.ProverAssumptions q) ∧
       o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
-        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Soundness.Target.bitVecToWord (source.sail.memory.readWord (8 * i)))) := by
+        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Semantics.bitVecToWord (source.sail.memory.readWord (8 * i)))) := by
   intro stream batch terminals openings o used
   obtain ⟨packet,real,selected⟩ := List.mem_flatMap.mp used
   obtain ⟨s,clipped,original⟩ := List.mem_flatMap.mp selected

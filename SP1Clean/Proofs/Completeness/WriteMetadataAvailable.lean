@@ -11,7 +11,7 @@ within that same reply. Both indices come from the collector at the genuine exec
 
 namespace SP1Clean.WriteEffects.Witness.Metadata
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness.Target WriteAllocation HintQueue
+open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
 private abbrev F := ZMod SP1Prime
 
 private theorem descriptor_limb {fd : BitVec 64} {hook : BitVec 32}

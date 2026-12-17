@@ -9,7 +9,7 @@ supply a private direct block or consume a fixed returned block at all occupied 
 -/
 
 namespace SP1Clean.WriteAllocation.Words
-open Semantics Semantics.HintQueue Soundness.Target WriteEffects
+open Semantics Semantics.HintQueue WriteEffects
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
@@ -48,7 +48,6 @@ theorem populate_word (c : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (br wr :
     Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _) ((Word.toBitVec64_ofBytes _).trans (toBitVec64_bitVecToWord _).symm)
   simp only [Row.word,populate,WordRecord.encode,Address.ofNat_toNat pointer,populate_last bytes inside]
   exact congrArg (fun w => WordRecord.mk c.pointer (Address.ofNat i) w _) packed
-
 
 omit [Fact (2^17 < p)] in
 /-- Number of occupied lanes encoded in the row, including zero in a final padding word. -/
@@ -134,7 +133,6 @@ theorem populate_direct (c : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (br wr
       ⟨14,c.pointer,0,Address.ofNat i,extent bytes i,(wordBytes bytes i).map (fun b => (b.toNat : ZMod p))⟩ := by
   simp only [Row.direct,populate,populate_used]
   rfl
-
 
 omit [Fact (2^17 < p)] in
 /-- The authorization reaches the first word for all lengths, including zero. -/

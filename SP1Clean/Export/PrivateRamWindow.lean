@@ -8,7 +8,7 @@ The last link can carry into the one-past-RAM endpoint.
 -/
 
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target
+open Circuit Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

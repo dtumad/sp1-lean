@@ -15,7 +15,7 @@ open InstalledAssembly (Context LocalStatement Fp)
 
 /-- The three PC limbs in the verifying key and shard proof. -/
 def corePc (pc : BitVec 64) : SP1Word48 Fp :=
-  let word := Soundness.Target.bitVecToWord (p := SP1Prime) pc
+  let word := Semantics.bitVecToWord (p := SP1Prime) pc
   #v[word[0],word[1],word[2]]
 
 private def coreClock (n : Nat) : SP1Timestamp Fp :=

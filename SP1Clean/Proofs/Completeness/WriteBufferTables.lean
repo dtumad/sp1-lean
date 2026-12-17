@@ -9,7 +9,7 @@ index bounds. Word data retains the original read payloads and padding contribut
 -/
 
 namespace SP1Clean.WriteBuffer
-open Circuit Air.Flat Machine Semantics Soundness.Target TraceGen
+open Circuit Air.Flat Machine Semantics TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

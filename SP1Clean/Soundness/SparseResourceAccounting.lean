@@ -9,7 +9,7 @@ charges measure cumulative resources and integer charges measure signed changes.
 
 namespace SP1Clean.Soundness
 
-open Machine Semantics Target
+open Machine Semantics
 
 private theorem cumulative_boundary (state : ExecutionState) (kind : ResourceKind) (additive : kind.cumulative = true) :
     state.resources kind = 0 := by

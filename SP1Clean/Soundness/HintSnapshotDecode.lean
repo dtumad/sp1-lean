@@ -10,7 +10,7 @@ final padded word, therefore identify the exact buffer in the persistent store.
 
 namespace SP1Clean.HostHintSnapshot
 
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Soundness.Target
+open Circuit Air.Flat Semantics Semantics.HintQueue
 variable {p : ℕ} [Fact p.Prime]
 
 private theorem first_cursor {R V : Type*} {edge : R → V × V} {start stop : V} {rows : List R}

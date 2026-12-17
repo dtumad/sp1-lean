@@ -52,7 +52,7 @@ theorem ClockFor.clock {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- The checked endpoint bounds the same path observer used by the semantic profile. -/
 theorem Spec.path_work {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
     {limits : ResourceLimits} {source target : ExecutionSnapshot} {input : SP1PublicIO (ZMod p)}
-    {policy : HostPolicy} {program : Soundness.Target.GuestProgram} {events : List Machine.ExecutionEvent}
+    {policy : HostPolicy} {program : Semantics.GuestProgram} {events : List Machine.ExecutionEvent}
     {actual : ExecutionState} (spec : Spec limits source target input)
     (path : ExecutionPath policy program source.realize events actual)
     (clock : actual.clock = Semantics.clkNat input.final_clk_high input.final_clk_low) :

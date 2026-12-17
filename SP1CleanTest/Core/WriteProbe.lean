@@ -95,7 +95,7 @@ theorem rejectsForgedJoins :
      check (version 65536 16 32 held) 23 correct (read 65536 23 held)] =
       [(true, false), (true, false), (true, false)] := by native_decide
 
-private def word (n : ℕ) : Word F := Soundness.Target.bitVecToWord (BitVec.ofNat 64 n)
+private def word (n : ℕ) : Word F := Semantics.bitVecToWord (BitVec.ofNat 64 n)
 
 private def quietRow (previous current sourceLo sourceHi first last : ℕ) : QuietRange.Inputs F :=
   ⟨word previous, word current, ⟨word sourceLo,word sourceHi,held⟩,Address.ofNat first,Address.ofNat last⟩

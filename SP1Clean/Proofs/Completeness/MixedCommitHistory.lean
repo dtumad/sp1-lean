@@ -9,7 +9,7 @@ carries the preceding bank timestamp, including across repeated writes to the sa
 
 namespace SP1Clean.TraceGen.CommitBanks
 
-open Circuit Air.Flat Machine Semantics Soundness Soundness.Target FormalModel.Shard HostCommitChip
+open Circuit Air.Flat Machine Semantics Soundness FormalModel.Shard HostCommitChip
 
 private abbrev F := ZMod SP1Prime
 /-- A single chronological commitment update, before choosing its physical bank-lane table. -/

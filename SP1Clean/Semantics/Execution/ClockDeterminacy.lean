@@ -10,7 +10,7 @@ advances the natural clock, two runs at the same final clock finish together.
 
 @[expose] public section
 namespace SP1Clean.Semantics.ExecutionPath
-open SP1Clean.Machine SP1Clean.Soundness.Target
+open SP1Clean.Machine SP1Clean.Semantics
 
 /-- Equality of the final clock suffices to recover the entire authentic tape and
 outgoing state; the caller need not identify the number of events in advance. -/

@@ -89,7 +89,7 @@ theorem ReplayInputs.wordOwner (h : ReplayInputs w) {event : ExecutionRow SP1Pri
 private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (valid : image.Valid)
     (checked : core.Constraints) (program : core.BalancedChannel programChannel.toRaw) {row : SyscallInstrsChip.Inputs F}
     (active : ExecutionRow.syscall row ∈ LocalCore.executionRows core) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) := by
   simp only [LocalCore.executionRows,List.mem_append,List.mem_map] at active
   rcases active with (⟨_,_,impossible⟩ | ⟨_,_,impossible⟩) | ⟨call,member,eq⟩
   · cases impossible
@@ -102,7 +102,7 @@ private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p
 /-- The original program ROM fixes every active ECALL row in the complete native assembly. -/
 theorem ReplayInputs.syscall_program (h : ReplayInputs w) (valid : image.Valid) (row : SyscallInstrsChip.Inputs F)
     (active : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) :=
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) :=
   syscall_committed (cpuCore w) valid h.coreChecked h.fetch active
 
 private theorem ReplayInputs.disjoint (h : ReplayInputs w) {event : ExecutionRow SP1Prime}

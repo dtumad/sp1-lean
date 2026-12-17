@@ -24,7 +24,7 @@ def length? : ExecutionEvent → Option ℕ
 def continuing (lengths : List ℕ) : ℕ := (lengths.map (· / 8)).sum
 
 private theorem step_writeBytes {source target : ExecutionState} {event : ExecutionEvent}
-    {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+    {policy : HostPolicy} {program : Semantics.GuestProgram}
     (step : ExecutionStep policy program source event target) :
     source.eventResources policy event .writeBytes = ((length? event).map (fun n => 8 * (n / 8 + 1))).getD 0 := by
   cases step with
@@ -56,7 +56,7 @@ private theorem step_writeBytes {source target : ExecutionState} {event : Execut
 /-- The guest write charge pays exactly eight bytes for every transfer. This equality uses
 the actual tape and includes the mandatory final word for empty and word-aligned hints. -/
 theorem writeBytes {source target : ExecutionState} {events : List ExecutionEvent}
-    {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+    {policy : HostPolicy} {program : Semantics.GuestProgram}
     (path : ExecutionPath policy program source events target) :
     executionResources policy program source events .writeBytes =
       8 * (continuing (events.filterMap length?) + (events.filterMap length?).length) := by

@@ -13,7 +13,7 @@ namespace SP1Clean.Export.InstalledAssembly
 
 open Semantics Machine FormalModel.Shard
 
-private theorem boundaryBytes_of_one {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+private theorem boundaryBytes_of_one {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent} {limit : ℕ}
     (path : ExecutionPath policy program source events target) (few : events.length ≤ 1)
     (incoming : source.resources .boundaryBytes ≤ limit) (outgoing : target.resources .boundaryBytes ≤ limit) :

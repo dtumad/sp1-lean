@@ -16,7 +16,7 @@ predicate is literal membership in these encoded rows; its semantic consequences
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- The complete field payload of one constant-byte interval. -/
 structure MemoryIntervalRow (F : Type) where

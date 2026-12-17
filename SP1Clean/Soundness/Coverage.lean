@@ -29,12 +29,13 @@ their register forms. (`ShiftLeft`/`ShiftRight` model `imm_c` in-circuit; `ADDI`
 
 namespace SP1Clean.Soundness
 
+open SP1Clean.Semantics
+
 open Sail LeanRV64D LeanRV64D.Functions
 
 -- `Mul` (wired below) carries `Fact (2 ^ 24 < p)`; this table references `MulChip.kind`, so the whole
 -- file is stated under the stronger bound with the project-standard `Fact (2 ^ 17 < p)` derived locally.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
 
 /-! ## Routing (the `tracing.rs` mirror)
 

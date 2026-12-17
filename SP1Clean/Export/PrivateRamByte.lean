@@ -11,7 +11,7 @@ is checked against the first matching word in the opening over the public source
 -/
 
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target FinalMemoryChange
+open Circuit Semantics FinalMemoryChange
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

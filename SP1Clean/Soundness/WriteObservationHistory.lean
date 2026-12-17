@@ -11,7 +11,7 @@ Memory interaction. The same location can be sampled repeatedly at the same or d
 
 namespace SP1Clean.Soundness.WriteObservationHistory
 
-open Semantics Target TimedGrounding
+open Semantics TimedGrounding
 open Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ}

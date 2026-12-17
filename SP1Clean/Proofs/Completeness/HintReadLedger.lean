@@ -8,7 +8,7 @@ zero-weight padding preserves the signed sum for every serialized message key.
 -/
 
 namespace SP1Clean.TraceGen.HintReadTransfers
-open Semantics Machine FormalModel.Shard HintQueue Soundness.Target
+open Semantics Machine FormalModel.Shard HintQueue
 open Circuit Air.Flat HintReadWordChip
 
 private abbrev F := ZMod SP1Prime

@@ -11,7 +11,7 @@ the buffers returned by its supplied reply.
 -/
 
 namespace SP1Clean.WriteAllocation
-open Semantics HintQueue Soundness.Target
+open Semantics HintQueue
 
 private abbrev F := ZMod SP1Prime
 

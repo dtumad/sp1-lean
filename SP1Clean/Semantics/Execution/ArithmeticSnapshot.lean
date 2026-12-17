@@ -15,7 +15,7 @@ Sail execute stage after restoring the sparse snapshot's memory.
 @[expose] public section
 
 namespace SP1Clean.Semantics.SailSnapshot
-open LeanRV64D LeanRV64D.Functions Soundness.Target Advance
+open LeanRV64D LeanRV64D.Functions Semantics Advance
 
 /-- Select the pinned Sail execute function for any base or M-extension arithmetic constructor. -/
 def arithmeticAction? : instruction → Option (SailM ExecutionResult)

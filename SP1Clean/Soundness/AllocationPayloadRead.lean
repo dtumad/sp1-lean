@@ -3,7 +3,7 @@ import SP1Clean.Soundness.AllocationWordWalk
 /-! # Recovering a stored buffer from its complete set of physical allocation words -/
 
 namespace SP1Clean.WriteAllocation
-open Semantics Semantics.HintQueue Soundness
+open Semantics Semantics.HintQueue
 private abbrev F := ZMod SP1Prime
 
 private theorem low_length (w : Word F) (hi : w[3] = 0) :

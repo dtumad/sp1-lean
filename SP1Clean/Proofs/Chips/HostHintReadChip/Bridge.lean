@@ -12,7 +12,7 @@ part of the host execution statement.
 
 namespace SP1Clean.HostHintReadChip
 
-open Semantics Semantics.HintQueue Soundness.Target
+open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

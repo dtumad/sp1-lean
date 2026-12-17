@@ -11,7 +11,7 @@ span for the wrapped RV64 address.
 
 namespace SP1Clean.Soundness
 
-open Circuit Semantics Target LeanRV64D
+open Circuit Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

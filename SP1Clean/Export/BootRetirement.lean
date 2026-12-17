@@ -11,7 +11,7 @@ advances the execution clock even when there are no ordinary instructions.
 -/
 
 namespace SP1Clean.Export.BootRetirement
-open Semantics Machine FormalModel BootClaim Soundness.Target LeanRV64D OrdinaryObservation
+open Semantics Machine FormalModel BootClaim LeanRV64D OrdinaryObservation
 
 -- Separate the four control writes from the final integer-register batch.
 -- This keeps the proof independent of the size of the configured register map.

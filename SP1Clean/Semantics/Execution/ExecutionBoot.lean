@@ -16,7 +16,7 @@ boundaries of separate AIR witnesses remains an obligation of the native capston
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Machine SP1Clean.Soundness.Target
+open SP1Clean.Machine
 
 /-- The finite external inputs fixed at boot. Later shard boundaries carry their remaining state. -/
 structure HostInputs where

@@ -26,7 +26,7 @@ private theorem fetch (h : ReplayInputs w) : (cpuCore w).BalancedChannel program
 private theorem ordinary_words (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
     (id : InstructionChipId) (registered : row.chip = supportedChipFor id)
     (checked : row.chip.table.operations.ConstraintsHold (row.environment data)) (real : (row.toChipRow data).is_real = 1)
-    {program : Target.GuestProgram} (decoded : Target.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
+    {program : Semantics.GuestProgram} (decoded : Semantics.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
     {r : Trace.RamAccessView F} (present : (row.toChipRow data).ramAccess = some r) :
     (∃ t, (ramPriorMessage r,t) ∈ (row.ordinaryRowFacts data).memPulls) ∧
     ramPushMessage (row.toChipRow data).view r ∈ (row.ordinaryRowFacts data).memPushes := by

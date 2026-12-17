@@ -125,7 +125,7 @@ theorem terminal_covers_of_rows (raw : AccessInventory.Source → Table F) (snap
     (history : MemoryLocationHistory) (listed : history ∈ memoryLocationHistories stream) (legal : ValidKey history.loc.busAddress)
     (time : ℕ) (exhausted : history.last.current ≤ time) (fits : time < 2 ^ 48) :
     ∃ r ∈ Counted.live (AccessInventory.records raw),
-      Counted.Covers r ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Target.bitVecToWord history.last.pushed⟩ := by
+      Counted.Covers r ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Semantics.bitVecToWord history.last.pushed⟩ := by
   let row := terminalOfEntry (p := SP1Prime) history.finalEntry
   have terminal : row ∈ terminals snapshot stream requested data hint :=
     List.mem_mergeSort.mpr (List.mem_append_left _ (List.mem_map_of_mem (List.mem_map_of_mem listed)))
@@ -133,7 +133,7 @@ theorem terminal_covers_of_rows (raw : AccessInventory.Source → Table F) (snap
   refine ⟨finalReadback row.record, live, ?_⟩
   have covered := Counted.covers_compiled_entry (p := SP1Prime) history.finalEntry (2 ^ 48 - 1) time legal exhausted (by omega) (by decide)
   change Counted.Covers (finalReadback row.record)
-    ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Target.bitVecToWord (BitVec.ofNat 64 history.last.pushed.toNat)⟩ at covered
+    ⟨Address.ofNat history.loc.busAddress, Address.ofNat time, Semantics.bitVecToWord (BitVec.ofNat 64 history.last.pushed.toNat)⟩ at covered
   simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using covered
 
 /-- Every valid untouched x12 or guest RAM request has a covering source on the actual
@@ -146,7 +146,7 @@ theorem build_sparse_covers (image : ProgramImage) (source target : ExecutionSna
     (time : ℕ) (bound : time < 2 ^ 48) :
     let w := build image source target endQueue stream requested canonical data hint header suffix registered
     ∃ loc : MemLoc, loc.busAddress = key ∧ ∃ r ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)),
-      Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Target.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ :=
+      Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Semantics.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ :=
   sparse_live_covers_of_rows _ _ stream requested data hint _ (finalizer_rows image source target endQueue stream requested canonical data hint header suffix registered)
     key wanted legal fresh time bound
 

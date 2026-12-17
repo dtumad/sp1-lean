@@ -215,7 +215,7 @@ namespace SP1Clean.LoadHalfChip
 open SP1Clean.LoadHalfSail
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.SailMem
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -303,7 +303,7 @@ private lemma loadOpcode_pin_two (isU : Bool) (w' : word_width) (u' : Bool)
     (h : (loadOpcode w' u').toNat = (loadOpcode 2 isU).toNat) : w' = 2 ∧ u' = isU := by
   simp only [loadOpcode] at h
   cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Soundness.Opcode.toNat, beq_iff_eq]
+    simp_all [SP1Clean.Semantics.Opcode.toNat, beq_iff_eq]
 
 /-- **`LoadHalfChip.advance`** — the per-LoadHalf-row `try_step` lift (SC Phase 4). 2-way LH/LHU
 flag dispatch fixing `isU`; each branch derives the opcode (30/33 = LH/LHU) and the
@@ -350,7 +350,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
     exact loadHalf_hval inp true hsel (fun h1 => hmsbeq h1)
       (fun hu => by rw [hu, one_mul] at h_lhu_gate; exact h_lhu_gate)
       (Or.inr ⟨hlhu, hlh, rfl⟩)
-
 
 def kind : Soundness.ChipKind p where
   name := "LoadHalf"

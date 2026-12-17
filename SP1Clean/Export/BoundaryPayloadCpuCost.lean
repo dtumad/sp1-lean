@@ -27,7 +27,6 @@ private theorem authentic_ram (id : InstructionChipId) (row : DecodedInstruction
   | storeDouble => exact storeDoubleChip_isRam row data registered checked real
   | _ => obtain ⟨chip,cells⟩ := row; dsimp only at registered; subst chip; cases present
 
-
 private theorem ram_cost {m : MemoryMsg F} {cell : RamCell} (key : MemoryMsg.locOf m = .ram cell)
     (bound : cell.toNat < 2^45) : recordCost m = (liveOctets m.value.toBitVec64 : ℤ) := by
   unfold recordCost
@@ -51,8 +50,8 @@ private theorem partial_measure {A B : Type*} (value : Option A) (f : A → ℤ)
 
 private theorem measured (id : InstructionChipId) (row : DecodedInstructionRow SP1Prime) (data : ProverData F)
     (registered : row.chip = supportedChipFor id) (checked : row.chip.table.operations.ConstraintsHold (row.environment data))
-    (real : (row.toChipRow data).is_real = 1) {program : Target.GuestProgram}
-    (decode : Target.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
+    (real : (row.toChipRow data).is_real = 1) {program : Semantics.GuestProgram}
+    (decode : Semantics.decodedInROM program (programAccess (row.toChipRow data).view).toRow)
     (window : ∀ access, (row.toChipRow data).ramAccess = some access → (ramCellOfAccess access).toNat < 2^45)
     (cut : ℕ) : rowRamBefore cut (row.ordinaryRowFacts data) =
       ((decodedRam data row).map (ramBefore cut)).getD 0 := by

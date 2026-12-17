@@ -8,7 +8,7 @@ effect. All immutable operands use their physically bound prior, including alias
 -/
 
 namespace SP1Clean.Soundness.RowWiring
-open Channels Semantics Target
+open Channels Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- A full post on an original instruction agrees with the architectural word at its own

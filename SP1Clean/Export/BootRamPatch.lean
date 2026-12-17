@@ -13,7 +13,7 @@ and unused slots contribute zero, even at RAM address zero.
 @[expose] public section
 
 namespace SP1Clean.Export.BootRamEdges
-open Semantics Soundness.Target
+open Semantics
 
 variable {p : Nat} [Fact p.Prime]
 

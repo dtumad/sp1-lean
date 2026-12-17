@@ -20,7 +20,6 @@ word write.
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 open SP1Clean.Channels (MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

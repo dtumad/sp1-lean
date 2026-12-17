@@ -14,7 +14,7 @@ private abbrev EdgeCase := String × Bool × EdgeInput 8 Fp
 private abbrev Case := String × Bool × CutInput 8 Fp
 
 private def edgeAt (t : MemorySnapshot) (a b : Nat) : Edge Fp :=
-  let query := fun k => populate t (Soundness.Target.bitVecToWord (BitVec.ofNat 64 k))
+  let query := fun k => populate t (Semantics.bitVecToWord (BitVec.ofNat 64 k))
   ⟨query a,query b,if t.memory.read a = t.memory.read b then 0 else 1⟩
 
 private def samples (hint : BitVec 8) : Option (List Case) := do
@@ -83,7 +83,6 @@ private def endSamples (hint : BitVec 8) : Option (List (String × Bool × EndsI
     ("reversed",false,populateEnds t ⟨0x30000,0x10000,t.memory.read 0x30000⟩)]
   return cases.map fun (name,ok,e) => (s!"hint-{hint.toNat}-{name}",ok,(fields,e))
 
-
 /-- One public nonzero byte gives two source boundaries. The private slot either stays
 empty or sets the highest byte of an aligned word, making its ninth candidate essential. -/
 private def intervalSource : MemorySnapshot := {FinalMemoryChange.zeroSnapshot with memory := ⟨[(32,42)]⟩}
@@ -127,7 +126,6 @@ private def intervalSamples (hint : BitVec 8) :
     ("reroute-exclusive-word-edge",false,(good.1,good.2.setIfInBounds (good.2.size-1) redirect))]
   return cases.map fun (name,ok,x) => (s!"word-{hint.toNat}-{name}",ok,x)
 
-
 private def portSamples (hint : BitVec 8) :
     Option (List (String × Bool × Export.PrivateRamPort.Input intervalSource 1 Fp)) := do
   let addr := 0x2000
@@ -155,7 +153,6 @@ private def portSamples (hint : BitVec 8) :
     checked ++ [("substituted-certificate",false,(wrong,(physical,-3)))]
   return all.map fun (name,ok,x) =>
     (s!"word-{hint.toNat}-{name}",ok,x)
-
 
 private abbrev SmallBatch := Export.BootRamPublications.Input intervalSource 0 1 4
 

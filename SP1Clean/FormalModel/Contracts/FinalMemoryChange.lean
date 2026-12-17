@@ -38,9 +38,9 @@ theorem key_eq_encode (ram : Bool) (record : MemoryMsg (ZMod p))
     (kind : ram = match MemoryMsg.locOf record with | .reg _ => false | .ram _ => true) :
     key ram record = encode (MemoryMsg.locOf record) := by
   have address : MemoryBoundary.address record =
-      Soundness.Target.bitVecToWord (BitVec.ofNat 64 (MemoryMsg.locOf record).busAddress) := by
-    apply Word.eq_of_toBitVec64_eq canonical.1 (Soundness.Target.isU64_bitVecToWord _)
-    rw [Soundness.Target.toBitVec64_bitVecToWord]
+      Semantics.bitVecToWord (BitVec.ofNat 64 (MemoryMsg.locOf record).busAddress) := by
+    apply Word.eq_of_toBitVec64_eq canonical.1 (Semantics.isU64_bitVecToWord _)
+    rw [Semantics.toBitVec64_bitVecToWord]
     change BitVec.ofNat 64 (Word.toNat (MemoryBoundary.address record)) = _
     rw [canonical.2]
   unfold key encode

@@ -313,10 +313,9 @@ namespace SP1Clean.DivRemChip
 
 open SP1Clean.DivRemSail
 open Sail LeanRV64D LeanRV64D.Functions
-open SP1Clean SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace SP1Clean.Advance
+open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Advance
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
 
 /-- The DivRem RowView (shared by `kind.view` and `advance`): straight-line `pc+4` next-pc, the R-type
 adapter, `cols.a` as the divide/remainder write, opcode the flag-weighted R-type discriminant

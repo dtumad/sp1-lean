@@ -28,7 +28,7 @@ def retire? (source : SailSnapshot) (pc : BitVec 64) (i : instruction) : Option 
 end SP1Clean.Semantics.SailSnapshot
 
 namespace SP1Clean.Semantics.ExecutionSnapshot
-open Machine Soundness.Target LeanRV64D
+open Machine Semantics LeanRV64D
 
 /-- Run one ordinary instruction from its current PC and full finite state. -/
 def ordinaryStep? (policy : HostPolicy) (program : GuestProgram) (source : ExecutionSnapshot) : Option ExecutionSnapshot := do

@@ -9,7 +9,7 @@ pair of adjacent bytes. The same circuit accepts all three cases.
 -/
 
 namespace SP1Clean.Export.PrivateRamByte
-open Circuit Semantics Soundness.Target FinalMemoryChange
+open Circuit Semantics FinalMemoryChange
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

@@ -11,7 +11,7 @@ the slot, result and 32-bit operand bounds, including the field bound for deferr
 
 namespace SP1Clean.TraceGen.CommitBanks
 
-open Circuit Air.Flat Machine Semantics Soundness.Target FormalModel.Shard HostCommitChip
+open Circuit Air.Flat Machine Semantics FormalModel.Shard HostCommitChip
 
 private abbrev F := ZMod SP1Prime
 

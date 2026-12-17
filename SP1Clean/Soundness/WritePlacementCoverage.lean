@@ -5,7 +5,6 @@ import SP1Clean.Math.SP1Field
 /-! # Covering every byte position in a physical placement walk -/
 
 namespace SP1Clean.WriteEffects
-open Soundness
 private abbrev F := ZMod SP1Prime
 
 /-- Integer movements of the two cursors as derived from a genuine plan, aligned

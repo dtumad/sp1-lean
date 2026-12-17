@@ -25,7 +25,7 @@ def advanceQueueClock (previous : Nat) : ExecutionEvent → Nat
   | .syscall call => if usesQueue call then call.clock else previous
 
 /-- Every queue clock accumulated on an execution prefix is zero or precedes its endpoint. -/
-theorem queue_clock_before {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem queue_clock_before {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent} (path : ExecutionPath policy program source events target)
     (initial : Nat) (ordered : initial = 0 ∨ initial < source.clock) :
     events.foldl advanceQueueClock initial = 0 ∨ events.foldl advanceQueueClock initial < target.clock := by

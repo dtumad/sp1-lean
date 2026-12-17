@@ -14,7 +14,7 @@ loads and the existing eight inline calls use.
 -/
 
 namespace SP1Clean.TraceGen.SparseTape.Supervisor
-open Semantics Machine Soundness.Target ExecutionSnapshot Native.Keccak
+open Semantics Machine ExecutionSnapshot Native.Keccak
 
 /-- Physical RAM key of a Keccak lane, in the same word-address space as ordinary LD and SD. -/
 def laneCell (ptr : ℕ) (i : Fin 25) : RamCell := BitVec.ofNat 61 (ptr / 8 + i.val)

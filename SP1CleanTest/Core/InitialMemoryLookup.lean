@@ -12,7 +12,7 @@ fixed-row authentication from address containment: either can fail while the oth
 namespace SP1CleanTest.Core.InitialMemoryLookup
 
 open Circuit SP1Clean SP1Clean.Semantics SP1Clean.InitialMemoryLookup
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 private abbrev Fp := ZMod SP1Clean.SP1Prime
 

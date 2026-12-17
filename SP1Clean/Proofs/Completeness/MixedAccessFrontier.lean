@@ -10,7 +10,7 @@ used by the installed row families. The separate WRITE observation circuit is ou
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- Exact C/B/A register reads, read-backs and x5 write of the SyscallInstrs adapter. -/
 def syscallRegisterPlan (event : CoreSyscallEvent) : InstructionAccessPlan :=

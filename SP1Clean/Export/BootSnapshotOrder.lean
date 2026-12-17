@@ -19,7 +19,7 @@ concatenation determines both ordinals of the native snapshot row.
 
 namespace SP1Clean.Export.BootSnapshotOrder
 
-open Semantics Semantics.HintQueue Soundness.Target HostHintSnapshot Gadgets
+open Semantics Semantics.HintQueue HostHintSnapshot Gadgets
 
 /-- The field of the outgoing hint table. -/
 abbrev Fp := ZMod SP1Prime

@@ -13,7 +13,7 @@ constraint supplies the enabled link bound at the same physical row.
 
 namespace SP1Clean.Soundness
 
-open Circuit Air.Flat Semantics Target LeanRV64D
+open Circuit Air.Flat Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

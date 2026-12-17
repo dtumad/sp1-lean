@@ -19,7 +19,7 @@ terminal checks it against its own last observation.
 
 namespace SP1Clean.OrdinaryObservation
 
-open Circuit Semantics Soundness.Target
+open Circuit Semantics
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime]

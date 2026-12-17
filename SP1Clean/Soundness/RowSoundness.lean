@@ -291,11 +291,11 @@ structure DecodedRowOpenSoundnessInputs (decoded : DecodedInstructionRow p)
 assumptions and Memory guarantees are exactly what remains before Clean's weak soundness theorem;
 operand currency and `advanceReady` are the independent premises consumed by the Sail bridge. -/
 structure DecodedRowDynamicInputs (decoded : DecodedInstructionRow p)
-    (data : ProverData (ZMod p)) (program : Target.GuestProgram) (state : SailState) : Prop where
+    (data : ProverData (ZMod p)) (program : Semantics.GuestProgram) (state : SailState) : Prop where
   circuit : DecodedRowOpenSoundnessInputs decoded data
   ready : (decoded.toChipRow data).kind.advanceReady
     (decoded.toChipRow data).inputs (decoded.toChipRow data).cols program state
-  operands : Target.ValueOperandsBound (decoded.toChipRow data).view state
+  operands : Soundness.ValueOperandsBound (decoded.toChipRow data).view state
 
 /-- The canonical physical-row-to-semantic-row bridge.  No operation-level faithfulness theorem is
 involved: this is precisely the `GeneralFormalCircuit` soundness field retained by `SupportedChip`. -/

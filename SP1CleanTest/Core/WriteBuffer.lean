@@ -11,7 +11,7 @@ the original ECALL header and an independent released aligned-word packet.
 -/
 
 namespace SP1CleanTest.Core.WriteBuffer
-open Circuit SP1Clean SP1Clean.WriteBuffer Soundness.Target Air.Flat
+open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat
 
 private abbrev F := ZMod SP1Prime
 

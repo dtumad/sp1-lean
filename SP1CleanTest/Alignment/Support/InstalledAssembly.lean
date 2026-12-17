@@ -92,7 +92,7 @@ def fixtureInputs (context : Context) (seeds : List Seed) : Except String (List 
 /-- One complete register/RAM message, with canonical address and value limbs. -/
 def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg Fp :=
   let key := Address.ofNat (p := SP1Prime) address
-  ⟨0, clock, key[0], key[1], key[2], Target.bitVecToWord value⟩
+  ⟨0, clock, key[0], key[1], key[2], Semantics.bitVecToWord value⟩
 
 /-- Ordered source/final register records and exact target checks shared by host fixtures. -/
 def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List Seed :=

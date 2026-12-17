@@ -28,7 +28,7 @@ def prepare (verifyCalls : Nat) : Except String (Context × List Seed × SP1Publ
   let policy : HostPolicy := ⟨⟨fun address => decide (131072 ≤ address ∧ address < 131100 + 4 * verifyCalls), 65536, 2 ^ 48⟩, SP1Prime⟩
   let incoming : ExecutionSnapshot := {
     sail := {
-      registers := ((Target.configuredState 131072).regs.insert .x5 3).insert .x11 (BitVec.allOnes 64)
+      registers := ((Semantics.configuredState 131072).regs.insert .x5 3).insert .x11 (BitVec.allOnes 64)
       memory := image.initialMemory }
     host := {}, clock := 9 }
   let first ← HostProgram.ecall { current := incoming } policy program

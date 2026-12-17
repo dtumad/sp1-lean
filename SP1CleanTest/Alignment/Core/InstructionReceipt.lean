@@ -32,7 +32,7 @@ private def receipts (id : InstructionChipId) (inputs : List Fp) :=
 private def addInputs : List Fp := SP1Clean.Audit.OneAddNativePremises.inputs
 private def paddingInputs : List Fp := addInputs.set 0 0
 private def oddJalr : JalrChip.Inputs Fp :=
-  { jalrInputs with adapter.op_c_imm := Target.bitVecToWord (BitVec.ofNat 64 0x11) }
+  { jalrInputs with adapter.op_c_imm := Semantics.bitVecToWord (BitVec.ofNat 64 0x11) }
 
 /-- Active sequential and control-flow rows publish their actual successors. -/
 theorem active :

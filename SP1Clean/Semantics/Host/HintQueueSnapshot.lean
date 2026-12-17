@@ -13,7 +13,7 @@ reading every word fixes the entire payload. Unreachable nodes do not affect the
 
 namespace SP1Clean.Semantics.HintQueue
 
-open Soundness.Target
+open Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The actual lookup messages for a claimed node in the outgoing host snapshot. -/

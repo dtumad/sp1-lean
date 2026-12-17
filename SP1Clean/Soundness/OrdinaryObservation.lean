@@ -133,7 +133,7 @@ theorem terminalInput_canonical {previous : State (ZMod p)} {mode : Mode}
 
 section
 
-open Semantics Target
+open Semantics
 
 private theorem natural_digits (a b c n : ℕ) (low : a < 2 * 65536) (mid : b < 65536) (high : c < 65536)
     (bounded : n < 2 ^ 48) (numeric : (a + b * 2 ^ 16 + c * 2 ^ 32) % 2 ^ 64 = n) :
@@ -214,7 +214,6 @@ theorem terminal_bookkeeping {source target : SailSnapshot} {input : TerminalInp
   cases q : quiet source target <;> cases r : refreshed source target <;>
     simp_all only [Mode.of, Bool.false_eq_true, true_or, or_true, false_or, imp_false, not_not,
       implies_true, and_true]
-
 
 /-- The full target nextPC is the incoming register on an empty chain, or the numerical
 successor of the last ordinary receipt on a nonempty chain. -/

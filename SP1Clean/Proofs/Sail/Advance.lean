@@ -20,7 +20,7 @@ open LeanRV64D
 namespace SP1Clean.Advance
 
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness SP1Clean.Soundness.Target SP1Clean.Trace
+open SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace
 open SP1Clean.TryStepReduction
 open SP1Clean.SailMem
 
@@ -902,7 +902,6 @@ theorem advance_of_jalr {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : 
         hcfgt.toValidMemConfig hnpc ((hframe rs1).trans hrs1) halign'
       rwa [ite_eq_right hrd_ne] at reached)
     hrd_ne hopa'.symm hlink htgt hwrites hnomem
-
 
 /-! ## DivRem (DIV/REM/DIVW/REMW × signed/unsigned) execute-reaches + advance_of_* (SC Phase 4) -/
 
@@ -3251,6 +3250,5 @@ theorem advance_of_alu_x0_program {prog : GuestProgram}
       simpa only [programAccess, ProgramAccess.toRow] using fields.symm
     exact advance_of_alu_x0_remw isU hcfg hrom hpcread hvalb hdecrom'
       opcodeEq himmb register hopa0 hpc0 hstraight hnowrite hnomem
-
 
 end SP1Clean.Advance

@@ -4,7 +4,7 @@ import SP1Clean.Proofs.Completeness.MixedCommitPublicHistory
 
 namespace SP1Clean.TraceGen
 
-open Circuit Air.Flat Channels Machine Semantics Soundness.Target FormalModel.Shard CommitBanks WitnessGeneration
+open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard CommitBanks WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
 private abbrev ch := publicValuesChannel (p := SP1Prime)

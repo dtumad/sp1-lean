@@ -91,7 +91,7 @@ theorem nextPcAfter_of_countP_ordinary_eq_zero {events : List ExecutionEvent}
 
 /-- Local nextPC effects and the existing host-call PC authentication determine the whole tape's
 bookkeeping. This does not require a separate physical trace or expose instruction splitting. -/
-theorem replayEvents?_nextPC {policy : HostPolicy} {program : Soundness.Target.GuestProgram}
+theorem replayEvents?_nextPC {policy : HostPolicy} {program : Semantics.GuestProgram}
     {source target : ExecutionState} {events : List ExecutionEvent}
     (success : replayEvents? policy program source events = some target)
     (effect : ∀ n current next event, events[n]? = some event →
@@ -174,7 +174,7 @@ theorem HostExecution.platform_observation (execution : HostExecution) (current 
     execution.other_register_frame current pc Register.written_event_index (by decide) (by decide)]
 
 /-- A host-only suffix frames every Sail register other than PC and the x5 return slot. -/
-theorem ExecutionPath.register_of_host_only {host : HostPolicy} {program : Soundness.Target.GuestProgram} {s t : ExecutionState}
+theorem ExecutionPath.register_of_host_only {host : HostPolicy} {program : Semantics.GuestProgram} {s t : ExecutionState}
     {events : List ExecutionEvent} (path : ExecutionPath host program s events t)
     (hostOnly : events.countP ExecutionEvent.isOrdinary = 0)
     (reg : Register) (notPc : reg ≠ .PC) (notX5 : reg ≠ .x5) :

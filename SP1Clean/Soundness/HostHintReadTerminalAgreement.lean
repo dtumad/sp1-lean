@@ -97,7 +97,7 @@ theorem GroundingCarrier.terminal_receipts
 
 private theorem decode_exit (code : BitVec 32) :
     (Word.toBitVec64 (HostExitBoundary.encode (p := p) code)).setWidth 32 = code := by
-  simp [HostExitBoundary.encode, Target.toBitVec64_bitVecToWord]
+  simp [HostExitBoundary.encode, Semantics.toBitVec64_bitVecToWord]
 
 private theorem option_eq_of_perm {α : Type*} (left right : Option α)
     (same : left.toList.Perm right.toList) : left = right := by

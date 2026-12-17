@@ -14,7 +14,7 @@ use the existing request-indexed reply transcript described in `docs/write-obser
 
 namespace SP1Clean.TraceGen.WriteObservations
 
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- Number of aligned words passed to the released untraced memory-slice accessor. -/
 def wordCount (address length : ℕ) : ℕ := (address % 8 + length + 7) / 8

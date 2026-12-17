@@ -90,7 +90,7 @@ theorem native_syscall_registers (h : ReplayInputs w) (c : GroundingCarrier (cpu
     {current : ExecutionState} (atState : c.pairedTrajectory valid i.val = some current)
     (currency : ∀ mp ∈ (syscallRowFacts row).memPulls,
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline (MemoryMsg.locOf mp.1) mp.2 mp.1.value) :
-    (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Target.ECALL_ENC ∧
+    (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (SyscallInstrsChip.statePulledMessage row)) = some Semantics.ECALL_ENC ∧
       (HostReadContext.ofSail current.sail).register 5 = some (Word.toBitVec64 (HostCallChip.message row).code) ∧
       (HostReadContext.ofSail current.sail).register 10 = some (Word.toBitVec64 (HostCallChip.message row).arg1) ∧
       (HostReadContext.ofSail current.sail).register 11 = some (Word.toBitVec64 (HostCallChip.message row).arg2) := by

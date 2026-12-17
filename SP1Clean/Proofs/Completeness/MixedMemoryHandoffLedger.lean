@@ -86,9 +86,9 @@ private theorem genesis_entry {image : ProgramImage} {source target : ExecutionS
   have word : h.first.pulled = s.read h.loc := by
     obtain ⟨⟨l,used⟩,_,rfl⟩ := List.mem_map.mp atHistory
     exact Option.some.inj ((transfers.first_word l used).trans (run.1.1.memory.locContent l canonical))
-  change { r.record with clk_high := 0,clk_low := 0,value := Target.bitVecToWord (s.read (MemoryMsg.locOf r.record)) } = _
+  change { r.record with clk_high := 0,clk_low := 0,value := Semantics.bitVecToWord (s.read (MemoryMsg.locOf r.record)) } = _
   rw [key,← word]
-  have packed : Target.bitVecToWord h.first.pulled = wordOfNat (p := SP1Prime) h.first.pulled.toNat :=
+  have packed : Semantics.bitVecToWord h.first.pulled = wordOfNat (p := SP1Prime) h.first.pulled.toNat :=
     (InstructionEvent.packed_word _).symm
   rw [packed]
   simp [r,terminalOfEntry,MemoryLocationHistory.initialEntry,MemoryLocationHistory.finalEntry,MemRecordEntry.toMemoryMsg]

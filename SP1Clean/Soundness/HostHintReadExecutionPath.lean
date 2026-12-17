@@ -42,13 +42,13 @@ theorem GroundingCarrier.instruction_step_at (valid : image.Valid)
     (prefixReplay : replayEvents? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid)
       source.realize (carrier.events.take n) = some current) :
     ∃ next, ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
       InstructionWrite.PermittedAt image.readOnly (image.toGuestProgram valid) current.sail ∧
       DecodedRowStaticInputs row witness.data ∧ DecodedRowDynamicInputs row witness.data (image.toGuestProgram valid) current.sail ∧
       (row.toChipRow witness.data).is_real = 1 ∧
-      Target.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
-      current.sail.regs.get? LeanRV64D.Register.PC = some (Target.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
-      Target.SailConfigured current.sail := by
+      Semantics.decodedInROM (image.toGuestProgram valid) (programAccess (row.toChipRow witness.data).view).toRow ∧
+      current.sail.regs.get? LeanRV64D.Register.PC = some (Semantics.pcBitsOfRow (programAccess (row.toChipRow witness.data).view).toRow) ∧
+      Semantics.SailConfigured current.sail := by
   have member := carrier.exhaustive.mem_iff.mp (List.mem_of_getElem? atRow)
   have grounded := (carrier.ground valid constraints balanced).1 _ member
   have time := carrier.time_of_ordered_at atRow
@@ -73,8 +73,8 @@ def GroundingCarrier.OrdinarySteps (valid : image.Valid)
       source.realize (carrier.events.take n) = some current →
     replayStep? ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary = some next →
     ExecutionStep ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) current .ordinary next ∧
-      Target.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
-      Target.RowWriteAuthorized image (row.toChipRow witness.data).view
+      Soundness.RowEffect (image.toGuestProgram valid) (row.toChipRow witness.data).view current.sail next.sail ∧
+      Soundness.RowWriteAuthorized image (row.toChipRow witness.data).view
 
 /-- The source-hint registry derives every ordinary step and permission from its own physical rows. -/
 theorem GroundingCarrier.ordinarySteps (valid : image.Valid)

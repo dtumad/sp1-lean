@@ -70,7 +70,7 @@ theorem probe_receipts [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (memory : 
     (first : Address.toNat o.range.firstKey = 8 * (o.span.address / 8))
     (last : Address.toNat o.range.lastKey = (o.span.pastLastCell - 1) * 8) :
     o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
-      WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Soundness.Target.bitVecToWord (memory.readWord (8 * i)))) := by
+      WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Semantics.bitVecToWord (memory.readWord (8 * i)))) := by
   rw [probes,List.map_map]
   apply List.map_congr_left
   intro i inside
@@ -83,8 +83,8 @@ theorem probe_receipts [Fact (2^17 < p)] (o : PacketOpening (ZMod p)) (memory : 
   have stop := ((o.span.mem_cells_iff_range i).mp inside).2
   change Word.toBitVec64 o.range.source.value = memory.readWord (Address.toNat (Address.ofNat (p := p) (8 * i))) at sampled
   rw [Address.toNat_ofNat _ (by omega)] at sampled
-  have same := Word.eq_of_toBitVec64_eq word (Soundness.Target.isU64_bitVecToWord _)
-    (sampled.trans (Soundness.Target.toBitVec64_bitVecToWord _).symm)
+  have same := Word.eq_of_toBitVec64_eq word (Semantics.isU64_bitVecToWord _)
+    (sampled.trans (Semantics.toBitVec64_bitVecToWord _).symm)
   exact congrArg (WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock) same
 
 private theorem pull_cells (o : PacketOpening (ZMod p)) (msg : Array (ZMod p)) :

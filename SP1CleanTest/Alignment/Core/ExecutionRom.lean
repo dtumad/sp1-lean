@@ -15,7 +15,7 @@ and host-interpreter data, never dense Sail memory or ordinary execution.
 -/
 
 namespace SP1CleanTest.Core.ExecutionRom
-open SP1Clean SP1Clean.Semantics SP1Clean.Soundness.Target SP1Clean.Machine
+open SP1Clean SP1Clean.Semantics SP1Clean.Machine
 open Sail LeanRV64D LeanRV64D.Functions
 
 private def image (word : BitVec 32) : ProgramImage :=

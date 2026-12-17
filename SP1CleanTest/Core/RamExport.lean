@@ -53,7 +53,6 @@ def ensemble (name : String) : Ensemble Fp Requests where
       circuit_norm] at member
     simpa using member
 
-
 def description (name : String) : Air.Flat.EnsembleCheck (ensemble name) where
   lookups := []
   lookups_unique := by simp
@@ -94,11 +93,11 @@ def rowCases : List (String × Component Fp × List (List Fp)) :=
   let addresses := [0, 31, 32, 65529, 65536, 65537, 65543, 131064, 131065, 131072,
     2 ^ 48 - 8, 2 ^ 48 - 7, 2 ^ 48 - 1, 2 ^ 48]
   let words := addresses.map fun address =>
-    (Soundness.Target.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)).toList
+    (Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)).toList
   let inputs := words ++ [[65536, 0, 0, 0]]
   let records := addresses.map fun address =>
-    let addr := Soundness.Target.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
-    let value := Soundness.Target.bitVecToWord (p := SP1Prime) (memory.readWord address)
+    let addr := Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
+    let value := Semantics.bitVecToWord (p := SP1Prime) (memory.readWord address)
     [(3 : Fp), 17, addr[0], addr[1], addr[2]] ++ value.toList
   [("byte", ComponentExport.component (InitialMemoryLookup.circuit memory (2 ^ 48) (by norm_num)), inputs),
    ("word", ComponentExport.component (InitialMemoryRead.circuit memory), inputs),

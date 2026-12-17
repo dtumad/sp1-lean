@@ -11,7 +11,7 @@ physical channel ledger. Eligibility is fixed by the ordered partition.
 -/
 
 namespace SP1Clean.Export.BootRamCells
-open Air.Flat Circuit Semantics Soundness.Target BootRamShape BootRamTarget FinalMemoryChange
+open Air.Flat Circuit Semantics BootRamShape BootRamTarget FinalMemoryChange
 private abbrev Fp := ZMod SP1Prime
 
 /-- The native target table, used only on the semantic side of the equivalence. -/

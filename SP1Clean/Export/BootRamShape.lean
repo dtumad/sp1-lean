@@ -12,7 +12,7 @@ empty padding and tables whose last real row exactly fills the capacity.
 -/
 
 namespace SP1Clean.Export.BootRamShape
-open Circuit Semantics Soundness.Target PrivateRamByte
+open Circuit Semantics PrivateRamByte
 private abbrev Fp := ZMod SP1Prime
 
 /-- One eligibility bit and the full interval payload. -/

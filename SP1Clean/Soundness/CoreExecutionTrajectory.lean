@@ -63,23 +63,23 @@ theorem ExecutionCarrier.time_of_ordered_at
 /-- The actual full source initializes replay; no intermediate host state is chosen by a row. -/
 noncomputable def ExecutionCarrier.pairedTrajectory
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
-    (policy : HostPolicy) (program : Target.GuestProgram) (source : ExecutionState) : ℕ → Option ExecutionState :=
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState) : ℕ → Option ExecutionState :=
   executionTrajectory policy program source carrier.events
 
 noncomputable def ExecutionCarrier.trajectory
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
-    (policy : HostPolicy) (program : Target.GuestProgram) (source : ExecutionState) : Trajectory :=
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState) : Trajectory :=
   fun n => (carrier.pairedTrajectory policy program source n).map ExecutionState.sail
 
 theorem ExecutionCarrier.trajectory_zero
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
-    (policy : HostPolicy) (program : Target.GuestProgram) (source : ExecutionState) :
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState) :
     carrier.trajectory policy program source 0 = some source.sail := rfl
 
 /-- At an authenticated event position, replay uses that event's complete claimed result. -/
 theorem ExecutionCarrier.pairedTrajectory_succ
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
-    (policy : HostPolicy) (program : Target.GuestProgram) (source : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState)
     {event : ExecutionRow p} (member : event ∈ inventory) {n : ℕ}
     (atIndex : StateMsg.timeNat (facts event).statePull = carrier.timeline.start n) :
     carrier.pairedTrajectory policy program source (n + 1) =

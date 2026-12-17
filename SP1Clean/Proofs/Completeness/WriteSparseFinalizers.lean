@@ -388,7 +388,7 @@ theorem sparse_live_covers_of_rows (raw : Source → Table (ZMod p)) (snapshot :
     (time : ℕ) (bound : time < 2 ^ 48) :
     ∃ loc : MemLoc, loc.busAddress = key ∧
       ∃ r ∈ Counted.live (records raw),
-        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Soundness.Target.bitVecToWord (snapshot.read loc)⟩ := by
+        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Semantics.bitVecToWord (snapshot.read loc)⟩ := by
   obtain ⟨sparse, present, _, checked, record, emitted, address, covered⟩ :=
     Counted.sparse_covers snapshot stream requested key wanted legal fresh time bound data hint
   let row := terminalOfRows snapshot data sparse
@@ -409,7 +409,7 @@ theorem sparse_live_covers (raw : Source → Table (ZMod p)) (snapshot : MemoryS
     (time : ℕ) (bound : time < 2 ^ 48) :
     ∃ loc : MemLoc, loc.busAddress = key ∧
       ∃ r ∈ Counted.live (records (withFinalTables raw (terminals snapshot stream requested data hint) data fit)),
-        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Soundness.Target.bitVecToWord (snapshot.read loc)⟩ :=
+        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Semantics.bitVecToWord (snapshot.read loc)⟩ :=
   sparse_live_covers_of_rows _ snapshot stream requested data hint fit (fun _ => rfl) key wanted legal fresh time bound
 
 /-- Route a valid untouched WRITE demand through counted sources on the generated two original
@@ -421,7 +421,7 @@ theorem compiled_sparse_covers (raw : Source → Table (ZMod p)) (snapshot : Mem
     ∃ loc : MemLoc, loc.busAddress = key ∧
       ∃ r ∈ Counted.live (records (withFinalTables raw (terminals snapshot stream requested data hint) data
         (fun ram => terminals_fit ram snapshot stream requested canonical data hint))),
-        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Soundness.Target.bitVecToWord (snapshot.read loc)⟩ :=
+        Counted.Covers r ⟨Address.ofNat key, Address.ofNat time, Semantics.bitVecToWord (snapshot.read loc)⟩ :=
   sparse_live_covers raw snapshot stream requested data hint _ key wanted legal fresh time bound
 
 end SP1Clean.WriteProbe.SparseBoundary

@@ -14,7 +14,7 @@ host-effect accounting remain separate integration work.
 
 namespace SP1Clean.SP1PublicIO
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 

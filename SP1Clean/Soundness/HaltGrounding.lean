@@ -84,8 +84,8 @@ private theorem pcPark_content (state : SailState) (loc : MemLoc) :
   | reg idx => exact SailState.get_reg?_insert_of_ne (by revert idx; decide)
   | ram cell => rfl
 
-private theorem pcPark_configured (state : SailState) (configured : Target.SailConfigured state) :
-    Target.SailConfigured { state with regs := state.regs.insert Register.PC Machine.haltPc } := by
+private theorem pcPark_configured (state : SailState) (configured : Semantics.SailConfigured state) :
+    Semantics.SailConfigured { state with regs := state.regs.insert Register.PC Machine.haltPc } := by
   refine SP1Clean.Advance.SailConfigured.congr configured
     (SailState.isInitialized_insert state configured.init _ _) ?_
   intro reg member
@@ -159,7 +159,7 @@ The three prior records' hygiene and values enter only through the engine's inco
 theorem halt_engineFacts_of_currencyStep (row : HaltChip.Inputs (ZMod p))
     (clock : ((row.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧
       row.state.clk_16_24.val < 2 ^ 8)
-    (program : Target.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
+    (program : Semantics.GuestProgram) (trajectory : Trajectory) (initial : SailState) (timeline : Timeline)
     (timeStep : ∀ n, StateMsg.timeNat (HaltChip.statePulledMessage row) = timeline.start n →
       StateMsg.timeNat (HaltChip.statePushedMessage row) = timeline.start (n + 1))
     (step : LocalStateTruth program trajectory timeline (haltRowFacts row).statePull →

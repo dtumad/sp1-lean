@@ -8,7 +8,7 @@ retirement, including calls that touch many RAM words.
 -/
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
-open Semantics Soundness.Target Machine FormalModel.Shard MemoryHistoryAccess
+open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
 /-- The complete host and RAM change charged at one retirement.
 Both maps range over that retirement's original Memory transfer list. -/

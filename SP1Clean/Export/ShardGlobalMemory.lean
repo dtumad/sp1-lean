@@ -311,7 +311,7 @@ theorem checkSubmittedCore_sound {layout : SP1PublicValuesLayout} {config : SP1U
 
 /-- Finite boot state computed from the image and external host inputs. -/
 def bootSource (image : ProgramImage) (input : HostInputs) : ExecutionSnapshot :=
-  { sail := SailSnapshot.capture (Soundness.Target.configuredState image.entry) image.initialMemory,
+  { sail := SailSnapshot.capture (Semantics.configuredState image.entry) image.initialMemory,
     host := input.initialHost, clock := 1 }
 
 private theorem capture_boot_fields (s : SailState) (bytes : ByteMemory) (mem : _) (host : HostState) :
@@ -320,7 +320,7 @@ private theorem capture_boot_fields (s : SailState) (bytes : ByteMemory) (mem : 
 
 theorem bootSource_eq (image : ProgramImage) (input : HostInputs) :
     bootSource image input = image.executionBootSnapshot input :=
-  (capture_boot_fields (Soundness.Target.configuredState image.entry) image.initialMemory
+  (capture_boot_fields (Semantics.configuredState image.entry) image.initialMemory
     (image.initialMemory.toSailMemory (2^48)) input.initialHost).symm
 
 private theorem valid_of_joined_execution {image : ProgramImage} {banks : CommitmentStatement}

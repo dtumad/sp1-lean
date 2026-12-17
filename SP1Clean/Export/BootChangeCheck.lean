@@ -84,7 +84,7 @@ def entries (words : Opening n Fp) : List (MemLoc × BitVec 64) :=
 
 private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
     decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
-  cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Soundness.Target.toBitVec64_bitVecToWord]
+  cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Semantics.toBitVec64_bitVecToWord]
 
 theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
     entries (slots.map encodeSlot) = slots.toList.filterMap id := by

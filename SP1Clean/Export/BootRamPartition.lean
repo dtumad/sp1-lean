@@ -8,7 +8,7 @@ Every slot after the eligible prefix is canonical zero padding.
 -/
 
 namespace SP1Clean.Export.BootRamShape
-open Circuit Semantics Soundness.Target PrivateRamByte
+open Circuit Semantics PrivateRamByte
 private abbrev Fp := ZMod SP1Prime
 
 private def prior : Option (BitVec 8) → Fp

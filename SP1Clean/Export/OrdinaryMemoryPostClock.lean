@@ -9,7 +9,7 @@ schedule locates the current record on each port, including repeated references 
 -/
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
-open Circuit Air.Flat Channels Semantics Soundness Soundness.Target Machine TraceGen FormalModel.Shard
+open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory WriteProbe.OrdinarySources
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)

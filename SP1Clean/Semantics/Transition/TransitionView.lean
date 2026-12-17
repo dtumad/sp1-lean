@@ -26,7 +26,7 @@ open LeanRV64D
 namespace SP1Clean.Semantics
 
 open Sail LeanRV64D
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- The single proof-free SP1 view of one located ordinary transition. -/
 structure SP1TransitionView where

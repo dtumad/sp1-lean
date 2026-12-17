@@ -24,7 +24,7 @@ abbrev Fp := ZMod SP1Prime
 abbrev image := BranchCompilerRoundTrip.image
 /-- Canonical finite source snapshot for the same official Sail state. -/
 def source : ExecutionSnapshot where
-  sail := { registers := (Target.configuredState 65536).regs, memory := image.initialMemory }
+  sail := { registers := (Semantics.configuredState 65536).regs, memory := image.initialMemory }
   host := {}
   clock := 1
 /-- The taken branch retires once and changes the PC while preserving integer registers and RAM. -/
@@ -43,7 +43,7 @@ def identityHeader : SP1PublicIO Fp := (context source).header
 /-- Empty generation input; semantic data is derived from the committed physical rows. -/
 def data : ProverData Fp := BranchCompilerRoundTrip.data
 /-- Evaluate a field word from a natural boundary key. -/
-def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 /-- The sole active instruction uses the actual compiler payload. -/
 def branchSeed : Seed :=
   ⟨18, (toElements (BranchCompilerRoundTrip.event.toBranchInputs (p := SP1Prime))).toList⟩
@@ -170,7 +170,7 @@ theorem source_realizes : source.realize = ⟨BranchCompilerRoundTrip.source, {}
 
 /-- Source providers are bound to all registers and every native-address memory byte. -/
 theorem source_memory_realizes : source.sail.memorySnapshot.Realizes BranchCompilerRoundTrip.source := by
-  exact source.sail.memorySnapshot_realizes (Target.cfgState_init 65536)
+  exact source.sail.memorySnapshot_realizes (Semantics.cfgState_init 65536)
 
 /-- The complete target snapshot realizes the same normally retiring official Sail target. -/
 theorem target_realizes : target.sail.memorySnapshot.Realizes BranchCompilerRoundTrip.target := by

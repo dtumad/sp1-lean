@@ -29,7 +29,7 @@ def assembly (target : MemorySnapshot) :=
     (Soundness.HostFinalMemory.source_unique_names image source target)
     (Soundness.HostFinalMemory.source_registration image source target)
 
-def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 def record (address clock value : ℕ) : Channels.MemoryMsg Fp :=
   ⟨0, clock, (word address)[0], (word address)[1], (word address)[2], word value⟩
 

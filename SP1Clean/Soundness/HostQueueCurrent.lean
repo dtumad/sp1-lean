@@ -88,7 +88,7 @@ theorem of_prefix
     (prior rest : List (ExecutionRow p)) (event : ExecutionRow p) (split : cpu = prior ++ event :: rest)
     (row : Row (p := p)) (member : row ∈ path)
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime row)
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     ∃ store, HintQueue.Extends store upper ∧ (edge row).1.Binds store current.host.io.hints := by
   have edges : ExecutionRow.canonEdge (HostLocalCore.localWitness witness).data =
@@ -132,7 +132,7 @@ theorem source_current {final : HostHintQueue.State (ZMod p)} {bankFinal : HostS
     (row : Row (p := p))
     (member : row ∈ HostQueueOrder.activeRows (queueTables (HostHintQueueBoundary.projected witness)))
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime row)
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     ∃ store, HintQueue.Extends store (HintQueue.ofList source.host.io.hints).1 ∧
       (edge row).1.Binds store current.host.io.hints := by
@@ -211,7 +211,7 @@ private theorem timeline_at_prefix (initialClock : ℕ) (cpu prior rest : List (
   rw [← List.map_take, split, List.take_left, List.map_map]
   simp only [Function.comp_def, ExecutionRow.event_duration]
 
-private theorem trajectory_at_prefix (policy : HostPolicy) (program : Target.GuestProgram)
+private theorem trajectory_at_prefix (policy : HostPolicy) (program : Semantics.GuestProgram)
     (source : ExecutionState) (cpu prior rest : List (ExecutionRow p)) (event : ExecutionRow p)
     (split : cpu = prior ++ event :: rest) :
     executionTrajectory policy program source (cpu.map ExecutionRow.event) prior.length =
@@ -351,7 +351,7 @@ theorem length_of_source_prefix {final : HostHintQueue.State (ZMod p)} {bankFina
     (member : (some empty, env) ∈ HostQueueOrder.activeRows
       (queueTables (HostHintQueueBoundary.projected witness)))
     (clock : StateMsg.timeNat (event.edge witness.data).1 = eventTime (some empty, env))
-    (policy : HostPolicy) (program : Target.GuestProgram) (current : ExecutionState)
+    (policy : HostPolicy) (program : Semantics.GuestProgram) (current : ExecutionState)
     (replayed : replayEvents? policy program source.realize (prior.map ExecutionRow.event) = some current) :
     Word.toBitVec64 (valueFromOffset HostHintLengthChip.Inputs 0 env).call.result = current.host.io.hintLength := by
   obtain ⟨store, extension, binding⟩ := source_current witness constraints balanced cpuExhaustive cpuWalk

@@ -17,7 +17,7 @@ private abbrev image := SP1CleanTest.Core.HintReadFixtures.image
 private abbrev bytes := SP1CleanTest.Core.HintReadFixtures.bytes
 private def source (length : ℕ) : ExecutionSnapshot where
   sail := {
-    registers := (((Target.configuredState 131072).regs.insert .x5 241).insert .x10 65536).insert
+    registers := (((Semantics.configuredState 131072).regs.insert .x5 241).insert .x10 65536).insert
       .x11 (BitVec.ofNat 64 length)
     memory := image.initialMemory.writeBytes 65536
       (List.replicate (8 * HintQueue.wordCount (bytes length)) 255) }

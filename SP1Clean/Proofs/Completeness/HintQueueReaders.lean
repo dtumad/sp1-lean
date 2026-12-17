@@ -12,7 +12,7 @@ of every surviving node. Queries retain both their full typed payload and their 
 -/
 
 namespace SP1Clean.TraceGen.HintQueueReaders
-open Semantics HintQueue Machine FormalModel.Shard Soundness.Target
+open Semantics HintQueue Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
 
 /-- Node metadata and aligned hint-word requests, including repeats. -/

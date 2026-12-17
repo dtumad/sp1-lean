@@ -9,7 +9,7 @@ The owner is a routing identity; a separate chronological allocation assigns per
 
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard TraceGen Soundness
-open TraceGen.WriteObservations Soundness.Target
+open TraceGen.WriteObservations Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 

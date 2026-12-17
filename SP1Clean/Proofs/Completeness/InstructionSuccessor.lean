@@ -7,7 +7,7 @@ import SP1Clean.Semantics.Execution.ReleaseLinks
 
 namespace SP1Clean.TraceGen
 
-open Semantics Advance Soundness.Target LeanRV64D
+open Semantics Advance LeanRV64D
 
 private theorem control_route {decoded : instruction} {id : InstructionChipId}
     (routed : instructionRouteId decoded = some id) (control : ControlFlowInstruction decoded) :
@@ -130,7 +130,7 @@ private theorem cleared_target (bits : BitVec 64) :
 private theorem branch_taken {e : ITypeEvent} {op : bop} {left right : BitVec 64}
     (code : e.opcode = (bopToOpcode op).toNat) (rs1 : e.rs1BV = left) (rs2 : e.rs2BV = right) :
     e.branchTaken = true ↔ BranchSail.branchCond op left right := by
-  cases op <;> simp [ITypeEvent.branchTaken, code, bopToOpcode, Soundness.Opcode.toNat, rs1, rs2, BranchSail.branchCond]
+  cases op <;> simp [ITypeEvent.branchTaken, code, bopToOpcode, Semantics.Opcode.toNat, rs1, rs2, BranchSail.branchCond]
 
 /-- The same selected destination determines both the raw State receipt and the jump/branch
 adapter's address conditions. Link representability comes from the released trace contract. -/
@@ -233,7 +233,7 @@ private theorem compiled_branch_successor
   obtain ⟨right, rightRead⟩ := initialized_gpr source configured.init rs2
   have reads := branchPlan_pulled (rs1 := .Regidx rs1) (rs2 := .Regidx rs2) leftRead rightRead plan
   obtain ⟨e, same, pc, rs1Val, rs2Val, offset, opcode⟩ := compileInstructionEvent?_branch_fields decoded selected generated reads
-  have decision := branch_taken (opcode.trans (congrArg Soundness.Opcode.toNat opEq)) rs1Val rs2Val
+  have decision := branch_taken (opcode.trans (congrArg Semantics.Opcode.toNat opEq)) rs1Val rs2Val
   have next := branch_normal_successor configured loaded c.1 c.2.1 leftRead rightRead decode normal
   have selectedPc : ∃ dest, AlignedPC (target.regs.get? Register.PC) dest ∧ e.branchNextPc = dest.toNat := by
     cases hb : e.branchTaken with
@@ -255,14 +255,14 @@ private theorem compiled_branch_successor
     change e.BranchTargets
     exact ⟨eq ▸ bounded _ actual.1, eq ▸ actual.2⟩
 
-private def isControlOpcode : Soundness.Opcode → Bool
+private def isControlOpcode : Semantics.Opcode → Bool
   | .JAL | .JALR | .BEQ | .BNE | .BLT | .BGE | .BLTU | .BGEU => true
   | _ => false
 
 private theorem control_of_route {decoded : instruction} {key : InstructionRouteKey} {id : InstructionChipId}
     (keyEq : instructionRouteKey decoded = some key) (route : instructionRouteId decoded = some id)
     (selected : id ∈ [.jal, .jalr, .branch]) : ControlFlowInstruction decoded := by
-  have table : ∀ (op : Soundness.Opcode) (zero : Bool), (routeId op zero).any
+  have table : ∀ (op : Semantics.Opcode) (zero : Bool), (routeId op zero).any
      (fun i => [InstructionChipId.jal, .jalr, .branch].contains i) = isControlOpcode op := by
     intro op zero
     cases op <;> cases zero <;> rfl

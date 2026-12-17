@@ -17,7 +17,6 @@ namespace SP1Clean.Soundness
 open Air.Flat Circuit
 open SP1Clean.Channels
 open SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 open SP1Clean.Soundness.TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

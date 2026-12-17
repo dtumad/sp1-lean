@@ -7,7 +7,7 @@ can select their rows from this list while using the same register-access fronti
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- The ordinary compiler output or the inputs to the ECALL compiler at a single tape cut. -/
 inductive MixedCompiledRow where

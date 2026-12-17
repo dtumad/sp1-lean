@@ -16,7 +16,7 @@ open Circuit Air.Flat SP1Clean SP1Clean.OrdinaryObservation HostChecks
 private abbrev Fp := ZMod SP1Prime
 
 private def word (value : ℕ) : Word Fp :=
-  Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
+  Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def initial (enabled : Bool) (value : ℕ) : State Fp :=
   ⟨0, 0, word value, #v[13, 7, 0], if enabled then 1 else 0⟩

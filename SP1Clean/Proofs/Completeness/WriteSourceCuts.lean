@@ -78,12 +78,12 @@ theorem covers_incoming_pull (raw : AccessInventory.Source → Table (ZMod p))
     (word : MemoryMsg.isU64 touch.1.1) :
     ∃ record ∈ live (AccessInventory.records raw),
       Covers record ⟨Address.ofNat (MemoryMsg.locOf touch.1.1).busAddress, Address.ofNat (timeline.start cut),
-        Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled (timeline.start cut) history.accesses)⟩ := by
+        Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled (timeline.start cut) history.accesses)⟩ := by
   obtain ⟨before, held⟩ := history.incoming_covers_cut chain strict timeline row cut shape access window
   obtain ⟨r, member, covers⟩ := covers_pull raw registered id physical rowMem touch.1.1 pull canonical key word
     (timeline.start cut) priorBound ⟨rowTime.2, window.1, before.trans_eq rowTime.1.symm, rowTime.1.trans_lt rowBound⟩
-  have value : Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled (timeline.start cut) history.accesses) = touch.1.1.value :=
-    Word.eq_of_toBitVec64_eq (Target.isU64_bitVecToWord _) word ((Target.toBitVec64_bitVecToWord _).trans held)
+  have value : Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled (timeline.start cut) history.accesses) = touch.1.1.value :=
+    Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) word ((Semantics.toBitVec64_bitVecToWord _).trans held)
   exact ⟨r, member, by rw [value]; exact covers⟩
 
 /-- A value-preserving register refresh covers its actual closed interval, including the
@@ -101,12 +101,12 @@ theorem covers_refresh_pull (raw : AccessInventory.Source → Table (ZMod p))
     (canonical : MemoryBoundary.CanonicalSpec prior) (key : ValidKey (MemoryMsg.locOf prior).busAddress) (word : MemoryMsg.isU64 prior)
     (time : ℕ) (within : event.prevTs ≤ time ∧ time ≤ event.currTs) :
     ∃ r ∈ live (AccessInventory.records raw), Covers r ⟨Address.ofNat (MemoryMsg.locOf prior).busAddress, Address.ofNat time,
-      Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses)⟩ := by
+      Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses)⟩ := by
   obtain ⟨r, member, covers⟩ := covers_pull raw registered .refresh physical rowMem prior pull canonical key word time lower
     ⟨times.2.2, times.1.trans_le within.1, within.2.trans_eq times.2.1.symm, times.2.1.trans_lt honest.currLt⟩
   have held := (history.heldAt_memoryBump chain strict access within).trans content.symm
-  have value : Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses) = prior.value :=
-    Word.eq_of_toBitVec64_eq (Target.isU64_bitVecToWord _) word ((Target.toBitVec64_bitVecToWord _).trans held)
+  have value : Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses) = prior.value :=
+    Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) word ((Semantics.toBitVec64_bitVecToWord _).trans held)
   exact ⟨r, member, by rw [value]; exact covers⟩
 
 /-- After the last genuine update to a touched location, its actual registered finalizer funds
@@ -122,7 +122,7 @@ theorem covers_final_pull (raw : AccessInventory.Source → Table (ZMod p))
     (key : ValidKey (MemoryMsg.locOf record).busAddress) (word : MemoryMsg.isU64 record)
     (time : ℕ) (within : history.last.current ≤ time) (fits : time < 2 ^ 48) :
     ∃ r ∈ live (AccessInventory.records raw), Covers r ⟨Address.ofNat (MemoryMsg.locOf record).busAddress, Address.ofNat time,
-      Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses)⟩ := by
+      Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses)⟩ := by
   obtain ⟨_, upper⟩ := finalReadback_clocks record
   have top : (16777215 : ZMod p).val = 16777215 := ZMod.val_natCast_of_lt
     (Nat.lt_trans (by decide : (16777215 : ℕ) < 2 ^ 25) (Fact.out (p := 2 ^ 25 < p)))
@@ -131,8 +131,8 @@ theorem covers_final_pull (raw : AccessInventory.Source → Table (ZMod p))
   obtain ⟨r, member, covers⟩ := covers_pull raw registered (.finalizer ram) physical rowMem record pull canonical key word time prior
     ⟨top.trans_lt (by decide), timestamp.symm.trans_le within, withinUpper, upperTime.trans_lt (by decide)⟩
   have held := (history.heldAt_final chain strict within).trans content
-  have value : Target.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses) = record.value :=
-    Word.eq_of_toBitVec64_eq (Target.isU64_bitVecToWord _) word ((Target.toBitVec64_bitVecToWord _).trans held)
+  have value : Semantics.bitVecToWord (MemoryHistoryAccess.heldAt history.first.pulled time history.accesses) = record.value :=
+    Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) word ((Semantics.toBitVec64_bitVecToWord _).trans held)
   exact ⟨r, member, by rw [value]; exact covers⟩
 
 end SP1Clean.WriteProbe.Counted

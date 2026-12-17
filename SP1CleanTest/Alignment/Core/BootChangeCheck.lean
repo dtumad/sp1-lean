@@ -49,7 +49,7 @@ example : inspect (opening low) = (false, true, true) := by native_decide
 example : inspect (opening (live (.ram 1, 0))) = (false, true, true) := by native_decide
 
 -- Address 9 lies in the zero interval, but it is not a word boundary.
-example : inspect (opening ((1, ⟨1, Soundness.Target.bitVecToWord 9⟩), last.2)) =
+example : inspect (opening ((1, ⟨1, Semantics.bitVecToWord 9⟩), last.2)) =
     (false, true, true) := by native_decide
 
 -- Neither an oversized address nor hidden data in a disabled slot may survive.

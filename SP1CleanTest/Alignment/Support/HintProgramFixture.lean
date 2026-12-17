@@ -31,7 +31,7 @@ def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO 
   let program := actions length
   let incoming : ExecutionSnapshot := {
     sail := {
-      registers := (((Target.configuredState 131072).regs.insert .x5 240).insert .x10 65536).insert .x11 17
+      registers := (((Semantics.configuredState 131072).regs.insert .x5 240).insert .x10 65536).insert .x11 17
       memory := (HostProgram.image program).initialMemory.writeBytes 65536 (List.replicate 32 255) }
     host := { io := { hints := [bytes length, bytes 8] ++ (if length = 9 then [[]] else []) } }, clock := 9 }
   HostProgram.prepare program incoming default

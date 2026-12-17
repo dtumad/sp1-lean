@@ -24,7 +24,7 @@ end SP1Clean.Machine
 
 namespace SP1Clean.Semantics
 
-open Machine Soundness.Target
+open Machine Semantics
 
 namespace EventTape
 

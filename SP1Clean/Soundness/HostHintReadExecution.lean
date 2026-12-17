@@ -33,7 +33,7 @@ structure HaltGroundingInputs (valid : image.Valid) (row : HaltChip.Inputs (ZMod
   code : Word.toBitVec64 row.x5_memory.prev_value = 0
   high : row.x10_memory.prev_value[1] = 0 ∧ row.x10_memory.prev_value[2] = 0 ∧ row.x10_memory.prev_value[3] = 0
   clock : ((row.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧ row.state.clk_16_24.val < 2 ^ 8
-  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Target.ECALL_ENC
+  fetch : (image.toGuestProgram valid).fetchWord (StateMsg.pcBits (HaltChip.statePulledMessage row)) = some Semantics.ECALL_ENC
 
 /-- Legacy HALT obtains its complete local evidence from its own active row and committed Program lookup. -/
 theorem halt_grounding_inputs (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := p) image source))

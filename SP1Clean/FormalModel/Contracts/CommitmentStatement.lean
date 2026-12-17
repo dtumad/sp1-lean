@@ -40,7 +40,7 @@ def request {p : ℕ} (deferred : Bool) (slot : Fin 8)
 /-- A row fixed by the public statement, including its actual rolling flag. -/
 def encode {p : ℕ} [Fact p.Prime] (statement : CommitmentStatement) (deferred : Bool) (slot : Fin 8) : Row (ZMod p) :=
   ⟨(if deferred then 1 else 0 : ℕ), (slot.val : ℕ),
-    Soundness.Target.bitVecToWord (((statement.bank deferred)[slot]).setWidth 64),
+    Semantics.bitVecToWord (((statement.bank deferred)[slot]).setWidth 64),
     (if (if deferred then statement.commitDeferred else statement.commit) then 1 else 0)⟩
 
 /-- Both complete banks are fixed even when an execution declares only a subset of slots. -/

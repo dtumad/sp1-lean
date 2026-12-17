@@ -5,7 +5,7 @@ import SP1Clean.Semantics.Execution.KeccakReplay
 /-! # Exact finite replay of encoded supervisor traces with Keccak -/
 
 namespace SP1Clean.TraceGen.SparseTape
-open Semantics Machine Soundness.Target LeanRV64D Advance FormalModel.Shard ExecutionSnapshot
+open Semantics Machine LeanRV64D Advance FormalModel.Shard ExecutionSnapshot
 
 private theorem call_iff {policy : HostPolicy} {program : GuestProgram} {source final : ExecutionSnapshot}
     {call : CoreSyscallEvent} (raw : call.rawCode = Keccak.code) :

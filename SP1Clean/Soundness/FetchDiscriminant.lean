@@ -30,6 +30,8 @@ its other row-level constraint extractions), and `AluX0` from its Byte-table dyn
 
 namespace SP1Clean.Soundness
 
+open SP1Clean.Semantics
+
 open Air.Flat Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

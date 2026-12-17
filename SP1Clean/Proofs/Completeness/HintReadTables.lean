@@ -11,7 +11,7 @@ uses the noncomputable ordinary-transition projection in the mixed prefix compil
 -/
 
 namespace SP1Clean.TraceGen.HintReadTransfers
-open Semantics Machine FormalModel.Shard HintQueue Soundness.Target
+open Semantics Machine FormalModel.Shard HintQueue
 open Circuit Air.Flat Soundness HintReadWordChip
 
 private abbrev F := ZMod SP1Prime

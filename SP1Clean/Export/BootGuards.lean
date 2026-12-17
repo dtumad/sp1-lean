@@ -33,13 +33,13 @@ def bind (c : BootClaim) (q : Var BootQueueSeal.Counters Fp)
   queueError := .const 0
   bank d := const (M := ProvableVector Word 8)
     ((if d then c.commitments.deferred else c.commitments.committed).map fun v =>
-      Target.bitVecToWord (p := SP1Prime) (v.setWidth 64))
+      Semantics.bitVecToWord (p := SP1Prime) (v.setWidth 64))
   exited := .const 1
   exitCode := const (HostExitBoundary.encode c.exitCode)
   sailError := .const 0
   clockHigh := high
   clockLow := low
-  pc := Vector.ofFn fun i : Fin 3 => .const ((Target.bitVecToWord (p := SP1Prime) haltPc)[i.val])
+  pc := Vector.ofFn fun i : Fin 3 => .const ((Semantics.bitVecToWord (p := SP1Prime) haltPc)[i.val])
   execution := .const 1
   retirement := last
   cursor := stop

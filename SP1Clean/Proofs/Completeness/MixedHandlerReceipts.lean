@@ -103,7 +103,7 @@ namespace TraceGen.MixedSyscallTable
 
 /-- The full admitted syscall sequence partitions into the actual control, queue, commitment
 and WRITE receiver groups. Every repeated call contributes its original sign and multiplicity. -/
-theorem receiver_partition {policy : HostPolicy} {program : Target.GuestProgram} {a b : ExecutionState} {es : List ExecutionEvent}
+theorem receiver_partition {policy : HostPolicy} {program : Semantics.GuestProgram} {a b : ExecutionState} {es : List ExecutionEvent}
     (path : ExecutionPath policy program a es b) (msg : Array F) :
     let spend (xs : List (HostCallChip.Message F)) := balanceOf (xs.map ch.pulledValue) msg
     spend (es.filterMap eventCall?) =

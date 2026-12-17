@@ -10,7 +10,7 @@ of read receipts. The source snapshot determines every retained word at its Sail
 
 namespace SP1Clean.WriteBuffer
 
-open Semantics Machine TraceGen Soundness.Target FormalModel.Shard
+open Semantics Machine TraceGen FormalModel.Shard
 open PacketRows (footprint)
 
 private abbrev F := ZMod SP1Prime

@@ -28,10 +28,10 @@ theorem retirement_of_counter {image : ProgramImage} {source target : ExecutionS
   have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have startValue : Word.toBitVec64 (startFor (p := p) source.sail).counter =
       (source.sail.registers.get? Register.minstret).getD 0 :=
-    Target.toBitVec64_bitVecToWord _
+    Semantics.toBitVec64_bitVecToWord _
   have finalValue : Word.toBitVec64 (finalFor (p := p) source.sail target.sail).counter =
       (target.sail.registers.get? Register.minstret).getD 0 :=
-    Target.toBitVec64_bitVecToWord _
+    Semantics.toBitVec64_bitVecToWord _
   exact present_counter (Std.ExtDHashMap.isSome_get?_iff_mem.mpr (valid.2.1.init Register.minstret))
     (Std.ExtDHashMap.isSome_get?_iff_mem.mpr (boundary.initialized Register.minstret))
     (by simpa only [terminal, finalValue, startValue, startFor_enabled_count] using sum)

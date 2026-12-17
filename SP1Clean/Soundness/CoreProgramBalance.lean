@@ -130,7 +130,7 @@ theorem program_pull_committed_of_sources {Public : TypeMap} [ProvableType Publi
     (member : interaction ∈ witness.interactionsWith programChannel.toRaw)
     (active : interaction.Pull)
     (payload : interaction.msg = (toElements message).toArray) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg message) := by
   obtain ⟨source, sourceMem, samePayload, nonzero, notPull⟩ :=
     balance.exists_push_of_pull interaction member active
   rcases EnsembleWitness.mem_interactionsWith.mp sourceMem with verifierMem | ⟨table, tableMem, sourceMem⟩

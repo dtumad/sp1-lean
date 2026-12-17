@@ -68,7 +68,7 @@ theorem SourceValid.boot (image : ProgramImage) (valid : image.Valid) (decoded :
 realization. It covers all committed instructions, independently of this shard's accesses. -/
 theorem SourceValid.romLoaded {image : ProgramImage} {snapshot : MemorySnapshot}
     (valid : SourceValid image snapshot) {state : SailState} (realizes : snapshot.Realizes state) :
-    SP1Clean.Soundness.Target.RomLoaded (image.toGuestProgram valid.1) state := by
+    SP1Clean.Semantics.RomLoaded (image.toGuestProgram valid.1) state := by
   intro address word fetched index
   obtain ⟨entry, found, wordEq⟩ := Option.map_eq_some_iff.mp fetched
   have member : entry ∈ image.rom := List.mem_of_find?_eq_some found

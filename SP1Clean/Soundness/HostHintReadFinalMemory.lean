@@ -77,17 +77,17 @@ theorem GroundingCarrier.untouched_memory (valid : image.Valid)
   have grounded := carrier.ground valid constraints balanced
   have current := grounded.1
   have start : LocalValueAt (carrier.trajectory valid) source.sail.realize carrier.timeline loc
-      (StateMsg.timeNat (initialBoundaryStateMessage witness.publicInput)) (Target.bitVecToWord (p := p) value) := by
+      (StateMsg.timeNat (initialBoundaryStateMessage witness.publicInput)) (Semantics.bitVecToWord (p := p) value) := by
     rw [← carrier.timeline_start, localValueAt_stepStart_iff (carrier.trajectory_zero valid),
-      Target.toBitVec64_bitVecToWord]
+      Semantics.toBitVec64_bitVecToWord]
     exact content
   have preserved := carrier.frame_of_no_push current (fun event member => (carrier.event_engineFacts valid constraints balanced event member).2)
-    loc (Target.bitVecToWord (p := p) value) (source_no_push_of_final_none valid witness constraints balanced loc absent) start
+    loc (Semantics.bitVecToWord (p := p) value) (source_no_push_of_final_none valid witness constraints balanced loc absent) start
   have atEnd : carrier.trajectory valid carrier.events.length = some target.sail := by
     simp only [GroundingCarrier.trajectory, GroundingCarrier.pairedTrajectory,
       ExecutionCarrier.pairedTrajectory, executionTrajectory, List.take_length, replay, Option.map_some]
   rw [← carrier.finalClock, ← carrier.events_length,
-    localValueAt_stepStart_iff atEnd, Target.toBitVec64_bitVecToWord] at preserved
+    localValueAt_stepStart_iff atEnd, Semantics.toBitVec64_bitVecToWord] at preserved
   exact preserved
 
 /-- Every register and every native RAM cell has its exact final value. Locations absent from

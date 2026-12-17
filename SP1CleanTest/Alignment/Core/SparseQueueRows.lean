@@ -4,7 +4,7 @@ import SP1Clean.Proofs.Completeness.WriteAllocationSix
 /-! # Mixed queue-clock regression with a pop, an empty hook and stdout -/
 
 namespace SP1CleanTest.Alignment.Core.SparseQueueRows
-open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Machine SP1Clean.Soundness.Target LeanRV64D
+open SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Machine LeanRV64D
 
 /-- Instructions for the mixed queue and three-descriptor WRITE fixture. -/
 def image : ProgramImage where

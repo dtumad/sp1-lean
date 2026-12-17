@@ -10,7 +10,7 @@ buffer and retains its two node identities on every word, including its terminal
 
 namespace SP1Clean.HostHintSnapshot
 
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness.Target
+open Circuit Air.Flat Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime]
 

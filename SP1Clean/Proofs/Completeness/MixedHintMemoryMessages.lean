@@ -35,8 +35,8 @@ theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : Acce
   have key : a.loc.busAddress = dest := fields.2.1
   have prev : a.previous = f (.ram (request.cell j)) := stamp
   have curr : a.current = request.clock + 1 := fields.2.2.2.2.2.2
-  have pv : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := packed_value _ (Target.isU64_bitVecToWord _)
-  have nv : wordOfNat (p := SP1Prime) a.pushed.toNat = r.1.ram.pushed.value := packed_value _ (Target.isU64_bitVecToWord _)
+  have pv : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := packed_value _ (Semantics.isU64_bitVecToWord _)
+  have nv : wordOfNat (p := SP1Prime) a.pushed.toNat = r.1.ram.pushed.value := packed_value _ (Semantics.isU64_bitVecToWord _)
   have win := phase.window
   change request.clock % 2^24 + 4 < 2^24 at win
   have hi : (request.clock+1)/2^24 = request.clock/2^24 := by omega

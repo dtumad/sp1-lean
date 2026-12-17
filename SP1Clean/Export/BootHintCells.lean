@@ -11,7 +11,7 @@ fields are constrained even for nodes that are never read.
 
 namespace SP1Clean.Export.BootHintCells
 
-open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue Soundness.Target
+open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue
 open BootHintSpans BootHintShape
 
 private abbrev Fp := ZMod SP1Prime

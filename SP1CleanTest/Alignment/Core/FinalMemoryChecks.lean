@@ -95,7 +95,7 @@ theorem resourceInterface (target : MemorySnapshot) : Soundness.FinalMemoryCheck
     rw [present] at silent
     simp at silent
 
-private def word (value : ℕ) : Word Fp := Target.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def record (address value : ℕ) : Channels.MemoryMsg Fp :=
   ⟨0, 0, (word address)[0], (word address)[1], (word address)[2], word value⟩

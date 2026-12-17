@@ -11,12 +11,12 @@ The endpoint circuit has no witness cells and does not infer status from the num
 
 namespace SP1Clean.HostExitBoundary
 
-open Circuit Air.Flat Soundness
+open Circuit Air.Flat
 open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime]
 
-def encode (code : BitVec 32) : Word (ZMod p) := Target.bitVecToWord (code.setWidth 64)
+def encode (code : BitVec 32) : Word (ZMod p) := Semantics.bitVecToWord (code.setWidth 64)
 
 def main (source target : Option (BitVec 32)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if source = none ∨ source = target then 0 else 1))

@@ -12,7 +12,7 @@ No tactic executes the generated model through the native compiler.
 namespace SP1Clean.SailDecode.Symbolic
 
 open LeanRV64D LeanRV64D.Functions Sail
-open SP1Clean SP1Clean.Soundness.Target SP1Clean.SailDecode
+open SP1Clean SP1Clean.Semantics SP1Clean.SailDecode
 open SP1Clean.Semantics.InstructionDecode
 
 private theorem run_guard_true {α : Type} (b : Bool) (yes no : SailM α) (s : SailState)

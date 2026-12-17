@@ -114,7 +114,7 @@ private theorem capture_zero (s : SailState) (mem : ByteMemory) (zero : Register
 independently of the input suffix, including all 32 zero registers. -/
 theorem source_memory (c : BootClaim) (hs : List Bytes) :
     (c.boot hs).sail.memorySnapshot = c.image.memorySnapshot :=
-  capture_zero _ c.image.initialMemory (Soundness.Target.registersZero_configuredState c.image.entry)
+  capture_zero _ c.image.initialMemory (Semantics.registersZero_configuredState c.image.entry)
 
 /-- Extra controls outside the two final memory banks. The zero-register check
 and the host assertion use the same fields that will be decoded into the target. -/

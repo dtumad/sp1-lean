@@ -14,7 +14,7 @@ open SP1Clean.Export.InstalledAssembly
 private def image := HostProgram.image [.ecall]
 private def source (exit : ℕ) : ExecutionSnapshot where
   sail := {
-    registers := (((Target.configuredState 131072).regs.insert .x5 0).insert
+    registers := (((Semantics.configuredState 131072).regs.insert .x5 0).insert
       .x10 (BitVec.ofNat 64 exit)).insert .x11 17
     memory := image.initialMemory }
   host := {}

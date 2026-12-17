@@ -10,12 +10,12 @@ The result concerns incoming Sail operands, including stores that leave memory u
 
 namespace SP1Clean.Soundness
 
-open Semantics Target LeanRV64D
+open Semantics LeanRV64D
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Committed non-store opcodes require no memory-write permission. -/
-theorem Target.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
+theorem Semantics.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
     {row : ProgramChip.ProgramRow (ZMod p)} (decoded : decodedInROM program row)
     {source : SailState} (pc : source.regs.get? Register.PC = some (pcBitsOfRow row))
     (readOnly : ℕ → Bool)

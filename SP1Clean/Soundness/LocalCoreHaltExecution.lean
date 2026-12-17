@@ -33,7 +33,7 @@ theorem halt_program_committed_of_balance {image : ProgramImage} {source : Execu
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannel programChannel.toRaw)
     {row : HaltChip.Inputs (ZMod p)} (member : ExecutionRow.halt row ∈ executionRows witness) :
-    Target.committedInROM (image.toGuestProgram valid) (rowOfMsg (HaltChip.programMessage row)) := by
+    Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (HaltChip.programMessage row)) := by
   obtain ⟨physical, physicalMem, rfl, real⟩ := halt_member member
   let row := haltRow witness.data physical
   let message := HaltChip.programMessage row

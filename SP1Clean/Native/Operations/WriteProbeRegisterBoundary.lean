@@ -13,7 +13,7 @@ prover-owned multiplicities; both version endpoints and both words come from the
 
 namespace SP1Clean.WriteProbe
 
-open Circuit Air.Flat Semantics Soundness.Target
+open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 

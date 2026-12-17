@@ -10,7 +10,7 @@ uses the ordinary rows' State receipts and does not produce the mixed Memory led
 -/
 
 namespace SP1Clean.TraceGen
-open Semantics Machine FormalModel.Shard Soundness.Target
+open Semantics Machine FormalModel.Shard
 
 /-- The ordinary observation receipt carried by a mixed compiler entry. -/
 def MixedCompiledRow.ordinaryObservation? : MixedCompiledRow → Option RoutedEvent

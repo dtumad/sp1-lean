@@ -14,7 +14,7 @@ Membership in the encoded semantic inventory is independent of prover data or a 
 
 namespace SP1Clean.Semantics.SyscallKind
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

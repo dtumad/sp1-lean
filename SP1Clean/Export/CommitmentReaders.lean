@@ -13,7 +13,7 @@ Repeated declarations count once per active physical input.
 namespace SP1Clean.Export.CommitmentReaders
 
 open Circuit Air.Flat Machine Semantics TraceGen FormalModel.Shard
-open Soundness.Target (bitVecToWord)
+open Semantics (bitVecToWord)
 
 private abbrev F := ZMod SP1Prime
 

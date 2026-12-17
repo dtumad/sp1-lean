@@ -75,7 +75,7 @@ theorem toSailMemory_write (memory : ByteMemory) (limit address : ℕ) (value : 
 
 end ByteMemory
 
-open Sail LeanRV64D SP1Clean.Soundness.Target
+open Sail LeanRV64D SP1Clean.Semantics
 
 /-- Platform configuration depends only on registers; replacing memory preserves all its facts. -/
 theorem configured_with_memory {state : SailState} (configured : SailConfigured state)

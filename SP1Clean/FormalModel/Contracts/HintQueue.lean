@@ -43,7 +43,7 @@ end SP1Clean.HostHintQueue
 
 namespace SP1Clean.HostHintLengthChip
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure Inputs (F : Type) where
   call : HostCallChip.Message F

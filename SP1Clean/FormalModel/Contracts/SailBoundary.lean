@@ -11,7 +11,7 @@ nextPC and retirement, and full host-field reconstruction, are separate remainin
 
 namespace SP1Clean.SailBoundary
 
-open Semantics Soundness.Target
+open Semantics
 open LeanRV64D (Register)
 
 /-- Equal clocks force an empty segment. All optional bookkeeping then stays exactly at

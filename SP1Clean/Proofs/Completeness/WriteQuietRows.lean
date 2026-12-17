@@ -9,7 +9,7 @@ guest memory that remains untouched throughout the shard.
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
-open Circuit Semantics Machine TraceGen Soundness.Target FormalModel.Shard
+open Circuit Semantics Machine TraceGen FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime]
 

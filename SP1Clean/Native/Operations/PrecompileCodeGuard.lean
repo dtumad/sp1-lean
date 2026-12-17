@@ -10,7 +10,7 @@ The second 16-bit limb selects the Keccak encoding. At an active row it is eithe
 
 namespace SP1Clean.Native.PrecompileCodeGuard
 
-open Circuit SP1Clean.Soundness.Target SP1Clean.Semantics
+open Circuit SP1Clean.Semantics
 open SyscallCodeGuard (Inputs)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

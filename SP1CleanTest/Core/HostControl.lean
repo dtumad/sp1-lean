@@ -21,7 +21,7 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 private abbrev Fp := ZMod SP1Prime
 
 private def word (value : ℕ) : Word Fp :=
-  Soundness.Target.bitVecToWord (BitVec.ofNat 64 value)
+  Semantics.bitVecToWord (BitVec.ofNat 64 value)
 
 private def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message Fp :=
   ⟨0, 1, word (if halt then 0 else 3), word arg1, word arg2, 0⟩

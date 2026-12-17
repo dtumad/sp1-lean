@@ -18,7 +18,6 @@ initialization inventory and memberships in front of this segment.
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
-open SP1Clean.Soundness.Target
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

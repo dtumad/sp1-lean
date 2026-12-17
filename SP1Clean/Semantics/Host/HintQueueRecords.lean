@@ -19,7 +19,7 @@ node inventories. New allocations require a separate authenticated provider.
 
 namespace SP1Clean.Semantics.HintQueue
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure NodeRecord (F : Type) where
   pointer : fields 3 F

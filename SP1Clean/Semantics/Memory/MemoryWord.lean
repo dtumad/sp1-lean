@@ -14,8 +14,6 @@ public import SP1Clean.Semantics.Transition.MicroTime
 
 namespace SP1Clean.Semantics.ByteMemory
 
-open SP1Clean.Soundness.Target
-
 /-- The eight bytes starting at a natural address, with the sparse memory's zero defaults. -/
 def wordBytes (memory : ByteMemory) (address : ℕ) : Vector (BitVec 8) 8 :=
   Vector.ofFn fun index => memory.read (address + index.val)

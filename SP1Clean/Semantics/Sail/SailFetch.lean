@@ -15,7 +15,7 @@ open LeanRV64D
 namespace SP1Clean.Advance
 
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
-open SP1Clean.Soundness.Target SP1Clean.TryStepReduction SP1Clean.SailMem
+open SP1Clean.Semantics SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-- **L1 — little-endian byte reassembly.** The four `RomLoaded` bytes of a fetched word `w`
 (`data₀..₃ = w.extractLsb' (8·i) 8`), concatenated high-to-low, reassemble `w`. The `: BitVec 32`

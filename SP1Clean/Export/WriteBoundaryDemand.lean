@@ -47,7 +47,7 @@ theorem readDemand_heldAt {image : ProgramImage} {source target : ExecutionSnaps
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     ∃ call loc, events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧ ValidKey loc.busAddress ∧
-      read = ⟨Address.ofNat loc.busAddress, Address.ofNat call.clock, Target.bitVecToWord
+      read = ⟨Address.ofNat loc.busAddress, Address.ofNat call.clock, Semantics.bitVecToWord
         (MemoryHistoryAccess.heldAt (source.sail.memorySnapshot.read loc) call.clock
           (memoryHistoryAt (MixedMemoryHistory.stream image source events rows) loc))⟩ := by
   obtain ⟨call, current, frontier, loc, present, write, time, atCut, legal, key, clock, bounded, observed⟩ :=
@@ -55,8 +55,8 @@ theorem readDemand_heldAt {image : ProgramImage} {source target : ExecutionSnaps
   have word := MixedMemoryHistory.heldAt_cut run routed atCut loc (valid_location loc legal)
   refine ⟨call, loc, present, write, legal, ?_⟩
   rw [time]
-  have encoded := Word.eq_of_toBitVec64_eq bounded (Target.isU64_bitVecToWord _)
-    ((Option.some.inj (observed.symm.trans word)).trans (Target.toBitVec64_bitVecToWord _).symm)
+  have encoded := Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _)
+    ((Option.some.inj (observed.symm.trans word)).trans (Semantics.toBitVec64_bitVecToWord _).symm)
   cases read
   congr
 
@@ -84,9 +84,9 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
   · right
     have framed := admissibleExecution_untouched run atCut loc zero
     have snapshot := run.1.1.memory.locContent loc location
-    have word : read.value = Target.bitVecToWord (source.sail.memorySnapshot.read loc) :=
-      Word.eq_of_toBitVec64_eq bounded (Target.isU64_bitVecToWord _) ((Option.some.inj
-        (observed.symm.trans (framed.trans snapshot))).trans (Target.toBitVec64_bitVecToWord _).symm)
+    have word : read.value = Semantics.bitVecToWord (source.sail.memorySnapshot.read loc) :=
+      Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _) ((Option.some.inj
+        (observed.symm.trans (framed.trans snapshot))).trans (Semantics.toBitVec64_bitVecToWord _).symm)
     obtain ⟨seen, old, replay, atCut', _⟩ := admissibleExecution_mixedAccessPrefix run cut
     cases Option.some.inj (atCut'.symm.trans atCut)
     obtain ⟨middle, left, right⟩ := run.1.2.split cut
@@ -99,7 +99,7 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     have sameLoc := MemLoc.busAddress_injective_of_canonical (valid_location other (matchKey.symm ▸ legal)) location matchKey
     rw [sameLoc] at covers
     refine ⟨record, live, ?_⟩
-    have same : read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Target.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ := by
+    have same : read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Semantics.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ := by
       cases read
       congr
     exact same.symm ▸ covers
@@ -154,7 +154,7 @@ def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (eve
       executionTrajectory (policy SP1Prime image) image.program source.realize events i.val = some before ∧
       a ∈ MixedMemoryHistory.batch image source events rows i ∧ ValidKey a.loc.busAddress ∧
       a.previous ≤ call.clock ∧ call.clock ≤ before.clock ∧ before.clock < 2 ^ 48 ∧
-      read = ⟨Address.ofNat a.loc.busAddress, Address.ofNat call.clock, Target.bitVecToWord a.pulled⟩
+      read = ⟨Address.ofNat a.loc.busAddress, Address.ofNat call.clock, Semantics.bitVecToWord a.pulled⟩
 
 /-- Each read of each actual WRITE is already funded by a live installed finalizer, or it is
 precisely the prior word of an actual compiled row at a clock covered by that row. This includes
@@ -186,9 +186,9 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
   have locEq := MemLoc.busAddress_injective_of_canonical (whereAt ▸ MixedMemoryHistory.canonical run routed r inTape) canonical equal
   have touched : loc ∈ touchedMemoryLocations tape := locEq ▸ used
   have encoded (v : BitVec 64) (held : locContent current.sail loc = some v) :
-      read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Target.bitVecToWord v⟩ := by
-    have value := Word.eq_of_toBitVec64_eq bounded (Target.isU64_bitVecToWord _)
-      ((Option.some.inj (observed.symm.trans held)).trans (Target.toBitVec64_bitVecToWord _).symm)
+      read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Semantics.bitVecToWord v⟩ := by
+    have value := Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _)
+      ((Option.some.inj (observed.symm.trans held)).trans (Semantics.toBitVec64_bitVecToWord _).symm)
     cases read
     congr
   rcases MixedMemoryHistory.select_at_cut run routed atCut loc touched with later | finished

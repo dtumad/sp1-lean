@@ -17,7 +17,7 @@ private def image : ProgramImage where
 
 private def source : ExecutionSnapshot :=
   { SparseQueueRows.source with sail := {
-      registers := (((SP1Clean.Soundness.Target.configuredState 65536).regs.insert .x5 16).insert .x10 2).insert .x11 0x12345678
+      registers := (((SP1Clean.Semantics.configuredState 65536).regs.insert .x5 16).insert .x10 2).insert .x11 0x12345678
       memory := image.initialMemory } }
 
 private def tape? : Option (ExecutionSnapshot × List ExecutionEvent) := do

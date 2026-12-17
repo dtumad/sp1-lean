@@ -4,7 +4,7 @@ import SP1Clean.Proofs.Chips.HostControlPopulate
 /-! # The released instruction-to-host message of every populated ECALL -/
 
 namespace SP1Clean.TraceGen
-open Circuit Machine Semantics Soundness.Target
+open Circuit Machine Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^25 < p)]
 

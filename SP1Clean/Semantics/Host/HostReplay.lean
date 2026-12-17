@@ -14,7 +14,7 @@ soundness; it is not a restriction on the intended eight-call capstone.
 
 namespace SP1Clean.Semantics
 
-open Machine Soundness.Target
+open Machine Semantics
 
 /-- Exactly the call that may change the host's external I/O fields is excluded. -/
 def HostFrameSafe : ExecutionEvent → Prop

@@ -10,7 +10,7 @@ successor then constrains every register and RAM word the constructed table post
 
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
-open Circuit Air.Flat Channels Semantics Soundness Soundness.Target Machine TraceGen FormalModel.Shard
+open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 private abbrev F := ZMod SP1Prime
 private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)

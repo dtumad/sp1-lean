@@ -4,7 +4,7 @@ import SP1Clean.Native.Chips.Keccak.Permission
 /-! # Physical Keccak contracts at every chronological supervisor retirement -/
 
 namespace SP1Clean.TraceGen.SparseTape.Supervisor
-open Semantics Machine Soundness.Target ExecutionSnapshot Native.Keccak FormalModel.Shard LeanRV64D
+open Semantics Machine ExecutionSnapshot Native.Keccak FormalModel.Shard LeanRV64D
 
 /-- Obligations of a compiled precompile occurrence at its exact execution label. -/
 def Row.KeccakValid (image : ProgramImage) (e : ExecutionEvent) : Row → Prop

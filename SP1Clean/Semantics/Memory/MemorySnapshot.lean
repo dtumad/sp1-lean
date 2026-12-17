@@ -16,7 +16,7 @@ Those still belong to `ExecutionState` and must agree at a composed execution bo
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Semantics SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 structure MemorySnapshot where
   registers : Vector (BitVec 64) 32

@@ -16,7 +16,7 @@ Instruction decoding remains a separate check before an image can instantiate th
 
 namespace SP1Clean.Semantics
 
-open SP1Clean.Soundness.Target
+open SP1Clean.Semantics
 
 /-- Proof-free program input. Addresses retain all 64 bits until their bounds are checked. -/
 structure ProgramImage where
