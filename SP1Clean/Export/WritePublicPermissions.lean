@@ -10,7 +10,6 @@ public section
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteMixedSourceTables
 open WriteObservationAssembly
-private abbrev bus := (channel (p := SP1Prime)).toRaw
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
@@ -18,17 +17,17 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 preserves the complete original ledger of native byte-write permissions. -/
 theorem public_ledger (w : EnsembleWitness (base image source target finish)) (suffix : List (Table SP1Field))
     (registered : suffix.map Table.component = tables source target) :
-    (withPublicChecks (build w suffix registered)).interactionsWith bus = w.interactionsWith bus := by
-  have original : bus ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
+    (withPublicChecks (build w suffix registered)).interactionsWith permissionChannel = w.interactionsWith permissionChannel := by
+  have original : permissionChannel ∈ (base image source target finish).channels := (base image source target finish).tables_channels _
     (List.mem_of_getElem? (WriteMixedFixedResources.registered_at image source target finish (.permission false))) (by
       change _ ∈ (WritePermissionProvider.component image).circuit.channels
       exact List.mem_append_right _ (List.mem_cons_self ..))
-  have full : bus ∈ (preprocessing image source target finish).channels := by
+  have full : permissionChannel ∈ (preprocessing image source target finish).channels := by
     change _ ∈ channels ++ (withSources image source target finish).channels
     rw [channels_eq]
     exact List.mem_append_right _ (List.mem_cons_of_mem _ original)
-  have quiet : bus.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := of_decide_eq_true rfl
-  have empty : suffix.flatMap (·.interactionsWith bus) = [] := by
+  have quiet : permissionChannel.name ∉ (tables source target).flatMap (fun c => c.circuit.channels.map RawChannel.name) := of_decide_eq_true rfl
+  have empty : suffix.flatMap (·.interactionsWith permissionChannel) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t used
     apply Table.interactionsWith_nil_of_channel_not_mem
@@ -44,7 +43,7 @@ theorem public_balanced {events : List ExecutionEvent}
     (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target) :
     let host := WriteMixedFixedResources.install run routed data hint packets remaining
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    LogUpBalanced ((withPublicChecks (build w suffix registered)).interactionsWith bus) := by
+    LogUpBalanced ((withPublicChecks (build w suffix registered)).interactionsWith permissionChannel) := by
   intro host w
   rw [public_ledger]
   exact supervisor_balanced run routed data hint packets header remaining

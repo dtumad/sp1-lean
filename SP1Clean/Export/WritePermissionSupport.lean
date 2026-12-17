@@ -9,10 +9,11 @@ public section
 
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory
-private abbrev permBus := (channel (p := SP1Prime)).toRaw
+/-- Channel carrying the supervisor's dynamic WRITE permission requests. -/
+abbrev permissionChannel := (WritePermissionProvider.channel (p := SP1Prime)).toRaw
 
 private theorem outsideCore (image : ProgramImage) (source : ExecutionSnapshot) :
-    permBus ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by
+    permissionChannel ∉ (LocalCore.baseEnsemble (p := SP1Prime) image source).channels := by
   simp [LocalCore.baseEnsemble,sp1Ensemble_channels,OrderedBoundary.channel,SnapshotMemoryEnsemble.channelName,
     OrderedFinalProvider.channelName,channel,circuit_norm]
 
@@ -21,24 +22,24 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 /-- The public State, Sail, Memory and host endpoint checks all leave the original permission
 ledger on its physical tables. -/
 theorem verifier_silent (w : EnsembleWitness (base image source target finish)) :
-    w.verifierInteractionsWith permBus = [] := by
-  have registered : permBus ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
+    w.verifierInteractionsWith permissionChannel = [] := by
+  have registered : permissionChannel ∈ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw ::
       HostFinalMemory.sourceChannels (p := SP1Prime) target.sail.memorySnapshot) := by simp [HostLocalCore.registry]
   let original := HostFinalMemory.Installed (p := SP1Prime) image source target finish
-  have known : permBus ∈ original.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
-  change (HostObserved.ensemble image source target finish).verifierOperations.interactionValuesWith permBus _ = []
+  have known : permissionChannel ∈ original.channels := List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ registered))
+  change (HostObserved.ensemble image source target finish).verifierOperations.interactionValuesWith permissionChannel _ = []
   rw [HostObserved.verifier_interactions,ite_eq_right (by apply ne_of_apply_ne RawChannel.name; decide),List.append_nil]
-  change ((SailBoundary.checker source target).install original).verifierOperations.interactionValuesWith permBus _ = []
+  change ((SailBoundary.checker source target).install original).verifierOperations.interactionValuesWith permissionChannel _ = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ known]
   apply HostFinalMemory.verifier_silent registered (outsideCore image source) _ (by apply ne_of_apply_ne RawChannel.name; decide)
   apply HostHintQueueBoundary.boundary_silent
   all_goals apply ne_of_apply_ne RawChannel.name; decide
 
-private def quiet (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains permBus.name
+private def quiet (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains permissionChannel.name
 
-private theorem quiet_sound {c : Component SP1Field} (checked : quiet c = true) : permBus ∉ c.circuit.channels := by
+private theorem quiet_sound {c : Component SP1Field} (checked : quiet c = true) : permissionChannel ∉ c.circuit.channels := by
   intro member
-  change (!(c.circuit.channels.map RawChannel.name).contains permBus.name) = true at checked
+  change (!(c.circuit.channels.map RawChannel.name).contains permissionChannel.name) = true at checked
   rw [List.contains_iff_mem.mpr (List.mem_map_of_mem member)] at checked
   cases checked
 
@@ -47,7 +48,7 @@ private theorem hostSilent (source : ExecutionSnapshot) :
     ((hosts.take 21 ++ hosts.drop 23).all quiet) = true := by rfl
 
 private theorem original_ordinary_silent (id : InstructionChipId)
-    (other : position (.ordinary id) ∉ [25,26,27,28]) : permBus ∉ (original (.ordinary id)).circuit.channels := by
+    (other : position (.ordinary id) ∉ [25,26,27,28]) : permissionChannel ∉ (original (.ordinary id)).circuit.channels := by
   cases id <;> first | (exact False.elim (other (by decide))) | (exact quiet_sound (of_decide_eq_true rfl))
 
 /-- Physical positions of the four STORE tables, permission guard and both HINT_READ word tables. -/
@@ -57,7 +58,7 @@ attribute [local irreducible] base HostLocalCore.tables LocalCore.tables
 
 /-- Every other physical component of the original verifier is silent on byte permissions. -/
 theorem table_silent {c : Component SP1Field} {i : ℕ} (location : (base image source target finish).tables[i]? = some c)
-    (absent : i ∉ permissionPositions) : permBus ∉ c.circuit.channels := by
+    (absent : i ∉ permissionPositions) : permissionChannel ∉ c.circuit.channels := by
   simp only [permissionPositions,List.mem_cons,List.not_mem_nil,or_false,not_or] at absent
   by_cases early : i < 61
   · rcases local_slot_cases image source target finish early location with
