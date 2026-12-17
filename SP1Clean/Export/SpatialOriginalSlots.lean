@@ -29,16 +29,11 @@ theorem original_height_of_cells {ctx : InstalledAssembly.Context} {w : Ensemble
 
 private theorem publisher_position (id : WriteProbe.AccessInventory.Source) :
     3 ≤ position id ∧ position id ≠ 6 ∧ position id < 98 := by
-  cases id with
-  | ordinary chip => cases chip <;> decide
-  | host family => cases family with
-    | ecall => decide
-    | word last => cases last <;> decide
-  | refresh => decide
-  | finalizer ram => cases ram <;> decide
+  have bounds : ∀ n ∈ WriteProbe.AccessInventory.sources.map position, 3 ≤ n ∧ n ≠ 6 ∧ n < 98 := by decide
+  exact bounds (position id) (List.mem_map_of_mem (WriteProbe.AccessInventory.sources_complete id))
 
 /-- Physical index of any of the 31 original Memory publishers, including ECALL and both HINT_READ transfers. -/
-@[expose] def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨position id,(publisher_position id).2.2⟩
+@[expose] def publisherIndex (id : WriteProbe.AccessInventory.Source) : Fin 98 := ⟨position id,by exact (publisher_position id).2.2⟩
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   withEventCounter withCumulativeResources WriteSourceRegistry.base WriteSourceRegistry.withSources
