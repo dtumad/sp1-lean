@@ -1,7 +1,11 @@
-import SP1Clean.Soundness.TypedTime
+module
+
+public import SP1Clean.Soundness.TypedTime
 import SP1Clean.Soundness.StatePcClass
-import SP1Clean.Soundness.StateCanon
+public import SP1Clean.Soundness.StateCanon
 import SP1Clean.Soundness.GoodnessFilter
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # CPUState clock contracts for the supported instruction chips
 
@@ -10,6 +14,8 @@ are deliberately chip-level and syntactic: arithmetic gadgets may be reorganized
 the chip retains a CPU reader fed by the State columns and active-row selector exposed in its
 `RowView`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -225,7 +231,7 @@ theorem DivRemChip.cpuStateTimeContract :
   · intro env
     constructor <;>
       simp only [input, DivRemChip.circuit, DivRemChip.rowView, circuit_norm]
-    all_goals simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    all_goals simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
 
 theorem AluX0Chip.cpuStateTimeContract :
     CircuitCPUStateTimeContract (p := p) (AluX0Chip.circuit (p := p)) AluX0Chip.rowView := by
@@ -236,7 +242,7 @@ theorem AluX0Chip.cpuStateTimeContract :
 
 /-- A supported descriptor's physical Byte guarantees force its active semantic State edge to
 advance by exactly eight natural-number ticks. -/
-def StateTimeConstraintShape (chip : SupportedChip p) : Prop :=
+@[expose] def StateTimeConstraintShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let env := Environment.fromArray physical data
     let row := chip.decodeRow data physical
@@ -378,7 +384,7 @@ private theorem halt_cpu_subcircuit_mem :
 the finished Byte channel (split from `witness_realHaltRows_timeStep` for the declaration
 elaboration budget). -/
 theorem haltRow_cpuState_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = HaltChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -398,11 +404,11 @@ theorem haltRow_cpuState_bounds_of_component
   have cpuMem : (⟨size HaltChip.Inputs,
       (Readers.CPUState.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) cpuInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (HaltChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, cpuInputDef, inputVarDef]
     exact halt_cpu_subcircuit_mem
   have cpuGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations
+    (HaltChip.component (p := p)).rowOperations
     ((Readers.CPUState.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) cpuInput) cpuMem
     rowGuarantees
   have crossing : (haltRow data row).is_real =
@@ -466,7 +472,7 @@ whole difference between standing in for one arm and dispatching thirteen.
 Public because the walk feed's row contract consumes it outside this file; the halt row's twin below
 stays private because its only consumer is here. -/
 theorem syscallInstrsRow_cpuState_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -488,11 +494,11 @@ theorem syscallInstrsRow_cpuState_bounds_of_component
   have cpuMem : (⟨size SyscallInstrsChip.Inputs,
       (Readers.CPUState.circuit (p := p)).toSubcircuit (size SyscallInstrsChip.Inputs) cpuInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (SyscallInstrsChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, cpuInputDef, inputVarDef]
     exact syscall_cpu_subcircuit_mem
   have cpuGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations
+    (SyscallInstrsChip.component (p := p)).rowOperations
     ((Readers.CPUState.circuit (p := p)).toSubcircuit (size SyscallInstrsChip.Inputs) cpuInput)
     cpuMem rowGuarantees
   have crossing : (syscallInstrsRow data row).is_real =
@@ -608,7 +614,7 @@ layer, where the chip's full `Spec` is not: `PcArm` is a pure `assertZero` block
 `channelsWithGuarantees` is `[]`, so its `FullGuarantees` obligation is vacuous, and its
 `Assumptions` are just the two selector booleanities the row asserts ungated. -/
 theorem syscallInstrsRow_pcArm_spec_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (constraints : table.Constraints)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table) :
@@ -624,7 +630,6 @@ theorem syscallInstrsRow_pcArm_spec_of_component
             (syscallInstrsRow data row).state.pc[1] ∧
           (syscallInstrsRow data row).next_pc[2] =
             (syscallInstrsRow data row).state.pc[2]) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have rowConstraints := constraints row rowMem
   rw [Table.environment, sameData, component] at rowConstraints
   let env := Environment.fromArray row data
@@ -723,7 +728,7 @@ private theorem halt_x5_subcircuit_mem :
 /-- The `x5` register access's two timestamp byte bounds at one active halt row, from the
 finished Byte channel alone. -/
 private theorem haltRow_x5_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = HaltChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -747,11 +752,11 @@ private theorem haltRow_x5_timestamp_bounds_of_component
   have raMem : (⟨size HaltChip.Inputs,
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (HaltChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact halt_x5_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations
+    (HaltChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput)
     raMem rowGuarantees
   have crossing : (haltRow data row).is_real =
@@ -813,7 +818,7 @@ private theorem halt_x10_subcircuit_mem :
 /-- The `x10` register access's two timestamp byte bounds at one active halt row, from the
 finished Byte channel alone. -/
 private theorem haltRow_x10_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = HaltChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -837,11 +842,11 @@ private theorem haltRow_x10_timestamp_bounds_of_component
   have raMem : (⟨size HaltChip.Inputs,
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (HaltChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact halt_x10_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations
+    (HaltChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput)
     raMem rowGuarantees
   have crossing : (haltRow data row).is_real =
@@ -903,7 +908,7 @@ private theorem halt_x11_subcircuit_mem :
 /-- The `x11` register access's two timestamp byte bounds at one active halt row, from the
 finished Byte channel alone. -/
 private theorem haltRow_x11_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = HaltChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -927,11 +932,11 @@ private theorem haltRow_x11_timestamp_bounds_of_component
   have raMem : (⟨size HaltChip.Inputs,
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (HaltChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact halt_x11_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).rowOperations
+    (HaltChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit (size HaltChip.Inputs) raInput)
     raMem rowGuarantees
   have crossing : (haltRow data row).is_real =
@@ -994,7 +999,7 @@ alone: for each of `x5/x10/x11` (access clocks `clk + 4/3/2`), the 16-bit `diff_
 the scaled-high byte bound — exactly the shape `TimeExtraction.prevLow_val_lt_of_accessTimestamp`
 consumes to place each pulled prior strictly before its read-back. -/
 theorem haltRow_accessTimestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = HaltChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -1068,7 +1073,7 @@ private theorem syscall_opA_subcircuit_mem :
 /-- The `op_a_memory` access's two timestamp byte bounds at one active syscall row, from the finished
 Byte channel alone. -/
 private theorem syscallInstrsRow_opA_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -1094,11 +1099,11 @@ private theorem syscallInstrsRow_opA_timestamp_bounds_of_component
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
         (size SyscallInstrsChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (SyscallInstrsChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact syscall_opA_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations
+    (SyscallInstrsChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
       (size SyscallInstrsChip.Inputs) raInput)
     raMem rowGuarantees
@@ -1167,7 +1172,7 @@ private theorem syscall_opB_subcircuit_mem :
 /-- The `op_b_memory` access's two timestamp byte bounds at one active syscall row, from the finished
 Byte channel alone. -/
 private theorem syscallInstrsRow_opB_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -1193,11 +1198,11 @@ private theorem syscallInstrsRow_opB_timestamp_bounds_of_component
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
         (size SyscallInstrsChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (SyscallInstrsChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact syscall_opB_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations
+    (SyscallInstrsChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
       (size SyscallInstrsChip.Inputs) raInput)
     raMem rowGuarantees
@@ -1266,7 +1271,7 @@ private theorem syscall_opC_subcircuit_mem :
 /-- The `op_c_memory` access's two timestamp byte bounds at one active syscall row, from the finished
 Byte channel alone. -/
 private theorem syscallInstrsRow_opC_timestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -1292,11 +1297,11 @@ private theorem syscallInstrsRow_opC_timestamp_bounds_of_component
       (Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
         (size SyscallInstrsChip.Inputs) raInput⟩ :
         (n : ℕ) ×' Subcircuit (ZMod p) n) ∈
-      (({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations).subcircuits := by
+      (SyscallInstrsChip.component (p := p)).rowOperations.subcircuits := by
     rw [Component.rowOperations, raInputDef, inputVarDef]
     exact syscall_opC_subcircuit_mem
   have raGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).rowOperations
+    (SyscallInstrsChip.component (p := p)).rowOperations
     ((Readers.RegisterAccessCols.circuit (p := p)).toSubcircuit
       (size SyscallInstrsChip.Inputs) raInput)
     raMem rowGuarantees
@@ -1349,7 +1354,7 @@ private theorem syscallInstrsRow_opC_timestamp_bounds
 alone — the Halt twin is `haltRow_accessTimestamp_bounds`, and the access clocks are the same
 `clk + 4/3/2` because both tables model the same upstream `R`-type register adapter. -/
 theorem syscallInstrsRow_accessTimestamp_bounds_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ table.table)
@@ -1410,7 +1415,7 @@ come from the chip's `Spec` — the `HINT_LEN` arm deliberately leaves the resul
 constrains it. It comes from the chip's own four `Range 16` byte pulls, which is exactly where
 upstream puts it (`air.rs` range-checks the written `op_a` limbs). -/
 theorem syscallInstrsRow_opAValue_isU64_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (tableGuarantees : table.ChannelGuarantees Channels.byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
@@ -1618,7 +1623,7 @@ built over the **canonicalized** edges:
 
 /-- The public verifier's own soundness contract bounds every committed boundary limb.
 Its Byte guarantees come from the finished channel; State and Exit guarantees are trivial. -/
-theorem witness_publicInput_limbBounds
+private theorem witness_publicInput_limbBounds
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     SP1StateBoundary.LimbBounds witness.publicInput := by
@@ -1916,7 +1921,7 @@ abbrev TrailRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] :=
   DecodedInstructionRow p ⊕ Array (ZMod p) ⊕ Array (ZMod p)
 
 /-- The canonicalized State edge of one trail row. -/
-noncomputable def trailCanonEdge (witness : EnsembleWitness (sp1Ensemble (p := p))) :
+@[expose] noncomputable def trailCanonEdge (witness : EnsembleWitness (sp1Ensemble (p := p))) :
     haveI : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
     TrailRow p → StateMsg (ZMod p) × StateMsg (ZMod p)
   | .inl decoded =>
@@ -1940,7 +1945,6 @@ derived AIR facts; none remains a capstone premise. -/
 theorem witness_realDecodedState_canonExhaustiveTrail
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
-    have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
     Multiset.RankedGrounding.ExhaustiveTrail
       ((↑((realDecodedInstructionRows witness.data witness.tables).map
           (Sum.inl : DecodedInstructionRow p → TrailRow p)) +
@@ -1952,7 +1956,6 @@ theorem witness_realDecodedState_canonExhaustiveTrail
       (trailCanonEdge witness)
       (initialBoundaryStateMessage witness.publicInput)
       (finalBoundaryStateMessage witness.publicInput) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   classical
   obtain ⟨instrGood, bumpCanon, haltGood, syscallGood⟩ :=
     witness_stateEdges_goodness witness constraints balanced

@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.WriteQuietOpening
-import ToClean.Air.HintIndex
-import ToClean.Air.FixedPrefix
+module
+
+public import SP1Clean.Native.Operations.WriteQuietOpening
+public import ToClean.Air.HintIndex
+public import ToClean.Air.FixedPrefix
 import ToClean.Circuit.EmptyChannelInterface
-import ToClean.Circuit.Guarded
+public import ToClean.Circuit.Guarded
 
 /-! # Physical quiet word openings
 
@@ -10,6 +12,8 @@ Clean's demand scheduler counts repeated pulls of the same complete version on o
 row. The two unit reads pay for its fixed word and its original ordered Memory edge.
 Padding keeps the physical occurrences at zero weight.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -56,7 +60,7 @@ instance guardSupported (memory : ByteMemory) : Guarded.Supported (circuit (p :=
 abbrev RowInput := ProvablePair Inputs field
 
 /-- Gate both reads and the counted version publication with the physical row activity bit. -/
-def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def guarded (memory : ByteMemory) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (circuit memory) (guardSupported memory)
 
 private def packed (a : Var (fields 3) (ZMod p)) : Witgen.U64Expr (ZMod p) :=
@@ -76,7 +80,7 @@ def generation : WitnessGeneration.Generation (ZMod p) RowInput := .demand {
 }
 
 /-- Native witness generation and guarded constraints of the counted quiet opening. -/
-def component (memory : ByteMemory) : Component (ZMod p) :=
+@[expose] def component (memory : ByteMemory) : Component (ZMod p) :=
   { circuit := guarded memory, generation, Assumptions := (guarded memory).Assumptions }
 
 end SP1Clean.WriteProbe.QuietOpening

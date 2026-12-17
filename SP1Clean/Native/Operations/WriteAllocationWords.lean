@@ -1,6 +1,8 @@
-import SP1Clean.Native.Operations.WriteAllocationPayload
-import SP1Clean.Native.Operations.WriteBlockSource
-import SP1Clean.Native.Operations.AddressSum
+module
+
+public import SP1Clean.Native.Operations.WriteAllocationPayload
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import SP1Clean.Native.Operations.AddressSum
 
 /-! # Mandatory padded words for freshly allocated WRITE hint nodes
 
@@ -9,18 +11,20 @@ word contains data. A direct node supplies tag-14 bytes at the grouped guest pla
 actual multiplicity. Both publish the identical immutable padded word to future readers.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation.Words
 open Circuit WriteEffects Semantics.HintQueue
 
 variable {p : Nat} [Fact p.Prime]
 
 /-- Open one new immutable node, including an empty allocation. -/
-def seedMain (c : Var Contents (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def seedMain (c : Var Contents (ZMod p)) : Circuit (ZMod p) Unit := do
   contentsChannel.pull c
   cursorChannel.push (start c)
 
 /-- One consumed allocation authorizes precisely its first padded word. -/
-def seedCircuit : GeneralFormalCircuit (ZMod p) Contents unit where
+@[expose] def seedCircuit : GeneralFormalCircuit (ZMod p) Contents unit where
   name := "sp1.native.write_allocation_word_start"
   main := seedMain
   Spec _ _ _ := True
@@ -32,14 +36,14 @@ def seedCircuit : GeneralFormalCircuit (ZMod p) Contents unit where
 variable [Fact (2^17 < p)]
 
 /-- Occupied hook words consume exactly one verifier-fixed returned block. -/
-def Row.hookGate {F : Type} [One F] [Sub F] [Mul F] (r : Row F) : F :=
+@[expose] def Row.hookGate {F : Type} [One F] [Sub F] [Mul F] (r : Row F) : F :=
   ((1 : F) - r.prior.contents.direct)*r.payload.mask[0]
 
 /-- An occupied direct word can supply any number of reads of that same fresh pointer. -/
-def Row.directGate {F : Type} [Mul F] (r : Row F) : F := r.prior.contents.direct*r.payload.mask[0]
+@[expose] def Row.directGate {F : Type} [Mul F] (r : Row F) : F := r.prior.contents.direct*r.payload.mask[0]
 
 /-- Word construction, source selection and nonwrapping progress through the byte length. -/
-def Row.Valid (r : Row (ZMod p)) : Prop :=
+@[expose] def Row.Valid (r : Row (ZMod p)) : Prop :=
   IsBool r.prior.contents.direct ∧ r.payload.Valid ∧
   AddressSum.Spec ⟨r.predecessor,#v[1,0,0],r.prior.contents.pointer⟩ ∧
   AddressSum.Spec ⟨r.prior.index,#v[1,0,0],r.nextIndex⟩ ∧
@@ -77,7 +81,7 @@ theorem Row.Valid.bounds {r : Row (ZMod p)} (valid : r.Valid) :
   simpa only [← take] using mask i
 
 /-- Arithmetic and the complete five-site private word ledger. -/
-def wordMain (r : Var Row (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def wordMain (r : Var Row (ZMod p)) : Circuit (ZMod p) Unit := do
   let supply <== r.directGate * r.blockReads
   assertBool r.prior.contents.direct
   assertion payloadCircuit r.payload
@@ -135,7 +139,7 @@ private theorem hookBool (direct occupied : ZMod p) (d : IsBool direct) (o : IsB
   rcases d with rfl|rfl <;> rcases o with rfl|rfl <;> simp [IsBool]
 
 /-- A row must authenticate precisely the same bytes at the supplied/guest block and persistent queue word. -/
-def wordCircuit : GeneralFormalCircuit (ZMod p) Row unit where
+@[expose] def wordCircuit : GeneralFormalCircuit (ZMod p) Row unit where
   name := "sp1.native.write_allocation_word"
   main := wordMain
   elaborated := wordElaborated

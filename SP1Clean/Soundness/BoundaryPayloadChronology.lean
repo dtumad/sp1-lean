@@ -1,6 +1,8 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Native.Operations.BoundaryPayloadClock
-import SP1ToMathlib.RankedGrounding
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Operations.BoundaryPayloadClock
+public import SP1ToMathlib.RankedGrounding
 
 /-! # Payload at every cut of the signed retirement history
 
@@ -9,26 +11,27 @@ For any natural cutoff we add the signed work of exactly the retirements strictl
 before that clock. The result is bounded even when no receipt occurs at the cutoff.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Multiset.RankedGrounding
-private abbrev F := ZMod SP1Prime
 
 /-- The two private cut messages emitted by the original physical retirement row. -/
-def Retirement.edge (r : Retirement F) : Cut F × Cut F :=
+@[expose] def Retirement.edge (r : Retirement SP1Field) : Cut SP1Field × Cut SP1Field :=
   ((r.previousRank,r.change.amounts.before),(r.nextRank,r.change.amounts.after))
 
 /-- Signed work of this complete retirement when it has already occurred. -/
-def Retirement.beforeCut (cut : ℕ) (r : Retirement F) : ℤ :=
+@[expose] def Retirement.beforeCut (cut : ℕ) (r : Retirement SP1Field) : ℤ :=
   if Address.toNat r.clock < cut then
     (Address.toNat r.change.amounts.produced : ℤ) - Address.toNat r.change.amounts.consumed
   else 0
 
 /-- A live destination rank is exactly one above the authentic retirement clock. -/
-theorem Retirement.next_rank {r : Retirement F} {limit : ℕ} (valid : r.Valid limit) (live : r.active = 1) :
+theorem Retirement.next_rank {r : Retirement SP1Field} {limit : ℕ} (valid : r.Valid limit) (live : r.active = 1) :
     Address.toNat r.nextRank = Address.toNat r.clock + 1 := by
   have advance := valid.2.1.2.2.2
   change Address.toNat r.nextRank = Address.toNat r.clock + Address.toNat #v[r.active,0,0] at advance
-  rwa [live,show Address.toNat (#v[1,0,0] : fields 3 F) = 1 by decide] at advance
+  rwa [live,show Address.toNat (#v[1,0,0] : fields 3 SP1Field) = 1 by decide] at advance
 
 attribute [local irreducible] Address.toNat
 
@@ -69,7 +72,7 @@ private theorem bounded_walk {E V : Type*} (edge : E → V × V) (rank : V → �
 
 /-- Physical endpoint balance and local checks imply the peak bound at every clock,
 including gaps, empty shards, and cuts inside runs of zero-change retirements. -/
-theorem payload_before_cut (cut limit : ℕ) (rows : List (Retirement F)) (start finish : Cut F)
+theorem payload_before_cut (cut limit : ℕ) (rows : List (Retirement SP1Field)) (start finish : Cut SP1Field)
     (checked : ∀ r ∈ rows, r.Valid limit ∧ r.active = 1)
     (balanced : EndpointBalanced (↑rows) Retirement.edge start finish)
     (initial : Address.toNat start.2 ≤ limit) :

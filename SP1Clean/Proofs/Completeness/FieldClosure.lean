@@ -1,7 +1,9 @@
-import Clean.Air.Balance
-import Mathlib.Algebra.BigOperators.Group.List.Lemmas
-import Mathlib.Data.List.Dedup
-import Mathlib.Data.ZMod.Basic
+module
+
+public import Clean.Air.Balance
+public import Mathlib.Algebra.BigOperators.Group.List.Lemmas
+public import Mathlib.Data.List.Dedup
+public import Mathlib.Data.ZMod.Basic
 
 /-! # Field-native closure for aggregate lookup providers
 
@@ -22,13 +24,15 @@ channel interactions.  Field balance does not require its concrete encoding to b
 `aggregateProviders_messages_nodup` records the stronger, canonical-footprint fact when it is.
 -/
 
+public section
+
 namespace SP1Clean.FieldClosure
 
 variable {p : ℕ}
 variable {Message : Type*}
 
 /-- One unit consumer interaction for every occurrence in `messages`. -/
-def unitPulls
+@[expose] def unitPulls
     (pull : Message → Interaction (ZMod p)) (messages : List Message) :
     List (Interaction (ZMod p)) :=
   messages.map pull
@@ -38,7 +42,7 @@ def unitPulls
 The provider multiplicity is the exact natural occurrence count cast by the caller's provider
 constructor.  Since `List.dedup` contains precisely the messages occurring in `messages`, this emits
 no zero-demand provider row. -/
-def aggregateProviders
+@[expose] def aggregateProviders
     [DecidableEq Message]
     (provider : Message → ℕ → Interaction (ZMod p)) (messages : List Message) :
     List (Interaction (ZMod p)) :=

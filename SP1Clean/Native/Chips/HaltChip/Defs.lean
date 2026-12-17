@@ -1,10 +1,12 @@
-import SP1Clean.FormalModel.Contracts.SystemChips
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.RegisterAccessCols
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.SystemChips
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.RegisterAccessCols
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The Halt table row as a native circuit
@@ -24,6 +26,8 @@ the native table's public Exit accounting. Whole-row identity with the dispatche
 (`main` + `ElaboratedCircuit` here; soundness/completeness/`circuit` in
 `Proofs/Chips/HaltChip/Formal.lean`.) -/
 
+public section
+
 namespace SP1Clean.HaltChip
 
 open Circuit
@@ -33,26 +37,26 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel ex
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The row's recombined 24-bit low clock (the standard `clk_0_16 + clk_16_24 · 2^16` spelling). -/
-@[circuit_norm] def clkLow (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
+@[expose, circuit_norm] def clkLow (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
   input.state.clk_0_16 + input.state.clk_16_24 * 65536
 
 /-- The Program-bus fetch: the committed instruction at the row's pc, pinned to the ECALL shape —
 `opcode = Opcode.ECALL.toNat = 50`, operands `x5/x10/x11` as register indices, `op_a_0 = 0`
 (`x5 ≠ x0`), no immediates. This is what proves the halt happened at a genuine `ECALL` site. -/
-@[circuit_norm] def programMsg (input : Var Inputs (ZMod p)) : ProgramMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def programMsg (input : Var Inputs (ZMod p)) : ProgramMsg (Expression (ZMod p)) :=
   ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], 50,
    5, #v[10, 0, 0, 0], #v[11, 0, 0, 0], 0, 0, 0⟩
 
 /-- One register read's **read-prior** Memory pull: the record at the pulled timestamp
 (`prev_low` from the access block), register index `idx`, value = the read-back word. -/
-@[circuit_norm] def memPullMsg (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def memPullMsg (input : Var Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (Expression (ZMod p))) (idx : Expression (ZMod p)) :
     MemoryMsg (Expression (ZMod p)) :=
   ⟨input.state.clk_high, block.access_timestamp.prev_low, idx, 0, 0, block.prev_value⟩
 
 /-- One register read's **read-back** Memory push: the same record re-established at this row's
 access clock `clk_low + off`. -/
-@[circuit_norm] def memPushMsg (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def memPushMsg (input : Var Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (Expression (ZMod p))) (idx off : Expression (ZMod p)) :
     MemoryMsg (Expression (ZMod p)) :=
   ⟨input.state.clk_high, clkLow input + off, idx, 0, 0, block.prev_value⟩
@@ -61,19 +65,19 @@ access clock `clk_low + off`. -/
 (`crates/core/machine/src/syscall/instructions/air.rs:487`), `w0 + w1·2^16 + w2·2^32 + w3·2^48`.
 With the gated upper-limb zero checks below this is exactly the low limb, so the single committed
 `exit_code` cell decodes back to `a0` with no modular wraparound. -/
-@[circuit_norm] def exitMsg (input : Var Inputs (ZMod p)) : ExitMsg (Expression (ZMod p)) :=
+@[expose, circuit_norm] def exitMsg (input : Var Inputs (ZMod p)) : ExitMsg (Expression (ZMod p)) :=
   ⟨input.x10_memory.prev_value[0] +
     (input.x10_memory.prev_value[1] +
       (input.x10_memory.prev_value[2] + input.x10_memory.prev_value[3] * 65536) * 65536) * 65536⟩
 
 /-- The Exit-bus payload of a padding row: the zero exit code. The verifier's ungated pull then
 forces `exit_code = 0` on ordinary shards and exactly one halt-table row overall (`ExitMsg`). -/
-@[circuit_norm] def exitPaddingMsg : ExitMsg (Expression (ZMod p)) := ⟨0⟩
+@[expose, circuit_norm] def exitPaddingMsg : ExitMsg (Expression (ZMod p)) := ⟨0⟩
 
 /-- The halt row: the inline `is_real` gate, the `CPUState` block at the halt transition, the three
 register-access timestamp sub-assertions, the ECALL Program pull, the gated `x5 = 0` (syscall code
 `HALT`) asserts, the three register read-prior/read-back Memory pairs, and the Exit push. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   -- Local, shallow `is_real` boolean gate (`assertZero`, not `=== 0`) so it is visible to
   -- `ConstraintsHold.Shallow`, discharging every off-gate pull `Requirements`.
   assertZero (input.is_real * (input.is_real - 1))
@@ -126,12 +130,10 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 
 -- Expose the declared channel list + `localLength` as `@[circuit_norm]` rfl-lemmas so composing
 -- ensembles' `channelsLawful` / `circuit_proof_start` are discharged automatically.
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
          exitChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 

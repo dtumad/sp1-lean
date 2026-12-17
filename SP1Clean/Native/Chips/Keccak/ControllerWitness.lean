@@ -1,9 +1,13 @@
-import SP1Clean.Native.Chips.Keccak.Controller
-import SP1Clean.Native.Chips.Keccak.PermutationTable
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Semantics.Host.Keccak
+module
+
+public import SP1Clean.Native.Chips.Keccak.Controller
+public import SP1Clean.Native.Chips.Keccak.PermutationTable
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Semantics.Host.Keccak
 
 /-! # Filling a supervisor controller row from the guest memory and prior access times -/
+
+public section
 
 namespace SP1Clean.Native.Keccak.Controller
 open Specs.Keccak256
@@ -26,7 +30,7 @@ def populateWords (initial finalState : Lanes) (ptr clk : ℕ) (previous : Fin 2
     finalValue := Vector.ofFn fun i => TraceGen.wordOfNat (laneWord finalState i) }
 
 /-- Fill a live row from guest memory, using the permutation to compute its final words. -/
-def populate (memory : Semantics.ByteMemory) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
+@[expose] def populate (memory : Semantics.ByteMemory) (ptr clk : ℕ) (previous : Fin 25 → ℕ) : Inputs (ZMod p) :=
   let initial := Semantics.Keccak.input memory ptr
   populateWords initial (Semantics.Keccak.permute initial) ptr clk previous
 
@@ -118,7 +122,7 @@ theorem populateWords_contract (initial finalState : Lanes) (ptr clk : ℕ) (pre
     · exact TraceGen.memoryAccess_spec_of_window (by omega) clock (by omega)
 
 /-- The integer Keccak ledger of a group of active controllers and arbitrary physical rounds. -/
-def RoundLedger (calls : Multiset (Inputs (ZMod p))) (rows : Multiset (Permute.Inputs (ZMod p))) : Prop :=
+@[expose] def RoundLedger (calls : Multiset (Inputs (ZMod p))) (rows : Multiset (Permute.Inputs (ZMod p))) : Prop :=
   let live := rows.filter (fun r => r.isReal = 1)
   calls.map startMsg + live.map Permute.outgoing = calls.map stopMsg + live.map Permute.incoming
 

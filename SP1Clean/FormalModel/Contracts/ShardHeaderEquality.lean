@@ -1,6 +1,10 @@
-import SP1Clean.FormalModel.Contracts.ShardHeader
+module
+
+public import SP1Clean.FormalModel.Contracts.ShardHeader
 
 /-! # Uniqueness of the range-checked public shard header -/
+
+public section
 
 namespace SP1Clean.SP1StateBoundary
 open Semantics

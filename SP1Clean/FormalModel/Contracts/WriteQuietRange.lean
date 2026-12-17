@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.WriteProbe
-import SP1Clean.Semantics.Memory.WordIntervalTable
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteProbe
+public import SP1Clean.Semantics.Memory.WordIntervalTable
 
 /-! # Sharing one fixed word across untouched WRITE addresses
 
@@ -7,6 +9,8 @@ A checked interval is clipped to one fixed snapshot row and one gap between cons
 original Memory ranks. RAM keys are byte addresses. The ordered inventory uses address
 plus one so that its initial sentinel can precede the zero register.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe.QuietRange
 
@@ -28,7 +32,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Every clock cut in the shard uses the same source word on an untouched interval. -/
-def Inputs.version {F : Type} [Zero F] [OfNat F 65535] (r : Inputs F) : Version F :=
+@[expose] def Inputs.version {F : Type} [Zero F] [OfNat F 65535] (r : Inputs F) : Version F :=
   ⟨r.firstKey, r.lastKey, 0, #v[65535,65535,65535], r.source.value⟩
 
 /-- The inclusive keys name a nonempty guest interval inside the fixed source and the open rank gap. -/

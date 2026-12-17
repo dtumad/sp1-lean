@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Proofs.Chips.DivRemChip.Defs
-import SP1Clean.Circuits.Gadgets.DivRem.Assertions
+public import SP1Clean.Circuits.Gadgets.DivRem.Assertions
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Abs
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Euclid
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
@@ -20,6 +22,8 @@ per-column **eval pins** (`Expression.eval env colsV.<field> = <populate value>`
 `case own` glue supplies them from the completeness proof's own pins (`h_env_*`/`h_input`). Each of the
 121 conjuncts is dispatched to its already-proven value lemma in `Populate/{Abs,Bounds,Shapes,Signs,
 Glue,Euclid}.lean`. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -123,7 +127,6 @@ private lemma eval_getElem {n : ℕ} {env : Environment (ZMod p)}
     Expression.eval env (v[i]'hi) = w[i]'hi := by
   rw [ProvableType.getElem_eval_fields, h]
 
-set_option linter.unusedVariables false in
 /-- Every own-assert (`ownAsserts colsV`) evaluates to `0` at the honest populate witnesses, given the
 per-column eval pins. -/
 theorem ownAsserts_complete (env : Environment (ZMod p)) (colsV : Var Columns (ZMod p))

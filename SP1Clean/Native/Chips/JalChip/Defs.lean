@@ -1,15 +1,18 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.JTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.JTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The JAL chip row as a `GeneralFormalCircuit`
 
@@ -18,6 +21,8 @@ import Clean.Utils.Tactics.ProvableStructDeriving
 and a 4-byte alignment range check (`Range(add_operation.value[0] / 4, 14)`). The link-address gate is
 `is_real - op_a_0` (not enforced when `rd = x0`). Implements SP1's `Jal` `air.rs:eval`. -/
 
+public section
+
 namespace SP1Clean.JalChip
 
 open Circuit
@@ -25,14 +30,10 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact p.Prime] in
-/-- `14 < p`, so the alignment `Range` byte-row width column `14` round-trips through `byteRowSpec_range`. -/
-lemma h14p : (14 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-
 /-- Witness the two add results (`add_operation.value` = jump target, `op_a_operation.value` = link
 address) via `AddOperation.populateIR`, then compose as Clean `assertion`s. The `CPUState` reader is fed
 the data-dependent `next_pc = add_operation.value`; the link add's gate is `is_real - op_a_0`. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let add_value ← witnessVectorIR 4 (AddOperation.populateIR
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0]
     input.adapter.op_b_imm)
@@ -88,7 +89,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         Var Columns (ZMod p)) := rfl
 
 /-- Component-wise evaluation of the independent JAL input prefix. -/
-theorem eval_inputs {F : Type} [FiniteField F]
+private theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
     Eval.eval env input =
       ({ is_real := Eval.eval env input.is_real,

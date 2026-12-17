@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.HostHaltChip.Formal
-import SP1Clean.Proofs.Chips.HostNoopChip.Choice
+module
+
+public import SP1Clean.Proofs.Chips.HostHaltChip.Formal
+public import SP1Clean.Proofs.Chips.HostNoopChip.Choice
 import ToClean.Circuit.InteractionRecovery
 import ToClean.Air.ChannelClosure
 
@@ -9,6 +11,8 @@ Each handler consumes exactly one full HostCall message. HALT additionally uses 
 neither handler emits Memory, State, Exit, or PublicValues records. Local semantic contracts
 follow from raw constraints and, for HALT, the enclosing ensemble's Byte guarantees.
 -/
+
+public section
 
 namespace SP1Clean
 

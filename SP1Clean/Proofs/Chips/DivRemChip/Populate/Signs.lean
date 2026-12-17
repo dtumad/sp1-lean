@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
+module
+
+import SP1Clean.Math.WordEquality
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
+import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 
 /-! # `DivRemChip` populate value bundles — the overflow block and the remainder-sign conditions
 
@@ -19,6 +23,8 @@ Value-level facts about the populate functions feeding two own-assert groups:
 
 The flag hypotheses are taken in the class-trichotomy form `FlagClasses` (signed-64 / signed-word
 / unsigned), derivable from per-flag booleans + the one-hot sum via `flagClassTrichotomy`. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -108,7 +114,7 @@ lemma signExtend_toNat_limb1_lt {x : BitVec 32} (hm : x.msb = false) :
 
 /-! ## §1 Result characterizations -/
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- The populated `IsZeroWordOperation` result, in if-form: `1` exactly on the zero word. -/
 lemma isZeroWord_populate_result (w : Word (ZMod p)) :
     (IsZeroWordOperation.populate w).result
@@ -117,6 +123,7 @@ lemma isZeroWord_populate_result (w : Word (ZMod p)) :
   by_cases h0 : w[0] = 0 <;> by_cases h1 : w[1] = 0 <;> by_cases h2 : w[2] = 0 <;>
     by_cases h3 : w[3] = 0 <;> simp [h0, h1, h2, h3]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The populated `IsEqualWordOperation` result, in if-form: `1` exactly on limb-wise equality. -/
 lemma isEqualWord_populate_result (a b : Word (ZMod p)) :
     (IsEqualWordOperation.populate a b).is_diff_zero.result
@@ -126,6 +133,7 @@ lemma isEqualWord_populate_result (a b : Word (ZMod p)) :
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
     List.getElem_cons_succ, sub_eq_zero]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The witnessed `is_overflow_b` result is boolean (any `ir`, any flags). -/
 lemma ovbWitness_result_bool (ir : ZMod p) (B : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (ovbWitness ir B f).is_diff_zero.result = 0
@@ -135,6 +143,7 @@ lemma ovbWitness_result_bool (ir : ZMod p) (B : Word (ZMod p)) (f : Vector (ZMod
   · split <;> (rw [isEqualWord_populate_result]; split <;> simp)
   · exact Or.inl rfl
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The witnessed `is_overflow_c` result is boolean. -/
 lemma ovcWitness_result_bool (ir : ZMod p) (C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (ovcWitness ir C f).is_diff_zero.result = 0
@@ -144,6 +153,7 @@ lemma ovcWitness_result_bool (ir : ZMod p) (C : Word (ZMod p)) (f : Vector (ZMod
   · split <;> (rw [isEqualWord_populate_result]; split <;> simp)
   · exact Or.inl rfl
 
+omit [Fact (2 ^ 24 < p)] in
 /-- The populated `is_overflow` cell is boolean given the signed-class flag sum is. -/
 lemma populateIsOverflow_bool (ir : ZMod p) (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (hsig : f[0] + f[2] + f[4] + f[5] = 0 ∨ f[0] + f[2] + f[4] + f[5] = 1) :
@@ -155,7 +165,7 @@ lemma populateIsOverflow_bool (ir : ZMod p) (B C : Word (ZMod p)) {f : Vector (Z
         rw [hb, hc, hs] <;>
         simp
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- The populated `is_overflow` cell is zero off the real gate (the gated structs are all-zero). -/
 lemma populateIsOverflow_zero_of_not_real {ir : ZMod p} (B C : Word (ZMod p))
     (f : Vector (ZMod p) 8) (h : ir ≠ 1) :
@@ -167,6 +177,7 @@ lemma populateIsOverflow_zero_of_not_real {ir : ZMod p} (B C : Word (ZMod p))
 
 /-! ## MSB-cell bridges -/
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `populate_msb a = 1` iff the high bit of (16-bit) `a` is set. -/
 lemma populate_msb_eq_one_iff {a : ZMod p} (ha : a.val < 2 ^ 16) :
     U16MSBOperation.populate_msb a = 1 ↔ 32768 ≤ a.val := by
@@ -179,6 +190,7 @@ lemma populate_msb_eq_one_iff {a : ZMod p} (ha : a.val < 2 ^ 16) :
   · intro h
     rw [show a.val / 32768 = 1 by omega, Nat.cast_one]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `populate_msb a = 0` iff the high bit of (16-bit) `a` is clear. -/
 lemma populate_msb_eq_zero_iff {a : ZMod p} (ha : a.val < 2 ^ 16) :
     U16MSBOperation.populate_msb a = 0 ↔ a.val < 32768 := by
@@ -192,12 +204,12 @@ lemma populate_msb_eq_zero_iff {a : ZMod p} (ha : a.val < 2 ^ 16) :
     rw [show a.val / 32768 = 0 by omega, Nat.cast_zero]
 
 /-- `populate_msb 32768 = 1`. -/
-lemma populate_msb_32768 : U16MSBOperation.populate_msb (32768 : ZMod p) = 1 := by
+private lemma populate_msb_32768 : U16MSBOperation.populate_msb (32768 : ZMod p) = 1 := by
   unfold U16MSBOperation.populate_msb
   rw [val_32768_zmod_p]
   norm_num
 
-set_option linter.unusedSectionVars false in
+omit [Fact p.Prime] in
 /-- The low-32 truncation of an `isU64` word is negative iff limb 1's high bit is set. -/
 lemma toBitVec64_setWidth32_msb_iff {w : Word (ZMod p)} (hw : w.isU64) :
     ((Word.toBitVec64 w).setWidth 32).msb = true ↔ 32768 ≤ (w[1]).val := by
@@ -212,7 +224,7 @@ lemma populateRemainder_limb1_val (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) 
   unfold populateRemainder wordOfBits
   rw [wordOfNat_val _ 1 (by norm_num)]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `wordOfBits 0` is the zero word. -/
 lemma wordOfBits_zero : wordOfBits (p := p) 0 = #v[0, 0, 0, 0] := by
   simp [wordOfBits, wordOfNat]
@@ -230,6 +242,7 @@ private lemma negWord_isU64 :
 
 /-! ## §2 The overflow case (E105–E119) -/
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `is_overflow = 1` on a 64-bit signed class pins the raw-read limbs to the overflow pair
 `(i64::MIN, -1)`. -/
 private lemma overflow_limbs_64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
@@ -292,7 +305,7 @@ lemma overflow_quotient_64 {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     rw [hbComp]
     unfold populateQuotient
     rw [hquot]
-    exact word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (by rw [wordOfBits_toBitVec64, hb])
+    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (by rw [wordOfBits_toBitVec64, hb])
   · have hrem : remBits B C f = 0 := by
       simp only [remBits]
       rw [ite_eq_right h45, ite_eq_right h67, ite_eq_left hsig64, ite_eq_right hcne, hb, hc,
@@ -301,6 +314,7 @@ lemma overflow_quotient_64 {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     rw [hrem]
     exact wordOfBits_zero
 
+omit [Fact (2 ^ 24 < p)] in
 /-- `is_overflow = 1` on the signed-word class pins the low raw-read limbs to the 32-bit
 overflow pair `(i32::MIN, -1)`. -/
 private lemma overflow_limbs_word {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
@@ -365,7 +379,7 @@ lemma overflow_quotient_word {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       exact populate_msb_32768
     unfold populateQuotient
     rw [hquot, hbc, hmsb1, one_mul, hb0, hb1]
-    apply word_eq_of_toBitVec64_eq (wordOfBits_isU64 _) negWord_isU64
+    apply Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) negWord_isU64
     rw [wordOfBits_toBitVec64, ← BitVec.toNat_inj, toNat_signExtend_intMin32,
       Word.toBitVec64_toNat negWord_isU64, Word.toNat_def]
     simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
@@ -429,7 +443,7 @@ lemma flagClassTrichotomy {f : Vector (ZMod p) 8}
     rw [hv0, hv2, hv4, hv5, h.1, h.2.1, h.2.2.1, h.2.2.2]
     norm_num
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- The signed-class flag sum is boolean in every class. -/
 lemma sig_bool_of_class {f : Vector (ZMod p) 8} (hclass : FlagClasses f) :
     f[0] + f[2] + f[4] + f[5] = 0 ∨ f[0] + f[2] + f[4] + f[5] = 1 := by
@@ -460,19 +474,19 @@ lemma flags67_eq_zero_of_remNeg_mul_eq_one (B C : Word (ZMod p)) {f : Vector (ZM
        exact absurd hneg' zero_ne_one)
 
 /-- `rem_neg = 0` on the unsigned classes. -/
-lemma populateRemNeg_zero_of_unsigned (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
+private lemma populateRemNeg_zero_of_unsigned (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : f[0] + f[2] + f[4] + f[5] = 0) : populateRemNeg B C f = 0 := by
   unfold populateRemNeg
   rw [h, zero_mul]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `b_neg = 0` on the unsigned classes. -/
-lemma populateBNeg_zero_of_unsigned (B : Word (ZMod p)) {f : Vector (ZMod p) 8}
+private lemma populateBNeg_zero_of_unsigned (B : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : f[0] + f[2] + f[4] + f[5] = 0) : populateBNeg B f = 0 := by
   unfold populateBNeg
   rw [h, zero_mul]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `c_neg = 0` on the unsigned classes. -/
 lemma populateCNeg_zero_of_unsigned (C : Word (ZMod p)) {f : Vector (ZMod p) 8}
     (h : f[0] + f[2] + f[4] + f[5] = 0) : populateCNeg C f = 0 := by

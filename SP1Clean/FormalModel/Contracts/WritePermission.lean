@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Memory.WritePermission
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.Semantics.Memory.WritePermission
+public import Clean.Circuit.Channel
 
 /-! # Byte-level write permission contract
 
@@ -7,6 +9,8 @@ The provider contract is a local property of the program's fixed ROM, independen
 or memory values. The channel is structural: global balance must match each active write's byte
 requests with fixed-table providers. Instruction rows need no local permission premise.
 -/
+
+public section
 
 namespace SP1Clean.WritePermissionProvider
 
@@ -19,14 +23,14 @@ provable_struct_eval_lemmas Inputs
 
 variable {p : ℕ}
 
-def Permitted (image : ProgramImage) (address : fields 3 (ZMod p)) : Prop :=
+@[expose] def Permitted (image : ProgramImage) (address : fields 3 (ZMod p)) : Prop :=
   Address.Bounded address ∧ Address.toNat address < 2 ^ 48 ∧
     image.readOnly (Address.toNat address) = false
 
-def Spec (image : ProgramImage) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (image : ProgramImage) (input : Inputs (ZMod p)) : Prop :=
   Permitted image input.address
 
-def channel : Channel (ZMod p) (fields 3) where
+@[expose] def channel : Channel (ZMod p) (fields 3) where
   name := "SP1WritePermission"
   Guarantees _ _ := True
 

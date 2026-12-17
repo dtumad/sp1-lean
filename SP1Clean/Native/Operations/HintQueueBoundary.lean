@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintQueueCursor
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Proofs.Operations.HintQueueCursor
+public import ToClean.Air.VerifierExtension
 
 /-! # Verifier-owned hint queue endpoints
 
@@ -9,16 +11,18 @@ path when installed in the verifier; it does not identify the final cursor's rea
 with an outgoing snapshot. That semantic binding requires the ordered allocation/head history.
 -/
 
+public section
+
 namespace SP1Clean.HostHintQueueBoundary
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue
 
 variable {p : ℕ} [Fact p.Prime]
 
-def initial (hints : List Bytes) : State (ZMod p) :=
+@[expose] def initial (hints : List Bytes) : State (ZMod p) :=
   State.encode 0 (ofList hints).2 hints.length
 
-def main (hints : List Bytes) (final : State (ZMod p)) (_ : Var unit (ZMod p)) :
+@[expose] def main (hints : List Bytes) (final : State (ZMod p)) (_ : Var unit (ZMod p)) :
     Circuit (ZMod p) Unit := do
   assertZero (.const (if hints.length < 2 ^ 48 then 0 else 1))
   stateChannel.push (const (initial hints))
@@ -27,7 +31,7 @@ def main (hints : List Bytes) (final : State (ZMod p)) (_ : Var unit (ZMod p)) :
 instance elaborated (hints : List Bytes) (final : State (ZMod p)) :
     ElaboratedCircuit (ZMod p) unit unit (main hints final) := by elaborate_circuit
 
-def circuit (hints : List Bytes) (final : State (ZMod p)) :
+@[expose] def circuit (hints : List Bytes) (final : State (ZMod p)) :
     GeneralFormalCircuit (ZMod p) unit unit where
   main := main hints final
   elaborated := elaborated hints final
@@ -55,7 +59,7 @@ theorem values (hints : List Bytes) (final : State (ZMod p)) (offset : ℕ) (env
     Channel.eval_pushed, Channel.eval_pulled, ProvableType.eval_const]
 
 /-- Static raw-operation laws, including every channel, justify the singleton adapter. -/
-def closed (hints : List Bytes) (final : State (ZMod p)) : ClosedVerifier (ZMod p) where
+@[expose] def closed (hints : List Bytes) (final : State (ZMod p)) : ClosedVerifier (ZMod p) where
   name := "host-hint-queue"
   circuit := circuit hints final
   assumptions := by intros; trivial

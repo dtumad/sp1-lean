@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Operations.HintNodeAllocatePopulate
+module
+
+public import SP1Clean.Proofs.Operations.HintNodeAllocatePopulate
+import SP1Clean.Proofs.Operations.HintQueueCursor
 
 /-! # Compiling an ordered hint prefix into fresh allocations
 
@@ -8,6 +11,8 @@ contract, the exact row count, and full cursor continuity from semantic queue re
 one capacity bound. Matching these rows to the host call and its bytes remains AIR integration.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeAllocate
 
 open Circuit Semantics Semantics.HintQueue
@@ -16,11 +21,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- After a nonempty allocation prefix its newest fresh pointer is the frontier. At
 the first node the previous head may be an older surviving pointer. -/
-def prefixState (clock head frontier count : ℕ) : HostHintQueue.State (ZMod p) :=
+@[expose] def prefixState (clock head frontier count : ℕ) : HostHintQueue.State (ZMod p) :=
   HostHintQueue.State.encode clock (if count = 0 then head else frontier+count) (frontier+count)
 
 /-- Compile each fresh node once, from the end of the returned list to its front. -/
-def compilePrepend (clock : ℕ) (store : Store) (head : ℕ) (added : List Bytes) : List (Inputs (ZMod p)) :=
+@[expose] def compilePrepend (clock : ℕ) (store : Store) (head : ℕ) (added : List Bytes) : List (Inputs (ZMod p)) :=
   added.reverse.zipIdx.map fun (bytes,i) => populate (prefixState clock head store.size i) bytes
 
 omit [Fact (2 ^ 17 < p)] in
@@ -31,7 +36,7 @@ theorem compilePrepend_cons (clock : ℕ) (store : Store) (head : ℕ) (bytes : 
   simp [compilePrepend,List.zipIdx_append,prefixState,prepend_head,prepend_size]
 
 /-- Check full before/after cursor continuity, including clocks and the allocation frontier. -/
-def replayCursors (initial : HostHintQueue.State (ZMod p)) (rows : List (Inputs (ZMod p))) :
+@[expose] def replayCursors (initial : HostHintQueue.State (ZMod p)) (rows : List (Inputs (ZMod p))) :
     Option (HostHintQueue.State (ZMod p)) :=
   rows.foldlM (fun state row =>
     if toElements state = toElements row.previous then some row.next else none) initial

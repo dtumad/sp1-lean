@@ -63,55 +63,55 @@ theorem branchChip_assumptionsLocal :
   chip_subst branchChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
   have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
-      (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((BranchChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env
   obtain ⟨sourceA, sourceB⟩ := operands
   have sourceARaw : Word.isU64
-      (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+      ((BranchChip.component (p := p)).rowInput
         env).adapter.op_a_memory.prev_value := by
     simpa only [DecodedInstructionRow.toChipRow, branchViewOf_decodeRow,
       branchViewOf_adapter, inputEq, Circuits.Types.ITypeReader.toAdapterView, env] using sourceA
   have sourceAInput : Word.isU64
-      (#v[(({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+      (#v[((BranchChip.component (p := p)).rowInput
           env).adapter.op_a_memory.prev_value[0],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_a_memory.prev_value[1],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_a_memory.prev_value[2],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_a_memory.prev_value[3]] : Word (ZMod p)) := by
     rw [wordFour_eta]
     exact sourceARaw
   have sourceBRaw : Word.isU64
-      (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+      ((BranchChip.component (p := p)).rowInput
         env).adapter.op_b_memory.prev_value := by
     simpa only [DecodedInstructionRow.toChipRow, branchViewOf_decodeRow,
       branchViewOf_adapter, inputEq, Circuits.Types.ITypeReader.toAdapterView, env] using sourceB
   have sourceBInput : Word.isU64
-      (#v[(({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+      (#v[((BranchChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[0],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[1],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[2],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+        ((BranchChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) := by
     rw [wordFour_eta]
     exact sourceBRaw
   have immediateInput : Word.isU64
-      (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput
+      ((BranchChip.component (p := p)).rowInput
         env).adapter.op_c_imm := by
     simpa only [DecodedInstructionRow.toChipRow, branchViewOf_decodeRow,
       branchViewOf_adapter, inputEq, Circuits.Types.ITypeReader.toAdapterView, env] using immediate
   have pcInput : Word.isU64
-      (#v[(({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env).state.pc[0],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env).state.pc[1],
-        (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env).state.pc[2],
+      (#v[((BranchChip.component (p := p)).rowInput env).state.pc[0],
+        ((BranchChip.component (p := p)).rowInput env).state.pc[1],
+        ((BranchChip.component (p := p)).rowInput env).state.pc[2],
         0] : Word (ZMod p)) := by
     simpa only [DecodedInstructionRow.toChipRow, branchViewOf_decodeRow,
       branchViewOf_state, inputEq, env] using pcWord
   have concrete : BranchChip.Assumptions
-      (({ circuit := BranchChip.circuit (p := p), Assumptions := (BranchChip.circuit (p := p)).Assumptions, generation := BranchChip.generation } : Component (ZMod p)).rowInput env) proverData :=
+      ((BranchChip.component (p := p)).rowInput env) proverData :=
     branchAssumptions_of_components immediateInput sourceAInput sourceBInput pcInput
   exact (branchChipDescriptor_assumptions_iff proverData physical).mpr concrete
 

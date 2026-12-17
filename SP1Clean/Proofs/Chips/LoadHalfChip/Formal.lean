@@ -1,14 +1,18 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.LoadHalfChip.Defs
-import Clean.Air.Circuit
+public import SP1Clean.Native.Chips.LoadHalfChip.Defs
+public import Clean.Air.Circuit
 
 /-! # `SP1Clean.LoadHalfChip` — `Assumptions` / soundness / completeness / `circuit`
 
 `Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
 in `Defs`; Sail bridge in `Bridge`.) -/
+
+public section
 
 namespace SP1Clean.LoadHalfChip
 
@@ -20,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- The register/immediate operands and RAM word are genuine 64-bit values. Address validity,
 non-reservation, two-byte alignment, and offset decomposition follow from `AddressOperation`
 together with this chip's literal zero low-offset bit. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     Word.isU64 input.memory_access.prev_value
 
@@ -139,7 +143,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
 
 /-- Prover-side row well-formedness: the address facts + the reader/gadget `Spec`s + the selector
 binaries + `op_a_0 = 0` + the offset-selection equations + the `is_lhu·msb` zero-extension gate. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
     (isReal input = 1 →
@@ -269,7 +273,7 @@ theorem completeness :
 read-prior pull, op_b pull + read-back push) and `RegisterWrite`'s op_a write push carrying the
 sign/zero-extended half `#v[selected_half, 65535·msb, 65535·msb, 65535·msb]`.  Keeping this list
 beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf (input.is_lh + input.is_lhu)
       ⟨input.memory_access.access_timestamp.prev_high,
@@ -321,7 +325,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- The `LoadHalf` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.load_half", main, elaborated,
     computableWitnesses := by
       intro n input env env'
@@ -433,8 +437,16 @@ theorem lookups_empty :
     Readers.RegisterAccessTimestamp.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_lh + input.is_lhu)
+
+/-- The LoadHalf chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.LoadHalfChip

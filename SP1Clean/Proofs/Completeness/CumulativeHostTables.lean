@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.CumulativeFunding
+module
+
+public import SP1Clean.Proofs.Completeness.CumulativeFunding
+import ToClean.Air.MessageFilter
 
 /-! # Canonical two-resource cumulative rows
 
@@ -7,13 +10,15 @@ table, padded once at its combined height. The preallocated terminal table has e
 two rows at the public read-byte and padded-write-word ceilings.
 -/
 
+public section
+
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 
 /-- Decode the actual source stamps and amounts after selecting enabled rows. -/
-def sourceStamps (work : List (Source p)) : List (Stamped p) :=
+@[expose] def sourceStamps (work : List (Source p)) : List (Stamped p) :=
   (work.filter fun r => decide (r.2 = 1)).map fun r => (r.1.1.2,Address.toNat r.1.2)
 
 omit [Fact (2^17 < p)] in
@@ -31,7 +36,7 @@ theorem sourceStamps_receipts (key : ZMod p) (work : List (Source p))
   rw [Address.ofNat_toNat (bounded w h.1 (of_decide_eq_true h.2)),← marked w h.1]
 
 /-- One physical height, with the spare cells following both complete active sequences. -/
-def hostAdditionRows (reads writes : List (Stamped p)) : List (Addition (ZMod p)) :=
+@[expose] def hostAdditionRows (reads writes : List (Stamped p)) : List (Addition (ZMod p)) :=
   filled 0 reads 0 ++ filled 1 writes (demandHeight (reads.length + writes.length) - (reads.length + writes.length))
 
 omit [Fact (2^17 < p)] in
@@ -42,7 +47,7 @@ theorem hostAdditionRows_length (reads writes : List (Stamped p)) :
   omega
 
 /-- Compile the complete merged addition demand at its own physical height. -/
-def hostAdditionTable (reads writes : List (Stamped p)) (data : ProverData (ZMod p))
+@[expose] def hostAdditionTable (reads writes : List (Stamped p)) (data : ProverData (ZMod p))
     (bound : demandHeight (reads.length + writes.length) ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs (additionComponent names) (hostAdditionRows reads writes) data
     ((hostAdditionRows_length reads writes).trans_le bound) (fun _ => trivial)

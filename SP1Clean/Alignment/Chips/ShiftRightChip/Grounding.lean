@@ -42,10 +42,10 @@ theorem shiftRightChip_aluTypeGroundingData :
     chip_subst shiftRightChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-        (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftRightChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value ∧
       Word.isU64
-        (({ circuit := ShiftRightChip.circuit (p := p), Assumptions := (ShiftRightChip.circuit (p := p)).Assumptions, generation := ShiftRightChip.generation } : Component (ZMod p)).rowInput
+        ((ShiftRightChip.component (p := p)).rowInput
           env).adapter.op_c_memory.prev_value
     rw [ShiftRightChip.inputOutputAdapter env]
     simpa only [DecodedInstructionRow.toChipRow, shiftRightViewOf_decodeRow, shiftRightViewOf,

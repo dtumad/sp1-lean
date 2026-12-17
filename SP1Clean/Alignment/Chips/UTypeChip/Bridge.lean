@@ -1,16 +1,21 @@
+module
+
 import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
-import Clean.Air.FlatComponent
+public import Clean.Air.FlatComponent
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Native Sail bridge for U-type (`LUI` / `AUIPC`) (+ `ChipKind` registration)
 
 `correct_utype_{lui,auipc}_native` prove `execute_UTYPE ≡ sp1_utype` given the chip's semantic fact (the
 committed result is `RV64.lui imm` / `RV64.auipc imm pc`). The Sail `sign_extend (imm ++ 0#12)` is
 definitionally `RV64.lui imm`. The 20-bit immediate `imm` is the column-derived `UTypeChip.immOf`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.UTypeSail
@@ -21,18 +26,17 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `UTYPE` (which writes `RV64.lui imm`
 for LUI, `PC + RV64.lui imm` for AUIPC, to `rd`). -/
-noncomputable def spec_utype (imm : BitVec 20) (rd : regidx) (op : uop) : SailM Unit := do
+@[expose] noncomputable def spec_utype (imm : BitVec 20) (rd : regidx) (op : uop) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_UTYPE imm rd op
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd` (the committed result word's
 64-bit value, x0-uniform via `wX_bits`). -/
-def sp1_utype (rd : regidx) (pc : BitVec 64) (result : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_utype (rd : regidx) (pc : BitVec 64) (result : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 result)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence for LUI: the committed result is `RV64.lui imm` (= the Sail `off`), so the Sail
 `LUI` execution agrees with the SP1 chip emulation. LUI reads no PC, so it reduces directly. -/
@@ -42,9 +46,8 @@ theorem correct_utype_lui_native
     (h_result : Word.toBitVec64 result = RV64.lui imm) :
     (runSail (spec_utype imm (.Regidx rd) uop.LUI)) s = (runSail (sp1_utype (.Regidx rd) pc result)) s := by
   simp [spec_utype, sp1_utype, execute_UTYPE, sign_extend, Sail.BitVec.signExtend, RV64.lui,
-    Sail.run_wX_bits, SailState.get_reg?_insert_nextPC, run_readReg _ Register.PC, h_pc, h_result]
+    Sail.run_wX_bits, run_readReg _ Register.PC, h_pc, h_result]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence for AUIPC: the committed result is `RV64.auipc imm pc` (= `pc + off`, via
 `auipc_eq_add_lui`), and AUIPC reads `PC = pc` (the `nextPC` write does not touch `PC`), so the Sail `AUIPC`
@@ -57,9 +60,8 @@ theorem correct_utype_auipc_native
   rw [UTypeChip.auipc_eq_add_lui] at h_result
   simp [spec_utype, sp1_utype, execute_UTYPE, get_arch_pc, sign_extend, Sail.BitVec.signExtend, RV64.lui,
     Sail.run_wX_bits, Std.ExtDHashMap.get?_insert, run_readReg _ Register.PC,
-    SailState.get_reg?_insert_nextPC, h_pc, h_result]
+    h_pc, h_result]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence for U-type to `x0` (`lui x0` / `auipc x0`). When `rd = x0` the result write is a
 no-op on both sides (`wX_bits 0` is dropped in RV64) and U-type touches nothing but `nextPC = pc + 4`, so
@@ -70,9 +72,8 @@ theorem correct_utype_native_x0
     (h_pc : s.regs.get? Register.PC = some pc) :
     (runSail (spec_utype imm (.Regidx 0#5) op)) s = (runSail (sp1_utype (.Regidx 0#5) pc result)) s := by
   cases op <;>
-    simp [spec_utype, sp1_utype, execute_UTYPE, get_arch_pc, sign_extend, Sail.BitVec.signExtend, RV64.lui,
-      Sail.run_wX_bits, Std.ExtDHashMap.get?_insert, run_readReg _ Register.PC,
-      SailState.get_reg?_insert_nextPC, h_pc]
+    simp [spec_utype, sp1_utype, execute_UTYPE, get_arch_pc, sign_extend, Sail.BitVec.signExtend,       Sail.run_wX_bits, Std.ExtDHashMap.get?_insert, run_readReg _ Register.PC,
+      h_pc]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- End-to-end (LUI): a real U-type chip row with `is_auipc = 0` reaches the Sail `LUI`, for `rd ≠ x0`
@@ -148,7 +149,7 @@ lemma immOf_bind (imm : BitVec 20) (adapter : Circuits.Types.JTypeReader (ZMod p
 /-- **U-type's committed bus view** — the chip-agnostic `RowView` (opcode `is_auipc·48 + (1-is_auipc)·49`,
 the `pc+4` straight-line next-pc, the `add_operation` result as `rdWrite`). Standalone so `UTypeChip.advance`
 can be supplied *as* `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : UTypeChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : UTypeChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.add_operation.value,
     inp.is_auipc * 48 + (1 - inp.is_auipc) * 49,
@@ -244,7 +245,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : UTypeChip.Columns (ZMod p)) (dat
 `is_auipc·48 + (1-is_auipc)·49`; `advance` dispatches the LUI/AUIPC cases through
 `advance_of_utype`/`advance_of_utype_x0` + `immOf_bind` (the `utype_chip_reaches_sail_*` lemmas are
 retained as local bridge helpers, not consumed by the `advance` path). -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "UType"
   Inputs := UTypeChip.Inputs
   Cols := UTypeChip.Columns
@@ -287,12 +288,12 @@ theorem isAuipcBinary_of_mainConstraints (input : Var Inputs (ZMod p)) (offset :
   exact bool_of_mul_pred gate
 
 /-- The completed U-type columns at one physical component row. -/
-noncomputable def physicalCols (env : Environment (ZMod p)) : Columns (ZMod p) :=
-  ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowOutput env
+@[expose] noncomputable def physicalCols (env : Environment (ZMod p)) : Columns (ZMod p) :=
+  (UTypeChip.component (p := p)).rowOutput env
 
 /-- The completed U-type row view at one physical component row. -/
-noncomputable def physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  rowView (({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env) (physicalCols env)
+@[expose] noncomputable def physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+  rowView ((UTypeChip.component (p := p)).rowInput env) (physicalCols env)
 
 /-- Small-literal disequality against the `ECALL` discriminant `50`, via `ZMod.val` injectivity. -/
 private theorem utypeOpcodeLiteral_ne_ecall {k : ℕ} (hk : k < 2 ^ 17) (hne : k ≠ 50) :
@@ -309,7 +310,7 @@ private theorem utypeOpcodeLiteral_ne_ecall {k : ℕ} (hk : k < 2 ^ 17) (hne : k
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (UTypeChip.component (p := p)).operations.ConstraintsHold env)
     (_real : (physicalView env).is_real = 1) :
     (physicalView env).opcode ≠ (50 : ZMod p) := by
   let input : Var Inputs (ZMod p) := varFromOffset Inputs 0
@@ -318,7 +319,7 @@ theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (Component.constraintsHold_iff env).mp constraints
   have binary := isAuipcBinary_of_mainConstraints input offset env mainConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := UTypeChip.circuit (p := p), Assumptions := (UTypeChip.circuit (p := p)).Assumptions, generation := UTypeChip.generation } : Component (ZMod p)).rowInput env :=
+      (UTypeChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset Inputs 0 env
   have viewOpcode : (physicalView env).opcode =
       (Eval.eval env input).is_auipc * 48 + (1 - (Eval.eval env input).is_auipc) * 49 := by

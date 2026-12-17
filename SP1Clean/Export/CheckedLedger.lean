@@ -1,7 +1,11 @@
+module
+
 import ToClean.Air.MessageFilter
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Physical count and LogUp balance of an installed channel -/
+
+public section
 
 namespace SP1Clean.Export
 

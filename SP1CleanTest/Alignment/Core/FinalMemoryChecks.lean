@@ -24,7 +24,7 @@ private def target : MemorySnapshot :=
   ⟨source.registers.set 1 123, ⟨[(65536, 9), (65543, 17)]⟩⟩
 
 private def auxiliary : List (Component Fp) :=
-  { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation } :: (sp1ProviderTables (p := SP1Prime)).take 23
+  MemoryProviderChip.component :: (sp1ProviderTables (p := SP1Prime)).take 23
 
 private theorem names (target : MemorySnapshot) :
     (((FinalMemoryEnsemble.inventory (p := SP1Prime)).views.map TransitionView.component ++

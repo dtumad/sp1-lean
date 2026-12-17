@@ -1,18 +1,23 @@
+module
+
 import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.UTypeChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.UTypeChip.Defs
+public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # `SP1Clean.UTypeChip` — soundness / completeness / `circuit`
 
 The chip `Spec` (J-type reader sub-`Spec` + `is_real`/`is_auipc`-binary + `RV64.lui`/`RV64.auipc`
 identities) lives in `FormalModel/Contracts/Chips.lean`; `Assumptions`/`ProverAssumptions` in
 `FormalModel/Contracts/ChipAssumptions.lean`. -/
+
+public section
 
 namespace SP1Clean.UTypeChip
 
@@ -206,7 +211,7 @@ theorem completeness :
       exact (AddOperation.spec_populate hA_U h_imm (input_is_real - input_adapter_op_a_0)
         (by rw [h0]; simpa using hr)).1
     · rw [hval_on h1]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
   · rw [hg0]; ring_nf
   · rw [hg1]; ring_nf
   · rw [hg2]; ring_nf
@@ -215,7 +220,7 @@ theorem completeness :
   · rcases h_bin with h | h <;> rw [h] <;> simp
 
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -229,7 +234,7 @@ def exposedStateInteractions (input : Var Inputs (ZMod p)) :
 /-- Exact Byte-channel list emitted by UType: two CPU clock checks, four add-result limb checks, and
 the J-type reader's two destination-register timestamp checks. The add rows are gated by
 `is_real - op_a_0`, exactly as in the pinned Rust AIR. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
   let addGate := input.is_real - input.adapter.op_a_0
@@ -261,7 +266,7 @@ only register traffic is the rd slot).  The op_a read-prior pull descends from t
 `JTypeReader`; the op_a write push from the composed `RegisterWrite`, carrying the witnessed
 LUI/AUIPC result `add_value` (cells `offset+3..6`, after the three addend limbs).  Keeping this list
 beside `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -280,7 +285,7 @@ theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- Exact Program fetch emitted by the J-type adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
@@ -290,7 +295,7 @@ def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
 
 /-- The U-type chip row as a `GeneralFormalCircuit`: the flag-gated `RV64.lui`/`RV64.auipc` semantics,
 composing the witnessed `AddOperation` gadget and the J-type reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.u_type", main, elaborated,
     computableWitnesses := by
       preserve_tactic_target
@@ -512,8 +517,16 @@ theorem lookups_empty :
     circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The UType chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.UTypeChip

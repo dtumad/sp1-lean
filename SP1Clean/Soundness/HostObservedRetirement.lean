@@ -25,7 +25,6 @@ theorem retirement_of_counter {image : ProgramImage} {source target : ExecutionS
       BitVec.ofNat 64 (n * (startFor (p := p) source.sail).enabled.val)) :
     target.sail.registers.get? Register.minstret = (source.sail.registers.get? Register.minstret).map
       (fun value => value + BitVec.ofNat 64 (if retirementEnabled source.sail.realize then n else 0)) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have startValue : Word.toBitVec64 (startFor (p := p) source.sail).counter =
       (source.sail.registers.get? Register.minstret).getD 0 :=
     Semantics.toBitVec64_bitVecToWord _

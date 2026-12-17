@@ -1,15 +1,21 @@
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.AddwChip.Defs
-import SP1Clean.FormalModel.Contracts.ChipAssumptions
+public import SP1Clean.Native.Chips.AddwChip.Defs
+public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
+public import Clean.Air.Circuit
+import ToClean.Circuit.InteractionRecovery
+import ToClean.Gadgets.Equality
 
 /-! # `SP1Clean.AddwChip` — contract: `Assumptions` / soundness / completeness / `circuit`
 
 `Spec` (ALUTypeReader.Spec ∧ binary ∧ gated `RV64.addw`) + `Assumptions`/`ProverAssumptions` in
 `FormalModel/Contracts/`. -/
+
+public section
 
 namespace SP1Clean.AddwChip
 
@@ -139,7 +145,7 @@ Unlike the R-type six-pack, the op_c register pull/read-back pair is gated by **
 is a full `Word`).  The op_a write push carries the **sign-extended** W result
 `[v0, v1, msb·65535, msb·65535]` (witness cells `offset..offset+2`).  Keeping this list beside
 `circuit` makes Clean's exposure interface the single structural source consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -183,7 +189,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The ADDW chip row as a `GeneralFormalCircuit`: semantic contract, composing the witnessed gadget +
 the CPUState + the immediate-capable register reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   { name := "sp1.native.addw", main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
@@ -295,8 +301,16 @@ theorem lookups_empty :
     U16MSBOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Addw chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.AddwChip

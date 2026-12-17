@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.OrdinaryObservation
-import SP1Clean.Semantics.Execution.SailBookkeeping
-import SP1Clean.Semantics.Execution.ExecutionSnapshot
-import SP1Clean.Semantics.Sail.SailPlatform
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservation
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+public import SP1Clean.Semantics.Execution.ExecutionSnapshot
+public import SP1Clean.Semantics.Sail.SailPlatform
+public import SP1Clean.Semantics.ISA.Decode
 
 /-! # Fixed endpoints of the ordinary observation chain
 
@@ -16,6 +18,8 @@ ordinary instruction. That matters only when the target's retirement flag, inter
 written event index differ between the two cases. The mode is static data of the target; the
 terminal checks it against its own last observation.
 -/
+
+public section
 
 namespace SP1Clean.OrdinaryObservation
 
@@ -36,24 +40,24 @@ deriving DecidableEq
 
 /-- Each mode's sentinel high clock limb: all three are at or above `2^24`, so every sentinel clock is
 outside every ordinary source clock, and distinct, so the verifier selects one mode's link. -/
-def Mode.sentinel {R : Type} [OfNat R 16777216] [OfNat R 16777217] [OfNat R 16777218] : Mode → R
+@[expose] def Mode.sentinel {R : Type} [OfNat R 16777216] [OfNat R 16777217] [OfNat R 16777218] : Mode → R
   | .empty => 16777216
   | .nonempty => 16777217
   | .any => 16777218
 
 /-- Seed the chain with the incoming counter, nextPC limbs and retirement flag, below every
 ordinary clock. -/
-def start (counter : Word (ZMod p)) (pc : Vector (ZMod p) 3) (enabled : ZMod p) : State (ZMod p) :=
+@[expose] def start (counter : Word (ZMod p)) (pc : Vector (ZMod p) 3) (enabled : ZMod p) : State (ZMod p) :=
   ⟨0, 0, counter, pc, enabled⟩
 
 /-- The terminal's outgoing link for a mode, at its sentinel clock. -/
-def final {R : Type} [OfNat R 16777216] [OfNat R 16777217] [OfNat R 16777218] [Zero R]
+@[expose] def final {R : Type} [OfNat R 16777216] [OfNat R 16777217] [OfNat R 16777218] [Zero R]
     (mode : Mode) (counter : Word R) (pc : Vector R 3) (enabled : R) : State R :=
   ⟨mode.sentinel, 0, counter, pc, enabled⟩
 
 /-- The terminal's last observation has a bounded clock, consistent with the mode: the start's
 clock is zero, and every observed receipt's is not. -/
-def TerminalSpec (mode : Mode) (input : State (ZMod p)) : Prop :=
+@[expose] def TerminalSpec (mode : Mode) (input : State (ZMod p)) : Prop :=
   input.clkHigh.val < 2 ^ 24 ∧ input.clkLow.val < 2 ^ 24 ∧
     match mode with
     | .empty => input.clkHigh = 0 ∧ input.clkLow = 0
@@ -72,37 +76,37 @@ deriving ProvableStruct
 provable_struct_eval_lemmas TerminalInputs
 
 /-- Move each carry to its next limb. The verifier fixes the resulting limbs canonically. -/
-def TerminalInputs.pc {R : Type} [Add R] [Sub R] [Mul R] [OfNat R 65536]
+@[expose] def TerminalInputs.pc {R : Type} [Add R] [Sub R] [Mul R] [OfNat R 65536]
     (input : TerminalInputs R) : Vector R 3 :=
   #v[input.previous.pc[0] - input.carryLow * 65536,
      input.previous.pc[1] + input.carryLow - input.carryMiddle * 65536,
      input.previous.pc[2] + input.carryMiddle]
 
 /-- A terminal advances from the selected clock mode with two single-bit carries. -/
-def TerminalInputs.Valid (mode : Mode) (input : TerminalInputs (ZMod p)) : Prop :=
+@[expose] def TerminalInputs.Valid (mode : Mode) (input : TerminalInputs (ZMod p)) : Prop :=
   IsBool input.carryLow ∧ IsBool input.carryMiddle ∧ TerminalSpec mode input.previous
 
 /-- Compute the two carries from the last raw observation, including a low- and middle-limb rollover. -/
-def terminalInput (previous : State (ZMod p)) : TerminalInputs (ZMod p) :=
+@[expose] def terminalInput (previous : State (ZMod p)) : TerminalInputs (ZMod p) :=
   let low := previous.pc[0].val / 65536
   ⟨previous, low, ((previous.pc[1].val + low) / 65536 : ℕ)⟩
 
 /-- The three State-bus PC limbs of a 64-bit PC. -/
-def pcLimbs (pc : BitVec 64) : Vector (ZMod p) 3 :=
+@[expose] def pcLimbs (pc : BitVec 64) : Vector (ZMod p) 3 :=
   #v[(bitVecToWord pc)[0], (bitVecToWord pc)[1], (bitVecToWord pc)[2]]
 
 /-- The source's retirement flag, as the chain carries it. -/
-def flagFor (source : SailSnapshot) : ZMod p :=
+@[expose] def flagFor (source : SailSnapshot) : ZMod p :=
   if retirementEnabled source.skeleton then 1 else 0
 
 /-- The supplied source's retirement counter, nextPC and retirement flag seed the chain. -/
-def startFor (source : SailSnapshot) : State (ZMod p) :=
+@[expose] def startFor (source : SailSnapshot) : State (ZMod p) :=
   start (bitVecToWord ((source.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
     (pcLimbs ((source.registers.get? Register.nextPC : Option (BitVec 64)).getD 0)) (flagFor source)
 
 /-- With no ordinary retirement the entire nextPC, including its high bits and presence, and
 the retirement bookkeeping stay at their incoming values. -/
-def quiet (source target : SailSnapshot) : Bool :=
+@[expose] def quiet (source target : SailSnapshot) : Bool :=
   (target.registers.get? Register.minstret_increment : Option Bool) ==
       source.registers.get? Register.minstret_increment &&
     (target.registers.get? Register.mip : Option (BitVec 64)) == source.registers.get? Register.mip &&
@@ -112,7 +116,7 @@ def quiet (source target : SailSnapshot) : Bool :=
 
 /-- An ordinary successor supplies a present 48-bit nextPC, the updated retirement flag,
 refreshed interrupts and a cleared event index. -/
-def refreshed (source target : SailSnapshot) : Bool :=
+@[expose] def refreshed (source target : SailSnapshot) : Bool :=
   (target.registers.get? Register.minstret_increment : Option Bool) ==
       some (retirementEnabled source.skeleton) &&
     (target.registers.get? Register.mip : Option (BitVec 64)) ==
@@ -144,14 +148,14 @@ theorem refreshed_iff (source target : SailSnapshot) : refreshed source target =
 
 /-- The mode the supplied target fixes. A target consistent with neither case is rejected by the
 static target check. -/
-def Mode.of (source target : SailSnapshot) : Mode :=
+@[expose] def Mode.of (source target : SailSnapshot) : Mode :=
   match quiet source target, refreshed source target with
   | true, true => .any
   | true, false => .empty
   | false, _ => .nonempty
 
 /-- Whether the semantic count of ordinary instructions selects this terminal mode. -/
-def Mode.AcceptsCount : Mode → ℕ → Prop
+@[expose] def Mode.AcceptsCount : Mode → ℕ → Prop
   | .empty, n => n = 0
   | .nonempty, n => n ≠ 0
   | .any, _ => True
@@ -171,7 +175,7 @@ theorem Mode.of_acceptsCount {source target : SailSnapshot} {n : ℕ}
 
 /-- The supplied target's retirement counter and nextPC close the chain at the sentinel of the mode
 the target fixes, with the source's flag unchanged. -/
-def finalFor (source target : SailSnapshot) : State (ZMod p) :=
+@[expose] def finalFor (source target : SailSnapshot) : State (ZMod p) :=
   final (Mode.of source target)
     (bitVecToWord ((target.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
     (pcLimbs ((target.registers.get? Register.nextPC : Option (BitVec 64)).getD 0)) (flagFor source)

@@ -1,10 +1,14 @@
-import SP1Clean.Native.Chips.HostRamAccessChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostRamAccessChip.Defs
 
 /-! # Soundness and completeness of a host RAM access
 
 The bounded timestamp proof rules out field underflow locally, including a change of high
 clock component. No caller supplies a previous-record high-clock bound to soundness.
 -/
+
+public section
 
 namespace SP1Clean.HostRamAccessChip
 
@@ -63,10 +67,6 @@ theorem pushed_time (input : Inputs (ZMod p))
   omega
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem zero_word : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-  apply Word.isU64_of_cases <;> norm_num
-
-omit [Fact (2 ^ 25 < p)] in
 /-- The existing address gadget and canonical limbs establish an aligned native RAM key. -/
 theorem ram_key (record : MemoryMsg (ZMod p))
     (bound : Word.isU64 (MemoryBoundary.address record))
@@ -98,7 +98,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (Output := unit) (ZMod p) mai
      input_clk_high, input_clk_0_16, input_clk_16_24, input_addr0, input_addr1, input_addr2, input_new_value⟩
   have assumptions := reader_assumptions input word low high
   have checked : Readers.MemoryAccess.Spec input.reader := read assumptions
-  have addressSpec := (addressChecked ⟨address, zero_word, Or.inr rfl⟩).2.2.2 rfl
+  have addressSpec := (addressChecked ⟨address, Word.isU64_zero, Or.inr rfl⟩).2.2.2 rfl
   refine ⟨?_, assumptions⟩
   exact ⟨FinalRamProvider.canonical input.pushed address _ addressSpec,
     ram_key input.pushed address _ addressSpec,
@@ -118,7 +118,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (Output := unit) (ZMod 
   exact ⟨address.1, address.2, word, low, high, clockHigh, previousHigh,
     ⟨Or.inr rfl, fun _ => word, Readers.ClkDiscipline.of_cpuState_spec (fun _ => ⟨low, high⟩)⟩, read⟩
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   computableWitnesses := by computable_witnesses [MemoryBoundary.address, Inputs.pushed, Inputs.clockLow, FinalRamProvider.addressInput, Inputs.reader]
   main
   elaborated

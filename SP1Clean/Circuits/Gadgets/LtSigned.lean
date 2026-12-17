@@ -44,7 +44,7 @@ private lemma adj_limb {x : ZMod p} (hx : x.val < 2 ^ 16) :
     ((x + 32768 - 65536 * (if 32768 ≤ x.val then (1 : ZMod p) else 0)).val : ℤ)
         = (x.val : ℤ) + 32768 - 65536 * (if 32768 ≤ x.val then 1 else 0)
       ∧ (x + 32768 - 65536 * (if 32768 ≤ x.val then (1 : ZMod p) else 0)).val < 2 ^ 16 := by
-  have hp : (131072 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (131072 : ℕ) < p := Fact.out (p := 2 ^ 17 < p)
   by_cases hsign : 32768 ≤ x.val
   · simp only [ite_eq_left hsign, mul_one]
     have hval : (x + 32768 - 65536 : ZMod p).val = x.val - 32768 := by

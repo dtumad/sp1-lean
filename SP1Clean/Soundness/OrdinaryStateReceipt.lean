@@ -224,7 +224,7 @@ theorem projection_agrees (id : InstructionChipId) :
     intro input offset env
     dsimp only [projection]
     simp only [DivRemChip.circuit, DivRemChip.rowView, statePushOfView, stateAccess, cpuStatePushMessage, circuit_norm]
-    simp only [DivRemChip.Columns.eval_state, circuit_norm]
+    simp only [DivRemChip.Columns.eval_state, DivRemChip.populatedRowAt_state_eq, circuit_norm]
   | aluX0 =>
     change AgreesWith AluX0Chip.circuit (projection .aluX0) AluX0Chip.rowView
     intro input offset env

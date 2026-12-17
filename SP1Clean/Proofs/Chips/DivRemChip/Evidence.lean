@@ -1,13 +1,20 @@
+module
+
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed64
-import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned64
+public import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned64
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Signed32
 import SP1Clean.Proofs.Chips.DivRemChip.Evidence.Unsigned32
+import SP1Clean.Proofs.Chips.DivRemChip.Extract
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # `DivRemChip` — uniform row evidence assembly
 
 The four family proofs deliberately stop at quotient/remainder evidence. This file is the small,
 auditable top layer that identifies the row's selected case, invokes exactly one family proof, and
 uses the Rust row's output-routing constraints to produce `Cases.RowEvidence`. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 

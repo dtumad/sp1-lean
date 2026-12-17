@@ -1,8 +1,10 @@
-import SP1Clean.Native.Operations.CumulativeBudget
-import ToClean.Air.FixedPrefix
-import ToClean.Air.HintIndex
-import ToClean.Air.StaticProvider
-import ToClean.Air.VerifierChannel
+module
+
+public import SP1Clean.Native.Operations.CumulativeBudget
+public import ToClean.Air.FixedPrefix
+public import ToClean.Air.HintIndex
+public import ToClean.Air.StaticProvider
+public import ToClean.Air.VerifierChannel
 
 /-! # Native tables for shared cumulative resource accounting
 
@@ -11,6 +13,8 @@ accumulator. A fixed registry supplies one origin and one bounded terminal per r
 Its row index fixes the resource key and its public ceiling. Both tables use Clean's
 ordinary generation modes, including a single generator-owned count per terminal.
 -/
+
+public section
 
 namespace SP1Clean.CumulativeBudget
 open Circuit Air.Flat WitnessGeneration
@@ -29,7 +33,7 @@ structure Names where
 deriving DecidableEq
 
 /-- Reserve both names against every prior entry and against each other. -/
-def Names.fresh (prior : List String) : Names :=
+@[expose] def Names.fresh (prior : List String) : Names :=
   let charges := VerifierChannel.freshName "sp1.native.resource.charges" prior
   ⟨charges,VerifierChannel.freshName "sp1.native.resource.totals" (charges :: prior)⟩
 
@@ -40,12 +44,12 @@ theorem Names.fresh_names (prior : List String) :
   exact ⟨a,fun member => b (List.mem_cons_of_mem _ member),fun eq => b (List.mem_cons.mpr (Or.inl eq))⟩
 
 /-- The source clock distinguishes repeated charges of the same amount. -/
-def chargeChannel {p : ℕ} (names : Names) : Channel (ZMod p) Charge where
+@[expose] def chargeChannel {p : ℕ} (names : Names) : Channel (ZMod p) Charge where
   name := names.charges
   Guarantees _ _ := True
 
 /-- Shared unsigned running totals indexed by their resource key. -/
-def stateChannel {p : ℕ} (names : Names) : Channel (ZMod p) KeyAmount where
+@[expose] def stateChannel {p : ℕ} (names : Names) : Channel (ZMod p) KeyAmount where
   name := names.totals
   Guarantees _ _ := True
 
@@ -63,16 +67,16 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Addition
 
 /-- Charge consumed by an enabled addition row. -/
-def Addition.receipt {T : Type} (r : Addition T) : Charge T := ((r.key,r.clock),r.sum.right)
+@[expose] def Addition.receipt {T : Type} (r : Addition T) : Charge T := ((r.key,r.clock),r.sum.right)
 /-- Keyed total consumed immediately before the addition. -/
-def Addition.prior {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.left)
+@[expose] def Addition.prior {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.left)
 /-- Keyed total published immediately after the addition. -/
-def Addition.next {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.result)
+@[expose] def Addition.next {T : Type} (r : Addition T) : KeyAmount T := (r.key,r.sum.result)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] (names : Names)
 
 /-- Constrain the unsigned sum and connect its operands to the charge and state channels. -/
-def additionMain (r : Var Addition (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def additionMain (r : Var Addition (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool r.active
   assertion AddressSum.circuit r.sum
   (chargeChannel names).pullIf r.active r.receipt
@@ -82,7 +86,7 @@ def additionMain (r : Var Addition (ZMod p)) : Circuit (ZMod p) Unit := do
 instance additionElaborated : ElaboratedCircuit (ZMod p) Addition unit (additionMain names) := by elaborate_circuit
 
 /-- The native row checks its gating bit and a nonwrapping unsigned sum even on padding. -/
-def additionCircuit : GeneralFormalCircuit (ZMod p) Addition unit where
+@[expose] def additionCircuit : GeneralFormalCircuit (ZMod p) Addition unit where
   name := names.charges
   main := additionMain names
   elaborated := additionElaborated names
@@ -98,7 +102,7 @@ def additionCircuit : GeneralFormalCircuit (ZMod p) Addition unit where
 
 /-- Demand on an authentic resource and ECALL clock selects the complete checked row.
 Private inputs cannot redirect a charge, even if the amount occurs at other clocks. -/
-def additionComponent : Component (ZMod p) where
+@[expose] def additionComponent : Component (ZMod p) where
   circuit := additionCircuit names
   generation := Witgen.HintIndex.unitDemandKeys names.charges (chargeChannel names) .push
     (fun m => [m.1.1.val,m.1.2[0].val,m.1.2[1].val,m.1.2[2].val]) Addition.receipt Addition.active
@@ -107,7 +111,7 @@ def additionComponent : Component (ZMod p) where
 abbrev Terminal := ProvablePair KeyAmount (ProvablePair (fields 3) field)
 
 /-- Start a resource at zero and close it at a total bounded by its public ceiling. -/
-def terminalMain (r : Var Terminal (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def terminalMain (r : Var Terminal (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.2.2-1)
   assertion WordRangeCheck.circuit (Address.asWord r.1.2)
   assertion WordRangeCheck.circuit (Address.asWord r.2.1)
@@ -118,7 +122,7 @@ def terminalMain (r : Var Terminal (ZMod p)) : Circuit (ZMod p) Unit := do
 instance terminalElaborated : ElaboratedCircuit (ZMod p) Terminal unit (terminalMain names) := by elaborate_circuit
 
 /-- Local meaning of a terminal whose key and public ceiling are fixed by its physical row. -/
-def TerminalValid (r : Terminal (ZMod p)) : Prop :=
+@[expose] def TerminalValid (r : Terminal (ZMod p)) : Prop :=
   r.2.2 = 1 ∧ Address.Bounded r.1.2 ∧ Address.Bounded r.2.1 ∧ Address.toNat r.2.1 ≤ Address.toNat r.1.2
 
 omit [Fact (2^17 < p)] in
@@ -126,7 +130,7 @@ private theorem eval_word (env : Environment (ZMod p)) (a : fields 3 (Expression
     eval env (Address.asWord a) = Address.asWord (eval env a) := by simp only [Address.asWord,circuit_norm]
 
 /-- Bundled circuit checking the inclusive ceiling and unit terminal multiplicity. -/
-def terminalCircuit : GeneralFormalCircuit (ZMod p) Terminal unit where
+@[expose] def terminalCircuit : GeneralFormalCircuit (ZMod p) Terminal unit where
   name := names.totals
   main := terminalMain names
   elaborated := terminalElaborated names
@@ -151,12 +155,12 @@ def terminalCircuit : GeneralFormalCircuit (ZMod p) Terminal unit where
     exact ⟨sub_eq_zero.mpr one,Address.isU64_asWord u,Address.isU64_asWord l,⟨l,u⟩,le⟩
 
 /-- Public key and saturated inclusive bound at each physical terminal ordinal. -/
-def registry {n : ℕ} (limits : Vector ℕ n) : Vector (KeyAmount (ZMod p)) n :=
+@[expose] def registry {n : ℕ} (limits : Vector ℕ n) : Vector (KeyAmount (ZMod p)) n :=
   Vector.ofFn fun i => (i.val,ceiling limits[i.val])
 
 /-- Verifier-fixed resource registry with separately hinted outgoing totals and the
 generation-owned multiplicity for the claimed final state. -/
-def terminalMode {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : PreallocatedMode (ZMod p) Terminal where
+@[expose] def terminalMode {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : PreallocatedMode (ZMod p) Terminal where
   channel := stateChannel names
   trigger := .push
   height := UInt64.ofNatLT n fits
@@ -165,7 +169,7 @@ def terminalMode {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Pr
   rowOf m := m.1.val
 
 /-- All hosted resource kinds share the same preprocessed terminal component. -/
-def terminalComponent {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Component (ZMod p) where
+@[expose] def terminalComponent {n : ℕ} (limits : Vector ℕ n) (fits : n < UInt64.size) : Component (ZMod p) where
   circuit := terminalCircuit names
   generation := .preallocated (terminalMode names limits fits)
 

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintNodeAllocatePopulate
-import SP1Clean.Semantics.Host.HintQueueWordRecords
+module
+
+public import SP1Clean.Proofs.Operations.HintNodeAllocatePopulate
+public import SP1Clean.Semantics.Host.HintQueueWordRecords
 
 /-! # Allocated word contents share the checked fresh node identity
 
@@ -9,13 +11,15 @@ retain the allocation's exact field identity. This is a semantic construction br
 authorization for arbitrary witness bytes or a replacement for the host's byte-source ledger.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeAllocate
 
 open Semantics Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-theorem append_contents_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
+private theorem append_contents_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     (store : Store) (hints : List Bytes) (current : input.previous.Binds store hints)
     (bytes : Bytes) (length : Word.toBitVec64 input.node.length = BitVec.ofNat 64 bytes.length) :
     let next := store.push ⟨bytes, Address.toNat input.previous.head⟩

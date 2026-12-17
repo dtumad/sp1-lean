@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.WriteWordOctets
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.Native.Operations.WriteWordOctets
+public import Clean.Gadgets.IsZeroField
 
 /-! # Live RAM bytes in an authenticated word
 
@@ -7,13 +9,15 @@ The unsigned word is decomposed into its eight little-endian octets. A zero test
 each lane counts the nonzero bytes for the old or new side of a real RAM transfer.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload.WordCount
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Number of nonzero octets in the architectural 64-bit value. -/
-def count (w : BitVec 64) : ℕ :=
+@[expose] def count (w : BitVec 64) : ℕ :=
   (Finset.univ.filter fun i : Fin 8 => w.extractLsb' (8*i.val) 8 ≠ 0).card
 
 /-- A single RAM word contributes at most eight live bytes. -/
@@ -55,7 +59,7 @@ def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Expression (ZMod p)) := do
 instance elaborated : ElaboratedCircuit (ZMod p) Word field main := by elaborate_circuit
 
 /-- The count is computed from the checked word without any additional lookup channel. -/
-def circuit : GeneralFormalCircuit (ZMod p) Word field where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Word field where
   main
   elaborated
   computableWitnesses := by computable_witnesses [sum8]

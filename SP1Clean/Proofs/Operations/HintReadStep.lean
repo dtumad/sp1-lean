@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.HintReadStep
+module
+
+public import SP1Clean.Native.Operations.HintReadStep
 
 /-! # Successive hint word semantics and completeness
 
@@ -6,6 +8,8 @@ The adder contracts establish natural-number successors, excluding disconnected 
 word-index rank. Completeness requires only the semantic row contract; no arithmetic columns
 are supplied by a proof argument.
 -/
+
+public section
 
 namespace SP1Clean.HintReadStep
 
@@ -32,7 +36,7 @@ private theorem increment_word (last : Bool) : Word.isU64 (increment (F := ZMod 
     | apply Word.isU64_of_cases <;> simp only [increment, circuit_norm, eight, ZMod.val_zero] <;> omega
     | simp [increment, Word.toNat_def, eight]
 
-theorem spec_of_parts (last : Bool) (input : Inputs (ZMod p)) (word : input.word.Valid)
+private theorem spec_of_parts (last : Bool) (input : Inputs (ZMod p)) (word : input.word.Valid)
     (marker : input.word.isLast = if last then 1 else 0)
     (address : Word.isU64 (Address.asWord input.address))
     (index : AddrAddOperation.Spec ⟨Address.asWord input.word.index, #v[1, 0, 0, 0], ⟨input.nextIndex⟩, 1⟩)
@@ -50,7 +54,7 @@ theorem spec_of_parts (last : Bool) (input : Inputs (ZMod p)) (word : input.word
   rw [Address.toNat_asWord, (increment_word last).2] at addressExact
   exact ⟨word, marker, addressBound, indexExact.1, indexExact.2.1, addressExact.1, addressExact.2.1⟩
 
-theorem part_checks (last : Bool) (input : Inputs (ZMod p)) (valid : Spec last input) :
+private theorem part_checks (last : Bool) (input : Inputs (ZMod p)) (valid : Spec last input) :
     Word.isU64 (Address.asWord input.address) ∧
       (AddrAddOperation.Assumptions ⟨Address.asWord input.word.index, #v[1, 0, 0, 0], ⟨input.nextIndex⟩, 1⟩ ∧
        AddrAddOperation.Spec ⟨Address.asWord input.word.index, #v[1, 0, 0, 0], ⟨input.nextIndex⟩, 1⟩) ∧
@@ -82,7 +86,7 @@ private theorem eval_marker (env : Environment (ZMod p)) (last : Bool) :
     Expression.eval env (if last then 1 else 0) = (if last then 1 else (0 : ZMod p)) := by
   cases last <;> simp only [circuit_norm]
 
-def circuit (last : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (last : Bool) : GeneralFormalCircuit (ZMod p) Inputs unit where
   main := main last
   elaborated := elaborated last
   channelsWithRequirements := [HostHintQueue.wordChannel.toRaw]

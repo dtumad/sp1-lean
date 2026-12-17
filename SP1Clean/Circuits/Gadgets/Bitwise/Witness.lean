@@ -412,7 +412,7 @@ high bytes are genuine bytes, so the composed `BitwiseOperation.spec_populate` a
 theorem spec_populate {b c : Word (ZMod p)} (hb : Word.isU64 b) (hc : Word.isU64 c)
     {opcode : ZMod p} (hop : opcode.val < 3) (is_real : ZMod p) :
     Spec (⟨b, c, populate b c opcode, opcode, is_real⟩ : Inputs (ZMod p)) := by
-  have hp256 : (256 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp256 : (256 : ℕ) < p := lt_of_limb_bound (by decide)
   have e8 : (2 : ℕ) ^ 8 = 256 := by norm_num
   have e16 : (2 : ℕ) ^ 16 = 65536 := by norm_num
   obtain ⟨hb0, hb1, hb2, hb3⟩ := Word.lt_cases_of_isU64 hb

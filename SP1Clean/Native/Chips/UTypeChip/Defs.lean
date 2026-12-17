@@ -1,14 +1,17 @@
-import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.JTypeReader
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.JTypeReader
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The U-type chip row (`LUI` / `AUIPC`) as a `GeneralFormalCircuit`
 
@@ -16,6 +19,8 @@ Witnesses the addend (`is_auipc · pc`, 0 for LUI) and the add result; composes 
 `next_pc = pc + 4`), `AddOperation` (gate `is_real - op_a_0`), and `JTypeReader` (opcode
 `is_auipc·48 + (1-is_auipc)·49`). The addend is pinned per-limb by `addend[i] = is_auipc * pc[i]`.
 Implements SP1's `UType` `eval` (`crates/core/machine/src/utype/mod.rs`). -/
+
+public section
 
 namespace SP1Clean.UTypeChip
 
@@ -27,7 +32,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Witness the addend (3 limbs = `is_auipc * pc`) and add result (4 limbs), then compose `CPUState`,
 `AddOperation` (gate `is_real - op_a_0`), and `JTypeReader`. Pin the addend per-limb with
 `addend[i] = is_auipc * pc[i]` gates. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   -- The addend is pure field arithmetic over the input row, so it needs no `populate` companion:
   -- the three products go straight into the witness IR as literal expressions.
   let addend ← witnessVector 3 (.lit

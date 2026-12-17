@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.Contracts.AddressOrder
-import Clean.Gadgets.IsZeroField
-import Clean.Gadgets.Bits
+module
+
+public import SP1Clean.FormalModel.Contracts.AddressOrder
+public import Clean.Gadgets.IsZeroField
+public import Clean.Gadgets.Bits
 
 /-! # Strict and inclusive comparisons of bounded addresses
 
@@ -9,6 +11,8 @@ nonnegative difference. Input bounds rule out field wrap. All twenty auxiliary c
 by Clean's standard zero-test and bit-decomposition witness programs. Fixed-table providers can
 therefore compare endpoints without adding demands to the instruction ensemble's Byte ledger.
 -/
+
+public section
 
 namespace SP1Clean.AddressOrder
 
@@ -112,7 +116,7 @@ private theorem check_iff (strict : Bool) (lo hi : fields 3 (ZMod p)) (l : Bound
   · simpa [adjusted,high] using gap_iff strict lo[2] hi[2] (l 2) (u 2)
 
 /-- Native strict or inclusive order of three bounded unsigned limbs. -/
-def orderCircuit (strict : Bool) : FormalAssertion (ZMod p) Inputs where
+@[expose] def orderCircuit (strict : Bool) : FormalAssertion (ZMod p) Inputs where
   main := orderMain strict
   elaborated := orderElaborated strict
   Assumptions
@@ -142,7 +146,7 @@ abbrev elaborated := orderElaborated (p := p) false
     ElaboratedCircuit.channelsWithGuarantees (Input := Inputs) (Output := unit) (main (p := p)) = [] := rfl
 
 /-- Inclusive native comparison for address intervals. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   Assumptions

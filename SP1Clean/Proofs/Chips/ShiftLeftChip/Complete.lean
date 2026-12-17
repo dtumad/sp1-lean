@@ -1,17 +1,18 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
 
-/-! # Shift-left event and table construction
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
 
-Event opcodes supply the committed SLL/SLLW selectors. Register and immediate operands
-share the ALU adapter contract; padding supplies zero selectors and operands. Clean's
-ordinary table builder needs no per-row hints.
+/-! # ShiftLeft instruction inputs
+
+The event opcode supplies the SLL and SLLW selectors. Register and immediate
+operands share the ALU adapter contract. Padding sets both selectors and operands
+to zero.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -20,22 +21,22 @@ variable {p : ℕ}
 /-- The two variant selectors of a `ShiftLeft` row, in the chip's own column order (`is_sll`,
 `is_sllw`), read off the executor's opcode discriminant (`Opcode::{SLL, SLLW} = 6, 21`). The row's
 third witnessed flag `is_sllw_imm` is *derived* in-circuit as `is_sllw · imm_c`, not a hint entry. -/
-def shiftLeftFlags (opcode : ℕ) : Vector (ZMod p) 2 :=
+@[expose] def shiftLeftFlags (opcode : ℕ) : Vector (ZMod p) 2 :=
   #v[if opcode = 6 then 1 else 0, if opcode = 21 then 1 else 0]
 
 /-- The `ShiftLeft` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-def ALUTypeEvent.toShiftLeftInputs (e : ALUTypeEvent) : ShiftLeftChip.Inputs (ZMod p) where
+@[expose] def ALUTypeEvent.toShiftLeftInputs (e : ALUTypeEvent) : ShiftLeftChip.Inputs (ZMod p) where
   state := cpuStateCols e.clk e.pc
   adapter := aluTypeReaderCols e
   isSll := (shiftLeftFlags e.opcode)[0]
   isSllw := (shiftLeftFlags e.opcode)[1]
 
-lemma ALUTypeEvent.toShiftLeftInputs_adapter (e : ALUTypeEvent) :
+private lemma ALUTypeEvent.toShiftLeftInputs_adapter (e : ALUTypeEvent) :
     (e.toShiftLeftInputs (p := p)).adapter = aluTypeReaderCols e := rfl
 
 /-- The `ShiftLeft` chip's padding row: every column zero, `is_real = 0` (so `imm_c = 0`, which the
 ungated `(is_real - 1) * imm_c = 0` conjunct needs). -/
-def shiftLeftPaddingInputs : ShiftLeftChip.Inputs (ZMod p) where
+@[expose] def shiftLeftPaddingInputs : ShiftLeftChip.Inputs (ZMod p) where
   state := zeroCPUStateCols
   adapter := zeroALUTypeReaderCols
   isSll := 0
@@ -111,8 +112,7 @@ and the `imm_c` conjuncts hold because a zero row's
 `imm_c` is `0`. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (shiftLeftPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (shiftLeftPaddingInputs (p := p)).is_real = 0 := by simp [shiftLeftPaddingInputs]
   simp only [ProverAssumptions, hreal]
@@ -131,80 +131,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
               sub_zero] at hr
             exact absurd hr hne
 
-/-! ## The built table -/
-
-/-- The ShiftLeft chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- Real event inputs followed by all-zero padding inputs. -/
-def traceInputs (events : List ALUTypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ALUTypeEvent.toShiftLeftInputs ++ List.replicate padding shiftLeftPaddingInputs
-
-/-- Every event or padding input satisfies the chip's prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ALUTypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.IsShiftLeft) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid ShiftLeft table.** Every `assertZero` of the whole flattened chip
-circuit evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.IsShiftLeft)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data (ProverHint.empty _) bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormed ∧ e.IsShiftLeft)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data (ProverHint.empty _) bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data (ProverHint.empty _))
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List ALUTypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding)
-        data (ProverHint.empty _) bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data (ProverHint.empty _)) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.ShiftLeftChip
-
-namespace SP1Clean.ShiftLeftChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .shiftLeft) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .shiftLeft) (ProverAssumptions (p := p)) where
   active := ALUTypeEvent.toShiftLeftInputs
   padding := shiftLeftPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.ShiftLeftChip

@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HostRamBytes
-import SP1Clean.Semantics.Host.HostReadWords
+module
+
+public import SP1Clean.Native.Operations.HostRamBytes
+public import SP1Clean.Semantics.Host.HostReadWords
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Canonical bytes from a bounded host read
@@ -8,6 +10,8 @@ The existing safe decoder establishes byte bounds and exact reassembly. The read
 supplies the aligned guest address and word bounds from the producing RAM row's local proof.
 No caller supplies byte equations to soundness.
 -/
+
+public section
 
 namespace SP1Clean.HostRamBytes
 
@@ -37,7 +41,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (ZMod p) main
   exact U16toU8OperationSafe.spec_populate (read.2.2.2.2 0) (read.2.2.2.2 1)
     (read.2.2.2.2 2) (read.2.2.2.2 3) 1
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs (fields 8) where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs (fields 8) where
   main
   elaborated
   computableWitnesses := by computable_witnesses [bytes, U16toU8OperationSafe.bytes]
@@ -93,7 +97,7 @@ theorem Spec.readBytes {input : Inputs (ZMod p)} {output : Vector (ZMod p) 8}
 open scoped Classical
 
 /-- The decoder consumes exactly the supplied read, preserving its full clock/address/value key. -/
-theorem main_read_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_read_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith HostRamReadChip.channel.toRaw =
       [(HostRamReadChip.channel.pulled input.read).toRaw] := by
   have decoder := InteractionRecovery.filter_interactions_formalAssertion_eq_nil

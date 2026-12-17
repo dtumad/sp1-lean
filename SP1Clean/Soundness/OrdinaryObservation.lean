@@ -197,7 +197,6 @@ theorem terminal_nextPC {input : TerminalInputs (ZMod p)} {mode : Mode} {pc : Bi
     (middle : input.previous.pc[1].val < 65536) (high : input.previous.pc[2].val < 65536)
     (bounded : pc.toNat < 2 ^ 48) (outgoing : input.pc = pcLimbs pc) :
     pcBits input.previous.pc[0] input.previous.pc[1] input.previous.pc[2] = pc := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   have limbs := isU64_bitVecToWord (p := p) pc
   have same := terminal_pc valid middle high (by rw [outgoing]; exact limbs 0) (by rw [outgoing]; exact limbs 1)
   rw [outgoing] at same

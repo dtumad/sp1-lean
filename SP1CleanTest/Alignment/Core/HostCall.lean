@@ -211,12 +211,12 @@ private def physicalChecks (table : Table Fp) : Bool :=
 /-- The installed WRITE row and its padding preserve the released instruction cells, constraints,
 State edge and complete active Memory ledger against the same closing frontier. -/
 theorem installedMemoryProjection :
-    let projected := installed.projectPrefix Soundness.HostCallProjection.original (by decide) rfl
+    let projected := installed.projectPrefix SyscallInstrsChip.component (by decide) rfl
     let originalMemory := physicalLedger projected "SP1Memory"
     let memory := physicalLedger installed "SP1Memory"
     let frontier := originalMemory.map (fun item => (item.1, item.2.1, - item.2.2))
     physicalChecks installed = true ∧ physicalChecks projected = true ∧
-      projected.table = installed.table.map (·.extract 0 (Soundness.HostCallProjection.original (p := SP1Prime)).width) ∧
+      projected.table = installed.table.map (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) ∧
       physicalLedger projected "SP1State" = physicalLedger installed "SP1State" ∧
       (physicalLedger installed "SP1State").length = 2 ∧
       memory = originalMemory ∧ originalMemory.length = 6 ∧

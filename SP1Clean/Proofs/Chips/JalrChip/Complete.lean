@@ -1,29 +1,18 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
-import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Arith
-import SP1Clean.Proofs.Chips.JalrChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
+module
 
-/-! # `SP1Clean.JalrChip` — from trace events to a valid AIR table
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Arith
+public import SP1Clean.Proofs.Chips.JalrChip.Formal
 
-`JALR` through the trace-generation chain (see `AddChip/Complete.lean` for the programme note, and
-`JalChip/Complete.lean` for the jump half). It reads the ordinary `Circuits.Types.ITypeReader` block —
-the same one `Addi` and the nine memory chips read — so the adapter half is `Addi`'s verbatim, at
-both register-access offsets.
+/-! # Jalr instruction inputs
 
-The jump differs from `JAL`'s in exactly one way, and it is the interesting one: the base is a
-**register**, and RISC-V clears the target's low bit before jumping (`next_pc = (rs1 + imm) & !1`).
-So the row witnesses a third cell, `lsb`, reading back the low bit of its own `add_operation`
-result, and the alignment pull is on the *cleared* target `(value[0] - lsb) / 4`. That is why the
-event predicate is `ITypeEvent.JalrTargets` rather than `JTypeEvent.JalTargets`: its alignment
-conjunct is taken after the clearing, which is exactly RISC-V's rule for `JALR`.
+The I-type adapter supplies the register base and the immediate. The generated
+`lsb` cell records the low bit of their sum. `ITypeEvent.JalrTargets` checks alignment
+after clearing that bit, as required by JALR.
+-/
 
-As for `Jal`, the three target obligations are facts about *where the executor jumped*, false for
-every other user of the shared `ITypeReader` record (an `Addi` sum is an arbitrary 64-bit value, a
-load's is an address but not an aligned instruction address), so they are an explicit named
-hypothesis rather than a `WellFormed` conjunct. -/
+public section
 
 namespace SP1Clean.JalrChip
 
@@ -120,8 +109,7 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormedJalr) (htgt
 /-- A padding row has zero operands and jump target. Its link addition is disabled. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (jalrPaddingInputs (p := p)) data hint := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   refine ⟨hzero, hzero, hzero, fun hr => absurd hr hne, Or.inl rfl, Or.inl rfl,
     fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne, ?_, ?_,
@@ -129,83 +117,12 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     simp [jumpTargetWord, linkTargetWord, rs1WordI, jalrPaddingInputs, zeroCPUStateCols,
       zeroITypeReaderCols, zeroAccessCols, AddOperation.populate]
 
-/-! ## The built table -/
-
-/-- The Jalr chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The rows a trace builds: one input row per event, then `padding` zero rows. -/
-def traceInputs (events : List ITypeEvent) (padding : ℕ) : List (Inputs (ZMod p)) :=
-  events.map ITypeEvent.toJalrInputs ++ List.replicate padding jalrPaddingInputs
-
-/-- Every row of a built trace — event row or padding row — satisfies the chip's honest-prover
-contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List ITypeEvent} {padding : ℕ}
-    (h : ∀ e ∈ events, e.WellFormedJalr ∧ e.JalrTargets) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events padding, ProverAssumptions input data hint := by
-  intro input hin
-  rcases List.mem_append.mp hin with hin | hin
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-    exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-  · rw [List.eq_of_mem_replicate hin]
-    exact proverAssumptions_padding data hint
-
-/-- **A real trace builds a valid Jalr table.** Every `assertZero` of the whole flattened chip
-circuit evaluates to zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedJalr ∧ e.JalrTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p))
-    (h : ∀ e ∈ events, e.WellFormedJalr ∧ e.JalrTargets)
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-      hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List ITypeEvent) (padding : ℕ)
-    (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events padding).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events padding).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events padding) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events padding).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.JalrChip
-
-namespace SP1Clean.JalrChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .jalr) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .jalr) (ProverAssumptions (p := p)) where
   active := ITypeEvent.toJalrInputs
   padding := jalrPaddingInputs
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := proverAssumptions_padding
 
 end SP1Clean.JalrChip

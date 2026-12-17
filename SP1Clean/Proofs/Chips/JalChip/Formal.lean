@@ -1,14 +1,19 @@
+module
+
 import SP1Clean.Native.Readers.CPUState.ChannelProjection
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.JalChip.Defs
+public import SP1Clean.Native.Chips.JalChip.Defs
 import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Math.EvalVec
-import Clean.Air.Circuit
-import Clean.Gadgets.Boolean
+public import Clean.Air.Circuit
+public import Clean.Gadgets.Boolean
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # `SP1Clean.JalChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+
+public section
 
 namespace SP1Clean.JalChip
 
@@ -21,19 +26,19 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 /-- The two addition operands are 64-bit. The pinned Rust padding gate and
 `is_real` boolean gate are both represented in `main`, so neither is assumed
 at the verifier boundary. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.adapter.op_b_imm ∧
   Word.isU64
     (#v[input.state.pc[0], input.state.pc[1],
       input.state.pc[2], 0] : Word (ZMod p))
 
 /-- The jump-target word the chip witnesses for `add_operation.value` (`pc + op_b_imm`, base-2^16). -/
-def jumpTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def jumpTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
   AddOperation.populate
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] input.adapter.op_b_imm
 
 /-- The link-address word the chip witnesses for `op_a_operation.value` (`pc + 4`, base-2^16). -/
-def linkTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
+@[expose] def linkTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
   AddOperation.populate
     #v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] #v[4, 0, 0, 0]
 
@@ -41,7 +46,7 @@ def linkTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=
 op_a register-access timestamp bounds, a 48-bit jump target and an enabled 48-bit link, and the `is_real`-gated
 4-byte alignment check (`jump_target[0] / 4 < 2^14`). The destination flag is exact: padding has
 `op_a_0 = 0`, while a real row may select either an ordinary write (`0`) or `jal x0` (`1`). -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.adapter.op_b_imm ∧
   Word.isU64 (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] : Word (ZMod p)) ∧
@@ -129,7 +134,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   · exact h_bin
 
 /-- The selected target cells computed by this row's native witness generator. -/
-def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   cols.add_operation.value = jumpTargetWord input
 
 theorem completeness :
@@ -246,7 +251,7 @@ theorem completeness :
   · intro _
     rcases h_gate2 with hg0 | hg1
     · rw [hval2_on hg0]
-      exact Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+      exact Word.isU64_zero
     · rw [hval2_off hg1]
       exact (AddOperation.spec_populate ha1U h4U
         (input_is_real - input_adapter_op_a_0) hg1).1
@@ -262,7 +267,7 @@ theorem completeness :
 /-- Exact State-channel pair emitted by the composed CPU-state reader.  Unlike
 the straight-line chips, JAL's successor PC is the witnessed jump target in
 the first three local cells. -/
-def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [ stateChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -276,7 +281,7 @@ def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
 /-- Exact JAL Byte-channel list: CPU clock checks, jump-add limbs, link-add limbs,
 register timestamp checks, then jump alignment. Rust comparisons account for the different
 ordering of released rows while retaining the complete multiset. -/
-def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
   let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
   let linkGate := input.is_real - input.adapter.op_a_0
@@ -320,7 +325,7 @@ only register traffic is the rd slot).  The op_a read-prior pull descends from t
 address `op_a_value` (cells `offset+4..7`, the four cells after the jump target `add_value`).
 Keeping this list beside `circuit` makes Clean's exposure interface the single structural source
 consumed by semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
@@ -339,7 +344,7 @@ theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- Exact Program fetch emitted by the J-type adapter. -/
-def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
+@[expose] def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (programChannel (p := p))) :=
   [ programChannel.pulledIf input.is_real
       ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2], 46,
@@ -348,7 +353,7 @@ def exposedProgramInteractions (input : Var Inputs (ZMod p)) :
 
 /-- The JAL chip row as a `GeneralFormalCircuit`: the data-dependent jump/link semantics, composing the
 two witnessed `AddOperation` gadgets and the J-type reader; output is the native `Columns` row. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   -- `byteChannel` dropped (W11 Phase 0c): the off-gate alignment byte-pull `Requirements` is discharged by
   -- the inline `is_real` boolean gate in `main`; the residual buses are the readers'/add-ops'.
   { name := "sp1.native.jal", main, elaborated,
@@ -522,8 +527,16 @@ theorem lookups_empty :
     AddOperation.main, Gadgets.Equality.main, circuit_norm]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_real)
+
+/-- The Jal chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.JalChip

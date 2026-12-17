@@ -1,7 +1,9 @@
-import SP1Clean.Native.Operations.PrivateHintQueue
+module
+
+public import SP1Clean.Native.Operations.PrivateHintQueue
 import SP1Clean.Native.Operations.HintQueueSource
-import ToClean.Gadgets.PrefixLookup
-import ToClean.Air.TaggedLookup
+public import ToClean.Gadgets.PrefixLookup
+public import ToClean.Air.TaggedLookup
 
 /-! # Immutable node metadata from the private source opening
 
@@ -10,20 +12,21 @@ Each limb of HINT_LEN's return word is a linear expression in the byte mask,
 including when an occupied node has no bytes.
 -/
 
+public section
+
 namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Gadgets Semantics Semantics.HintQueue
-private abbrev Fp := ZMod SP1Prime
 variable {nodes bytes : Nat}
 
-private def lengthLimb (i : Fin 4) (n : Nat) : Fp := (bitVecToWord (BitVec.ofNat 64 n))[i]
+private def lengthLimb (i : Fin 4) (n : Nat) : SP1Field := (bitVecToWord (BitVec.ofNat 64 n))[i]
 
 /-- A public physical position determines both pointers. Only the length is private. -/
-def nodeRecord {R : Type} (embed : Fp → R) (select : (Nat → Fp) → Vector R bytes → R)
+def nodeRecord {R : Type} (embed : SP1Field → R) (select : (Nat → SP1Field) → Vector R bytes → R)
     (i : Nat) (mask : Vector R bytes) : NodeRecord R :=
   ⟨(Address.ofNat (p := SP1Prime) (i+1)).map embed, (Address.ofNat (p := SP1Prime) i).map embed,
     Vector.ofFn fun j => select (lengthLimb j) mask⟩
 
-theorem eval_nodeRecord (env : Environment Fp) (i : Nat) (mask : Var (fields bytes) Fp) :
+private theorem eval_nodeRecord (env : Environment SP1Field) (i : Nat) (mask : Var (fields bytes) SP1Field) :
     eval env (nodeRecord .const PrefixMask.selectExpr i mask) =
       nodeRecord id PrefixMask.select i (eval env mask) := by
   have addr (k : Nat) : eval env ((Address.ofNat (p := SP1Prime) k).map Expression.const) =
@@ -46,7 +49,7 @@ private theorem native_tail (xs : List Bytes) (i : Fin (ofList xs).1.size) :
   rw [eqn]
   split <;> rename_i h <;> simp [h]
 
-private theorem nodeRecord_native {q : Input nodes bytes Fp} (valid : Valid q) (i : Fin nodes)
+private theorem nodeRecord_native {q : Input nodes bytes SP1Field} (valid : Valid q) (i : Fin nodes)
     (live : i.val < (hints q).length) :
     nodeRecord id PrefixMask.select i.val q.2[i].1 =
       NodeRecord.encode (i.val+1) ((ofList (hints q)).1[i.val]'(by rwa [ofList_size])) := by
@@ -63,12 +66,12 @@ private theorem nodeRecord_native {q : Input nodes bytes Fp} (valid : Valid q) (
   exact PrefixMask.select_eq (lengthLimb ⟨k,hk⟩) _ room (fun _ => by simp [ByteBuffer.pack])
 
 /-- The eligible metadata rows of this opening, including empty occupied nodes. -/
-def ContainsNode (q : Input nodes bytes Fp) (r : NodeRecord Fp) : Prop :=
+@[expose] def ContainsNode (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) : Prop :=
   ∃ i : Fin nodes, q.1[i] = 1 ∧ nodeRecord id PrefixMask.select i.val q.2[i].1 = r
 
 /-- Metadata computed from private fields has exactly the native node source's language. -/
-theorem containsNode_iff {q : Input nodes bytes Fp} (valid : Valid q) (short : (hints q).length < 2^48)
-    (r : NodeRecord Fp) : ContainsNode q r ↔ (sourceTable (hints q)).Spec r := by
+theorem containsNode_iff {q : Input nodes bytes SP1Field} (valid : Valid q) (short : (hints q).length < 2^48)
+    (r : NodeRecord SP1Field) : ContainsNode q r ↔ (sourceTable (hints q)).Spec r := by
   rw [sourceTable_spec, and_iff_right short]
   constructor
   · rintro ⟨i,active,same⟩
@@ -82,7 +85,7 @@ theorem containsNode_iff {q : Input nodes bytes Fp} (valid : Valid q) (short : (
     exact ⟨i,by simp only [(flags valid).2 i,i,live,↓reduceIte],(nodeRecord_native valid i live).trans same⟩
 
 /-- Use the original occupancy bit for eligibility, including on a zero-length buffer. -/
-def nodeRows (nodes bytes : Nat) : Air.Flat.FiniteLookup.TaggedRows Fp (Input nodes bytes) NodeRecord nodes where
+@[expose] def nodeRows (nodes bytes : Nat) : Air.Flat.FiniteLookup.TaggedRows SP1Field (Input nodes bytes) NodeRecord nodes where
   wires q i := (nodeRecord .const PrefixMask.selectExpr i.val q.2[i].1,q.1[i])
   values q i := (nodeRecord id PrefixMask.select i.val q.2[i].1,q.1[i])
   eval_wires env q i := by
@@ -93,35 +96,35 @@ def nodeRows (nodes bytes : Nat) : Air.Flat.FiniteLookup.TaggedRows Fp (Input no
     · rw [← ProvableStruct.eval_eq_eval, eval_nodeRecord, buf]
     · simp only [circuit_norm]
 
-theorem nodeRows_contains (q : Input nodes bytes Fp) (r : NodeRecord Fp) :
+theorem nodeRows_contains (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) :
     (nodeRows nodes bytes).Contains q r ↔ ContainsNode q r := by
   simp only [Air.Flat.FiniteLookup.TaggedRows.Contains,nodeRows,ContainsNode,Prod.mk.injEq,and_comm]
 
 /-- Authenticate a node actually observed by HINT_LEN or the HINT_READ header. -/
-def nodeLookup (nodes bytes : Nat) : FormalAssertion Fp (ProvablePair (Input nodes bytes) NodeRecord) :=
+@[expose] def nodeLookup (nodes bytes : Nat) : FormalAssertion SP1Field (ProvablePair (Input nodes bytes) NodeRecord) :=
   ((circuit nodes bytes).contramap (J := ProvablePair (Input nodes bytes) NodeRecord)
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction (nodeRows nodes bytes).lookup
 
-theorem nodeLookup_assumptions (q : Input nodes bytes Fp) (r : NodeRecord Fp) :
+theorem nodeLookup_assumptions (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) :
     (nodeLookup nodes bytes).Assumptions (q,r) := ⟨trivial,trivial⟩
 
 /-- The raw lookup checks validity of the whole opening and membership of this node. -/
-theorem nodeLookup_iff (q : Input nodes bytes Fp) (r : NodeRecord Fp) :
+theorem nodeLookup_iff (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) :
     (nodeLookup nodes bytes).Spec (q,r) ↔ Valid q ∧ ContainsNode q r :=
   and_congr_right fun _ => ((nodeRows nodes bytes).lookup_spec _).trans (nodeRows_contains q r)
 
-instance nodeLookupDecidable (q : Input nodes bytes Fp) (r : NodeRecord Fp) : Decidable ((nodeLookup nodes bytes).Spec (q,r)) := by
+instance nodeLookupDecidable (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) : Decidable ((nodeLookup nodes bytes).Spec (q,r)) := by
   letI : Decidable (ContainsNode q r) := by unfold ContainsNode; infer_instance
   exact decidable_of_iff (Valid q ∧ ContainsNode q r) (nodeLookup_iff q r).symm
 
 /-- The arithmetic lookup accepts exactly the nodes eligible in the installed provider. -/
-theorem nodeLookup_spec (q : Input nodes bytes Fp) (r : NodeRecord Fp) (short : (hints q).length < 2^48) :
+theorem nodeLookup_spec (q : Input nodes bytes SP1Field) (r : NodeRecord SP1Field) (short : (hints q).length < 2^48) :
     (nodeLookup nodes bytes).Spec (q,r) ↔ Valid q ∧ (sourceTable (hints q)).Spec r := by
   rw [nodeLookup_iff]
   exact and_congr_right fun valid => containsNode_iff valid short r
 
 /-- A passing query recovers the length word observed by the host on the original store. -/
-theorem nodeLookup_hintLength {q : Input nodes bytes Fp} {r : NodeRecord Fp} (bound : nodes < 2^48)
+theorem nodeLookup_hintLength {q : Input nodes bytes SP1Field} {r : NodeRecord SP1Field} (bound : nodes < 2^48)
     (ok : (nodeLookup nodes bytes).Spec (q,r)) :
     hintLength? (ofList (hints q)).1 (Address.toNat r.pointer) = some (Word.toBitVec64 r.length) := by
   have short := (flags (q := q) ok.1).1.trans_lt bound

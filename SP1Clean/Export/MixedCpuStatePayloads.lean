@@ -153,7 +153,7 @@ theorem system_inputs {image : ProgramImage} {source target : ExecutionSnapshot}
   rw [actual.1,actual.2.1,actual.2.2,List.map_map]
   refine ⟨bump_inputs _ _ data core.data _ _, MixedHaltPadding.all_inputs source target data core.data,?_⟩
   have originalInput (cells : Array F) :
-      syscallInstrsRow core.data (cells.extract 0 (HostCallProjection.original (p := SP1Prime)).width) =
+      syscallInstrsRow core.data (cells.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) =
       HostCallLedger.input (Environment.fromArray cells core.data) := HostCallProjection.input_prefix cells core.data core.data
   simp only [Function.comp_def,originalInput]
   exact MixedSyscallTable.all_inputs rows data core.data hint (WriteMixedSourceTables.heights run routed).ecall

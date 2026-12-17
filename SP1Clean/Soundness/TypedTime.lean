@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Soundness.FinishedChannels
-import SP1Clean.Soundness.TimeExtraction
-import SP1Clean.Soundness.TypedState
-import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Soundness.TimeExtraction
+public import SP1Clean.Soundness.TypedState
+public import SP1Clean.Native.Readers.MemoryAccess
 
 /-! # Row-local clock facts from the actual chip interactions
 
@@ -9,6 +11,8 @@ This module connects the generic no-wraparound arithmetic in `TimeExtraction` to
 rows.  The contract is intentionally chip-level: it assumes the Byte-channel guarantees on the
 chip's actual flattened operations and concludes the exact time step denoted by its State edge.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -116,7 +120,7 @@ structure CPUStateTimeBinding (cpuReal cpuClkHigh cpuClk0 cpuClk1 : ZMod p)
 /-- Chip-local audit contract for clock extraction.  It pins an actual `CPUState.circuit`
 subcircuit in the chip's canonical physical row and relates that reader's clock inputs to the
 public semantic row view.  No operation-level Rust bridge or chip `Spec` is involved. -/
-def CircuitCPUStateTimeContract {Input Output : TypeMap}
+@[expose] def CircuitCPUStateTimeContract {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=

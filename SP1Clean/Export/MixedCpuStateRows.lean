@@ -69,7 +69,7 @@ theorem system_cells :
       (LocalCore.systemTable (core w) 2).table = (MixedHaltPadding.table source target data).table ∧
       (LocalCore.systemTable (core w) 3).table =
         (compiledSource run routed data hint packets (.host .ecall)).table.map
-          (·.extract 0 (HostCallProjection.original (p := SP1Prime)).width) := by
+          (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) := by
   intro w
   have total := w.same_length.symm.trans (base_length image source target finish)
   have control (k : WriteMixedControlTables.Index) (j : Fin 4) (n : Fin 58)

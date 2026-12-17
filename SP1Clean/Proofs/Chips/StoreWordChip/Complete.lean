@@ -1,42 +1,19 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.StoreWordChip.Formal
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.StoreWordChip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.StoreWordChip` — from trace events to a valid AIR table (the store template)
+/-! # StoreWord instruction inputs
 
-The first chip of the **store** family through the trace-generation chain (see
-`AddChip/Complete.lean` for the programme note and `LoadWordChip/Complete.lean` for the memory
-family's). `StoreWord` is `LoadWord` read backwards: the same `Circuits.Types.ITypeReader` columns, the
-same `AddressOperation`, the same `MemoryAccess` primitive at the same 8-byte-aligned cell — and
-three differences, each of which is where this file's real content is.
-
-1. **`op_a` is a source read, not a destination write.** A store composes
-   `Readers.ITypeReaderImmutable`, whose four `op_a_0` gates pin the *read* value of `x0` rather
-   than a written value, and SP1 routes an `op_a = x0` store to the ordinary store chip rather than
-   to a separate one (`Soundness/Coverage.lean`: "stores ignore rd"). So the event predicate is
-   `MemoryEvent.WellFormedStore` — `WellFormed` with the load family's `rd ≠ x0` routing condition
-   replaced by "`x0` reads as zero" — and the reader discharge is the general
-   `iTypeReaderImmutable_spec`.
-2. **The stored word is already in the record.** `op_a_memory.prev_value` *is* the value read from
-   `rs2`, so the word this row stores is the event's inherited `prevA`; no new event field.
-3. **The store-value mux.** Because the memory bus is word-granular, `SW` is a read-modify-write:
-   the committed `store_value` column is the old cell with the `offset_bit`-selected 32-bit half
-   replaced by `rs2`'s low two limbs. That column is an *input*, so the builder computes it
-   (`storeWordValue`), and the chip's four merge equations hold one branch at a time.
-
-## Padding contract status
-
-Exactly as for the loads, SP1 pads with literal zero rows. The non-reserved-address premise is now
-real-row-gated in `AddressOperation.Assumptions` and in all nine memory-chip prover contracts, with
-`AddressOperation.assumptions_zero` as the shared address-subcontract regression. The event mapper
-below supplies the active prefix. At the pinned native prime, `TraceGen.InstalledInstructionTables`
-proves the complete store padding contracts and constructs the protected tables at scheduler height.
+The immutable adapter reads `rs2` from `op_a_memory.prev_value`, including
+the zero-register case. The offset selects which half of the memory cell to replace
+with the low 32 bits of `rs2`. The row commits the merged value.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -50,12 +27,12 @@ Two columns SP1's `StoreWordChip::event_to_row` computes from the address, the R
 omit [Fact p.Prime] in
 /-- Bit 2 of the effective address — SP1's `offset_bit` for a 4-byte store, selecting the low (`0`)
 or high (`1`) 32-bit half of the 8-byte RAM cell. The same column `LoadWord` commits. -/
-def storeWordOffsetBit (addr : ℕ) : ℕ := addr % 8 / 4
+@[expose] def storeWordOffsetBit (addr : ℕ) : ℕ := addr % 8 / 4
 
 /-- The word a `SW` row writes: the RAM cell `mem` with the address-selected 32-bit half replaced
 by the low 32 bits of the stored register value `reg`. The word half of the read-modify-write —
 the memory bus is word-granular, so the untouched half is kept verbatim. -/
-def storeWordValue (mem reg addr : ℕ) : Word (ZMod p) :=
+@[expose] def storeWordValue (mem reg addr : ℕ) : Word (ZMod p) :=
   if addr % 8 < 4 then
     #v[((reg % 2 ^ 16 : ℕ) : ZMod p), ((reg / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
        ((mem / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p), ((mem / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p)]
@@ -77,7 +54,7 @@ lemma storeWordValue_isU64 [Fact (2 ^ 24 < p)] (mem reg addr : ℕ) :
 
 /-- The `StoreWord` chip's committed input row for one event — a **real** row (`is_real = 1`). The
 stored register value is the event's `prevA`: `op_a` is `rs2`, read through the immutable adapter. -/
-def MemoryEvent.toStoreWordInputs (e : MemoryEvent) : StoreWordChip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toStoreWordInputs (e : MemoryEvent) : StoreWordChip.Inputs (ZMod p) where
   is_real := 1
   state := cpuStateCols e.clk e.pc
   adapter := iTypeReaderCols e.toITypeEvent
@@ -85,18 +62,18 @@ def MemoryEvent.toStoreWordInputs (e : MemoryEvent) : StoreWordChip.Inputs (ZMod
   offset_bit := ((storeWordOffsetBit e.addr : ℕ) : ZMod p)
   store_value := storeWordValue e.prevMem e.prevA e.addr
 
-lemma MemoryEvent.toStoreWordInputs_offset_bit (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreWordInputs_offset_bit (e : MemoryEvent) :
     (e.toStoreWordInputs (p := p)).offset_bit
       = ((storeWordOffsetBit e.addr : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toStoreWordInputs_store_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreWordInputs_store_value (e : MemoryEvent) :
     (e.toStoreWordInputs (p := p)).store_value
       = storeWordValue e.prevMem e.prevA e.addr := rfl
 
-lemma MemoryEvent.toStoreWordInputs_prev_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreWordInputs_prev_value (e : MemoryEvent) :
     (e.toStoreWordInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
 
-lemma MemoryEvent.toStoreWordInputs_op_a_value (e : MemoryEvent) :
+private lemma MemoryEvent.toStoreWordInputs_op_a_value (e : MemoryEvent) :
     (e.toStoreWordInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
 
 end SP1Clean.TraceGen
@@ -189,80 +166,21 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
       MemoryEvent.toStoreWordInputs_op_a_value, MemoryEvent.toStoreWordInputs_offset_bit]
     rcases hsel with ⟨ho, -, -, -, hs⟩ | ⟨ho, -, -, -, hs⟩ <;> rw [ho] <;> linear_combination hs
 
-/-! ## The built table -/
-
-/-- The StoreWord chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The event rows preceding the installed demand-padding suffix. -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toStoreWordInputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 4) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real trace builds a valid StoreWord table.** Every `assertZero` of the whole flattened chip
-circuit — the address gadget's carry chain and metadata gates, the memory primitive's timestamp
-comparison, the two readers, and the chip's own read-modify-write and selector gates — evaluates to
-zero on every built row, and no static lookup is left unchecked. -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 4)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees** — every message it pushes onto the State,
-Memory, Program and Byte channels carries the payload its channel promises. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedStore ∧ e.Aligned 4)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form: the per-row evaluated interactions,
-concatenated in row order. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.StoreWordChip
-
-namespace SP1Clean.StoreWordChip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .storeWord) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .storeWord) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toStoreWordInputs
-  padding := (0 : StoreWordChip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_real := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := 0
+      store_value := #v[0, 0, 0, 0] }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm
     memory_padding
 
 end SP1Clean.StoreWordChip

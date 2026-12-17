@@ -1,4 +1,6 @@
-import Clean.Utils.Tactics.ProvableStructDeriving
+module
+
+public import Clean.Circuit.Provable
 import ToClean.Circuit.StructEvalLemmas
 
 /-! # Public values on the formal-model audit surface
@@ -20,6 +22,8 @@ is the boot-to-halt shard-composition theorem — the reserved `sp1_execution_so
 sketched in `Soundness/AIR.lean`.  They are deliberately declared now so the cross-shard
 statement shape is fixed and auditable before that proof exists; a reference census will find
 most of them unreferenced in-tree, which is this design choice, not dead code. -/
+
+public section
 
 namespace SP1Clean
 
@@ -62,19 +66,19 @@ section Recombined
 variable {F : Type} [Add F] [Mul F] [OfNat F 256] [OfNat F 65536]
 
 /-- The initial boundary's State-bus `clk_high` (bits 24–48), recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.init_clk_high (b : SP1StateBoundary F) : F :=
+@[expose, circuit_norm] def SP1StateBoundary.init_clk_high (b : SP1StateBoundary F) : F :=
   b.init_clk_24_32 + b.init_clk_32_48 * 256
 
 /-- The initial boundary's State-bus `clk_low` (bits 0–24), recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.init_clk_low (b : SP1StateBoundary F) : F :=
+@[expose, circuit_norm] def SP1StateBoundary.init_clk_low (b : SP1StateBoundary F) : F :=
   b.init_clk_0_16 + b.init_clk_16_24 * 65536
 
 /-- The final boundary's State-bus `clk_high`, recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.final_clk_high (b : SP1StateBoundary F) : F :=
+@[expose, circuit_norm] def SP1StateBoundary.final_clk_high (b : SP1StateBoundary F) : F :=
   b.final_clk_24_32 + b.final_clk_32_48 * 256
 
 /-- The final boundary's State-bus `clk_low`, recombined from its two limbs. -/
-@[circuit_norm] def SP1StateBoundary.final_clk_low (b : SP1StateBoundary F) : F :=
+@[expose, circuit_norm] def SP1StateBoundary.final_clk_low (b : SP1StateBoundary F) : F :=
   b.final_clk_0_16 + b.final_clk_16_24 * 65536
 
 end Recombined
@@ -83,7 +87,7 @@ end Recombined
 in-circuit (`sp1StateVerifier.Spec`): each clock in genuine `(16, 8, 8, 16)` limbs and each pc limb
 16-bit. This is the goodness-filter base case: the pushed initial State message is canonical by
 construction, with no boundary premise. -/
-def SP1StateBoundary.LimbBounds {p : ℕ} [Fact p.Prime] (b : SP1StateBoundary (ZMod p)) : Prop :=
+@[expose] def SP1StateBoundary.LimbBounds {p : ℕ} [Fact p.Prime] (b : SP1StateBoundary (ZMod p)) : Prop :=
   b.init_clk_0_16.val < 2 ^ 16 ∧ b.init_clk_16_24.val < 2 ^ 8 ∧
   b.init_clk_24_32.val < 2 ^ 8 ∧ b.init_clk_32_48.val < 2 ^ 16 ∧
   b.init_pc0.val < 2 ^ 16 ∧ b.init_pc1.val < 2 ^ 16 ∧ b.init_pc2.val < 2 ^ 16 ∧
@@ -191,7 +195,7 @@ The result type is the upstream `SP1_PROOF_NUM_PV_ELTS = 160` tripwire.  This is
 passed to the generated public-value and row oracles; semantic code should continue to use the
 named structure fields.  A feature-enabled layout needs a separately sized encoder rather than
 silently inserting or deleting the optional fields here. -/
-def SP1PublicValues.toBaseVector {F : Type} (pv : SP1PublicValues F) : Vector F 160 :=
+@[expose] def SP1PublicValues.toBaseVector {F : Type} (pv : SP1PublicValues F) : Vector F 160 :=
   pv.prev_committed_value_digest.flatten ++
   pv.committed_value_digest.flatten ++
   pv.prev_deferred_proofs_digest ++
@@ -241,30 +245,30 @@ def SP1ExecutionStatement.shardStatements {F Digest : Type}
   statement.shards.map fun publicValues => ⟨statement.verifyingKey, publicValues⟩
 
 /-- A field element used as a Boolean selector. -/
-def FieldBool {p : ℕ} (value : ZMod p) : Prop := value = 0 ∨ value = 1
+@[expose] def FieldBool {p : ℕ} (value : ZMod p) : Prop := value = 0 ∨ value = 1
 
 /-- Canonical byte-limb encoding of a 32-bit public-value word. -/
-def SP1Word32.WellFormed {p : ℕ} (word : SP1Word32 (ZMod p)) : Prop :=
+@[expose] def SP1Word32.WellFormed {p : ℕ} (word : SP1Word32 (ZMod p)) : Prop :=
   ∀ value ∈ word.toList, value.val < 2 ^ 8
 
 /-- Canonical 16-bit-limb encoding of a 48-bit address or pc. -/
-def SP1Word48.WellFormed {p : ℕ} (word : SP1Word48 (ZMod p)) : Prop :=
+@[expose] def SP1Word48.WellFormed {p : ℕ} (word : SP1Word48 (ZMod p)) : Prop :=
   ∀ value ∈ word.toList, value.val < 2 ^ 16
 
 /-- Canonical `(16, 8, 8, 16)` limb encoding of an upstream timestamp. -/
-def SP1Timestamp.WellFormed {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : Prop :=
+@[expose] def SP1Timestamp.WellFormed {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : Prop :=
   timestamp[0].val < 2 ^ 16 ∧ timestamp[1].val < 2 ^ 8 ∧
     timestamp[2].val < 2 ^ 8 ∧ timestamp[3].val < 2 ^ 16
 
 /-- The feature-dependent portion agrees with the verifier's compiled layout. -/
-def SP1PublicValues.ConformsLayout {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1PublicValues.ConformsLayout {p : ℕ} (layout : SP1PublicValuesLayout)
     (pv : SP1PublicValues (ZMod p)) : Prop :=
   match layout with
   | .base => pv.mprotect = none
   | .mprotect => ∃ values, pv.mprotect = some values ∧ FieldBool values.enable_trap_handler
 
 /-- The verifying key agrees with the verifier's compiled public-values/configuration layout. -/
-def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
     (config : SP1UntrustedConfig (ZMod p)) : Prop :=
   FieldBool config.enable_untrusted_programs ∧ match layout with
     | .base => config.mprotect = none
@@ -275,7 +279,7 @@ def SP1UntrustedConfig.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
 
 /-- Range and selector hygiene for the field-valued part of the machine verifying key.  The PCS
 adapter is separately responsible for validating `preprocessed_commit`. -/
-def SP1MachineVerifyingKey.WellFormed {p : ℕ} {Digest : Type}
+@[expose] def SP1MachineVerifyingKey.WellFormed {p : ℕ} {Digest : Type}
     (layout : SP1PublicValuesLayout) (vk : SP1MachineVerifyingKey (ZMod p) Digest) : Prop :=
   vk.pc_start.WellFormed ∧ vk.untrusted_config.WellFormed layout
 
@@ -287,27 +291,27 @@ def SP1ShardStatement.ConfigurationMatches {p : ℕ} {Digest : Type}
     statement.publicValues.mprotect = statement.verifyingKey.untrusted_config.mprotect
 
 /-- The execution-coordinate projection of one adjacent shard link. -/
-def SP1PublicValues.ExecutionContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.ExecutionContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
   previous.next_pc = next.pc_start ∧
     previous.last_timestamp = next.initial_timestamp ∧
     previous.exit_code = next.prev_exit_code
 
 /-- Pairwise execution-coordinate continuity of an ordered shard ledger. -/
-def SP1PublicValues.ExecutionContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
+@[expose] def SP1PublicValues.ExecutionContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
   | [] | [_] => True
   | previous :: next :: rest =>
       previous.ExecutionContinues next ∧ ExecutionContinuous (next :: rest)
 
 /-- Decode an upstream three-limb pc/address as a natural number. -/
-def SP1Word48.toNat {p : ℕ} (word : SP1Word48 (ZMod p)) : ℕ :=
+@[expose] def SP1Word48.toNat {p : ℕ} (word : SP1Word48 (ZMod p)) : ℕ :=
   word[0].val + word[1].val * 2 ^ 16 + word[2].val * 2 ^ 32
 
 /-- Decode one four-byte public-value digest word in little-endian order. -/
-def SP1Word32.toNat {p : ℕ} (word : SP1Word32 (ZMod p)) : ℕ :=
+@[expose] def SP1Word32.toNat {p : ℕ} (word : SP1Word32 (ZMod p)) : ℕ :=
   word[0].val + word[1].val * 2 ^ 8 + word[2].val * 2 ^ 16 + word[3].val * 2 ^ 24
 
 /-- Decode an upstream timestamp using its `(16, 8, 8, 16)` big-endian limb weights. -/
-def SP1Timestamp.toNat {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : ℕ :=
+@[expose] def SP1Timestamp.toNat {p : ℕ} (timestamp : SP1Timestamp (ZMod p)) : ℕ :=
   timestamp[0].val * 2 ^ 32 + timestamp[1].val * 2 ^ 24 +
     timestamp[2].val * 2 ^ 16 + timestamp[3].val
 
@@ -320,11 +324,11 @@ not define septic-curve addition or deferred-proof verification: those are proof
 not equality links between public records. -/
 
 /-- Every field element in a fixed-size vector is zero. -/
-def SP1VectorZero {p n : ℕ} (values : Vector (ZMod p) n) : Prop :=
+@[expose] def SP1VectorZero {p n : ℕ} (values : Vector (ZMod p) n) : Prop :=
   ∀ value ∈ values.toList, value = 0
 
 /-- The byte-word public-values digest is the all-zero digest. -/
-def SP1WordDigestZero {p : ℕ} (digest : Vector (SP1Word32 (ZMod p)) 8) : Prop :=
+@[expose] def SP1WordDigestZero {p : ℕ} (digest : Vector (SP1Word32 (ZMod p)) 8) : Prop :=
   ∀ word ∈ digest.toList, SP1VectorZero word
 
 /-- Exact intra-shard transition laws for the public-output digest and rolling COMMIT flag.  These
@@ -363,7 +367,7 @@ structure SP1PublicValues.CommitTransitionValid {p : ℕ}
 /-- Every equality checked between two consecutive core-shard public records by recursion's
 compression loop.  Per-shard cumulative sums are deliberately absent: recursion combines them with
 septic-curve addition rather than carrying one into the next record. -/
-def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (ZMod p)) : Prop :=
   previous.committed_value_digest = next.prev_committed_value_digest ∧
     previous.deferred_proofs_digest = next.prev_deferred_proofs_digest ∧
     previous.next_pc = next.pc_start ∧
@@ -378,14 +382,14 @@ def SP1PublicValues.LedgerContinues {p : ℕ} (previous next : SP1PublicValues (
     previous.proof_nonce = next.proof_nonce
 
 /-- Exact pairwise continuity of an ordered core-shard ledger. -/
-def SP1PublicValues.LedgerContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
+@[expose] def SP1PublicValues.LedgerContinuous {p : ℕ} : List (SP1PublicValues (ZMod p)) → Prop
   | [] | [_] => True
   | previous :: next :: rest =>
       previous.LedgerContinues next ∧ LedgerContinuous (next :: rest)
 
 /-- Initial aggregate boundary imposed when a recursive proof is marked complete.  The timestamp
 encoding is compared semantically (`toNat = 1`); `WellFormed` supplies its canonical limb bounds. -/
-def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicValues (ZMod p)) : Prop :=
+@[expose] def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicValues (ZMod p)) : Prop :=
   SP1WordDigestZero publicValues.prev_committed_value_digest ∧
     SP1VectorZero publicValues.prev_deferred_proofs_digest ∧
     publicValues.initial_timestamp.toNat = 1 ∧
@@ -400,7 +404,7 @@ def SP1PublicValues.InitialLedgerBoundary {p : ℕ} (publicValues : SP1PublicVal
 /-- Terminal aggregate boundary imposed by SP1 recursion for a complete proof.  `haltPc` is an
 explicit parameter so this public-values module remains independent of the syscall semantics module;
 the current Core target instantiates it with `1`. -/
-def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
+@[expose] def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
     (publicValues : SP1PublicValues (ZMod p)) : Prop :=
   publicValues.next_pc.toNat = haltPc ∧
     publicValues.last_init_addr.toNat ≠ 0 ∧
@@ -410,7 +414,7 @@ def SP1PublicValues.FinalLedgerBoundary {p : ℕ} (haltPc : ℕ)
 
 /-- Exactly one included record is the first execution shard.  Using `filter.length`, rather than
 uniqueness of record *values*, also detects a duplicated identical record. -/
-def SP1PublicValues.HasUniqueFirstExecutionShard {p : ℕ}
+@[expose] def SP1PublicValues.HasUniqueFirstExecutionShard {p : ℕ}
     (shards : List (SP1PublicValues (ZMod p))) : Prop :=
   (shards.filter fun publicValues => publicValues.is_first_execution_shard = 1).length = 1
 
@@ -477,7 +481,7 @@ theorem SP1PublicValues.committedDigest_eq_last_of_flag {p : ℕ}
 /-- Range and Boolean hygiene common to the full upstream public-input AIR.  Digest and septic-curve
 relations are intentionally separate semantic integrity predicates; this definition only prevents
 non-canonical limb/selector encodings. -/
-def SP1PublicValues.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
+@[expose] def SP1PublicValues.WellFormed {p : ℕ} (layout : SP1PublicValuesLayout)
     (pv : SP1PublicValues (ZMod p)) : Prop :=
   (∀ word ∈ pv.prev_committed_value_digest.toList, word.WellFormed) ∧
   (∀ word ∈ pv.committed_value_digest.toList, word.WellFormed) ∧

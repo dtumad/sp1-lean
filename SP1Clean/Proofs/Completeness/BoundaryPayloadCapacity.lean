@@ -1,5 +1,7 @@
-import SP1Clean.Math.SP1Field
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.DemandPadding
 
 /-! # Capacity of the six physical boundary-payload ledgers
 
@@ -8,6 +10,8 @@ word tables, ordinary instruction buckets and original host headers have
 separate installed height bounds. Demand padding is applied independently to
 the two receiver tables, the contribution groups and the retirement updates.
 -/
+
+public section
 
 namespace SP1Clean.BoundaryPayload
 open Air.Flat.WitnessGeneration

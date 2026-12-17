@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.BoundaryPayloadPhysical
+module
+
+public import SP1Clean.Proofs.Operations.BoundaryPayloadPhysical
 
 /-! # Reading the actual signed source messages of each native receiver
 
@@ -6,17 +8,18 @@ RAM uses the word-population circuit's output at this row. Both host payload
 amounts, the timestamp encoding and the gate come from the same row environment.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit Air.Flat
-private abbrev F := ZMod SP1Prime
 
 /-- A physical RAM receiver consumes an original word transfer and returns its actual circuit output. -/
-theorem ram_values (env : Environment F) :
+theorem ram_values (env : Environment SP1Field) :
     let r := ramComponent.rowInput env
     ramComponent.operations.interactionValues env =
       [ramChannel.pulledIfValue r.active r.transfer,contributionChannel.pushedIfValue r.active (ramComponent.rowOutput env)] := by
-  let x := varFromOffset Ram (F := F) 0
-  have decoded (r : Var Ram F) :
+  let x := varFromOffset Ram (F := SP1Field) 0
+  have decoded (r : Var Ram SP1Field) :
       eval env r.active = (eval env r).active ∧ eval env r.transfer = (eval env r).transfer := by
     simp only [Ram.transfer,ClockParts.high24,ClockParts.low24,circuit_norm,and_self]
   obtain ⟨active,transfer⟩ := decoded x
@@ -28,12 +31,12 @@ theorem ram_values (env : Environment F) :
   rfl
 
 /-- The receiver's original header and issued signed change share the gate, clock and unpadded length. -/
-theorem host_values (env : Environment F) :
+theorem host_values (env : Environment SP1Field) :
     let r := hostComponent.rowInput env
     hostComponent.operations.interactionValues env =
       [headerChannel.pulledIfValue r.active r.header,contributionChannel.pushedIfValue r.active r.receipt] := by
-  let x := varFromOffset Host (F := F) 0
-  have decoded (r : Var Host F) :
+  let x := varFromOffset Host (F := SP1Field) 0
+  have decoded (r : Var Host SP1Field) :
       eval env r.active = (eval env r).active ∧ eval env r.receipt = (eval env r).receipt := by
     simp only [Host.receipt,ClockParts.address,circuit_norm,and_self]
   obtain ⟨active,receipt⟩ := decoded x

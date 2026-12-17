@@ -495,7 +495,7 @@ theorem syscallInstrsProvider_channels_subset :
 /-- **Every boundary/provider table stays on the core five, except the `SyscallInstrs` table.** -/
 theorem sp1ProviderTables_channels_subset_core : ∀ c ∈ sp1ProviderTables (p := p),
     c.circuit.channels ⊆ sp1CoreChannels (p := p) ∨
-      c = ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
+      c = (SyscallInstrsChip.component (p := p)) := by
   intro c hc
   rw [sp1ProviderTables_explicit, List.mem_append, List.mem_append] at hc
   rcases hc with (hc | hc) | hc
@@ -587,7 +587,7 @@ theorem sp1Ensemble_tables_channels_subset_core_of_ne (i : ℕ)
 theorem sp1Ensemble_tables_channels_subset_core :
     ∀ component ∈ (sp1Ensemble (p := p)).tables,
       component.circuit.channels ⊆ sp1CoreChannels (p := p) ∨
-        component = ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)) := by
+        component = (SyscallInstrsChip.component (p := p)) := by
   intro component hc
   rw [sp1Ensemble_tables, List.mem_append] at hc
   rcases hc with hc | hc

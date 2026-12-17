@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.Shard
+module
+
+public import SP1Clean.FormalModel.Shard
 import SP1Clean.Semantics.Execution.ExecutionFrame
 import SP1Clean.Semantics.Execution.ExecutionMemory
 
@@ -9,6 +11,8 @@ ordinary write permission supply every premise of the mixed-path induction. No r
 AIR witness or extra intermediate-state invariant is required. The final boundary may lie outside
 ROM, and an empty identity, including a stopped one, needs no fetch.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.Shard.Executes
 open Semantics Machine LeanRV64D LeanRV64D.Functions

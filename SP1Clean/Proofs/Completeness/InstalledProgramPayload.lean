@@ -25,9 +25,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) BitwiseChip.Inputs 0
     let off := size BitwiseChip.Inputs
     have fromInput : (installed .bitwise).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .bitwise).table.rowOutput env = Eval.eval env ((BitwiseChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := BitwiseChip.circuit (p := SP1Prime), Assumptions := (BitwiseChip.circuit (p := SP1Prime)).Assumptions, generation := BitwiseChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .bitwise).table.rowOutput env = Eval.eval env ((BitwiseChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .bitwise).table.rowOutput env; cs.is_xor * 3 + cs.is_or * 4 + cs.is_and * 5) =
       (let rs := (installed .bitwise).rowInput env; rs.isXor * 3 + rs.isOr * 4 + rs.isAnd * 5)
     rw [fromInput,fromOutput]
@@ -37,9 +35,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) LtChip.Inputs 0
     let off := size LtChip.Inputs
     have fromInput : (installed .lt).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .lt).table.rowOutput env = Eval.eval env ((LtChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := LtChip.circuit (p := SP1Prime), Assumptions := (LtChip.circuit (p := SP1Prime)).Assumptions, generation := LtChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .lt).table.rowOutput env = Eval.eval env ((LtChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .lt).table.rowOutput env; cs.is_slt * 9 + cs.is_sltu * 10) =
       (let rs := (installed .lt).rowInput env; rs.isSlt * 9 + rs.isSltu * 10)
     rw [fromInput,fromOutput]
@@ -49,9 +45,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) ShiftLeftChip.Inputs 0
     let off := size ShiftLeftChip.Inputs
     have fromInput : (installed .shiftLeft).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .shiftLeft).table.rowOutput env = Eval.eval env ((ShiftLeftChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := ShiftLeftChip.circuit (p := SP1Prime), Assumptions := (ShiftLeftChip.circuit (p := SP1Prime)).Assumptions, generation := ShiftLeftChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .shiftLeft).table.rowOutput env = Eval.eval env ((ShiftLeftChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .shiftLeft).table.rowOutput env; cs.is_sll * 6 + cs.is_sllw * 21) =
       (let rs := (installed .shiftLeft).rowInput env; rs.isSll * 6 + rs.isSllw * 21)
     rw [fromInput,fromOutput]
@@ -61,9 +55,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) ShiftRightChip.Inputs 0
     let off := size ShiftRightChip.Inputs
     have fromInput : (installed .shiftRight).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .shiftRight).table.rowOutput env = Eval.eval env ((ShiftRightChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := ShiftRightChip.circuit (p := SP1Prime), Assumptions := (ShiftRightChip.circuit (p := SP1Prime)).Assumptions, generation := ShiftRightChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .shiftRight).table.rowOutput env = Eval.eval env ((ShiftRightChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .shiftRight).table.rowOutput env; cs.is_srl * 7 + cs.is_sra * 8 + cs.is_srlw * 22 + cs.is_sraw * 23) =
       (let rs := (installed .shiftRight).rowInput env; rs.isSrl * 7 + rs.isSra * 8 + rs.isSrlw * 22 + rs.isSraw * 23)
     rw [fromInput,fromOutput]
@@ -75,9 +67,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) BranchChip.Inputs 0
     let off := size BranchChip.Inputs
     have fromInput : (installed .branch).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .branch).table.rowOutput env = Eval.eval env ((BranchChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := BranchChip.circuit (p := SP1Prime), Assumptions := (BranchChip.circuit (p := SP1Prime)).Assumptions, generation := BranchChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .branch).table.rowOutput env = Eval.eval env ((BranchChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .branch).table.rowOutput env; cs.is_beq * 40 + cs.is_bne * 41 + cs.is_blt * 42 + cs.is_bge * 43 + cs.is_bltu * 44 + cs.is_bgeu * 45) =
       (let rs := (installed .branch).rowInput env; rs.isBeq * 40 + rs.isBne * 41 + rs.isBlt * 42 + rs.isBge * 43 + rs.isBltu * 44 + rs.isBgeu * 45)
     rw [fromInput,fromOutput]
@@ -97,9 +87,7 @@ private theorem projected_opcode (id : InstructionChipId) (env : Environment F) 
     let v := varFromOffset (F := F) MulChip.Inputs 0
     let off := size MulChip.Inputs
     have fromInput : (installed .mul).rowInput env = Eval.eval env v := (eval_varFromOffset_valueFromOffset ..).symm
-    have fromOutput : (supportedChipFor (p := SP1Prime) .mul).table.rowOutput env = Eval.eval env ((MulChip.circuit (p := SP1Prime)).output v off) := by
-      change (({ circuit := MulChip.circuit (p := SP1Prime), Assumptions := (MulChip.circuit (p := SP1Prime)).Assumptions, generation := MulChip.generation } : Component F).rowOutput env) = _
-      simp only [v, off, Component.rowOutput, circuit_norm]
+    have fromOutput : (supportedChipFor (p := SP1Prime) .mul).table.rowOutput env = Eval.eval env ((MulChip.circuit (p := SP1Prime)).output v off) := rfl
     change (let cs := (supportedChipFor (p := SP1Prime) .mul).table.rowOutput env; cs.is_mul * 11 + cs.is_mulh * 12 + cs.is_mulhu * 13 + cs.is_mulhsu * 14 + cs.is_mulw * 24) =
       (let rs := (installed .mul).rowInput env; rs.isMul * 11 + rs.isMulh * 12 + rs.isMulhu * 13 + rs.isMulhsu * 14 + rs.isMulw * 24)
     rw [fromInput,fromOutput]
@@ -135,8 +123,7 @@ private theorem divRem_projected (env : Environment F) {c : DivRemContract.Case}
   have sum := selected_sum selected
   have inputEq : (installed .divRem).rowInput env = Eval.eval env v :=
     (eval_varFromOffset_valueFromOffset ..).symm
-  have outputEq : cols = Eval.eval env ((DivRemChip.circuit (p := SP1Prime)).output v off) := by
-    simp only [cols, Soundness.DivRemChip.physicalCols, Component.rowOutput, v, off, circuit_norm]
+  have outputEq : cols = Eval.eval env ((DivRemChip.circuit (p := SP1Prime)).output v off) := rfl
   rw [DivRemChip.circuit_output_eq] at outputEq
   have hDiv : cols.is_div = ((installed .divRem).rowInput env).selectors[0] := by
     rw [outputEq, DivRemChip.eval_divRemCols_isDiv_verifier, CircuitType.eval_expr,

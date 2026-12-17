@@ -1,14 +1,18 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.AddwChip.Formal
-import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.AddwChip.Formal
+public import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for ADDW (+ `ChipKind` registration)
 
 `correct_addw_native` proves the RISC-V Sail `ADDW` execution agrees with the SP1 chip emulation
 given the chip's semantic fact `a_val = sext32→64 (op_b + op_c)` and the register/PC reads.
 `addw_pure_eq` relates the Sail pure part to `signExtend 64 (setWidth 32 (b + c))`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.AddwSail
@@ -31,17 +35,16 @@ lemma addw_pure_eq (x y : BitVec 64) :
   omega
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `ADDW`. -/
-noncomputable def spec_addw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_addw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPEW rs2 rs1 rd ropw.ADDW
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`. -/
-def sp1_addw (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_addw (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_addw`) plus the register/PC reads
 drive `spec_addw ≡ sp1_addw`, with no SP1Chips borrow. -/
@@ -81,12 +84,11 @@ theorem addw_chip_reaches_sail
       (AddwChip.rv64_addw_eq (Word.toBitVec64 input.op_c_val) (Word.toBitVec64 input.op_b_val)))
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `ADDIW` (I-type add-word-immediate). -/
-noncomputable def spec_addiw (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_addiw (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ADDIW imm rs1 rd
   pure ()
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence for ADDIW: the chip's semantic fact (`h_addw`, with the immediate operand
 `op_c_val` bound to `sign_extend imm` via `h_dec`) plus the rs1/PC reads drive `spec_addiw ≡ sp1_addw`. The
@@ -153,7 +155,7 @@ lemma addiw_pure_eq (x y : BitVec 64) :
 /-- **Addw's committed bus view** — the chip-agnostic `RowView` (opcode `19`, the `pc+4` straight-line
 next-pc, the sign-extended W result as `rdWrite`). Standalone so `AddwChip.advance` can be supplied *as*
 `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, AddwChip.resultWord cols, 19, .regWrite⟩
 
@@ -206,7 +208,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
 /-- **ADDW's `ChipKind` registration.** Write-word is the sign-extended W result `AddwChip.resultWord`;
 adapter is `ALUTypeReader`, projected via `toAdapterView`; Program-bus opcode `19`.
 `advance`/`advanceReady` (SC Phase 4) route to `AddwChip.advance`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Addw"
   Inputs := AddwChip.Inputs
   Cols := Columns

@@ -1,8 +1,14 @@
-import SP1Clean.FormalModel.Contracts.InitialMemoryRead
-import SP1Clean.Native.Operations.InitialMemoryLookup
-import SP1Clean.Proofs.Operations.AddOperation.Formal
+module
+
+public import SP1Clean.FormalModel.Contracts.InitialMemoryRead
+public import SP1Clean.Native.Operations.InitialMemoryLookup
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
 import SP1Clean.Math.EvalVec
-import ToClean.Circuit.WitnessCombinator
+public import ToClean.Circuit.WitnessCombinator
+import Mathlib.Tactic.IntervalCases
+public import SP1Clean.Native.Operations.AddOperation.Populate
+import ToClean.Circuit.ComputableWitnesses
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Address-based initial-memory word reads
 
@@ -10,6 +16,8 @@ The first byte is read directly. Seven witnessed additions locate the remaining 
 authenticated by the bundled byte-read circuit. Callers supply only the base address; the
 complete eight-byte footprint is the semantic completeness condition.
 -/
+
+public section
 
 namespace SP1Clean.InitialMemoryRead
 
@@ -21,11 +29,11 @@ private def offset (index : Fin 7) : Word (ZMod p) :=
   bitVecToWord (BitVec.ofNat 64 (index.val + 1))
 
 /-- The semantic domain of a complete word read. -/
-def ProverAssumptions (address : Word (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (address : Word (ZMod p)) : Prop :=
   Word.isU64 address ∧ Word.toNat address + 8 ≤ 2 ^ 48
 
 /-- Encode a semantic address exactly when its full word lies within native memory. -/
-def populate? (address : ℕ) : Option (Word (ZMod p)) :=
+@[expose] def populate? (address : ℕ) : Option (Word (ZMod p)) :=
   if address + 8 ≤ 2 ^ 48 then some (bitVecToWord (BitVec.ofNat 64 address)) else none
 
 /-- Successful encoding preserves the address and supplies the semantic completeness condition. -/
@@ -111,7 +119,7 @@ instance elaborated (memory : ByteMemory) (tableName : String) :
   elaborate_circuit
 
 /-- Sound and complete word read with an explicit fixed-table identity. -/
-def circuitNamed (memory : ByteMemory) (tableName : String) : GeneralFormalCircuit (ZMod p) Word Word where
+@[expose] def circuitNamed (memory : ByteMemory) (tableName : String) : GeneralFormalCircuit (ZMod p) Word Word where
   main := main memory (tableName := tableName)
   elaborated := elaborated memory tableName
   Spec input output _ := Spec memory input output

@@ -1,19 +1,22 @@
+module
+
 import ToClean.Circuit.WitgenEval
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.FormalModel.Contracts.Operations
+public import SP1Clean.FormalModel.Contracts.Operations
 import SP1Clean.Math.EvalVec
-import SP1Clean.Math.Word
-import SP1Clean.Circuits.Channels.ByteTable
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Proofs.Operations.AddrAddOperation.Formal
-import SP1Clean.Circuits.Types.AddressOperation
-import ToClean.Circuit.WitnessCombinator
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Bits
+public import SP1Clean.Math.Word
+public import SP1Clean.Circuits.Channels.ByteTable
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Proofs.Operations.AddrAddOperation.Formal
+public import SP1Clean.Circuits.Types.AddressOperation
+public import ToClean.Circuit.WitnessCombinator
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Bits
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Operations.AddrAddOperation.Populate
 
 /-! # `AddressOperation` as a Clean-native witnessed `GeneralFormalCircuit`
 
@@ -32,6 +35,8 @@ Measured elaboration floors (ladder against a 1-heartbeat control): `metadata_of
 4000000-heartbeat ceiling — 100-800x over — and now run at the plain default with >=5x
 headroom. -/
 
+public section
+
 namespace SP1Clean.AddressOperation
 
 open Circuit
@@ -42,7 +47,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Literal meaning of SP1's `AddressOperation` constraint list at `is_real = 1`: the composed
 `AddrAddOperation.RawSpec`, the three boolean offset bits, the top-two-limb inverse gate, and the
 low-3-bits range check. -/
-def RawSpec (b cc : Word (ZMod p)) (offset_bit0 offset_bit1 offset_bit2 : ZMod p)
+@[expose] def RawSpec (b cc : Word (ZMod p)) (offset_bit0 offset_bit1 offset_bit2 : ZMod p)
     (cols : Circuits.Types.AddressOperation (ZMod p)) : Prop :=
   AddrAddOperation.RawSpec #v[b[0], b[1], b[2], b[3]] #v[cc[0], cc[1], cc[2], cc[3]]
       cols.addr_operation ∧
@@ -55,7 +60,7 @@ def RawSpec (b cc : Word (ZMod p)) (offset_bit0 offset_bit1 offset_bit2 : ZMod p
 
 /-- Soundness needs only genuine 64-bit operands. The circuit itself proves that their sum is a
 valid 48-bit address and constrains the remaining address metadata. -/
-def SoundnessAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def SoundnessAssumptions (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.b ∧ Word.isU64 input.cc ∧
     (input.is_real = 0 ∨ input.is_real = 1)
 
@@ -67,7 +72,7 @@ and the offset bits are the low 3 bits of the address
 is gated exactly like the circuit's inverse equation: a zero padding row has `is_real = 0` and
 therefore owes no fictitious non-reserved address. These are completeness-side witness-generation
 obligations, kept separate from `SoundnessAssumptions` by the `GeneralFormalCircuit` boundary. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.b ∧ Word.isU64 input.cc ∧
     (input.is_real = 0 ∨ input.is_real = 1) ∧
     (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 64 < 2 ^ 48 ∧
@@ -180,7 +185,7 @@ Witnesses the address limbs via `AddrAddOperation.populate` and composes the gad
 `assertion`;
 the offset booleans, the top-two-limb inverse gate, and the low-3-bits offset range check stay here. -/
 
-def main (input : Var Inputs (ZMod p)) :
+@[expose] def main (input : Var Inputs (ZMod p)) :
     Circuit (ZMod p) (Var Circuits.Types.AddressOperation (ZMod p)) := do
   let value ← witnessVectorIR 3 (AddrAddOperation.populateIR input.b input.cc)
   assertion AddrAddOperation.circuit ⟨input.b, input.cc, ⟨value⟩, input.is_real⟩
@@ -210,16 +215,13 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Circuits.Types.AddressOp
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 3 + 1 := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma output_eq (x : Var Inputs (ZMod p)) (i0 : ℕ) :
     (elaborated (p := p)).output x i0
       = ⟨⟨varFromOffset (fields 3) i0⟩, var ⟨i0 + 3⟩⟩ := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees
       : List (RawChannel (ZMod p))) = [byteChannel.toRaw] := rfl
@@ -265,8 +267,7 @@ as the inverse and byte-pull constraints are; active rows still owe the same low
 theorem assumptions_zero :
     Assumptions
       (⟨#v[0, 0, 0, 0], #v[0, 0, 0, 0], 0, 0, 0, 0⟩ : Inputs (ZMod p)) := by
-  have hzero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
-    Word.isU64_of_cases (by simp) (by simp) (by simp) (by simp)
+  have hzero := Word.isU64_zero (p := p)
   refine ⟨hzero, hzero, Or.inl rfl, ?_, Or.inl rfl, Or.inl rfl, Or.inl rfl, ?_, ?_⟩
   · norm_num [Word.toNat]
   · intro h
@@ -281,7 +282,7 @@ theorem completeness :
   have hbi := h_input.1
   have hci := h_input.2.1
   obtain ⟨h_value, h_inv_def⟩ := h_env
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   -- the witnessed `value` = `populate b cc`: discharges the AddrAdd assertion via `spec_populate`.
   have hbeq : (#v[Expression.eval env.toEnvironment input_var_b[0],
       Expression.eval env.toEnvironment input_var_b[1],
@@ -374,7 +375,7 @@ theorem completeness :
 
 /-- The witnessed `GeneralFormalCircuit` for the address operation. Soundness assumes only 64-bit
 operands; completeness retains the stronger valid-address witness contract. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Circuits.Types.AddressOperation :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Circuits.Types.AddressOperation :=
   { main, elaborated,
     Assumptions := fun input _ => SoundnessAssumptions input,
     Spec := fun input cols _ => RowSpec input cols,
@@ -387,7 +388,6 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs Circuits.Types.AddressOperati
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 3 + 1 := rfl
 

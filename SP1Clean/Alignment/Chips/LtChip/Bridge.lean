@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LtChip.Formal
-import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.LtChip.Formal
+public import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for the unified `Lt` chip (SLT + SLTU) + `ChipKind`
 
@@ -10,6 +12,8 @@ import SP1Clean.Proofs.Sail.Advance
 `correct_sltu_native` and `correct_slt_native` (both proven and axiom-clean) route the chip's
 semantic RV64 `sltu`/`slt` facts into the respective Sail executions. `lt_chip_reaches_sail` proves
 the flag-dispatched conjunction from the chip `Spec`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.LtSail
@@ -19,24 +23,23 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLTU`. -/
-noncomputable def spec_sltu (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sltu (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.SLTU
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLT` (signed). -/
-noncomputable def spec_slt (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_slt (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.SLT
   pure ()
 
 /-- The SP1 chip emulation (opcode-agnostic for SLT/SLTU): write `nextPC = pc + 4` and the result
 register `rd` (the set-less-than result word's 64-bit value). -/
-def sp1_lt (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_lt (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unnecessarySeqFocus false in
 /-- The Sail `SLTU` pure part is the clean RV64 `sltu` (operand order `rs2 rs1`): both place the
 unsigned-less-than indicator (`rs1 <ᵤ rs2`) zero-extended to 64 bits. -/
 theorem execute_RTYPE_pure_sltu (x y : BitVec 64) :
@@ -48,7 +51,6 @@ theorem execute_RTYPE_pure_sltu (x y : BitVec 64) :
   by_cases h : x.toNat < y.toNat <;> simp_all [Nat.cast_lt]
   cases h2 : x.toNat <b y.toNat <;> rfl
 
-set_option linter.unnecessarySeqFocus false in
 /-- The Sail `SLT` pure part is the clean RV64 `slt` (operand order `rs2 rs1`): both place the
 signed-less-than indicator (`rs1 <ₛ rs2`) zero-extended to 64 bits. -/
 theorem execute_RTYPE_pure_slt (x y : BitVec 64) :
@@ -72,7 +74,6 @@ theorem execute_ITYPE_pure_sltiu (x y : BitVec 64) :
       execute_RTYPE_pure x y rop.SLTU from rfl,
     execute_RTYPE_pure_sltu]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (unsigned): the chip's semantic RV64 `sltu` fact (`h_sltu`) plus the
 register/PC reads drive `spec_sltu ≡ sp1_lt`, with no SP1Chips borrow. -/
@@ -93,7 +94,6 @@ theorem correct_sltu_native
   simp [execute_RTYPE_eq_execute_RTYPE', execute_RTYPE', execute_RTYPE_pure_sltu,
     h_rs1, h_rs2, h_sltu]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (signed): `h_slt` plus register/PC reads drive `spec_slt ≡ sp1_lt`,
 via the `execute_RTYPE_pure_slt` Sail-side identity. -/
@@ -116,18 +116,17 @@ theorem correct_slt_native
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLTI` (I-type signed
 less-than-immediate). -/
-noncomputable def spec_slti (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_slti (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ITYPE imm rs1 rd iop.SLTI
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLTIU` (unsigned). -/
-noncomputable def spec_sltiu (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sltiu (imm : BitVec 12) (rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_ITYPE imm rs1 rd iop.SLTIU
   pure ()
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (signed immediate `SLTI`): the chip's RV64 `slt` fact (`h_slt`, with the
 immediate operand `op_c_val` bound to `sign_extend imm` via `h_dec`) plus the rs1/PC reads drive
@@ -153,7 +152,6 @@ theorem correct_slti_native
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [SP1Clean.Advance.execute_ITYPE', SP1Clean.Advance.execute_ITYPE_pure, h_rs1, harm]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (unsigned immediate `SLTIU`): `h_sltu` + rs1/PC reads drive
 `spec_sltiu ≡ sp1_lt`, via the `execute_RTYPE_pure_sltu` Sail-side identity. -/
@@ -240,7 +238,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- **Lt's committed bus view** — the chip-agnostic `RowView` (opcode `is_slt·9 + is_sltu·10`, the `pc+4`
 straight-line next-pc, the comparison `resultWord` as `rdWrite`). Standalone so `LtChip.advance` can be
 supplied *as* `kind.advance` (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : LtChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : LtChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, resultWord cols,
     cols.is_slt * 9 + cols.is_sltu * 10, .regWrite⟩
@@ -323,7 +321,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LtChip.Columns (ZMod p)) (data :
 decode `op_c_val = sign_extend imm`.
 A row is register (`imm_c = 0`) or immediate (`imm_c = 1`); the consumer picks the matching conjunct.
 `advance`/`advanceReady` (SC Phase 4) route to `LtChip.advance`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Lt"
   Inputs := LtChip.Inputs
   Cols := LtChip.Columns

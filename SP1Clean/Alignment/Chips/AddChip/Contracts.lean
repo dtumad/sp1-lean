@@ -1,5 +1,8 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Soundness.TypedMemory
+public import SP1Clean.Soundness.TypedMemory
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Add — circuit-grounding contracts
 
@@ -9,6 +12,8 @@ the elaborated `circuit.output`) to the generic typed-Memory grounding layer.  N
 the flattened `Component` projections — the single `rowOutput → circuit.output` identification
 happens once, over abstract circuits, in `circuitRegisterOperandPullShape_of_exposure`
 (`Soundness/TypedMemory.lean`), which keeps the kernel cost of these per-chip theorems low. -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -85,31 +90,29 @@ theorem AddChip.eval_opCPrevValue (env : Environment (ZMod p))
 
 /-- The native Add circuit passes its independent state input through to the output row. -/
 theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
-    (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env).state =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env).state := by
+    ((AddChip.component (p := p)).rowInput env).state =
+      ((AddChip.component (p := p)).rowOutput env).state := by
   have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((AddChip.circuit (p := p)).output (varFromOffset AddChip.Inputs 0)
         (size AddChip.Inputs)) =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [Component.rowOutput, circuit_norm]
+      ((AddChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   simp only [AddChip.circuit, circuit_norm]
 
 /-- The native Add circuit passes its independent R-type adapter input through to the output row. -/
 theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((AddChip.component (p := p)).rowInput env).adapter =
+      ((AddChip.component (p := p)).rowOutput env).adapter := by
   have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((AddChip.circuit (p := p)).output (varFromOffset AddChip.Inputs 0)
         (size AddChip.Inputs)) =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [Component.rowOutput, circuit_norm]
+      ((AddChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   simp only [AddChip.circuit, circuit_norm]
 
@@ -117,8 +120,8 @@ theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
 routing branch.  This is read from the complete flattened constraint list, independently of the
 chip's semantic `Spec` and of any Memory-channel guarantee. -/
 theorem AddChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
-    (constraints : ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
-    (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env).adapter.op_a_0 = 0 := by
+    (constraints : (AddChip.component (p := p)).operations.ConstraintsHold env) :
+    ((AddChip.component (p := p)).rowInput env).adapter.op_a_0 = 0 := by
   let input : Var AddChip.Inputs (ZMod p) := varFromOffset AddChip.Inputs 0
   let offset := size AddChip.Inputs
   have rowConstraints : Operations.ConstraintsHold env ((AddChip.main input).operations offset) :=
@@ -126,7 +129,7 @@ theorem AddChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
   have flagConstraint : Expression.eval env input.adapter.op_a_0 = 0 :=
     addInputOpA0_eq_zero_of_mainConstraints input offset env rowConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   rw [← inputEq, AddChip.eval_inputs, Readers.RTypeReader.eval_opA0]
   exact flagConstraint
@@ -134,11 +137,11 @@ theorem AddChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
 /-- Row-view form of Add's physical routing constraint.  The circuit passes the adapter block through
 unchanged, so the constraint on the input flag is the flag committed by the Program interaction. -/
 theorem AddChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
-    (constraints : ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
+    (constraints : (AddChip.component (p := p)).operations.ConstraintsHold env) :
     (AddChip.rowView
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 := by
-  change (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+      ((AddChip.component (p := p)).rowInput env)
+      ((AddChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
+  change ((AddChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
   rw [← AddChip.inputOutputAdapter env]
   exact AddChip.inputOpA0_eq_zero_of_constraints env constraints
 

@@ -27,7 +27,7 @@ def loadWordChipDescriptor : SupportedChip p :=
 omit [Fact (2 ^ 25 < p)] in
 theorem loadWordChipDescriptor_table :
     (loadWordChipDescriptor (p := p)).table =
-      ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } : Component (ZMod p)) := rfl
+      (LoadWordChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem loadWordChipDescriptor_rdGuard :
@@ -329,8 +329,7 @@ theorem loadWordChip_ramAccessOf_decoded
 
 theorem loadWordChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadWordChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadWordChip.circuit LoadWordChip.generation LoadWordChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -340,11 +339,9 @@ theorem loadWordChip_viewClockBounds_env
 
 theorem loadWordChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (LoadWordChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadWordChip.circuit LoadWordChip.generation LoadWordChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -362,8 +359,7 @@ theorem loadWordChip_timestampBounds_env
 omit [Fact (2 ^ 25 < p)] in
 theorem loadWordChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (LoadWordChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf LoadWordChip.circuit LoadWordChip.generation LoadWordChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -405,7 +401,7 @@ theorem loadWordChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- LoadWord's public exposed Memory list evaluates to the normal-load six-message layout. -/
 theorem loadWordChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (LoadWordChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (loadMemoryInteractions
         (LoadWordChip.rowView
@@ -474,7 +470,7 @@ private theorem loadWordChip_loadMemoryGroundingData_of_eq
     have assumptions :=
       loadWordAssumptions_env env proverData base immediate' ram
     change LoadWordChip.Assumptions
-      (({ circuit := LoadWordChip.circuit (p := p), Assumptions := (LoadWordChip.circuit (p := p)).Assumptions, generation := LoadWordChip.generation } : Component (ZMod p)).rowInput env)
+      ((LoadWordChip.component (p := p)).rowInput env)
       proverData
     rw [← circuitRowInputOf_eq_component]
     exact assumptions

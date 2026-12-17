@@ -1,15 +1,17 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Circuits.Gadgets.U16MSB
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReader
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Circuits.Gadgets.U16MSB
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReader
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `LoadWord` chip row as a `GeneralFormalCircuit`
@@ -32,6 +34,8 @@ drives the sign extension. Two selectors `is_lw` / `is_lwu` replace the single `
 The chip `Spec` composes the sub-circuits' `Spec`s + the selection equations + the `op_a != x0` gate +
 the selector binaries; the load meaning (`rd =` extended `selected_word`) is carried by `ITypeReader`'s
 write value. The cross-row offline-memory meaning is derived by `Soundness/TypedMemory.lean`. -/
+
+public section
 
 namespace SP1Clean.LoadWordChip
 
@@ -76,9 +80,9 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- rs1 base-address value = the `op_b` register read (`op_b_memory.prev_value`). -/
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
 /-- The sign-extended immediate = the I-type adapter's `op_c_imm`. -/
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -94,11 +98,11 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.eval_eq_eval]; rfl
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- The row selector `is_lw + is_lwu` (SP1's `is_real`). -/
-@[reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_lw + input.is_lwu
+@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_lw + input.is_lwu
 
 /-- Compose the column blocks as Clean sub-circuits and assemble the extracted `Columns`.
 `CPUState` advances pc by 4 / clk by 8; `AddressOperation` computes `rs1 + imm` (offset bit 2 =
@@ -106,7 +110,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
 bit of `selected_word[1]` (gated by `is_lw`); `ITypeReader` writes the extended word to `op_a` (opcode
 `31·is_lw + 34·is_lwu`). The four offset-selection gates, the `op_a != x0` gate, the `(is_lw-1)·msb`
 zero-extension gate, and the `is_lw`/`is_lwu`/`is_real` binary gates are imposed directly. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_lw + input.is_lwu
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, is_real⟩
@@ -186,7 +190,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 offset booleans, the `MemoryAccess` timestamp monotonicity, the `U16MSBOperation` high-bit fact, the
 `ITypeReader` adapter facts (the extended loaded word), the four offset-selection equations, the
 `op_a != x0` flag, the `(is_lw-1)·msb` zero-extension gate, and the `is_lw`/`is_lwu`/`is_real` binaries. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
       ⟨input.op_b_val, input.op_c_imm, 0, 0, input.offset_bit, isReal input⟩
       cols.address_operation ∧

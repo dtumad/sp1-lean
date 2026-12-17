@@ -16,24 +16,23 @@ open Circuit Air.Flat Channels HostCallLedger
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def original : Component (ZMod p) := { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }
-
 /-- The wrapper and released instruction decode the same physical input. -/
 theorem input_original (env : Environment (ZMod p)) :
-    HostCallLedger.input env = original.rowInput env := rfl
+    HostCallLedger.input env = SyscallInstrsChip.component.rowInput env := rfl
 
 /-- Every released assertion and lookup follows from the wrapper's raw constraints. -/
 theorem constraints_original (env : Environment (ZMod p))
-    (constraints : producer.operations.ConstraintsHold env) : original.operations.ConstraintsHold env := by
+    (constraints : producer.operations.ConstraintsHold env) :
+    SyscallInstrsChip.component.operations.ConstraintsHold env := by
   have core := HostCallChip.instruction_of_constraints (varFromOffset SyscallInstrsChip.Inputs 0)
     (size SyscallInstrsChip.Inputs) env ((Component.constraintsHold_iff env).mp constraints)
   exact (Component.constraintsHold_iff env).mpr (CoreSyscallChip.main_constraints_original _ _ env core)
 
 /-- Removing the private host receipt recovers all original channel occurrences. -/
 theorem other_interactions (channel : RawChannel (ZMod p)) (host : channel ≠ HostCallChip.channel.toRaw) :
-    (original (p := p)).operations.interactionsWith channel =
+    (SyscallInstrsChip.component (p := p)).operations.interactionsWith channel =
       producer.operations.interactionsWith channel := by
-  simp only [original, producer, Component.interactionsWith_eq, Component.rowOperations,
+  simp only [SyscallInstrsChip.component, producer, Component.interactionsWith_eq, Component.rowOperations,
     HostCallChip.circuit, SyscallInstrsChip.circuit]
   rw [HostCallChip.main_other_interactions channel host]
   simp only [CoreSyscallChip.circuit, CoreSyscallChip.main, circuit_norm,
@@ -44,26 +43,26 @@ theorem other_interactions (channel : RawChannel (ZMod p)) (host : channel ≠ H
 /-- Every released Byte requirement uses the same physical interaction in the wrapper. -/
 theorem byte_guarantees (env : Environment (ZMod p))
     (guarantees : producer.operations.ChannelGuarantees byteChannel.toRaw env) :
-    original.operations.ChannelGuarantees byteChannel.toRaw env := by
+    SyscallInstrsChip.component.operations.ChannelGuarantees byteChannel.toRaw env := by
   apply Operations.channelGuarantees_of_interactionsWith_subset _ _ _ _ env guarantees
   rw [other_interactions byteChannel.toRaw (by simp [byteChannel, HostCallChip.channel, Channel.toRaw])]
 
 /-- Original Memory accesses are preserved exactly for all codes, including WRITE. -/
 theorem memory_values (env : Environment (ZMod p)) :
     producer.operations.interactionValuesWith memoryChannel.toRaw env =
-      original.operations.interactionValuesWith memoryChannel.toRaw env := by
+      SyscallInstrsChip.component.operations.interactionValuesWith memoryChannel.toRaw env := by
   simp only [Operations.interactionValuesWith, other_interactions memoryChannel.toRaw
     (by simp [memoryChannel, HostCallChip.channel, Channel.toRaw])]
 
 /-- The complete State ledger determines the authentic incoming instruction clock. -/
-theorem state_interactions : (original (p := p)).operations.interactionsWith stateChannel.toRaw =
+theorem state_interactions : (SyscallInstrsChip.component (p := p)).operations.interactionsWith stateChannel.toRaw =
     producer.operations.interactionsWith stateChannel.toRaw :=
   other_interactions stateChannel.toRaw (by simp [stateChannel, HostCallChip.channel, Channel.toRaw])
 
 section Scope
 
 attribute [local circuit_norm]
-  original Component.constraints_eq Component.interactions_eq Component.rowOperations
+  SyscallInstrsChip.component Component.constraints_eq Component.interactions_eq Component.rowOperations
   SyscallInstrsChip.circuit SyscallInstrsChip.main Circuit.forEach.operations_eq
   FlatOperation.constraints_append FlatOperation.interactions_append
   GeneralFormalCircuit.toSubcircuit_toFlat FormalAssertion.toSubcircuit_toFlat
@@ -82,12 +81,12 @@ attribute [local circuit_norm]
 /-- Clean's scope checker bounds every original assertion, multiplicity and message by the
 instruction's own width, independent of the wider host wrapper. -/
 theorem original_scope :
-    Backends.expressionsBadVariable (original (p := p)).width
-      (original (p := p)).operations.constraints = none ∧
-    Backends.expressionsBadVariable (original (p := p)).width
-      ((original (p := p)).operations.interactions.flatMap fun interaction =>
+    Backends.expressionsBadVariable (SyscallInstrsChip.component (p := p)).width
+      (SyscallInstrsChip.component (p := p)).operations.constraints = none ∧
+    Backends.expressionsBadVariable (SyscallInstrsChip.component (p := p)).width
+      ((SyscallInstrsChip.component (p := p)).operations.interactions.flatMap fun interaction =>
         interaction.mult :: interaction.msg.toList) = none := by
-  have width : (original (p := p)).width = 65 := rfl
+  have width : (SyscallInstrsChip.component (p := p)).width = 65 := rfl
   rw [width]
   constructor
   · simp only [circuit_norm]
@@ -108,8 +107,8 @@ end Scope
 /-- Truncating an actual host row retains the original instruction constraints at canonical data. -/
 theorem constraints_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p))
     (checked : producer.operations.ConstraintsHold (Environment.fromArray row data)) :
-    original.operations.ConstraintsHold
-      (Environment.fromArray (row.extract 0 (original (p := p)).width) data') := by
+    SyscallInstrsChip.component.operations.ConstraintsHold
+      (Environment.fromArray (row.extract 0 (SyscallInstrsChip.component (p := p)).width) data') := by
   apply Backends.constraints_extract row data data' SyscallInstrsChip.lookups_empty ?_
     (constraints_original _ checked)
   exact (original_scope (p := p)).1
@@ -117,10 +116,10 @@ theorem constraints_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod
 /-- The original Byte checks survive truncation even when canonical data changes. -/
 theorem byte_guarantees_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p))
     (guarantees : producer.operations.ChannelGuarantees byteChannel.toRaw (Environment.fromArray row data)) :
-    original.operations.ChannelGuarantees byteChannel.toRaw
-      (Environment.fromArray (row.extract 0 (original (p := p)).width) data') := by
+    SyscallInstrsChip.component.operations.ChannelGuarantees byteChannel.toRaw
+      (Environment.fromArray (row.extract 0 (SyscallInstrsChip.component (p := p)).width) data') := by
   intro interaction member channel
-  have scope : Backends.expressionsBadVariable (original (p := p)).width
+  have scope : Backends.expressionsBadVariable (SyscallInstrsChip.component (p := p)).width
       (interaction.mult :: interaction.msg.toList) = none :=
     List.findSome?_eq_none_iff.mpr fun expression used =>
       List.findSome?_eq_none_iff.mp (original_scope (p := p)).2 expression
@@ -134,12 +133,13 @@ theorem byte_guarantees_prefix (row : Array (ZMod p)) (data data' : ProverData (
 
 /-- Physical prefix decoding recovers the same original instruction from a host row. -/
 theorem input_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p)) :
-    original.rowInput (Environment.fromArray (row.extract 0 (original (p := p)).width) data') =
+    SyscallInstrsChip.component.rowInput
+        (Environment.fromArray (row.extract 0 (SyscallInstrsChip.component (p := p)).width) data') =
       HostCallLedger.input (Environment.fromArray row data) := by
   rw [input_original]
   apply ProvableType.valueFromOffset_congr
   intro index bound
-  have within : index < (original (p := p)).width := by
+  have within : index < (SyscallInstrsChip.component (p := p)).width := by
     change index < 65 at bound ⊢
     exact bound
   by_cases inside : index < row.size <;> simp [within, inside]
@@ -147,9 +147,9 @@ theorem input_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p)) :
 /-- The original instruction's complete ledger depends only on its physical prefix. -/
 theorem original_values_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p))
     (channel : RawChannel (ZMod p)) :
-    original.operations.interactionValuesWith channel
-        (Environment.fromArray (row.extract 0 (original (p := p)).width) data') =
-      original.operations.interactionValuesWith channel (Environment.fromArray row data) := by
+    SyscallInstrsChip.component.operations.interactionValuesWith channel
+        (Environment.fromArray (row.extract 0 (SyscallInstrsChip.component (p := p)).width) data') =
+      SyscallInstrsChip.component.operations.interactionValuesWith channel (Environment.fromArray row data) := by
   simp only [Operations.interactionValuesWith]
   apply List.map_congr_left
   intro interaction member
@@ -162,8 +162,8 @@ theorem original_values_prefix (row : Array (ZMod p)) (data data' : ProverData (
 /-- Prefix projection retains every occurrence on channels unchanged by the host wrapper. -/
 theorem other_values_prefix (row : Array (ZMod p)) (data data' : ProverData (ZMod p))
     (channel : RawChannel (ZMod p)) (host : channel ≠ HostCallChip.channel.toRaw) :
-    original.operations.interactionValuesWith channel
-        (Environment.fromArray (row.extract 0 (original (p := p)).width) data') =
+    SyscallInstrsChip.component.operations.interactionValuesWith channel
+        (Environment.fromArray (row.extract 0 (SyscallInstrsChip.component (p := p)).width) data') =
       producer.operations.interactionValuesWith channel (Environment.fromArray row data) := by
   rw [original_values_prefix, Operations.interactionValuesWith, Operations.interactionValuesWith,
     other_interactions channel host]

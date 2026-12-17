@@ -90,8 +90,7 @@ private theorem local_bounds (input : Var Inputs (ZMod p))
     rcases input with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
     simp only [Inputs.pushed, MemoryBoundary.address, circuit_norm]
   rw [addressEq] at address
-  have zero : Word.isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-    apply Word.isU64_of_cases <;> norm_num
+  have zero := Word.isU64_zero (p := p)
   have addressSpec := (checked ⟨address, zero, Or.inr rfl⟩).2.2.2 rfl
   refine ⟨FinalRamProvider.canonical _ address _ addressSpec,
     HostRamAccessChip.ram_key _ address _ addressSpec, ?_⟩

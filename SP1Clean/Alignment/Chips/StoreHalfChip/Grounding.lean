@@ -27,7 +27,7 @@ def storeHalfChipDescriptor : SupportedChip p :=
 omit [Fact (2 ^ 25 < p)] in
 theorem storeHalfChipDescriptor_table :
     (storeHalfChipDescriptor (p := p)).table =
-      ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)) := rfl
+      (StoreHalfChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem storeHalfChipDescriptor_view (input : StoreHalfChip.Inputs (ZMod p))
@@ -412,21 +412,17 @@ omit [Fact (2 ^ 25 < p)] in
 theorem StoreHalfChip.storeValue_isU64_of_constraints
     (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-        Component (ZMod p)).operations.ConstraintsHold env)
+      (StoreHalfChip.component (p := p)).operations.ConstraintsHold env)
     (prior : Word.isU64
-      (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-        Component (ZMod p)).rowInput env).memory_access.prev_value)
+      ((StoreHalfChip.component (p := p)).rowInput env).memory_access.prev_value)
     (source : Word.isU64
-      (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-        Component (ZMod p)).rowInput env).adapter.op_a_memory.prev_value) :
+      ((StoreHalfChip.component (p := p)).rowInput env).adapter.op_a_memory.prev_value) :
     Word.isU64
-      (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-        Component (ZMod p)).rowInput env).store_value := by
+      ((StoreHalfChip.component (p := p)).rowInput env).store_value := by
   let input : Var StoreHalfChip.Inputs (ZMod p) := varFromOffset StoreHalfChip.Inputs 0
   let offset := size StoreHalfChip.Inputs
   let addressInput : Var AddressOperation.Inputs (ZMod p) := storeHalfAddressInput input
-  let component : Component (ZMod p) := { circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation }
+  let component : Component (ZMod p) := StoreHalfChip.component
   have rowConstraints : component.rowOperations.ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
   have mainConstraints :
@@ -605,8 +601,7 @@ theorem storeHalfChip_ramAccessOf_decoded
 
 theorem storeHalfChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreHalfChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreHalfChip.circuit StoreHalfChip.generation StoreHalfChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -616,11 +611,9 @@ theorem storeHalfChip_viewClockBounds_env
 
 theorem storeHalfChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreHalfChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreHalfChip.circuit StoreHalfChip.generation StoreHalfChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -638,8 +631,7 @@ theorem storeHalfChip_timestampBounds_env
 omit [Fact (2 ^ 25 < p)] in
 theorem storeHalfChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreHalfChip.circuit StoreHalfChip.generation StoreHalfChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -681,7 +673,7 @@ theorem storeHalfChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- StoreHalf's public exposed Memory list evaluates to the immutable RAM/I-type layout. -/
 theorem storeHalfChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (StoreHalfChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableRamMemoryInteractions
         (StoreHalfChip.rowView
@@ -780,18 +772,15 @@ private theorem storeHalfChip_storeMemoryGroundingData_of_eq
         Circuits.Types.ITypeReader.toAdapterView] using sourceView
     rw [storeHalfChipDescriptor_table] at rowConstraints
     have priorPhysical : Word.isU64
-        (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-          Component (ZMod p)).rowInput env).memory_access.prev_value := by
+        ((StoreHalfChip.component (p := p)).rowInput env).memory_access.prev_value := by
       rw [← circuitRowInputOf_eq_component]
       exact prior
     have sourcePhysical : Word.isU64
-        (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-          Component (ZMod p)).rowInput env).adapter.op_a_memory.prev_value := by
+        ((StoreHalfChip.component (p := p)).rowInput env).adapter.op_a_memory.prev_value := by
       rw [← circuitRowInputOf_eq_component]
       exact source
     have storeValuePhysical : Word.isU64
-        (({ circuit := StoreHalfChip.circuit (p := p), Assumptions := (StoreHalfChip.circuit (p := p)).Assumptions, generation := StoreHalfChip.generation } :
-          Component (ZMod p)).rowInput env).store_value :=
+        ((StoreHalfChip.component (p := p)).rowInput env).store_value :=
       StoreHalfChip.storeValue_isU64_of_constraints
         env rowConstraints priorPhysical sourcePhysical
     have storeValue : Word.isU64

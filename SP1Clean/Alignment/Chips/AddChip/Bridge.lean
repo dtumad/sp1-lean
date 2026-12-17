@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.AddChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.AddChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for Add (+ `ChipKind` registration)
@@ -11,6 +13,8 @@ given the chip's semantic fact `a_val = op_b + op_c` and the register/PC reads.
 `add_chip_reaches_sail` composes `AddChip.Spec` into the bridge; `AddChip.kind` registers Add
 rows in the heterogeneous trace and soundness capstone. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.AddSail
 
@@ -19,18 +23,17 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `ADD`. -/
-noncomputable def spec_add (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_add (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.ADD
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`
 (x0-uniform via `wX_bits`, exactly as `execute_RTYPE` writes its result). -/
-def sp1_add (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_add (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_add`) plus the
 register/PC reads drive `spec_add ≡ sp1_add`, with no SP1Chips borrow. -/
@@ -82,7 +85,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 next-pc, `is_real`, the `add_operation` result as `rdWrite`, opcode `0`). Standalone (not inlined in `kind`)
 so `AddChip.advance` below — the Phase-4 `try_step` obligation, which references the whole view — can be
 stated *before* `kind` and supplied *as* `kind.advance`, breaking the `advance ↔ kind.view` reference cycle. -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.add_operation.value, 0, .regWrite⟩
 
@@ -129,7 +132,7 @@ capstone. `advance`/`advanceReady` route to `AddChip.advance`, which discharges 
 `try_step` effect via the generic `advance_of_rtype` plus the `rv64add_eq_execute_RTYPE_pure`
 value bridge (`add_chip_reaches_sail` is the statement-anchor bridge lemma; the `advance` path does
 not consume it). -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Add"
   Inputs := AddChip.Inputs
   Cols := AddChip.Columns

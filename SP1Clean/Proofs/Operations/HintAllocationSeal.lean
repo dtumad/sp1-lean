@@ -1,8 +1,11 @@
-import SP1Clean.Native.Operations.HintAllocationSeal
-import SP1Clean.Proofs.Operations.HintQueueSnapshot
+module
+
+public import SP1Clean.Native.Operations.HintAllocationSeal
+public import SP1Clean.Proofs.Operations.HintQueueSnapshot
 import ToClean.Air.ChannelClosure
-import ToClean.Air.StrengthenedSlot
+public import ToClean.Air.StrengthenedSlot
 import ToClean.Air.ExpressionScope
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Authenticating a bounded allocation seal from its committed row
 
@@ -11,6 +14,8 @@ registration and all four original messages, including their multiplicities, on 
 physical input. Accepted checked rows yield the natural ceiling once the original queue
 establishes canonical allocation limbs.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot.Seal.Allocations
 open Circuit Air.Flat Semantics

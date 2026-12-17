@@ -17,34 +17,11 @@ open Air.Flat Circuit WitnessGeneration Soundness
 local notation "Fp" => ZMod SP1Prime
 local notation "installed" => ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
-/-- The machine-level registration ties each local compiler to its installed circuit. -/
-@[reducible] def compiler : (id : InstructionChipId) →
-    InstructionCompiler id.Valid (installed id).circuit.ProverAssumptions
-  | .add => AddChip.compiler
-  | .addi => AddiChip.compiler
-  | .addw => AddwChip.compiler
-  | .sub => SubChip.compiler
-  | .subw => SubwChip.compiler
-  | .bitwise => BitwiseChip.compiler
-  | .lt => LtChip.compiler
-  | .shiftLeft => ShiftLeftChip.compiler
-  | .shiftRight => ShiftRightChip.compiler
-  | .jal => JalChip.compiler
-  | .jalr => JalrChip.compiler
-  | .branch => BranchChip.compiler
-  | .uType => UTypeChip.compiler
-  | .loadByte => LoadByteChip.compiler
-  | .loadHalf => LoadHalfChip.compiler
-  | .loadWord => LoadWordChip.compiler
-  | .loadDouble => LoadDoubleChip.compiler
-  | .loadX0 => LoadX0Chip.compiler
-  | .storeByte => StoreByteChip.compiler
-  | .storeHalf => StoreHalfChip.compiler
-  | .storeWord => StoreWordChip.compiler
-  | .storeDouble => StoreDoubleChip.compiler
-  | .mul => MulChip.compiler
-  | .divRem => DivRemChip.compiler
-  | .aluX0 => AluX0Chip.compiler
+/-- Adding permissions and publishing a receipt leave the compiler's input contract unchanged. -/
+@[reducible] def compiler (id : InstructionChipId) :
+    InstructionCompiler id.Valid (installed id).circuit.ProverAssumptions := by
+  let original := instructionCompiler (p := SP1Prime) id
+  cases id <;> exact original
 
 /-- Pack an active event using the registered family compiler. -/
 def activeInput (id : InstructionChipId) := (compiler id).active
@@ -60,21 +37,17 @@ theorem generation_padding (id : InstructionChipId) :
 
 /-- The per-chip physical input sequence, in scheduler order. -/
 def inputs (id : InstructionChipId) (events : List id.Event) : List ((installed id).Input Fp) :=
-  events.map (activeInput id) ++ List.replicate (demandPadding events.length) (paddingInput id)
+  (compiler id).inputs events (demandPadding events.length)
+
+/-- Expand the demand suffix while keeping the installed active and padding encoders folded. -/
+theorem inputs_eq (id : InstructionChipId) (events : List id.Event) :
+    inputs id events =
+      events.map (activeInput id) ++ List.replicate (demandPadding events.length) (paddingInput id) :=
+  rfl
 
 @[simp] theorem inputs_length (id : InstructionChipId) (events : List id.Event) :
     (inputs id events).length = demandHeight events.length := by
-  simp only [inputs, List.length_append, List.length_map, List.length_replicate, add_demandPadding]
-
-private theorem inputs_valid (id : InstructionChipId) (events : List id.Event)
-    (valid : ∀ e ∈ events, id.Valid e) (data : ProverData Fp) (hint : ProverHint Fp) :
-    ∀ x ∈ inputs id events, (installed id).circuit.ProverAssumptions x data hint := by
-  intro x member
-  rcases List.mem_append.mp member with active | pad
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp active
-    exact (compiler id).active_valid e (valid e he) data hint
-  · rw [List.eq_of_mem_replicate pad]
-    exact (compiler id).padding_valid data hint
+  rw [inputs, InstructionCompiler.inputs_length, add_demandPadding]
 
 /-- Build the physical rows of the installed component with Clean's canonical row generator. -/
 def table (id : InstructionChipId) (events : List id.Event) (data : ProverData Fp)
@@ -89,8 +62,7 @@ theorem table_valid (id : InstructionChipId) (events : List id.Event) (data : Pr
     (hint : ProverHint Fp) (bounded : demandHeight events.length ≤ UInt64.size)
     (valid : ∀ e ∈ events, id.Valid e) :
     (table id events data hint bounded).Constraints ∧ (table id events data hint bounded).Guarantees :=
-  ⟨Table.build_constraints _ _ _ _ _ _ _ (inputs_valid id events valid _ hint),
-   Table.build_guarantees _ _ _ _ _ _ _ (inputs_valid id events valid _ hint)⟩
+  Table.build_valid _ _ _ _ _ _ _ ((compiler id).inputs_valid valid _ hint)
 
 /-- Every physical row remains checked when the complete inventory supplies its canonical data. -/
 theorem constraints_at (id : InstructionChipId) (events : List id.Event) (data : ProverData Fp)

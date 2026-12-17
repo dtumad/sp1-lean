@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.ResourceBoundary
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.ResourceBoundary
+public import ToClean.Air.PublicVerifier
 
 /-! # Native resource-boundary verifier circuit
 
@@ -9,20 +11,22 @@ The assertion circuit adds no cells or rows. Its verifier adapter enforces the t
 with six interactions on a fresh channel, preserving every existing channel ledger.
 -/
 
+public section
+
 namespace SP1Clean.ResourceBoundary
 open Circuit Air.Flat Semantics
 
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Reject an invalid endpoint budget and bind the outgoing public clock. -/
-def main (limits : ResourceLimits) (source target : ExecutionSnapshot)
+@[expose] def main (limits : ResourceLimits) (source target : ExecutionSnapshot)
     (input : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if checkBounds limits source target then 0 else 1))
   assertZero (input.final_clk_high - .const (target.clock / 2 ^ 24 : ℕ))
   assertZero (input.final_clk_low - .const (target.clock % 2 ^ 24 : ℕ))
 
 /-- The checked boundary is an ordinary, proof-complete Clean subcircuit. -/
-def circuit (limits : ResourceLimits) (source target : ExecutionSnapshot) :
+@[expose] def circuit (limits : ResourceLimits) (source target : ExecutionSnapshot) :
     GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main limits source target
   Spec input _ _ := Spec limits source target input
@@ -41,7 +45,7 @@ def circuit (limits : ResourceLimits) (source target : ExecutionSnapshot) :
       sub_eq_zero.mpr high, sub_eq_zero.mpr low⟩
 
 /-- Installable public assertions with no unverified precondition or private witness. -/
-def checker (limits : ResourceLimits) (source target : ExecutionSnapshot) :
+@[expose] def checker (limits : ResourceLimits) (source target : ExecutionSnapshot) :
     PublicVerifier (ZMod p) SP1PublicIO where
   name := "resource_boundary"
   circuit := circuit limits source target

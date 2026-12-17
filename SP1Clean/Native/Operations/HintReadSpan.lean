@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.HintReadSpan
-import SP1Clean.Proofs.Operations.AddressDiv8
-import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Proofs.Operations.AddrAddOperation.Address
+module
+
+public import SP1Clean.FormalModel.Contracts.HintReadSpan
+public import SP1Clean.Proofs.Operations.AddressDiv8
+public import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Proofs.Operations.AddrAddOperation.Address
 
 /-! # Checked HINT_READ word-span endpoints
 
@@ -10,18 +12,20 @@ lower bound, and the bounded adder for the last written cell. The mathematical o
 may equal `2^48`; it is never narrowed into an address field.
 -/
 
+public section
+
 namespace SP1Clean.HintReadSpan
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def minimum : fields 3 (ZMod p) := Address.ofNat (2 ^ 16)
+@[expose] def minimum : fields 3 (ZMod p) := Address.ofNat (2 ^ 16)
 
-def Inputs.startDivision {F : Type} [Zero F] (input : Inputs F) : AddressDiv8.Inputs F :=
+@[expose] def Inputs.startDivision {F : Type} [Zero F] (input : Inputs F) : AddressDiv8.Inputs F :=
   ⟨Address.asWord input.start, input.startQuotients⟩
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let start ← AddressDiv8.circuit input.startDivision
   let length ← AddressDiv8.circuit input.length
   assertZero start.remainder

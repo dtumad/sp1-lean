@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Defs
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Defs
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
@@ -11,6 +13,7 @@ import SP1Clean.Proofs.Chips.DivRemChip.Completeness.CoreComplete
 import SP1Clean.Math.EvalVec
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.BytePulls
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
+import SP1Clean.Proofs.Chips.DivRemChip.Populate.Abs
 
 /-! # `DivRemChip` — completeness driver (relocated from `Formal.lean`)
 
@@ -31,6 +34,8 @@ U16MSB use struct literals), so bumping `ProvableType.eval_fromElements` to top 
 *before* `eval_eq_eval` (`@[circuit_norm ↓ high]`) can decompose it — selectively, touching only these
 five cols. Each pin then closes by `simp only [toElements_fromElements, getElem_map/mapRange,
 circuit_norm]`. The circuit and its witness layout remain unchanged. -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 

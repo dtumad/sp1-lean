@@ -97,10 +97,7 @@ theorem u8Range_interactionsWith_byte :
     (ByteChip.U8Range.component (p := p)).operations.interactionsWith byteChannel.toRaw =
       [(pushedIf (channel := byteChannel) (var ⟨2⟩)
         (⟨3, 0, var ⟨0⟩, var ⟨1⟩⟩ : ByteRow (Expression (ZMod p)))).toRaw] := by
-  rw [Component.interactionsWith_eq]
-  show Operations.interactionsWith byteChannel.toRaw
-      (Air.Flat.Component.rowOperations ({ circuit := ByteChip.U8Range.circuit, Assumptions := (ByteChip.U8Range.circuit).Assumptions, generation := ByteChip.U8Range.generation } : Component (ZMod p))) = _
-  rw [Air.Flat.Component.rowOperations]
+  rw [ByteChip.U8Range.component, Component.interactionsWith_eq, Component.rowOperations]
   rw [show (ByteChip.U8Range.circuit (p := p)).main = ByteChip.U8Range.main from rfl]
   simp only [ByteChip.U8Range.main, Circuit.operations, Circuit.bind_def,
     assertion, Operations.localLength]
@@ -211,23 +208,22 @@ theorem msb_buildRow_result
     (bound : input.b.val < 2 ^ 8) :
     Expression.eval
       (Environment.fromArray
-        (({ circuit := ByteChip.MSB.circuit, Assumptions := (ByteChip.MSB.circuit).Assumptions, generation := ByteChip.MSB.generation } : Component (ZMod p)).buildRow input data hint) data)
+        ((ByteChip.MSB.component (p := p)).buildRow input data hint) data)
       (var ⟨size ByteChip.MSB.Inputs +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength
           (varFromOffset ByteChip.MSB.Inputs 0 : Var ByteChip.MSB.Inputs (ZMod p)).b⟩) =
       if 128 ≤ input.b.val then 1 else 0 := by
-  let component := ({ circuit := ByteChip.MSB.circuit, Assumptions := (ByteChip.MSB.circuit).Assumptions, generation := ByteChip.MSB.generation } : Component (ZMod p))
-  let env := Environment.fromArray (component.buildRow input data hint) data
-  have hspec := (component.buildRow_spec_requirements input data hint bound (by trivial)).1
-  have hinput : component.rowInput env = input :=
-    component.rowInput_buildRow input data data hint
+  let env := Environment.fromArray (ByteChip.MSB.component.buildRow input data hint) data
+  have hspec := (ByteChip.MSB.component.buildRow_spec_requirements input data hint bound (by trivial)).1
+  have hinput : ByteChip.MSB.component.rowInput env = input :=
+    ByteChip.MSB.component.rowInput_buildRow input data data hint
   simp only [Air.Flat.Component.Spec] at hspec
   rw [hinput] at hspec
   have hresult : Expression.eval env
       ((ByteChip.MSB.circuit (p := p)).output
         (varFromOffset ByteChip.MSB.Inputs 0) (size ByteChip.MSB.Inputs)) =
       if 128 ≤ input.b.val then 1 else 0 := by
-    simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+    simpa only [ByteChip.MSB.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
   rw [← msb_main_output_eq]
   rw [← show (ByteChip.MSB.circuit (p := p)).main = ByteChip.MSB.main from rfl]
   rw [(ByteChip.MSB.circuit (p := p)).elaborated.output_eq]
@@ -322,13 +318,12 @@ theorem and_buildRow_result_val
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
-        (({ circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation } : Component (ZMod p)).buildRow input data hint) data)
+        ((ByteChip.AndByte.component (p := p)).buildRow input data hint) data)
       (ByteChip.AndByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val &&& input.c.val := by
-  let component := ({ circuit := ByteChip.AndByte.circuit, Assumptions := (ByteChip.AndByte.circuit).Assumptions, generation := ByteChip.AndByte.generation } : Component (ZMod p))
-  have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
-  simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  have hspec := (ByteChip.AndByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
+  simp only [Air.Flat.Component.Spec, ByteChip.AndByte.component.rowInput_buildRow] at hspec
+  simpa only [ByteChip.AndByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
 theorem and_component_interactionsWith_byte :
     (ByteChip.AndByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -386,13 +381,12 @@ theorem or_buildRow_result_val
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
-        (({ circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation } : Component (ZMod p)).buildRow input data hint) data)
+        ((ByteChip.OrByte.component (p := p)).buildRow input data hint) data)
       (ByteChip.OrByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val ||| input.c.val := by
-  let component := ({ circuit := ByteChip.OrByte.circuit, Assumptions := (ByteChip.OrByte.circuit).Assumptions, generation := ByteChip.OrByte.generation } : Component (ZMod p))
-  have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
-  simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  have hspec := (ByteChip.OrByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
+  simp only [Air.Flat.Component.Spec, ByteChip.OrByte.component.rowInput_buildRow] at hspec
+  simpa only [ByteChip.OrByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
 theorem or_component_interactionsWith_byte :
     (ByteChip.OrByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -450,13 +444,12 @@ theorem xor_buildRow_result
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
-        (({ circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation } : Component (ZMod p)).buildRow input data hint) data)
+        ((ByteChip.XorByte.component (p := p)).buildRow input data hint) data)
       (ByteChip.XorByte.circuit.output (varFromOffset ByteChip.PairInputs 0)
         (size ByteChip.PairInputs))).val = input.b.val ^^^ input.c.val := by
-  let component := ({ circuit := ByteChip.XorByte.circuit, Assumptions := (ByteChip.XorByte.circuit).Assumptions, generation := ByteChip.XorByte.generation } : Component (ZMod p))
-  have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  simp only [Air.Flat.Component.Spec, component.rowInput_buildRow] at hspec
-  simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+  have hspec := (ByteChip.XorByte.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
+  simp only [Air.Flat.Component.Spec, ByteChip.XorByte.component.rowInput_buildRow] at hspec
+  simpa only [ByteChip.XorByte.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
 
 theorem xor_component_interactionsWith_byte :
     (ByteChip.XorByte.component (p := p)).operations.interactionsWith byteChannel.toRaw =
@@ -522,7 +515,7 @@ theorem ltu_buildRow_result
     (bounds : input.b.val < 2 ^ 8 ∧ input.c.val < 2 ^ 8) :
     (Expression.eval
       (Environment.fromArray
-        (({ circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation } : Component (ZMod p)).buildRow input data hint) data)
+        ((ByteChip.Ltu.component (p := p)).buildRow input data hint) data)
       (var ⟨size ByteChip.PairInputs +
         (Gadgets.ToBits.rangeCheck 8 ByteChip.two_pow_eight_lt).localLength
           (varFromOffset ByteChip.PairInputs 0 : Var ByteChip.PairInputs (ZMod p)).b +
@@ -530,18 +523,17 @@ theorem ltu_buildRow_result
           (varFromOffset ByteChip.PairInputs 0 :
             Var ByteChip.PairInputs (ZMod p)).c⟩)) =
       if input.b.val < input.c.val then 1 else 0 := by
-  let component := ({ circuit := ByteChip.Ltu.circuit, Assumptions := (ByteChip.Ltu.circuit).Assumptions, generation := ByteChip.Ltu.generation } : Component (ZMod p))
-  let env := Environment.fromArray (component.buildRow input data hint) data
-  have hspec := (component.buildRow_spec_requirements input data hint bounds (by trivial)).1
-  have hinput : component.rowInput env = input :=
-    component.rowInput_buildRow input data data hint
+  let env := Environment.fromArray (ByteChip.Ltu.component.buildRow input data hint) data
+  have hspec := (ByteChip.Ltu.component.buildRow_spec_requirements input data hint bounds (by trivial)).1
+  have hinput : ByteChip.Ltu.component.rowInput env = input :=
+    ByteChip.Ltu.component.rowInput_buildRow input data data hint
   simp only [Air.Flat.Component.Spec] at hspec
   rw [hinput] at hspec
   have hresult : (Expression.eval env
       ((ByteChip.Ltu.circuit (p := p)).output
         (varFromOffset ByteChip.PairInputs 0) (size ByteChip.PairInputs))) =
       if input.b.val < input.c.val then 1 else 0 := by
-    simpa only [component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
+    simpa only [ByteChip.Ltu.component, Air.Flat.Component.rowOutput, circuit_norm] using hspec.2
   rw [← ltu_main_output_eq]
   rw [← show (ByteChip.Ltu.circuit (p := p)).main = ByteChip.Ltu.main from rfl]
   rw [(ByteChip.Ltu.circuit (p := p)).elaborated.output_eq]
@@ -586,7 +578,7 @@ theorem range_interactionsWith_byte (width : RangeChip.Width)
     (input : Var RangeChip.Inputs (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith byteChannel.toRaw
         ((RangeChip.main width.val
-          (RangeChip.two_pow_lt (Nat.le_of_lt_succ width.isLt)) input).operations offset) =
+          (pow_lt_of_limb_bound width.isLt.le) input).operations offset) =
       [(pushedIf (channel := byteChannel) input.multiplicity
         (⟨6, input.a, Expression.const ((width.val : ℕ) : ZMod p), 0⟩ :
           ByteRow (Expression (ZMod p)))).toRaw] := by
@@ -613,7 +605,7 @@ theorem range_component_interactionsWith_byte (width : RangeChip.Width) :
     (RangeChip.componentFor (p := p) width).operations.interactionsWith byteChannel.toRaw =
       Operations.interactionsWith byteChannel.toRaw
         ((RangeChip.main width.val
-          (RangeChip.two_pow_lt (Nat.le_of_lt_succ width.isLt))
+          (pow_lt_of_limb_bound width.isLt.le)
           (varFromOffset RangeChip.Inputs 0)).operations (size RangeChip.Inputs)) :=
   Component.interactionsWith_eq (component := RangeChip.componentFor (p := p) width)
 

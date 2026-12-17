@@ -1,7 +1,10 @@
-import SP1Clean.FormalModel.Contracts.OrderedBoundary
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Circuits.Gadgets.LtUnsigned
+module
+
+public import SP1Clean.FormalModel.Contracts.OrderedBoundary
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Circuits.Gadgets.LtUnsigned
 import ToClean.Circuit.InteractionRecovery
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # A constrained ordered boundary link
 
@@ -10,13 +13,15 @@ range checks and an unsigned comparison establish strict natural-number order. T
 name is an ensemble parameter, allowing independent initialization and finalization chains.
 -/
 
+public section
+
 namespace SP1Clean.OrderedBoundary
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def channel (name : String) : Channel (ZMod p) Word where
+@[expose] def channel (name : String) : Channel (ZMod p) Word where
   name
   Guarantees _ _ := True
 
@@ -26,10 +31,10 @@ theorem channel_ne_byte (name : String) (distinct : name ≠ "SP1Byte") :
   intro equal
   exact distinct (congrArg RawChannel.name equal)
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   Spec input ∧ input.comparison = LtOperationUnsigned.populate input.previous input.current
 
-def populate (previous current : Word (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (previous current : Word (ZMod p)) : Inputs (ZMod p) :=
   ⟨previous, current, LtOperationUnsigned.populate previous current⟩
 
 omit [Fact (2 ^ 17 < p)] in
@@ -39,7 +44,7 @@ theorem populate_assumptions (previous current : Word (ZMod p))
     ProverAssumptions (populate previous current) :=
   ⟨⟨previousBound, currentBound, increases⟩, rfl⟩
 
-def main (name : String) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (name : String) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit input.previous
   assertion WordRangeCheck.circuit input.current
   assertion LtOperationUnsigned.circuit ⟨input.previous, input.current, input.comparison, 1⟩
@@ -64,7 +69,7 @@ theorem main_interactions (name : String) (distinct : name ≠ "SP1Byte") (input
       (by simp [LtOperationUnsigned.circuit]) (n := n)
   simp only [main, circuit_norm, wordEmpty, comparisonEmpty, List.nil_append]
 
-def circuit (name : String) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (name : String) : GeneralFormalCircuit (ZMod p) Inputs unit where
   main := main name
   Spec input _ _ := Spec input
   ProverAssumptions input _ _ := ProverAssumptions input

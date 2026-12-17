@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.CumulativeBudget
+module
+
+public import SP1Clean.Native.Operations.CumulativeBudget
 
 /-! # Complete unordered ledgers for nonwrapping cumulative resource accounting
 
@@ -8,12 +10,14 @@ claimed total. Summing the full signed ledger authenticates the natural total, i
 when rows are reordered or charge zero. The argument applies separately at each resource key.
 -/
 
+public section
+
 namespace SP1Clean.CumulativeBudget
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Content of the paid unit-interaction ledgers for a single resource at its fixed
 terminal row. All charges and all state occurrences retain their multiplicities. -/
-def Accounts (limit : ℕ) (charges : List ℕ) (rows : List (AddressSum.Inputs (ZMod p))) (terminal : fields 3 (ZMod p)) : Prop :=
+@[expose] def Accounts (limit : ℕ) (charges : List ℕ) (rows : List (AddressSum.Inputs (ZMod p))) (terminal : fields 3 (ZMod p)) : Prop :=
   (∀ r ∈ rows, AddressSum.Spec r) ∧
     (rows.map (·.right)).Perm (charges.map (Address.ofNat (p := p))) ∧
     (Address.ofNat 0 :: rows.map (·.result)).Perm (terminal :: rows.map (·.left)) ∧ Spec limit terminal

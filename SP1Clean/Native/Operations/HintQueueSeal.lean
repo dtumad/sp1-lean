@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.HintQueueSnapshot
-import SP1Clean.Native.Operations.HintQueueBoundary
+module
+
+public import SP1Clean.Native.Operations.HintQueueSnapshot
+public import SP1Clean.Native.Operations.HintQueueBoundary
 
 /-! # Rebase the outgoing live queue at a shard boundary
 
@@ -7,6 +9,8 @@ The private state supplies the last access clock, head and historical allocation
 The target walk starts at that head and must finish at the null pointer after the final fixed
 word. The next shard can then number its source nodes from its own public snapshot.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot.Seal
 
@@ -19,10 +23,10 @@ variable {p : ℕ} [Fact p.Prime]
 abbrev Inputs := ProvablePair field (ProvablePair HostHintQueue.State field)
 
 /-- Component name and witness hint for the unique private cursor. -/
-def name := "sp1.native.hint_target_seal"
+@[expose] def name := "sp1.native.hint_target_seal"
 
 /-- Read the actual final cursor and require an endpoint-to-endpoint walk of all target words. -/
-def main (hints : List Bytes) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (hints : List Bytes) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (r.1 - 1)
   assertZero (r.2.2 - r.1)
   stateChannel.pull r.2.1
@@ -33,7 +37,7 @@ def main (hints : List Bytes) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit 
 instance elaborated (hints : List Bytes) : ElaboratedCircuit (ZMod p) Inputs unit (main hints) := by elaborate_circuit
 
 /-- A single compulsory rebase with the actual private state passed to the word walk. -/
-def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := name
   main := main hints
   elaborated := elaborated hints
@@ -54,7 +58,7 @@ def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit whe
     simp [ticket, count]
 
 /-- Clean materializes one fixed ticket. Its hint contains only the eight private state limbs. -/
-def generation : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
+@[expose] def generation : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
   channel := stateChannel
   trigger := .pull
   height := 1
@@ -64,7 +68,7 @@ def generation : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
   rowOf _ := 0
 
 /-- Physical singleton exchanging the outgoing private cursor for the next canonical boundary. -/
-def component (hints : List Bytes) : Component (ZMod p) where
+@[expose] def component (hints : List Bytes) : Component (ZMod p) where
   circuit := circuit hints
   generation := .preallocated generation
 

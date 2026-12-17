@@ -1,6 +1,9 @@
-import SP1Clean.FormalModel.TraceGen.Readers
-import SP1Clean.Native.Operations.AddOperation.Populate
+module
+
+public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.Native.Operations.AddOperation.Populate
 import SP1Clean.Math.WordEquality
+import Mathlib.Tactic.IntervalCases
 
 /-! # Trace generation — the `AddOperation` witness at built words
 
@@ -27,6 +30,8 @@ statements `JTypeEvent.JalTargets` / `ITypeEvent.JalrTargets` make about the exe
 The proof does not re-derive the carry chain: it goes through the gadget's own
 `AddOperation.spec_populate` (the result is a u64 whose `toBitVec64` is the `BitVec` sum) and back
 down through `Word.toNat`, which is injective on u64 words (`word_eq_of_toNat_eq`). -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

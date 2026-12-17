@@ -1,3 +1,6 @@
+/-
+Authors: Devon Tuma
+-/
 module
 
 public import Clean.Air.WitnessGeneration.Tally

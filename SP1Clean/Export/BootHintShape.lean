@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootHintCuts
-import ToClean.Gadgets.TablePadding
+module
+
+public import SP1Clean.Export.BootHintCuts
+public import ToClean.Gadgets.TablePadding
 
 /-! # Certifying the size and shape of the immutable node provider
 
@@ -8,37 +10,37 @@ padded table always contains at least one physical row. The reverse scan
 ignores that row when there are no nodes.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHintShape
 open Circuit Gadgets BootHintSpans BootHintCuts BootHintBalance
-
-private abbrev Fp := ZMod SP1Prime
 
 /-- Auxiliary columns at the same public capacity as the physical node table. -/
 structure Bank (m : Nat) where
   /-- Real nodes before rounding the table height up. -/
-  tags : Vector Fp m
+  tags : Vector SP1Field m
   /-- Each row records its length and two offsets. -/
-  spans : Vector (Span Fp) m
+  spans : Vector (Span SP1Field) m
 
 variable {n m : Nat}
 
 /-- The adder relation can equivalently be supplied by polynomial evaluation. -/
-def Valid (add : AddressSum.Inputs Fp → Prop) (weights : Vector Fp (n+1))
-    (flags : Vector Fp m) (bank : Bank m) : Prop :=
+@[expose] def Valid (add : AddressSum.Inputs SP1Field → Prop) (weights : Vector SP1Field (n+1))
+    (flags : Vector SP1Field m) (bank : Bank m) : Prop :=
   TablePadding.Equations (flags, bank.tags) ∧
   Scan add bank.tags.toList bank.spans.toList ∧
   LogUpBalanced (ledger bank.tags.toList bank.spans.toList ++ marked weights)
 
 /-- Characterization for the proof only. No length list is supplied to the checker. -/
-def Canonical (ns : List Nat) (flags : Vector Fp m) (bank : Bank m) : Prop :=
+@[expose] def Canonical (ns : List Nat) (flags : Vector SP1Field m) (bank : Bank m) : Prop :=
   ns.length ≤ m ∧
   (∀ i : Fin m, bank.tags[i.val] = if i.val < ns.length then 1 else 0) ∧
   2 ^ Nat.clog 2 ns.length ≤ m ∧
   (∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 ns.length then 1 else 0) ∧
   bank.spans.toList = schedule (m - ns.length) ns.reverse
 
-theorem valid_iff (flags : Vector Fp m) (bank : Bank m) (ns : List Nat) (room : total ns ≤ n)
-    (small : n < 2^48) (weights : Vector Fp (n+1))
+theorem valid_iff (flags : Vector SP1Field m) (bank : Bank m) (ns : List Nat) (room : total ns ≤ n)
+    (small : n < 2^48) (weights : Vector SP1Field (n+1))
     (bits : weights = Vector.ofFn fun i => if i.val ∈ ByteChunks.cuts ns then 1 else 0) :
     Valid AddressSum.Spec weights flags bank ↔ Canonical ns flags bank := by
   rw [Valid, bits, TablePadding.equations_spec]
@@ -53,7 +55,7 @@ theorem valid_iff (flags : Vector Fp m) (bank : Bank m) (ns : List Nat) (room : 
     rw [TablePadding.prefix_eq bank.tags fit tags]
     exact (checked_iff ns.length (m-ns.length) bank.spans.toList ns room small).mpr ⟨rfl, shape⟩
 
-theorem canonical_iff (ns : List Nat) (flags : Vector Fp m) :
+theorem canonical_iff (ns : List Nat) (flags : Vector SP1Field m) :
     (∃ bank, Canonical ns flags bank) ↔ 2 ^ Nat.clog 2 ns.length ≤ m ∧
       ∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 ns.length then 1 else 0 := by
   constructor
@@ -69,7 +71,7 @@ theorem canonical_iff (ns : List Nat) (flags : Vector Fp m) :
     simp
 
 /-- A live position carries the corresponding byte count in native pointer order. -/
-theorem length_at {ns : List Nat} {flags : Vector Fp m} {bank : Bank m}
+theorem length_at {ns : List Nat} {flags : Vector SP1Field m} {bank : Bank m}
     (ok : Canonical ns flags bank) (i : Fin m) (h : i.val < ns.length) :
     bank.spans[i.val].bytes = Address.ofNat (ns.reverse[i.val]'(by simpa using h)) := by
   have get (pad : Nat) (ks : List Nat) (j : Nat) (hj : j < ks.length) :
@@ -85,7 +87,7 @@ theorem length_at {ns : List Nat} {flags : Vector Fp m} {bank : Bank m}
   apply get
 
 /-- Positions after the last node have zero length, including occupied padding. -/
-theorem blank_at {ns : List Nat} {flags : Vector Fp m} {bank : Bank m}
+theorem blank_at {ns : List Nat} {flags : Vector SP1Field m} {bank : Bank m}
     (ok : Canonical ns flags bank) (i : Fin m) (h : ns.length ≤ i.val) :
     bank.spans[i.val] = blank := by
   have get (pad : Nat) (ks : List Nat) (j : Nat) (hj : ks.length ≤ j)

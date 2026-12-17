@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Math.FieldBounds
 public import Clean.Circuit.Basic
 public import Clean.Circuit.StructEvalSimprocs
 public import Clean.Utils.Field
@@ -18,25 +19,6 @@ reassembles the 64-bit value. Everything is field-generic over `ZMod p` with
 namespace SP1Clean
 
 variable {p : ℕ}
-
-/-- A limb bound suffices for modular arithmetic without assuming primality.
-Activate this instance locally where the bound is the intended premise.
-Using it globally would add the bound to definitions that only assume primality. -/
-theorem neZero_of_limb_bound [Fact (2 ^ 17 < p)] : NeZero p :=
-  ⟨(Nat.zero_lt_of_lt (Fact.out : 2 ^ 17 < p)).ne'⟩
-
-/-- SP1's limb bound supplies the field-size requirement of Clean's bit gadgets.
-Keep this local to the SP1 vocabulary. -/
-scoped instance instFactTwoLtOfLimbBound [Fact (2 ^ 17 < p)] : Fact (p > 2) :=
-  ⟨lt_trans (by decide : (2 : ℕ) < 2 ^ 17) Fact.out⟩
-
-/-- The `Mul`/`DivRem`/capstone strong field bound subsumes the project-standard `2^17` bound. -/
-instance instFact_2_17_of_2_24 [Fact (2 ^ 24 < p)] : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
-
-/-- The engine's machine-level bound (state axis `2^24+256`, memory axis `2^25+2^17`) subsumes
-the strong chip bound. Consumed by the timed grounding engine and the capstone layer, which
-carry `Fact (2 ^ 25 < p)`. -/
-instance instFact_2_24_of_2_25 [Fact (2 ^ 25 < p)] : Fact (2 ^ 24 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
 
 -- Project-wide `circuit_norm` augmentation. These four pure, terminating projections recur inline in
 -- `simp only [..., circuit_norm]` lists across chip soundness proofs (the `fromElements`/ProvableStruct
@@ -67,6 +49,10 @@ lemma isU64_of_cases [NeZero p] {w : Word (ZMod p)}
     (h0 : w[0].val < 2 ^ 16) (h1 : w[1].val < 2 ^ 16)
     (h2 : w[2].val < 2 ^ 16) (h3 : w[3].val < 2 ^ 16) : w.isU64 := by
   intro i; fin_cases i <;> simpa [isU64]
+
+/-- The inactive word satisfies the same limb bounds over every nontrivial modulus. -/
+lemma isU64_zero [NeZero p] : isU64 (#v[0, 0, 0, 0] : Word (ZMod p)) :=
+  isU64_of_cases (by simp) (by simp) (by simp) (by simp)
 
 lemma lt_cases_of_isU64 [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
     w[0].val < 2 ^ 16 ∧ w[1].val < 2 ^ 16 ∧ w[2].val < 2 ^ 16 ∧ w[3].val < 2 ^ 16 :=
@@ -131,7 +117,7 @@ lemma toBitVec128_toNat [NeZero p] {w : Word (ZMod p)} (hw : w.isU64) :
 /-- The constant word `#v[4,0,0,0]` (the "+4" PC increment used by Jal/Jalr/Branch) is a valid u64. -/
 lemma isU64_four [NeZero p] [Fact (2 ^ 17 < p)] :
     isU64 (#v[(4 : ZMod p), 0, 0, 0] : Word (ZMod p)) := by
-  have h4lt : (4 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have h4lt : (4 : ℕ) < p := lt_of_limb_bound (by decide)
   refine isU64_of_cases ?_ ?_ ?_ ?_ <;>
     simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
       List.getElem_cons_succ, show (4 : ZMod p) = ((4 : ℕ) : ZMod p) from by norm_cast,
@@ -232,7 +218,7 @@ lemma val_8_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (8 : ZMod p) ≠ 0 := by
 two corollaries below (divisibility + the `< 2^16` bound). -/
 lemma val_eq_mul_inv_four_mul_four [Fact p.Prime] [Fact (2 ^ 17 < p)] {x : ZMod p}
     (h : (x * (4 : ZMod p)⁻¹).val < 2 ^ 14) : x.val = (x * (4 : ZMod p)⁻¹).val * 4 := by
-  have hp : (131072 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (131072 : ℕ) < p := Fact.out (p := 2 ^ 17 < p)
   have h41 : (4 : ZMod p)⁻¹ * 4 = 1 := inv_mul_cancel₀ val_4_ne_zero
   conv_lhs => rw [show x = (x * (4 : ZMod p)⁻¹) * 4 by rw [mul_assoc, h41, mul_one]]
   rw [ZMod.val_mul, val_4_zmod_p, Nat.mod_eq_of_lt (by omega)]
@@ -269,7 +255,7 @@ Used by the Sub borrow-chain limb lift: feeding `bbar := 65535 - b[i]` (a genuin
 as in the Add carry chain. -/
 lemma val_compl_65535 [NeZero p] [Fact (2 ^ 17 < p)] {x : ZMod p} (hx : x.val < 2 ^ 16) :
     (((65535 : ℕ) : ZMod p) - x).val = 65535 - x.val := by
-  have hp : (131072 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (131072 : ℕ) < p := Fact.out (p := 2 ^ 17 < p)
   have hxle : x.val ≤ 65535 := by omega
   have hcast : ((65535 - x.val : ℕ) : ZMod p) = ((65535 : ℕ) : ZMod p) - x := by
     rw [Nat.cast_sub hxle, ZMod.natCast_zmod_val]

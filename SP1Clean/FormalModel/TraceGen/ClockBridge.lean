@@ -1,6 +1,8 @@
-import SP1Clean.FormalModel.TraceGen.Events
-import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.Semantics.Execution.Schedule
+module
+
+public import SP1Clean.FormalModel.TraceGen.Events
+public import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Execution.Schedule
 
 /-!
 # The trace layer's clock literals are the machine model's constants
@@ -21,6 +23,8 @@ This matters at exactly one seam. A generator producing events from a Sail execu
 clocks through `clockAt` and `microValue`; the events it emits owe `WellFormed`, which is stated in
 literals. These lemmas are what let one discharge the other.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

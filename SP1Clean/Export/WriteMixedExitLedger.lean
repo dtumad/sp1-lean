@@ -46,9 +46,10 @@ private theorem core_header (w : EnsembleWitness (HostObserved.ensemble image so
     HostFinalMemory.baseWitness_publicInput,HostObserved.baseWitness_publicInput]
 
 private theorem core_calls (w : EnsembleWitness (HostObserved.ensemble image source target finish)) :
-    (LocalCore.systemTable (core w) 3).table = (raw w (.host .ecall)).table.map (·.extract 0 (HostCallProjection.original (p := SP1Prime)).width) :=
+    (LocalCore.systemTable (core w) 3).table =
+      (raw w (.host .ecall)).table.map (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width) :=
   (HostLocalCore.hostCallTable_originalRows (hostWitness w)).trans
-    (congrArg (List.map (·.extract 0 (HostCallProjection.original (p := SP1Prime)).width)) (ecall_rows w))
+    (congrArg (List.map (·.extract 0 (SyscallInstrsChip.component (p := SP1Prime)).width)) (ecall_rows w))
 
 private theorem halt_data (old fresh : ProverData F) (cells : Array F) : haltRow old cells = haltRow fresh cells := rfl
 

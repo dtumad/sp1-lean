@@ -94,7 +94,7 @@ def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
 
 /-- MemoryBump's physical constraints force its decoded selector binary. -/
 theorem memoryBumpRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }) (constraints : table.Constraints)
+    (component : table.component = MemoryBumpChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (memoryBumpRow data physical).is_real = 0 ∨ (memoryBumpRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -105,7 +105,7 @@ theorem memoryBumpRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p
 
 /-- HALT's decoded selector is binary before any semantic Memory guarantee is available. -/
 theorem haltRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) (constraints : table.Constraints)
+    (component : table.component = HaltChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (haltRow data physical).is_real = 0 ∨ (haltRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -116,7 +116,7 @@ theorem haltRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
 
 /-- The syscall's decoded selector is binary independently of host behavior. -/
 theorem syscallRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) (constraints : table.Constraints)
+    (component : table.component = SyscallInstrsChip.component) (constraints : table.Constraints)
     (physical : Array (ZMod p)) (member : physical ∈ table.table) :
     (syscallInstrsRow data physical).is_real = 0 ∨ (syscallInstrsRow data physical).is_real = 1 := by
   have checked := constraints physical member
@@ -127,7 +127,7 @@ theorem syscallRow_binary (table : Table (ZMod p)) (data : ProverData (ZMod p))
 
 /-- Removing disabled refresh rows preserves the complete active Memory ledger. -/
 theorem memoryBumpRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = MemoryBumpChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (memoryBumpRow data) (·.is_real)).flatMap
           (fun row => (MemoryBumpChip.memoryPairs row).map Prod.snd) ∧
@@ -140,7 +140,7 @@ theorem memoryBumpRows_projection (table : Table (ZMod p)) (data : ProverData (Z
 
 /-- Removing disabled HALT rows preserves all three register pairs of every active occurrence. -/
 theorem haltRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = HaltChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (haltRow data) (·.is_real)).flatMap
           (fun row => (HaltChip.memoryPairs row).map Prod.snd) ∧
@@ -153,7 +153,7 @@ theorem haltRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p)
 
 /-- Removing disabled syscall rows preserves all three pairs, including the register write. -/
 theorem syscallRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) (constraints : table.Constraints) :
+    (component : table.component = SyscallInstrsChip.component) (constraints : table.Constraints) :
     producedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table (syscallInstrsRow data) (·.is_real)).flatMap
           (fun row => (SyscallInstrsChip.memoryPairs row).map Prod.snd) ∧

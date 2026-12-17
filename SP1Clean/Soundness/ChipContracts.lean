@@ -346,7 +346,7 @@ closed form `memoryBumpRow_closedForm` of `Soundness/BumpDecode.lean` — a rewr
 unification, so the decoded row's `valueFromOffset` body is never normalised. -/
 theorem memoryBump_evidence_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :
@@ -469,7 +469,7 @@ private lemma bump_val65536 : ((65536 : ZMod p)).val = 65536 := by
 recombined low clock (`ClkBound`) and the recombined high clock are genuine 24-bit values. -/
 theorem memoryBump_pushedMessage_clkFacts_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :
@@ -568,7 +568,7 @@ produced side of the widened memory balance — the row's pulled and pushed reco
 `compare_low`-selected difference evidence (`bump_clkNat_lt`). -/
 theorem memoryBump_isRefresh_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation })
+    (component : table.component = MemoryBumpChip.component)
     (constraints : table.Constraints) (byte : table.ChannelGuarantees byteChannel.toRaw)
     {row : Array (ZMod p)} (tableMem : row ∈ table.table)
     (real : (memoryBumpRow data row).is_real = 1) :

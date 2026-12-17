@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.BoundedWord
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Circuits.Gadgets.LtUnsigned
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import SP1Clean.FormalModel.Contracts.BoundedWord
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Circuits.Gadgets.LtUnsigned
+public import SP1Clean.Semantics.ISA.Decode
 
 /-! # A native unsigned constant-bound check
 
@@ -10,26 +12,28 @@ a full word, so bounds larger than the field characteristic do not become reduce
 The constructor computes comparison columns from the semantic input word.
 -/
 
+public section
+
 namespace SP1Clean.BoundedWord
 
 open Circuit SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def limit (bound : ℕ) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 bound)
+@[expose] def limit (bound : ℕ) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 bound)
 
 private theorem limit_value (bound : ℕ) (fits : bound < 2 ^ 64) :
     Word.toNat (limit (p := p) bound) = bound := by
   rw [limit, ← Word.toBitVec64_toNat (isU64_bitVecToWord _),
     toBitVec64_bitVecToWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
 
-def populate (bound : ℕ) (value : Word (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (bound : ℕ) (value : Word (ZMod p)) : Inputs (ZMod p) :=
   ⟨value, LtOperationUnsigned.populate value (limit bound)⟩
 
-def ProverAssumptions (bound : ℕ) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (bound : ℕ) (input : Inputs (ZMod p)) : Prop :=
   Spec bound input ∧ input.comparison = LtOperationUnsigned.populate input.value (limit bound)
 
-def main (bound : ℕ) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (bound : ℕ) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit input.value
   assertion LtOperationUnsigned.circuit ⟨input.value, const (limit bound), input.comparison, 1⟩
   assertZero (input.comparison.u16_compare_operation.bit - 1)
@@ -74,7 +78,7 @@ theorem completeness (bound : ℕ) (fits : bound < 2 ^ 64) :
 @[local circuit_norm] private theorem comparison_requirements :
     (LtOperationUnsigned.circuit (p := p)).channelsWithRequirements = [] := rfl
 
-def circuit (bound : ℕ) (fits : bound < 2 ^ 64) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (bound : ℕ) (fits : bound < 2 ^ 64) : GeneralFormalCircuit (ZMod p) Inputs unit where
   main := main bound
   elaborated := elaborated bound
   Spec input _ _ := Spec bound input

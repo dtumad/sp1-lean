@@ -1,13 +1,15 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReaderImmutable
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `LoadX0` chip row as a `GeneralFormalCircuit`
@@ -27,6 +29,8 @@ written). The opcode fed to the reader is the weighted selector sum
 The chip `Spec` is the composition of the sub-circuits' own `Spec`s + the proven selector binaries / the
 `is_real`-binary fact + the three per-width alignment equations + the two `op_a_0` forcing gates (which
 pin `op_a_0 = is_real`, i.e. `op_a = x0` on real rows). Output is the extracted `Columns`. -/
+
+public section
 
 namespace SP1Clean.LoadX0Chip
 
@@ -74,8 +78,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -95,15 +99,15 @@ theorem eval_inputs {F : Type} [FiniteField F]
 
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- The umbrella `is_real` selector — the sum of the seven mutually-exclusive opcode flags. -/
-@[reducible] def isReal (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p :=
   input.is_lb + input.is_lbu + input.is_lh + input.is_lhu + input.is_lw + input.is_lwu + input.is_ld
 
 /-- The weighted opcode value fed to the reader's Program bus. -/
-@[reducible] def opcodeVal (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def opcodeVal (input : Inputs (ZMod p)) : ZMod p :=
   29 * input.is_lb + 32 * input.is_lbu + 30 * input.is_lh + 33 * input.is_lhu
     + 31 * input.is_lw + 34 * input.is_lwu + 35 * input.is_ld
 
@@ -113,7 +117,7 @@ offset bits); `MemoryAccess` is a read (`new_value = prev_value`) at the 48-bit 
 `ITypeReaderImmutable` reads op_a / op_b (opcode the weighted selector sum). The seven selector binaries,
 the `is_real` binary, the three per-width alignment gates, and the two `op_a_0` forcing gates are imposed
 directly. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
     + input.is_lw + input.is_lwu + input.is_ld
   let opcode := 29 * input.is_lb + 32 * input.is_lbu + 30 * input.is_lh + 33 * input.is_lhu
@@ -193,7 +197,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 the `MemoryAccess` timestamp monotonicity (a read), the `ITypeReaderImmutable` adapter facts (op_a/op_b
 reads + the `op_a_0` read-zeroing — the loaded word is discarded), the seven selector binaries, the
 `is_real`-binary fact, the three per-width alignment equations, and the two `op_a_0` forcing gates. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], isReal input⟩

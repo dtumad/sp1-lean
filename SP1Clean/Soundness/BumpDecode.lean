@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.TypedInteractions
-import SP1Clean.Soundness.FinishedChannels
-import SP1Clean.Soundness.StateCanon
+module
+
+public import SP1Clean.Soundness.TypedInteractions
+public import SP1Clean.Soundness.FinishedChannels
+public import SP1Clean.Soundness.StateCanon
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
-import SP1Clean.Soundness.SyscallRowSemantics
+public import SP1Clean.Soundness.SyscallRowSemantics
 
 /-! # Typed decoders for system tables
 
@@ -19,6 +21,8 @@ semantic `Spec`s are extracted by `Table.weakSoundness`: the bump circuits' `Ass
 `True` and their byte-pull guarantees are grounded by `sp1_finishedChannel_guarantees` — the W3
 partition re-cut that placed the bump tables on the byte bus's consumer side. -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean
@@ -30,16 +34,16 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The MemoryBump table's stable position in the 55-table layout. -/
-def memoryBumpIndex : ℕ := instructionTableCount + nonBumpProviderTableCount
+@[expose] def memoryBumpIndex : ℕ := instructionTableCount + nonBumpProviderTableCount
 
 /-- The StateBump table's stable position in the 55-table layout. -/
-def stateBumpIndex : ℕ := instructionTableCount + stateSilentProviderTableCount
+@[expose] def stateBumpIndex : ℕ := instructionTableCount + stateSilentProviderTableCount
 
 /-- The Halt table's stable position in the 55-table layout. -/
-def haltIndex : ℕ := instructionTableCount + stateSilentProviderTableCount + 1
+@[expose] def haltIndex : ℕ := instructionTableCount + stateSilentProviderTableCount + 1
 
 /-- The `SyscallInstrs` table's stable position: last, so every index above is unchanged. -/
-def syscallInstrsIndex : ℕ := instructionTableCount + stateSilentProviderTableCount + 2
+@[expose] def syscallInstrsIndex : ℕ := instructionTableCount + stateSilentProviderTableCount + 2
 
 theorem syscallInstrsIndex_lt_tablesLength (witness : EnsembleWitness (sp1Ensemble (p := p))) :
     syscallInstrsIndex < witness.tables.length := by
@@ -66,22 +70,22 @@ theorem haltIndex_lt_tablesLength (witness : EnsembleWitness (sp1Ensemble (p := 
     sp1Ensemble_tables, sp1Tables_length, sp1ProviderTables_length]
 
 /-- The physical `SyscallInstrs` table selected by the stable ensemble layout. -/
-noncomputable def syscallInstrsTable
+@[expose] noncomputable def syscallInstrsTable
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : Table (ZMod p) :=
   witness.tables[syscallInstrsIndex]'(syscallInstrsIndex_lt_tablesLength witness)
 
 /-- The physical MemoryBump table selected by the stable ensemble layout. -/
-noncomputable def memoryBumpTable
+@[expose] noncomputable def memoryBumpTable
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : Table (ZMod p) :=
   witness.tables[memoryBumpIndex]'(memoryBumpIndex_lt_tablesLength witness)
 
 /-- The physical StateBump table selected by the stable ensemble layout. -/
-noncomputable def stateBumpTable
+@[expose] noncomputable def stateBumpTable
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : Table (ZMod p) :=
   witness.tables[stateBumpIndex]'(stateBumpIndex_lt_tablesLength witness)
 
 /-- The physical Halt table selected by the stable ensemble layout. -/
-noncomputable def haltTable
+@[expose] noncomputable def haltTable
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : Table (ZMod p) :=
   witness.tables[haltIndex]'(haltIndex_lt_tablesLength witness)
 
@@ -108,7 +112,7 @@ noncomputable def haltTable
 /-- The stable MemoryBump position carries the MemoryBump circuit. -/
 theorem memoryBumpTable_component
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (memoryBumpTable witness).component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation } := by
+    (memoryBumpTable witness).component = MemoryBumpChip.component := by
   unfold memoryBumpTable
   have aligned := witness.same_circuits memoryBumpIndex (by
     simp [memoryBumpIndex, instructionTableCount, nonBumpProviderTableCount,
@@ -118,7 +122,7 @@ theorem memoryBumpTable_component
 /-- The stable StateBump position carries the StateBump circuit. -/
 theorem stateBumpTable_component
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (stateBumpTable witness).component = { circuit := StateBumpChip.circuit, Assumptions := (StateBumpChip.circuit).Assumptions, generation := StateBumpChip.generation } := by
+    (stateBumpTable witness).component = StateBumpChip.component := by
   unfold stateBumpTable
   have aligned := witness.same_circuits stateBumpIndex (by
     simp [stateBumpIndex, instructionTableCount, stateSilentProviderTableCount,
@@ -128,7 +132,7 @@ theorem stateBumpTable_component
 /-- The stable Halt position carries the Halt circuit. -/
 theorem haltTable_component
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (haltTable witness).component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } := by
+    (haltTable witness).component = HaltChip.component := by
   unfold haltTable
   have aligned := witness.same_circuits haltIndex (by
     simp [haltIndex, instructionTableCount, stateSilentProviderTableCount,
@@ -138,7 +142,7 @@ theorem haltTable_component
 /-- The stable `SyscallInstrs` position carries the syscall circuit. -/
 theorem syscallInstrsTable_component
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (syscallInstrsTable witness).component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } := by
+    (syscallInstrsTable witness).component = SyscallInstrsChip.component := by
   unfold syscallInstrsTable
   have aligned := witness.same_circuits syscallInstrsIndex (by
     simp [syscallInstrsIndex, instructionTableCount, stateSilentProviderTableCount,
@@ -147,13 +151,13 @@ theorem syscallInstrsTable_component
 
 /-- The Memory record a MemoryBump row pulls — the old register record (the ZMod-level mirror of
 the circuit's `pulledMsg`). -/
-def MemoryBumpChip.pulledMessage (r : MemoryBumpChip.Inputs (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def MemoryBumpChip.pulledMessage (r : MemoryBumpChip.Inputs (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨r.access.access_timestamp.prev_high, r.access.access_timestamp.prev_low,
     r.addr, 0, 0, r.access.prev_value⟩
 
 /-- The Memory record a MemoryBump row pushes — the same value at the refreshed canonical
 timestamp (the ZMod-level mirror of the circuit's `pushedMsg`). -/
-def MemoryBumpChip.pushedMessage (r : MemoryBumpChip.Inputs (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def MemoryBumpChip.pushedMessage (r : MemoryBumpChip.Inputs (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨r.clk_24_32 + r.clk_32_48 * 256, r.clk_0_16 + r.clk_16_24 * 65536,
     r.addr, 0, 0, r.access.prev_value⟩
 
@@ -191,12 +195,12 @@ the `ProvableStruct` evaluator at the theorem head; `stateBumpRow_eq`/`memoryBum
 the evaluated form where the interaction-evaluation lemmas need it. -/
 
 /-- A StateBump table row decoded into the chip's semantic `Inputs`. -/
-noncomputable def stateBumpRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
+@[expose] noncomputable def stateBumpRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
     StateBumpChip.Inputs (ZMod p) :=
   valueFromOffset StateBumpChip.Inputs 0 (Environment.fromArray row data)
 
 /-- A MemoryBump table row decoded into the chip's semantic `Inputs`. -/
-noncomputable def memoryBumpRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
+@[expose] noncomputable def memoryBumpRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
     MemoryBumpChip.Inputs (ZMod p) :=
   valueFromOffset MemoryBumpChip.Inputs 0 (Environment.fromArray row data)
 
@@ -250,7 +254,7 @@ theorem memoryBumpMain_memoryInteractions [Fact (2 ^ 17 < p)]
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the StateBump pulled-message projection. -/
-theorem eval_stateBump_pulledMsg [Fact p.Prime] (env : Environment (ZMod p))
+private theorem eval_stateBump_pulledMsg [Fact p.Prime] (env : Environment (ZMod p))
     (r : Var StateBumpChip.Inputs (ZMod p)) :
     Eval.eval env (StateBumpChip.pulledMsg r) =
       StateBumpChip.pulledMessage (Eval.eval env r) := by
@@ -258,7 +262,7 @@ theorem eval_stateBump_pulledMsg [Fact p.Prime] (env : Environment (ZMod p))
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the StateBump pushed-message projection. -/
-theorem eval_stateBump_pushedMsg [Fact p.Prime] (env : Environment (ZMod p))
+private theorem eval_stateBump_pushedMsg [Fact p.Prime] (env : Environment (ZMod p))
     (r : Var StateBumpChip.Inputs (ZMod p)) :
     Eval.eval env (StateBumpChip.pushedMsg r) =
       StateBumpChip.pushedMessage (Eval.eval env r) := by
@@ -273,7 +277,7 @@ close by `rfl` with every `Eval.eval` leaf kept opaque. -/
 
 /-- Component-wise evaluation of the innermost five-column timestamp block of the shared
 `MemoryAccessCols` carrier. -/
-theorem eval_bumpAccessTimestamp {F : Type} [FiniteField F]
+private theorem eval_bumpAccessTimestamp {F : Type} [FiniteField F]
     (env : Environment F) (ts : Circuits.Types.MemoryAccessTimestamp (Expression F)) :
     Eval.eval env ts =
       ({ prev_high := Eval.eval env ts.prev_high,
@@ -286,7 +290,7 @@ theorem eval_bumpAccessTimestamp {F : Type} [FiniteField F]
   rfl
 
 /-- Component-wise evaluation of the `MemoryAccessCols` carrier. -/
-theorem eval_bumpAccessCols {F : Type} [FiniteField F]
+private theorem eval_bumpAccessCols {F : Type} [FiniteField F]
     (env : Environment F) (cols : Circuits.Types.MemoryAccessCols (Expression F)) :
     Eval.eval env cols =
       ({ prev_value := Eval.eval env cols.prev_value,
@@ -296,7 +300,7 @@ theorem eval_bumpAccessCols {F : Type} [FiniteField F]
   rfl
 
 /-- Component-wise evaluation of the MemoryBump input row. -/
-theorem eval_bumpInputs {F : Type} [FiniteField F]
+private theorem eval_bumpInputs {F : Type} [FiniteField F]
     (env : Environment F) (r : MemoryBumpChip.Inputs (Expression F)) :
     Eval.eval env r =
       ({ access := Eval.eval env r.access,
@@ -310,7 +314,7 @@ theorem eval_bumpInputs {F : Type} [FiniteField F]
   rfl
 
 /-- Component-wise evaluation of a Memory bus message. -/
-theorem eval_memoryMsgStruct {F : Type} [FiniteField F]
+private theorem eval_memoryMsgStruct {F : Type} [FiniteField F]
     (env : Environment F) (m : MemoryMsg (Expression F)) :
     Eval.eval env m =
       ({ clk_high := Eval.eval env m.clk_high,
@@ -335,7 +339,7 @@ theorem eval_memoryBump_pulledMsg [Fact p.Prime] (env : Environment (ZMod p))
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the MemoryBump pushed-message projection. -/
-theorem eval_memoryBump_pushedMsg [Fact p.Prime] (env : Environment (ZMod p))
+private theorem eval_memoryBump_pushedMsg [Fact p.Prime] (env : Environment (ZMod p))
     (r : Var MemoryBumpChip.Inputs (ZMod p)) :
     Eval.eval env (MemoryBumpChip.pushedMsg r) =
       MemoryBumpChip.pushedMessage (Eval.eval env r) := by
@@ -419,7 +423,7 @@ theorem memoryBumpMain_shallowConstraints
 /-- The StateBump table's typed State view: per physical row, the decoded semantic pull/push pair
 (the provider-segment analogue of `DecodedInstructionRow.stateInteractions_eq`). -/
 theorem stateBumpTable_typedState_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := StateBumpChip.circuit, Assumptions := (StateBumpChip.circuit).Assumptions, generation := StateBumpChip.generation }) :
+    (component : table.component = StateBumpChip.component) :
     typedTableInteractionsWith table stateChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pulledIfValue stateChannel
@@ -428,7 +432,6 @@ theorem stateBumpTable_typedState_of_component (table : Table (ZMod p)) (data : 
          TypedInteraction.pushedIfValue stateChannel
            (stateBumpRow data row).is_real
            (StateBumpChip.pushedMessage (stateBumpRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -476,7 +479,7 @@ theorem stateBumpTable_typedState (witness : EnsembleWitness (sp1Ensemble (p := 
 /-- The MemoryBump table's typed Memory view: per physical row, the decoded old-record pull and
 refreshed push. -/
 theorem memoryBumpTable_typedMemory_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }) :
+    (component : table.component = MemoryBumpChip.component) :
     typedTableInteractionsWith table memoryChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pulledIfValue memoryChannel
@@ -485,7 +488,6 @@ theorem memoryBumpTable_typedMemory_of_component (table : Table (ZMod p)) (data 
          TypedInteraction.pushedIfValue memoryChannel
            (memoryBumpRow data row).is_real
            (MemoryBumpChip.pushedMessage (memoryBumpRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -590,12 +592,11 @@ theorem publicValuesChannel_interaction_guarantees [Fact p.Prime] (env : Environ
 trivial `Assumptions`, the row's constraints, and the byte/state guarantees — byte grounded by the
 finished-channel engine (the bump tables sit on its consumer side), State's guarantee `True`. -/
 theorem stateBumpTable_spec_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := StateBumpChip.circuit, Assumptions := (StateBumpChip.circuit).Assumptions, generation := StateBumpChip.generation })
+    (component : table.component = StateBumpChip.component)
     (sameData : table.data = data)
     (tableConstraints : table.Constraints) (byteGuarantees : table.ChannelGuarantees byteChannel.toRaw) :
     ∀ row ∈ table.table,
       StateBumpChip.Spec (stateBumpRow data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   intro row rowMem
   have hlist : table.component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw] := by
@@ -673,7 +674,7 @@ private theorem memoryBumpRow_spec_of_facts
   -- Cross from `Component.Spec` to the chip `Spec` in two head-congruent steps (`rowInput` is
   -- definitionally `memoryBumpRow`'s `valueFromOffset` body), so the unifier never descends into
   -- the nested-carrier `Spec` conjuncts.
-  show MemoryBumpChip.Spec (Component.rowInput { circuit := MemoryBumpChip.circuit, Assumptions := (MemoryBumpChip.circuit).Assumptions, generation := MemoryBumpChip.generation }
+  show MemoryBumpChip.Spec (Component.rowInput MemoryBumpChip.component
     (Environment.fromArray row witness.data))
   exact spec
 
@@ -701,7 +702,7 @@ theorem memoryBumpTable_spec (witness : EnsembleWitness (sp1Ensemble (p := p)))
 /-- The active rows of the MemoryBump table (mirror of `realStateBumpRows`).  Padding rows stay in
 the physical table but denote no refresh edge; the with-bump Memory balance sums exactly this
 filtered list. -/
-noncomputable def realMemoryBumpRows
+@[expose] noncomputable def realMemoryBumpRows
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : List (Array (ZMod p)) :=
   (memoryBumpTable witness).table.filter fun row =>
     (memoryBumpRow witness.data row).is_real = 1
@@ -719,7 +720,7 @@ theorem mem_realMemoryBumpRows (witness : EnsembleWitness (sp1Ensemble (p := p))
 
 /-- The active rows of the StateBump table.  Padding rows stay in the physical table but denote no
 canonicalization edge; the with-bump State balance sums exactly this filtered list. -/
-noncomputable def realStateBumpRows
+@[expose] noncomputable def realStateBumpRows
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : List (Array (ZMod p)) :=
   (stateBumpTable witness).table.filter fun row =>
     (stateBumpRow witness.data row).is_real = 1
@@ -741,7 +742,7 @@ of its bus messages, the per-row typed enumeration of all four gated buses plus 
 the `weakSoundness` `Spec` extraction, and the active-row filter. -/
 
 /-- A Halt table row decoded into the chip's semantic `Inputs`. -/
-noncomputable def haltRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
+@[expose] noncomputable def haltRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
     HaltChip.Inputs (ZMod p) :=
   valueFromOffset HaltChip.Inputs 0 (Environment.fromArray row data)
 
@@ -755,7 +756,7 @@ theorem haltRow_eq [Fact p.Prime] (data : ProverData (ZMod p)) (row : Array (ZMo
   (eval_varFromOffset_valueFromOffset _ _ _).symm
 
 /-- A `SyscallInstrs` table row decoded into the chip's semantic `Inputs`. -/
-noncomputable def syscallInstrsRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
+@[expose] noncomputable def syscallInstrsRow (data : ProverData (ZMod p)) (row : Array (ZMod p)) :
     SyscallInstrsChip.Inputs (ZMod p) :=
   valueFromOffset SyscallInstrsChip.Inputs 0 (Environment.fromArray row data)
 
@@ -769,49 +770,49 @@ theorem syscallInstrsRow_eq [Fact p.Prime] (data : ProverData (ZMod p)) (row : A
   (eval_varFromOffset_valueFromOffset _ _ _).symm
 
 /-- One syscall register read's pulled prior record. -/
-def SyscallInstrsChip.memPulledMessage (r : SyscallInstrsChip.Inputs (ZMod p))
+@[expose] def SyscallInstrsChip.memPulledMessage (r : SyscallInstrsChip.Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (ZMod p)) (idx : ZMod p) : MemoryMsg (ZMod p) :=
   ⟨r.state.clk_high, block.access_timestamp.prev_low, idx, 0, 0, block.prev_value⟩
 
 /-- One syscall register access's read-back record at this row's access clock, carrying `value` —
 the prior word for a pure read, the *written* word for `t0`. That `value` parameter is the whole
 difference from the halt table's version, which only ever reads. -/
-def SyscallInstrsChip.memPushedMessage (r : SyscallInstrsChip.Inputs (ZMod p))
+@[expose] def SyscallInstrsChip.memPushedMessage (r : SyscallInstrsChip.Inputs (ZMod p))
     (idx off : ZMod p) (value : Word (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536 + off, idx, 0, 0, value⟩
 
 /-- The Exit message a real halt-arm syscall row pushes — the reduced `op_b` word. -/
-def SyscallInstrsChip.exitMessage (r : SyscallInstrsChip.Inputs (ZMod p)) : ExitMsg (ZMod p) :=
+@[expose] def SyscallInstrsChip.exitMessage (r : SyscallInstrsChip.Inputs (ZMod p)) : ExitMsg (ZMod p) :=
   ⟨r.op_b_memory.prev_value[0] +
     (r.op_b_memory.prev_value[1] +
       (r.op_b_memory.prev_value[2] + r.op_b_memory.prev_value[3] * 65536) * 65536) * 65536⟩
 
 /-- The State message a halt row pulls — the pre-syscall `(clk, pc)`. -/
-def HaltChip.statePulledMessage (r : HaltChip.Inputs (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def HaltChip.statePulledMessage (r : HaltChip.Inputs (ZMod p)) : StateMsg (ZMod p) :=
   ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536,
     r.state.pc[0], r.state.pc[1], r.state.pc[2]⟩
 
 /-- The State message a halt row pushes — the halted `(clk + 264, haltPc = (1, 0, 0))`. -/
-def HaltChip.statePushedMessage (r : HaltChip.Inputs (ZMod p)) : StateMsg (ZMod p) :=
+@[expose] def HaltChip.statePushedMessage (r : HaltChip.Inputs (ZMod p)) : StateMsg (ZMod p) :=
   ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536 + 264, 1, 0, 0⟩
 
 /-- The Program message a halt row pulls — the committed `ECALL x5, x10, x11` at its pc. -/
-def HaltChip.programMessage (r : HaltChip.Inputs (ZMod p)) : ProgramMsg (ZMod p) :=
+@[expose] def HaltChip.programMessage (r : HaltChip.Inputs (ZMod p)) : ProgramMsg (ZMod p) :=
   ⟨r.state.pc[0], r.state.pc[1], r.state.pc[2], 50, 5, #v[10, 0, 0, 0], #v[11, 0, 0, 0], 0, 0, 0⟩
 
 /-- One halt register read's pulled prior record. -/
-def HaltChip.memPulledMessage (r : HaltChip.Inputs (ZMod p))
+@[expose] def HaltChip.memPulledMessage (r : HaltChip.Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (ZMod p)) (idx : ZMod p) : MemoryMsg (ZMod p) :=
   ⟨r.state.clk_high, block.access_timestamp.prev_low, idx, 0, 0, block.prev_value⟩
 
 /-- One halt register read's read-back record at this row's access clock. -/
-def HaltChip.memPushedMessage (r : HaltChip.Inputs (ZMod p))
+@[expose] def HaltChip.memPushedMessage (r : HaltChip.Inputs (ZMod p))
     (block : Circuits.Types.RegisterAccessCols (ZMod p)) (idx off : ZMod p) : MemoryMsg (ZMod p) :=
   ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536 + off, idx, 0, 0,
     block.prev_value⟩
 
 /-- The Exit message a real halt row pushes — the reduced `x10` word. -/
-def HaltChip.exitMessage (r : HaltChip.Inputs (ZMod p)) : ExitMsg (ZMod p) :=
+@[expose] def HaltChip.exitMessage (r : HaltChip.Inputs (ZMod p)) : ExitMsg (ZMod p) :=
   ⟨r.x10_memory.prev_value[0] +
     (r.x10_memory.prev_value[1] +
       (r.x10_memory.prev_value[2] + r.x10_memory.prev_value[3] * 65536) * 65536) * 65536⟩
@@ -832,7 +833,7 @@ theorem HaltChip.eval_inputs (env : Environment (ZMod p))
 /-- The Halt table's typed State view: per physical row, the decoded pre-syscall pull and halted
 push. -/
 theorem haltTable_typedState_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) :
+    (component : table.component = HaltChip.component) :
     typedTableInteractionsWith table stateChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pulledIfValue stateChannel
@@ -841,7 +842,6 @@ theorem haltTable_typedState_of_component (table : Table (ZMod p)) (data : Prove
          TypedInteraction.pushedIfValue stateChannel
            (haltRow data row).is_real
            (HaltChip.statePushedMessage (haltRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -877,7 +877,7 @@ theorem haltTable_typedState (witness : EnsembleWitness (sp1Ensemble (p := p))) 
 `(clk + 264, next_pc)` push. This is the table's entry into the State trail — the reason registering
 it is not merely "two more buses go silent". -/
 theorem syscallInstrsTable_typedState_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) :
+    (component : table.component = SyscallInstrsChip.component) :
     typedTableInteractionsWith table stateChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pulledIfValue stateChannel
@@ -888,7 +888,6 @@ theorem syscallInstrsTable_typedState_of_component (table : Table (ZMod p)) (dat
            (syscallInstrsRow data row).is_real
            (SyscallInstrsChip.statePushedMessage
              (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -926,11 +925,10 @@ theorem syscallInstrsTable_typedState (witness : EnsembleWitness (sp1Ensemble (p
 
 /-- One physical HALT row's Program view is its single gated ECALL pull, in any assembly. -/
 theorem haltRow_typedProgram_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) (row : Array (ZMod p)) :
+    (component : table.component = HaltChip.component) (row : Array (ZMod p)) :
     typedInteractionValuesWith table.component.operations programChannel (Environment.fromArray row data) =
       [TypedInteraction.pulledIfValue programChannel (haltRow data row).is_real
         (HaltChip.programMessage (haltRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -958,7 +956,7 @@ theorem haltTable_typedProgram (witness : EnsembleWitness (sp1Ensemble (p := p))
 `syscallInstrsTable_typedProgram` so the row's `ProgramMsg.RowSpec` can be read off at one
 environment. -/
 theorem syscallInstrsRow_typedProgram_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (component : table.component = SyscallInstrsChip.component)
     (row : Array (ZMod p)) :
     typedInteractionValuesWith table.component.operations programChannel
         (Environment.fromArray row data) =
@@ -966,7 +964,6 @@ theorem syscallInstrsRow_typedProgram_of_component (table : Table (ZMod p)) (dat
          (syscallInstrsRow data row).is_real
          (SyscallInstrsChip.programMessage
            (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -1012,7 +1009,7 @@ theorem syscallInstrsTable_typedProgram (witness : EnsembleWitness (sp1Ensemble 
 /-- The Halt table's typed Memory view: per physical row, the three decoded register
 read-prior/read-back pairs (`x5` at `+4`, `x10` at `+3`, `x11` at `+2`). -/
 theorem haltTable_typedMemory_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) :
+    (component : table.component = HaltChip.component) :
     typedTableInteractionsWith table memoryChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pulledIfValue memoryChannel
@@ -1039,7 +1036,6 @@ theorem haltTable_typedMemory_of_component (table : Table (ZMod p)) (data : Prov
            (haltRow data row).is_real
            (HaltChip.memPushedMessage (haltRow data row)
              (haltRow data row).x11_memory 11 2)] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1127,7 +1123,7 @@ walk needs it *per row*: the currency antecedent supplies `isU64 ∧ ClkBound` f
 pulls, and `channelGuarantees_of_consumedMessages` turns exactly that into the memory
 `ChannelGuarantees` the row's own `weakSoundness` consumes. -/
 theorem syscallInstrsRow_typedMemory_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (component : table.component = SyscallInstrsChip.component)
     (row : Array (ZMod p)) :
     typedInteractionValuesWith table.component.operations memoryChannel
         (Environment.fromArray row data) =
@@ -1161,7 +1157,6 @@ theorem syscallInstrsRow_typedMemory_of_component (table : Table (ZMod p)) (data
        (SyscallInstrsChip.memPushedMessage (syscallInstrsRow data row)
          (syscallInstrsRow data row).op_c 2
          (syscallInstrsRow data row).op_c_memory.prev_value)] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   apply (List.map_injective_iff.mpr TypedInteraction.raw_injective)
   rw [typedInteractionValuesWith_raw, Operations.interactionValuesWith_eq_map,
     component, Component.interactionsWith_eq]
@@ -1263,14 +1258,13 @@ theorem syscallInstrsTable_typedMemory (witness : EnsembleWitness (sp1Ensemble (
 There is no anti-gated companion — a many-row table cannot balance the verifier that way, which is
 exactly why the exit accounting is redesigned when the halt table retires. -/
 theorem syscallInstrsTable_typedExit_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation }) :
+    (component : table.component = SyscallInstrsChip.component) :
     typedTableInteractionsWith table exitChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pushedIfValue exitChannel
            (syscallInstrsRow data row).is_halt
            (SyscallInstrsChip.exitMessage
              (syscallInstrsRow data row))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1301,7 +1295,7 @@ theorem syscallInstrsTable_typedExit (witness : EnsembleWitness (sp1Ensemble (p 
 /-- The Halt table's typed Exit view: per physical row, the gated reduced-word push and the
 anti-gated zero push — the hand-off pair the verifier's ungated `⟨exit_code⟩` pull balances. -/
 theorem haltTable_typedExit_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
-    (component : table.component = { circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation }) :
+    (component : table.component = HaltChip.component) :
     typedTableInteractionsWith table exitChannel =
       table.table.flatMap fun row =>
         [TypedInteraction.pushedIfValue exitChannel
@@ -1310,7 +1304,6 @@ theorem haltTable_typedExit_of_component (table : Table (ZMod p)) (data : Prover
          TypedInteraction.pushedIfValue exitChannel
            (1 - (haltRow data row).is_real)
            (⟨0⟩ : ExitMsg (ZMod p))] := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   rw [typedTableInteractionsWith_eq_flatMap _ data]
   apply List.flatMap_congr
   intro row rowMem
@@ -1352,7 +1345,6 @@ private theorem haltTable_fullGuarantees
     {row : Array (ZMod p)} (rowMem : row ∈ (haltTable witness).table) :
     (haltTable witness).component.operations.FullGuarantees
       (Environment.fromArray row witness.data) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hlist : (haltTable witness).component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
        exitChannel.toRaw] := by
@@ -1388,11 +1380,10 @@ private theorem haltRow_spec_of_facts
     (memoryGuarantees : (haltTable witness).ChannelGuarantees memoryChannel.toRaw)
     {row : Array (ZMod p)} (rowMem : row ∈ (haltTable witness).table) :
     HaltChip.Spec (haltRow witness.data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hassump : (haltTable witness).component.CircuitAssumptions
       (Environment.fromArray row witness.data) := by
     rw [haltTable_component]
-    rw [show ∀ env, ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).CircuitAssumptions env = True from
+    rw [show ∀ env, (HaltChip.component (p := p)).CircuitAssumptions env = True from
       fun _ => HaltChip.circuit_Assumptions_apply _ _]
     trivial
   have spec := ((haltTable witness).component.weakSoundness
@@ -1400,7 +1391,7 @@ private theorem haltRow_spec_of_facts
     hassump (by simpa only [Table.environment, haltTable_data] using tableConstraints row rowMem)
     (haltTable_fullGuarantees witness byteGuarantees programGuarantees memoryGuarantees rowMem)).1
   rw [haltTable_component,
-    show ∀ env, ({ circuit := HaltChip.circuit, Assumptions := (HaltChip.circuit).Assumptions, generation := HaltChip.generation } : Component (ZMod p)).Spec env =
+    show ∀ env, (HaltChip.component (p := p)).Spec env =
         HaltChip.Spec (valueFromOffset HaltChip.Inputs 0 env) from
       fun _ => HaltChip.circuit_Spec_apply _ _ _] at spec
   exact spec
@@ -1427,7 +1418,7 @@ theorem haltTable_spec (witness : EnsembleWitness (sp1Ensemble (p := p)))
 
 /-- The active rows of the Halt table: at most one (the exit hand-off balance forces it), the
 halting shard's real ECALL witness row. -/
-noncomputable def realHaltRows
+@[expose] noncomputable def realHaltRows
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : List (Array (ZMod p)) :=
   (haltTable witness).table.filter fun row =>
     (haltRow witness.data row).is_real = 1
@@ -1445,7 +1436,7 @@ theorem mem_realHaltRows (witness : EnsembleWitness (sp1Ensemble (p := p)))
 table's five: the two extra buses are the ones only this chip speaks on, and both carry `True`, so
 D2's carve-outs stay *derived from balance* rather than promised here. -/
 private theorem syscallInstrsTable_fullGuarantees
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (byteGuarantees : table.ChannelGuarantees byteChannel.toRaw)
     (programGuarantees : table.ChannelGuarantees programChannel.toRaw)
@@ -1455,7 +1446,6 @@ private theorem syscallInstrsTable_fullGuarantees
     (rowMem : row ∈ table.table) :
     table.component.operations.FullGuarantees
       (Environment.fromArray row data) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hlist : table.component.circuit.channelsWithGuarantees =
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
        exitChannel.toRaw, syscallChannel.toRaw, publicValuesChannel.toRaw] := by
@@ -1491,7 +1481,7 @@ private theorem syscallInstrsTable_fullGuarantees
 **at this row's environment** rather than table-wide, because that is the form the walk can supply:
 its currency antecedent hands one row's pulls their `isU64 ∧ ClkBound` at a time. -/
 theorem syscallInstrsRow_spec_of_component
-    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = { circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation })
+    (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (tableConstraints : table.Constraints)
     (byteGuarantees : table.ChannelGuarantees byteChannel.toRaw)
@@ -1501,11 +1491,10 @@ theorem syscallInstrsRow_spec_of_component
       memoryChannel.toRaw (Environment.fromArray row data))
     (rowMem : row ∈ table.table) :
     SyscallInstrsChip.Spec (syscallInstrsRow data row) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hassump : table.component.CircuitAssumptions
       (Environment.fromArray row data) := by
     rw [component]
-    rw [show ∀ env, ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).CircuitAssumptions env = True from
+    rw [show ∀ env, (SyscallInstrsChip.component (p := p)).CircuitAssumptions env = True from
       fun _ => SyscallInstrsChip.circuit_Assumptions_apply _ _]
     trivial
   have spec := (table.component.weakSoundness
@@ -1514,7 +1503,7 @@ theorem syscallInstrsRow_spec_of_component
     (syscallInstrsTable_fullGuarantees table data component sameData byteGuarantees programGuarantees
       memoryGuarantees rowMem)).1
   rw [component,
-    show ∀ env, ({ circuit := SyscallInstrsChip.circuit, Assumptions := (SyscallInstrsChip.circuit).Assumptions, generation := SyscallInstrsChip.generation } : Component (ZMod p)).Spec env =
+    show ∀ env, (SyscallInstrsChip.component (p := p)).Spec env =
         SyscallInstrsChip.Spec (valueFromOffset SyscallInstrsChip.Inputs 0 env) from
       fun _ => SyscallInstrsChip.circuit_Spec_apply _ _ _] at spec
   exact spec
@@ -1553,7 +1542,7 @@ theorem syscallInstrsTable_spec (witness : EnsembleWitness (sp1Ensemble (p := p)
     (by simpa only [Table.environment, syscallInstrsTable_data] using memoryGuarantees row rowMem) rowMem
 
 /-- The active rows of the `SyscallInstrs` table. -/
-noncomputable def realSyscallInstrsRows
+@[expose] noncomputable def realSyscallInstrsRows
     (witness : EnsembleWitness (sp1Ensemble (p := p))) : List (Array (ZMod p)) :=
   (syscallInstrsTable witness).table.filter fun row =>
     (syscallInstrsRow witness.data row).is_real = 1

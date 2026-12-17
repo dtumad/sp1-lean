@@ -1,11 +1,16 @@
-import SP1Clean.Native.Chips.LoadByteStaticChip.Defs
-import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+module
+
+public import SP1Clean.Native.Chips.LoadByteStaticChip.Defs
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+import ToClean.Gadgets.Equality
 
 /-! # Semantic preservation at the alternative LoadByte consumer
 
 The alternative uses the existing input, row, assumptions and semantic specification.
 The proof consumes its two fixed lookups and preserves the original circuit's contract.
 -/
+
+public section
 
 namespace SP1Clean.LoadByteStaticChip
 
@@ -18,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 local instance : Fact (p > 512) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
 
 /-- Only this named occurrence is removed; equality of keys does not select occurrences. -/
-def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :=
+@[expose] def selectedRange (input : Var Inputs (ZMod p)) : AbstractInteraction (ZMod p) :=
   (byteChannel.pulledIf (input.is_lb + input.is_lbu)
     (⟨3, 0, input.selected_limb_low_byte,
       (input.selected_limb - input.selected_limb_low_byte) * Expression.const ((256 : ZMod p)⁻¹)⟩ :
@@ -123,7 +128,7 @@ theorem completeness :
     holds.2.2.1.2, holds.2.2.2⟩
 
 /-- The alternative circuit has exactly the existing semantic contract. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns where
   computableWitnesses := by
     intro n input env env'
     have original : FormalCircuitBase.ComputableWitnesses (F := ZMod p)

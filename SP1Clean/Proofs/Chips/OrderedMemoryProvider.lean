@@ -1,10 +1,13 @@
-import ToClean.Air.HintIndex
-import ToClean.Circuit.Guarded
-import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
-import SP1Clean.Native.Operations.OrderedBoundary
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import ToClean.Air.HintIndex
+public import ToClean.Circuit.Guarded
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
+public import SP1Clean.Native.Operations.OrderedBoundary
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Semantics.ISA.Decode
 import SP1Clean.Semantics.Memory.MemoryTable
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Canonical memory records with checked ordering
 
@@ -12,6 +15,8 @@ The same wrapper serves initialization and finalization. It preserves the provid
 record contract and constrains the control key to the canonical address plus one. The sentinel
 zero therefore precedes x0, and the increment cannot wrap for canonical 48-bit locations.
 -/
+
+public section
 
 namespace SP1Clean.OrderedMemoryProvider
 
@@ -120,7 +125,7 @@ theorem main_memory_interactions (name : String)
       contradiction) input offset
 
 /-- The bundled active row, retaining the payload semantics and strict address ordering. -/
-def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
+@[expose] def activeCircuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg)
     (binds : ∀ input output data, provider.Spec input output data → recordSpec output)
     (canonical : ∀ record, recordSpec record → MemoryBoundary.CanonicalSpec record) :
@@ -225,7 +230,7 @@ instance guardSupported (name : String) (recordSpec : MemoryMsg (ZMod p) → Pro
         exact False.elim (outside (List.mem_append_left _ registered)))
 
 /-- Boolean activity guards the complete ordered row, including its payload and control effects. -/
-def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
+@[expose] def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
     (binds : ∀ input output data, provider.Spec input output data → recordSpec output)
     (canonical : ∀ record, recordSpec record → MemoryBoundary.CanonicalSpec record) :
@@ -234,7 +239,7 @@ def circuit (name : String) (recordSpec : MemoryMsg (ZMod p) → Prop)
 
 /-- Follow the private ordering cursor, selecting complete inputs by their previous key.
 No count cell is installed: each cursor occurrence generates its own physical row. -/
-def generation (name providerName : String) :
+@[expose] def generation (name providerName : String) :
     Air.Flat.WitnessGeneration.Generation (ZMod p) (RowInput Payload) :=
   Witgen.HintIndex.unitDemand s!"{providerName}.{name}" (OrderedBoundary.channel name) .push
     (fun key => key[0].val + key[1].val * 65536 + key[2].val * 4294967296 +
@@ -242,7 +247,7 @@ def generation (name providerName : String) :
     (fun input => input.1.link.previous) (fun input => input.2)
 
 /-- Construct the control columns from the payload and its semantic address. -/
-def populate (payload : Payload (ZMod p)) (previous address : ℕ) : RowInput Payload (ZMod p) :=
+@[expose] def populate (payload : Payload (ZMod p)) (previous address : ℕ) : RowInput Payload (ZMod p) :=
   (⟨payload, OrderedBoundary.populate (bitVecToWord (BitVec.ofNat 64 previous))
     (bitVecToWord (BitVec.ofNat 64 (address + 1)))⟩, 1)
 

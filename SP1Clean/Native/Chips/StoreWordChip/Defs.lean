@@ -1,13 +1,15 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReaderImmutable
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `StoreWord` chip row as a `GeneralFormalCircuit`
@@ -22,6 +24,8 @@ Because the memory bus access is 8-byte-aligned, `StoreWord` is a **read-modify-
 merges the low two limbs of rs2 (`adapter.op_a_memory.prev_value[0..1]`) into the `offset_bit`-selected
 half of the read `prev_value`, leaving the other half equal to `prev_value`. The bus receives the merged
 8-byte `store_value`. -/
+
+public section
 
 namespace SP1Clean.StoreWordChip
 
@@ -58,8 +62,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -74,7 +78,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
 
 
 /-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
 /-- Compose the column blocks as Clean sub-circuits and assemble the extracted `Columns`.
@@ -82,7 +86,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
 `offset_bit`); `MemoryAccess` is a write (`new_value = store_value`) at the 48-bit address;
 `ITypeReaderImmutable` reads op_a (rs2) / op_b (rs1) (opcode `38 = SW`). The four read-modify-write
 `store_value` merge gates and the `is_real` binary gate are imposed directly. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let _ ← Readers.CPUState.circuit
     ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
   let addr_op ← AddressOperation.circuit
@@ -146,7 +150,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 offset booleans, the `MemoryAccess` timestamp monotonicity (whose `new_value` is `store_value`), the
 `ITypeReaderImmutable` adapter facts, the four read-modify-write `store_value` equations, and the
 `is_real`-binary fact. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
       ⟨input.op_b_val, input.op_c_imm, 0, 0, input.offset_bit, input.is_real⟩
       cols.address_operation ∧

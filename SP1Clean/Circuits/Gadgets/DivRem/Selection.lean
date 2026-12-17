@@ -1,3 +1,6 @@
+/-
+Authors: Devon Tuma
+-/
 module
 
 public import SP1Clean.Semantics.Specs.DivRem
@@ -24,7 +27,7 @@ lemma flags_val_sum {f0 f1 f2 f3 f4 f5 f6 f7 : ZMod p}
     (hsum : f0 + f1 + f2 + f3 + f4 + f5 + f6 + f7 = 1) :
     f0.val + f1.val + f2.val + f3.val + f4.val + f5.val + f6.val + f7.val = 1 := by
   have : Fact (1 < p) := ⟨by have := Fact.out (p := 2 ^ 17 < p); omega⟩
-  have hp : 8 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 8 < p := lt_of_limb_bound (by decide)
   have e0 : f0.val ≤ 1 := bool_val_le b0
   have e1 : f1.val ≤ 1 := bool_val_le b1
   have e2 : f2.val ≤ 1 := bool_val_le b2

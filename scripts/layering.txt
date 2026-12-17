@@ -27,6 +27,7 @@
 2   -             SP1Clean/Machine/Inventory/
 
 # 4 — semantic contracts and the row view they are read through.
+4   Semantics     SP1Clean/Semantics.lean
 4   FormalModel   SP1Clean/FormalModel/
 4   Semantics     SP1Clean/Semantics/Specs/Chips/
 4   Soundness     SP1Clean/Soundness/RowView.lean
@@ -40,6 +41,7 @@
 5   -             SP1Clean/Proofs/CircuitProofStart.lean
 
 # 6 — whole chips: circuits, their proofs, and the event -> row builders.
+6   Circuits      SP1Clean/Circuits.lean
 6   Native        SP1Clean/Native/Chips/
 6   -             SP1Clean/Proofs/Chips/
 6   FormalModel   SP1Clean/FormalModel/TraceGen/
@@ -56,6 +58,8 @@
 8   Soundness     SP1Clean/Alignment/
 
 # 9 — assembly: a trace record becomes built tables and an EnsembleWitness.
+9   Export        SP1Clean/Export.lean
+9   Machine       SP1Clean/Machine.lean
 9   Soundness     SP1Clean/Proofs/Completeness/
 9   Export        SP1Clean/Export/
 9   Machine       SP1Clean/Machine/Assembly/

@@ -1,5 +1,7 @@
-import SP1Clean.Circuits.Channels.Channels
-import ToClean.Circuit.Receipt
+module
+
+public import SP1Clean.Circuits.Channels.Channels
+public import ToClean.Circuit.Receipt
 
 /-! # Ordinary instruction observations for outgoing Sail bookkeeping
 
@@ -9,6 +11,8 @@ The registry proves these are the actual State emissions read by the existing de
 Ordered receipt consumption, count and endpoint binding remain separate ensemble obligations.
 -/
 
+public section
+
 namespace SP1Clean.InstructionReceipt
 
 open Circuit Channels
@@ -16,12 +20,12 @@ open Circuit Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Original successor State payloads, one gated occurrence per physical ordinary row. -/
-def channel : Channel (ZMod p) StateMsg where
+@[expose] def channel : Channel (ZMod p) StateMsg where
   name := "SP1OrdinaryStateReceipt"
   Guarantees _ _ := True
 
 /-- Publish an authenticated registry projection while composing the complete original chip. -/
-def circuit {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+@[expose] def circuit {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
     (provider : GeneralFormalCircuit (ZMod p) Input Output)
     (projection : Receipt.Projection (ZMod p) Input StateMsg) :
     GeneralFormalCircuit (ZMod p) Input Output :=

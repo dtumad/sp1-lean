@@ -1,13 +1,18 @@
-import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+module
+
+public import SP1Clean.Proofs.Chips.HostCommitChip.Ledger
+import Mathlib.Tactic.IntervalCases
 
 /-! # Historical PublicValues supplied by each original commitment bank row -/
+
+public section
 
 namespace SP1Clean.HostCommitChip
 open Circuit Channels
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The historical flag and digest payloads at the original physical bank slot. -/
-def publicMessages (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : List (PublicValueMsg (ZMod p)) :=
+@[expose] def publicMessages (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : List (PublicValueMsg (ZMod p)) :=
   if deferred then
     [PublicValueMsg.scalar 147 1,PublicValueMsg.atSlot 72 1 slot (input.call.arg2[0] + input.call.arg2[1] * 65536)]
   else PublicValueMsg.scalar 145 1 :: List.ofFn (fun i : Fin 4 =>

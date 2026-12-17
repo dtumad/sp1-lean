@@ -1,10 +1,15 @@
+module
+
+import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Proofs.Chips.DivRemChip.Extract
-import SP1Clean.Proofs.Chips.DivRemChip.Defs
-import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
+public import SP1Clean.Proofs.Chips.DivRemChip.Defs
+public import SP1Clean.Proofs.Chips.DivRemChip.Completeness.SubSpecs
 import SP1Clean.Proofs.Chips.DivRemChip.Completeness.OwnComplete
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Euclid
+import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 
 /-! # `DivRemChip` — honest arithmetic-core completeness
 
@@ -14,13 +19,15 @@ witness pins dumped by the populate closure; it never unfolds a generated Mul st
 type.
 -/
 
+public section
+
 namespace SP1Clean.DivRemChip.CoreComplete
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- Cell readback for the opaque evaluated Mul block.  The small `Eq.trans` is intentional: it
 crosses the component-wise evaluator spelling to Clean's generic `varFromOffset` theorem without
 asking unification to unfold the generated struct. -/
@@ -31,7 +38,6 @@ theorem evaluatedMulBlock_cell (env : Environment (ZMod p)) (off i : ℕ)
   refine Eq.trans ?_ (getElem_toElements_eval_varFromOffset env off i hi)
   simp [circuit_norm]
 
-set_option linter.unusedSectionVars false in
 /-- Flat populate pins identify the opaque evaluated Mul block. -/
 theorem evaluatedMulBlock_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
     (wit : Circuits.Types.MulOperation (ZMod p))
@@ -256,14 +262,12 @@ causes the simplifier to traverse every sibling block; the local lemmas avoid th
 -/
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalU16MSB_msb (env : Environment (ZMod p))
     (cols : Circuits.Types.U16MSBOperation (Expression (ZMod p))) :
     (Eval.eval env cols).msb = Expression.eval env cols.msb := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalIsEqualWord_result (env : Environment (ZMod p))
     (cols : Circuits.Types.IsEqualWordOperation (Expression (ZMod p))) :
     (Eval.eval env cols).is_diff_zero.result =
@@ -271,14 +275,12 @@ private theorem evalIsEqualWord_result (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalIsZeroWord_result (env : Environment (ZMod p))
     (cols : Circuits.Types.IsZeroWordOperation (Expression (ZMod p))) :
     (Eval.eval env cols).result = Expression.eval env cols.result := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalLtUnsigned_bit (env : Environment (ZMod p))
     (cols : Circuits.Types.LtOperationUnsigned (Expression (ZMod p))) :
     (Eval.eval env cols).u16_compare_operation.bit =
@@ -286,7 +288,6 @@ private theorem evalLtUnsigned_bit (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalAdd_value (env : Environment (ZMod p))
     (cols : Circuits.Types.AddOperation (Expression (ZMod p))) :
     (Eval.eval env cols).value =
@@ -294,14 +295,12 @@ private theorem evalAdd_value (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opA0 (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_a_0 = Expression.eval env cols.op_a_0 := by
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opBPrev (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_b_memory.prev_value =
@@ -309,7 +308,6 @@ private theorem evalRType_opBPrev (env : Environment (ZMod p))
   provable_struct_simp
 
 omit [Fact (2 ^ 24 < p)] in
-set_option linter.unusedSectionVars false in
 private theorem evalRType_opCPrev (env : Environment (ZMod p))
     (cols : Circuits.Types.RTypeReader (Expression (ZMod p))) :
     (Eval.eval env cols).op_c_memory.prev_value =

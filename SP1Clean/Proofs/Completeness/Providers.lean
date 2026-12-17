@@ -213,10 +213,6 @@ namespace U8Range
 
 open PairInputs (ofEntry traceInputs)
 
-/-- The `U8Range` provider as a flat-AIR component. A plain `def`, deliberately not an `abbrev`
-(see the note on `AddChip.component`). -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 /-- A well-formed occurrence builds a row the honest prover can complete. -/
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
@@ -266,9 +262,6 @@ namespace MSB
 high bit is derived in-circuit). -/
 def ofEntry (e : TraceGen.ByteEntry) : Inputs (ZMod p) :=
   ⟨(e.b : ZMod p), (e.multiplicity : ZMod p)⟩
-
-/-- The `MSB` provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
 def traceInputs (entries : List TraceGen.ByteEntry) : List (Inputs (ZMod p)) :=
@@ -322,9 +315,6 @@ namespace AndByte
 
 open PairInputs (ofEntry traceInputs)
 
-/-- The `AND` provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
@@ -370,9 +360,6 @@ end AndByte
 namespace OrByte
 
 open PairInputs (ofEntry traceInputs)
-
-/-- The `OR` provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
@@ -420,9 +407,6 @@ namespace XorByte
 
 open PairInputs (ofEntry traceInputs)
 
-/-- The `XOR` provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint :=
@@ -468,9 +452,6 @@ end XorByte
 namespace Ltu
 
 open PairInputs (ofEntry traceInputs)
-
-/-- The `LTU` provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 theorem proverAssumptions_of_entry {e : TraceGen.ByteEntry} (h : e.WellFormed)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
@@ -527,9 +508,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 /-- The range provider's row for one occurrence. -/
 def ofEntry (e : TraceGen.RangeEntry) : Inputs (ZMod p) :=
   ⟨(e.a : ZMod p), (e.multiplicity : ZMod p)⟩
-
-/-- The flat-AIR component at one width in SP1's complete `0, …, 16` profile. -/
-def componentFor (width : Width) : Component (ZMod p) := { circuit := circuitFor width, generation := generation width, Assumptions := (circuitFor width).Assumptions }
 
 /-- The rows a list of occurrences builds. -/
 def traceInputs (entries : List TraceGen.RangeEntry) : List (Inputs (ZMod p)) :=
@@ -607,9 +585,6 @@ def ofEntry (e : TraceGen.RomEntry) : Inputs (ZMod p) where
   imm_b := (e.immB : ZMod p)
   imm_c := (e.immC : ZMod p)
   multiplicity := (e.multiplicity : ZMod p)
-
-/-- The Program-ROM provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
 
 /-- The rows a committed program builds: one per instruction. -/
 def traceInputs (entries : List TraceGen.RomEntry) : List (Inputs (ZMod p)) :=
@@ -708,9 +683,6 @@ def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
     value := message.value
     multiplicity := e.multiplicityField }
 
-/-- The memory-init provider as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 /-- The rows the genesis boundary builds: one per initialized address. -/
 def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
@@ -718,7 +690,6 @@ def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)
 theorem proverAssumptions_of_entry {e : TraceGen.MemRecordEntry} (h : e.WellFormedInit)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   have hclk : e.clk = 0 := h
   refine ⟨TraceGen.wordOfNat_isU64 _, ?_, ?_, e.multiplicityField_isBool⟩
   · simp only [ofEntry, TraceGen.MemRecordEntry.toMemoryMsg, hclk]
@@ -783,9 +754,6 @@ def ofEntry (e : TraceGen.MemRecordEntry) : Inputs (ZMod p) :=
     value := message.value
     multiplicity := e.multiplicityField }
 
-/-- The memory-finalize table as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 /-- The rows the finalize boundary builds: one per address chain. -/
 def traceInputs (entries : List TraceGen.MemRecordEntry) : List (Inputs (ZMod p)) :=
   entries.map ofEntry
@@ -798,7 +766,6 @@ in `clk_high`, which `ClkBound` does not constrain.) -/
 theorem proverAssumptions_of_entry (e : TraceGen.MemRecordEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   exact ⟨TraceGen.wordOfNat_isU64 _, val_natCast_lt (Nat.mod_lt _ (by norm_num)) le_rfl,
     e.multiplicityField_isBool⟩
 
@@ -852,9 +819,6 @@ namespace StateBumpChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-/-- The StateBump table as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 /-- The all-zero StateBump row: both selectors off, the pc cascade with zero borrows, the gated
 tail vacuous. This is the padding row a shard's StateBump table repeats. -/
 def paddingInputs : Inputs (ZMod p) where
@@ -874,7 +838,6 @@ def paddingInputs : Inputs (ZMod p) where
   is_real := 0
 
 theorem spec_paddingInputs : Spec (paddingInputs (p := p)) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   refine ⟨Or.inl rfl, Or.inl rfl, ⟨0, 0, Or.inl rfl, Or.inl rfl, by simp [paddingInputs],
     by simp [paddingInputs], by simp [paddingInputs]⟩, fun h => absurd h ?_⟩
   simp [paddingInputs]
@@ -913,9 +876,6 @@ namespace MemoryBumpChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-/-- The MemoryBump table as a flat-AIR component. -/
-def component : Component (ZMod p) := { circuit := circuit, generation, Assumptions := (circuit).Assumptions }
-
 /-- The all-zero MemoryBump row: the selector off, so the whole gated contract is vacuous. This is
 the padding row a shard's MemoryBump table repeats. -/
 def paddingInputs : Inputs (ZMod p) where
@@ -932,7 +892,6 @@ def paddingInputs : Inputs (ZMod p) where
   is_real := 0
 
 theorem spec_paddingInputs : Spec (paddingInputs (p := p)) := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
   refine ⟨Or.inl rfl, fun h => absurd h ?_⟩
   simp [paddingInputs]
 

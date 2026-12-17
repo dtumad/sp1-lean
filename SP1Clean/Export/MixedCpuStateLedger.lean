@@ -64,7 +64,7 @@ private theorem bucket_balance (id : InstructionChipId) (es : List id.Event)
   change balanceOf (((InstalledInstructionTables.inputs id es).map (c.buildRow · d hint)).flatMap _) msg = _
   rw [List.flatMap_map]
   change balanceOf ((InstalledInstructionTables.inputs id es).flatMap value) msg = _
-  rw [InstalledInstructionTables.inputs,List.flatMap_append,balanceOf_append,disabled_padding _ pad value msg off,add_zero,List.flatMap_map]
+  rw [InstalledInstructionTables.inputs_eq,List.flatMap_append,balanceOf_append,disabled_padding _ pad value msg off,add_zero,List.flatMap_map]
   apply congrArg (fun xs => balanceOf xs msg)
   apply List.flatMap_congr
   intro e he

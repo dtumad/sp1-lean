@@ -1,18 +1,22 @@
-import SP1Clean.Native.Chips.Keccak.Tables
-import SP1Clean.FormalModel.Contracts.WritePermission
+module
+
+public import SP1Clean.Native.Chips.Keccak.Tables
+public import SP1Clean.FormalModel.Contracts.WritePermission
 
 /-! # Write permissions for the physical supervisor Keccak controller -/
+
+public section
 
 namespace SP1Clean.Native.Keccak.Permission
 open Circuit Air.Flat Semantics
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
 
 /-- Address of one byte in the 25 actual aligned Memory writes. -/
-def byteAddress {α : Type} [Add α] (c : Controller.Inputs α) (i : Fin 200) (offset : α) : fields 3 α :=
+@[expose] def byteAddress {α : Type} [Add α] (c : Controller.Inputs α) (i : Fin 200) (offset : α) : fields 3 α :=
   Address.offset c.addrs[(⟨i.val / 8, by omega⟩ : Fin 25)].value offset
 
 /-- Native extension of the released controller with one gated request per guest byte. -/
-def main (c : Var Controller.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (c : Var Controller.Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← Controller.circuit c
   Circuit.forEach (Vector.finRange 200) fun i =>
     WritePermissionProvider.channel.pullIf c.real (byteAddress c i (.const ((i.val % 8 : ℕ) : ZMod p)))
@@ -24,7 +28,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Controller.Inputs unit main := 
     rintro ch (rfl | rfl | rfl | rfl | ⟨_, rfl⟩) <;> tauto
 
 /-- All emitted byte requests use the controller's activity gate and effective lane addresses. -/
-def circuit : GeneralFormalCircuit (ZMod p) Controller.Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Controller.Inputs unit where
   name := (Controller.circuit (p := p)).name
   main
   elaborated
@@ -41,13 +45,13 @@ def circuit : GeneralFormalCircuit (ZMod p) Controller.Inputs unit where
     exact h_assumptions
 
 /-- The same controller against the syscall demand table, with native write protection enabled. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit
   Assumptions := circuit.Assumptions
   generation := Controller.component.generation
 
 /-- The signed, gated request on the installed byte-permission channel. -/
-def request (c : Var Controller.Inputs (ZMod p)) (i : Fin 200) :=
+@[expose] def request (c : Var Controller.Inputs (ZMod p)) (i : Fin 200) :=
   (WritePermissionProvider.channel.pulledIf c.real (byteAddress c i (.const ((i.val % 8 : ℕ) : ZMod p)))).toRaw
 
 /-- The original stock interaction list is followed by exactly 200 byte requests, even on padding. -/

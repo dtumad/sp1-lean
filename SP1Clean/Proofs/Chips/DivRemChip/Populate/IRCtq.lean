@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.IRWord
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.IRWord
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
 
 /-! # `DivRemChip` — witness-IR `c_times_quotient` limbs (A7b)
@@ -16,6 +18,8 @@ hold 128 bits, so the IR computes the low and high 64-bit slices separately:
 
 Everything stays in the u64 sort; only the final `.toField` casts commit the limbs. -/
 
+public section
+
 namespace SP1Clean.DivRemChip
 
 open Circuit
@@ -27,7 +31,7 @@ section CtqIR
 
 /-- The high 64 bits of the full 64×64 unsigned product (`⌊x·y / 2^64⌋`), by the textbook
 four-half decomposition. Every intermediate stays below `2^64`. -/
-def umulhU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def umulhU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   (x >>> 32) * (y >>> 32)
     + ((x >>> 32) * (y % 4294967296)) >>> 32
     + ((x % 4294967296) * (y >>> 32)) >>> 32
@@ -37,14 +41,14 @@ def umulhU (x y : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
 
 /-- The high 64-bit slice of the sign-dispatched 128-bit product: `umulhU` on the unsigned
 classes, minus the two's-complement corrections on the signed ones. -/
-def ctqHiU (q c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+@[expose] def ctqHiU (q c : Witgen.U64Expr (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   .ite (((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 2 + flagF selectors 4 + flagF selectors 5) =? (1 : ZMod p))
     (umulhU q c + negU ((q >>> 63) * c) + negU ((c >>> 63) * q))
     (umulhU q c)
 
 /-- u16 limb `k` of the 128-bit product, u64-sorted: the wrapping low product for `k < 4`, the
 `ctqHiU` slice above. -/
-def ctqLimbU (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.U64Expr (ZMod p) :=
+@[expose] def ctqLimbU (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.U64Expr (ZMod p) :=
   if k < 4 then (q * c) >>> (16 * k) % 65536
   else ctqHiU selectors q c >>> (16 * (k - 4)) % 65536
 
@@ -243,7 +247,7 @@ theorem ctqLimbU_toNat (q c : Witgen.U64Expr (ZMod p)) (B C : Word (ZMod p))
     norm_num
 
 /-- The committed limb cell: the u64 limb cast to the field sort. -/
-def ctqLimbF (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.FExpr (ZMod p) :=
+@[expose] def ctqLimbF (q c : Witgen.U64Expr (ZMod p)) (k : ℕ) : Witgen.FExpr (ZMod p) :=
   (ctqLimbU selectors q c k).toField
 
 /-- Evaluating a committed limb cell is the corresponding `populateCtq` cell. -/

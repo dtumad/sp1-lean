@@ -1,6 +1,8 @@
-import ToClean.Air.HintIndex
-import SP1Clean.Proofs.Chips.HostCommitChip.Interactions
-import ToClean.Circuit.Guarded
+module
+
+public import ToClean.Air.HintIndex
+public import SP1Clean.Proofs.Chips.HostCommitChip.Interactions
+public import ToClean.Circuit.Guarded
 
 /-! # Soundness and completeness of native commitment-bank transitions
 
@@ -9,13 +11,15 @@ pair support a subsequent bank-history proof; no final-bank or fixed-public-dige
 assumed by this component.
 -/
 
+public section
+
 namespace SP1Clean.HostCommitChip
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def ProverAssumptions (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (deferred : Bool) (slot : Fin 8) (input : Inputs (ZMod p)) : Prop :=
   Spec deferred slot input ∧ input.comparison =
     LtOperationUnsigned.populate input.call.arg2 (BoundedWord.limit (bound p deferred))
 
@@ -48,7 +52,7 @@ theorem completeness (deferred : Bool) (slot : Fin 8) :
     · simpa only [codeWord, circuit_norm] using result
 
 /-- The semantic transition performed by an active commitment row. -/
-def activeCircuit (deferred : Bool) (slot : Fin 8) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def activeCircuit (deferred : Bool) (slot : Fin 8) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := s!"sp1.native.{if deferred then "commit_deferred" else "commit"}.{slot.val}"
   main := main deferred slot
   computableWitnesses := by cases deferred <;> computable_witnesses [Inputs.clock]
@@ -111,12 +115,12 @@ instance guardSupported (deferred : Bool) (slot : Fin 8) :
       · rcases member with rfl | rfl <;> rfl)
 
 /-- Inactive padding keeps every physical occurrence and emits only zero multiplicities. -/
-def circuit (deferred : Bool) (slot : Fin 8) : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def circuit (deferred : Bool) (slot : Fin 8) : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit (activeCircuit deferred slot) inferInstance
 
 /-- Each authenticated call creates its own commitment update. Private inputs are indexed
 by the full call clock; the complete call and activity cell determine routing. -/
-def generation (deferred : Bool) (slot : Fin 8) :
+@[expose] def generation (deferred : Bool) (slot : Fin 8) :
     Air.Flat.WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemand (circuit (p := p) deferred slot).name HostCallChip.channel .push
     (fun message => message.clk_high.val * 16777216 + message.clk_low.val)

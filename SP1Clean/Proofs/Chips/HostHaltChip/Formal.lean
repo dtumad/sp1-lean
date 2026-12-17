@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.HostHaltChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostHaltChip.Defs
 
 /-! # Soundness, completeness, and construction of native HALT handlers
 
@@ -6,13 +8,15 @@ The complete exit bound is semantic. Comparison columns are computed by the cons
 used only by local completeness; no external Exit value or handler-success fact is assumed.
 -/
 
+public section
+
 namespace SP1Clean.HostHaltChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   Spec input ∧ input.comparison = LtOperationUnsigned.populate input.call.arg1 (BoundedWord.limit (bound p))
 
 theorem soundness : GeneralFormalCircuit.Soundness (Output := unit) (ZMod p) main
@@ -26,7 +30,7 @@ theorem completeness : GeneralFormalCircuit.Completeness (Output := unit) (ZMod 
   obtain ⟨⟨code, result, value⟩, comparison⟩ := h_assumptions
   simpa only [Vector.map_id'] using And.intro code ⟨result, value, comparison⟩
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.host_halt"
   main
   elaborated
@@ -36,7 +40,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   soundness := soundness
   completeness := completeness
 
-def populate (call : HostCallChip.Message (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def populate (call : HostCallChip.Message (ZMod p)) : Inputs (ZMod p) :=
   ⟨call, LtOperationUnsigned.populate call.arg1 (BoundedWord.limit (bound p))⟩
 
 omit [Fact (2 ^ 17 < p)] in

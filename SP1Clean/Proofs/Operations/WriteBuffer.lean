@@ -1,5 +1,8 @@
-import SP1Clean.Native.Operations.WriteBuffer
-import SP1Clean.Semantics.ISA.Decode
+module
+
+public import SP1Clean.Native.Operations.WriteBuffer
+public import SP1Clean.Semantics.ISA.Decode
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # Checked cursor and span meanings
 
@@ -7,21 +10,23 @@ Every accepted word advances its absolute cell index and observes the correspond
 byte address. A header pins both ends by exact unwrapped addition of its original address and length.
 -/
 
+public section
+
 namespace SP1Clean.WriteBuffer
 open Circuit Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Exact observable word edge. Its payload is supplied by the physical read receipt. -/
-def Step.Valid (s : Step (ZMod p)) : Prop :=
+@[expose] def Step.Valid (s : Step (ZMod p)) : Prop :=
   Address.Bounded s.read.key ∧ Address.Bounded s.index ∧ Address.Bounded s.next ∧
   Address.toNat s.read.key = 8 * Address.toNat s.index ∧ Address.toNat s.next = Address.toNat s.index + 1
 
 /-- The quotient witness is deterministic. -/
-def Step.Honest (s : Step (ZMod p)) : Prop := s.Valid ∧ s.division = AddressDiv8.populate (Address.asWord s.read.key)
+@[expose] def Step.Honest (s : Step (ZMod p)) : Prop := s.Valid ∧ s.division = AddressDiv8.populate (Address.asWord s.read.key)
 
 /-- Populate an aligned step from the actual cell and returned word. -/
-def Step.populate (clock : fields 3 (ZMod p)) (index : ℕ) (word : Word (ZMod p)) : Step (ZMod p) :=
+@[expose] def Step.populate (clock : fields 3 (ZMod p)) (index : ℕ) (word : Word (ZMod p)) : Step (ZMod p) :=
   let read := WriteProbe.Read.mk (Address.ofNat (8 * index)) clock word
   ⟨read, (AddressDiv8.populate (Address.asWord read.key)).quotients, Address.ofNat index, Address.ofNat (index + 1)⟩
 
@@ -70,7 +75,7 @@ private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p
   simp only [Step.division, Address.asWord, circuit_norm]
 
 /-- The actual word-transfer circuit on the read and cursor buses. -/
-def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
+@[expose] def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
   name := "sp1.native.write_buffer_word"
   main := stepMain
   elaborated := stepElaborated
@@ -92,7 +97,7 @@ def stepCircuit : GeneralFormalCircuit (ZMod p) Step unit where
     exact ⟨a, step_checks _ valid (h_env.1 a) h_env.2⟩
 
 /-- Both typed header endpoint words are exact and cover the released guest RAM window. -/
-def Span.Valid (s : Span (ZMod p)) : Prop :=
+@[expose] def Span.Valid (s : Span (ZMod p)) : Prop :=
   s.header.address.isU64 ∧ s.header.length.isU64 ∧ s.finish.isU64 ∧
   2 ^ 16 ≤ s.header.address.toNat ∧ s.finish.toNat = s.header.address.toNat + s.header.length.toNat ∧
   s.finish.toNat ≤ 2 ^ 48 ∧ Address.Bounded s.first ∧ Address.Bounded s.stop ∧
@@ -100,11 +105,11 @@ def Span.Valid (s : Span (ZMod p)) : Prop :=
   Address.toNat s.stop = (s.header.address.toNat + s.header.length.toNat + 7) / 8
 
 /-- Both divisions' witnesses are computed from the original byte endpoints. -/
-def Span.Honest (s : Span (ZMod p)) : Prop :=
+@[expose] def Span.Honest (s : Span (ZMod p)) : Prop :=
   s.Valid ∧ Endpoint.ProverAssumptions false s.startEndpoint ∧ Endpoint.ProverAssumptions true s.endEndpoint
 
 /-- Use the full untruncated byte sum when building the exclusive endpoint. -/
-def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
+@[expose] def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
   let finish := bitVecToWord (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
   let first := Endpoint.populate false h.address
   let stop := Endpoint.populate true finish
@@ -182,7 +187,7 @@ private theorem eval_last (env : Environment (ZMod p)) (s : Var Span (ZMod p)) :
   simp only [Span.endEndpoint, circuit_norm]
 
 /-- The actual header-span row binds a complete header to two cell cursors. -/
-def spanCircuit : GeneralFormalCircuit (ZMod p) Span unit where
+@[expose] def spanCircuit : GeneralFormalCircuit (ZMod p) Span unit where
   name := "sp1.native.write_buffer_span"
   main := spanMain
   elaborated := spanElaborated

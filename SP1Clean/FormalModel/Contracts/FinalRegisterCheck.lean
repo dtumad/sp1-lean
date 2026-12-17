@@ -1,7 +1,11 @@
-import SP1Clean.FormalModel.Contracts.FinalMemoryChange
-import SP1Clean.FormalModel.Contracts.FinalRegisterValue
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalMemoryChange
+public import SP1Clean.FormalModel.Contracts.FinalRegisterValue
 
 /-! # A validated final register and its optional change contribution -/
+
+public section
 
 namespace SP1Clean.FinalRegisterCheck
 
@@ -14,7 +18,7 @@ abbrev Inputs := FinalMemoryChange.Inputs
 abbrev RowInput := ProvablePair Inputs field
 
 /-- The complete target register value agrees, with a Boolean coverage contribution. -/
-def Spec {p : ℕ} [Fact p.Prime] (target : MemorySnapshot) (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (target : MemorySnapshot) (input : Inputs (ZMod p)) : Prop :=
   FinalRegisterValue.Spec target input.record ∧ FinalMemoryChange.Spec input
 
 end SP1Clean.FinalRegisterCheck

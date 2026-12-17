@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.BranchChip.Defs
+module
+
+public import SP1Clean.Native.Chips.BranchChip.Defs
 import SP1Clean.Proofs.Chips.BranchChip.Decision
 
 /-! # Computed branch decisions
@@ -7,12 +9,14 @@ The existing signed-comparison certificate determines the branch bit. Binary sel
 and bounded operands suffice; callers provide neither a decision hint nor its validity.
 -/
 
+public section
+
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The generated comparison satisfies its semantic contract in the selected mode. -/
-theorem populateComparison_spec (input : Inputs (ZMod p))
+private theorem populateComparison_spec (input : Inputs (ZMod p))
     (h₁ : Word.isU64 (rs1WordInput input)) (h₂ : Word.isU64 (rs2WordInput input))
     (hf : ∀ i : Fin 6, input.flags[i] = 0 ∨ input.flags[i] = 1)
     (hr : input.is_real = 0 ∨ input.is_real = 1) :

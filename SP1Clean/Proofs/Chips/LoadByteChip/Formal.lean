@@ -1,15 +1,19 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Witgen.StateDemand
-import Clean.Air.FlatComponent
+public import SP1Clean.Native.Witgen.StateDemand
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
-import SP1Clean.Native.Chips.LoadByteChip.Defs
-import Clean.Air.Circuit
-import Clean.Gadgets.Boolean
+public import SP1Clean.Native.Chips.LoadByteChip.Defs
+public import Clean.Air.Circuit
+public import Clean.Gadgets.Boolean
 
 /-! # `SP1Clean.LoadByteChip` — `Assumptions` / soundness / completeness / `circuit`
 
 `Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
 in `Defs`; Sail bridge in `Bridge`.) -/
+
+public section
 
 namespace SP1Clean.LoadByteChip
 
@@ -20,7 +24,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The register/immediate operands and RAM word are genuine 64-bit values. Address validity,
 non-reservation, and offset decomposition are conclusions of the composed `AddressOperation` AIR. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     Word.isU64 input.memory_access.prev_value
 
@@ -29,7 +33,7 @@ def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
 `#v[byte + 65280·msb, 65535·msb, 65535·msb, 65535·msb]`. -/
 private lemma sext_limb0_lt {b m : ZMod p} (hb : b.val < 256) (hm : m = 0 ∨ m = 1) :
     (b + 65280 * m : ZMod p).val < 2 ^ 16 := by
-  have hp65536 : (65536 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp65536 : (65536 : ℕ) < p := lt_of_limb_bound (by decide)
   rcases hm with h | h
   · rw [h, mul_zero, add_zero]; omega
   · have h65280 : (65280 : ZMod p).val = 65280 := val_65280_zmod_p
@@ -166,7 +170,7 @@ value bounds + the branch-correct signed/unsigned byte facts + the limb-selectio
 equations + the reader `Spec`s. The non-reserved-address lower bound is real-row-gated, matching
 `AddressOperation`'s inverse gate; `LB` alone ties `msb` to the selected byte's high bit, while
 `LBU` requires `msb = 0`. -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
   Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
     (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
     (isReal input = 1 →
@@ -319,7 +323,7 @@ read-prior pull, op_b pull + read-back push) and `RegisterWrite`'s op_a write pu
 sign/zero-extended byte `#v[selected_byte + 65280·msb, 65535·msb, 65535·msb, 65535·msb]`.  Keeping
 this list beside `circuit` makes Clean's exposure interface the single structural source consumed by
 semantic grounding. -/
-def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
   [ memoryChannel.pulledIf (input.is_lb + input.is_lbu)
       ⟨input.memory_access.access_timestamp.prev_high,
@@ -372,7 +376,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
   simp [exposedMemoryInteractions]
 
 /-- The `LoadByte` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
   -- `byteChannel` dropped (W11 Phase 0c): the two off-gate byte pulls (`is_real`-gated U8 pair +
   -- `is_lb`-gated MSB) are discharged by the inline `is_real`/`is_lb` boolean gates in `main`; the
   -- residual buses are the readers'.
@@ -494,8 +498,16 @@ theorem lookups_empty :
     Operations.toNested_toFlat, main_lookups]
 
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Witgen.FExpr (ZMod p)) => input.state)
     (fun input => input.is_lb + input.is_lbu)
+
+/-- The LoadByte chip as a flat-AIR component: one circuit, checked independently on each row.
+
+A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.LoadByteChip

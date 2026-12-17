@@ -111,7 +111,7 @@ theorem double_emission (input : Var StoreDoubleChip.Inputs (ZMod p)) (offset : 
 
 theorem byte_pulls : Pulls ({ circuit := ProtectedStore.byte (p := p), generation := StoreByteChip.generation, Assumptions := (ProtectedStore.byte (p := p)).Assumptions } : Component (ZMod p)) := by
   intro data physical constraints interaction member
-  have checked : ({ circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).operations.ConstraintsHold
+  have checked : (StoreByteChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
     simpa only [Operations.ConstraintsHold, ProtectedStore.byte_constraints,
       ProtectedStore.byte_lookups] using constraints
@@ -129,7 +129,7 @@ theorem byte_pulls : Pulls ({ circuit := ProtectedStore.byte (p := p), generatio
 
 theorem half_pulls : Pulls ({ circuit := ProtectedStore.half (p := p), generation := StoreHalfChip.generation, Assumptions := (ProtectedStore.half (p := p)).Assumptions } : Component (ZMod p)) := by
   intro data physical constraints interaction member
-  have checked : ({ circuit := StoreHalfChip.circuit, Assumptions := (StoreHalfChip.circuit).Assumptions, generation := StoreHalfChip.generation } : Component (ZMod p)).operations.ConstraintsHold
+  have checked : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
     simpa only [Operations.ConstraintsHold, ProtectedStore.half_constraints,
       ProtectedStore.half_lookups] using constraints
@@ -148,7 +148,7 @@ theorem half_pulls : Pulls ({ circuit := ProtectedStore.half (p := p), generatio
 
 theorem word_pulls : Pulls ({ circuit := ProtectedStore.word (p := p), generation := StoreWordChip.generation, Assumptions := (ProtectedStore.word (p := p)).Assumptions } : Component (ZMod p)) := by
   intro data physical constraints interaction member
-  have checked : ({ circuit := StoreWordChip.circuit, Assumptions := (StoreWordChip.circuit).Assumptions, generation := StoreWordChip.generation } : Component (ZMod p)).operations.ConstraintsHold
+  have checked : (StoreWordChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
     simpa only [Operations.ConstraintsHold, ProtectedStore.word_constraints,
       ProtectedStore.word_lookups] using constraints
@@ -167,7 +167,7 @@ theorem word_pulls : Pulls ({ circuit := ProtectedStore.word (p := p), generatio
 
 theorem double_pulls : Pulls ({ circuit := ProtectedStore.double (p := p), generation := StoreDoubleChip.generation, Assumptions := (ProtectedStore.double (p := p)).Assumptions } : Component (ZMod p)) := by
   intro data physical constraints interaction member
-  have checked : ({ circuit := StoreDoubleChip.circuit, Assumptions := (StoreDoubleChip.circuit).Assumptions, generation := StoreDoubleChip.generation } : Component (ZMod p)).operations.ConstraintsHold
+  have checked : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
     simpa only [Operations.ConstraintsHold, ProtectedStore.double_constraints,
       ProtectedStore.double_lookups] using constraints

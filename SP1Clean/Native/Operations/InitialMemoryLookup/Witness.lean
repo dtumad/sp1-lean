@@ -1,5 +1,7 @@
-import SP1Clean.Semantics.Memory.MemoryTable
-import SP1Clean.Native.Operations.UnsignedWordComparison
+module
+
+public import SP1Clean.Semantics.Memory.MemoryTable
+public import SP1Clean.Native.Operations.UnsignedWordComparison
 
 /-! # Exportable witnesses for address-based memory reads
 
@@ -8,6 +10,8 @@ expressions. Four-limb comparisons retain the exclusive endpoint `2^48` and avoi
 field value to a machine integer. A built-in vector loop emits the interval's nine fields from
 one search expression. Evaluation is related to the existing semantic interval search.
 -/
+
+public section
 
 namespace SP1Clean.InitialMemoryLookup
 
@@ -80,7 +84,7 @@ private theorem containsFE_congr (ctx ctx' : Ctx (ZMod p))
   simp only [containsFE, lessThanFE, BExpr.eval, low 0, low 1, high 0, high 1]
 
 /-- Select one fixed-row field, defaulting to zero outside every interval. -/
-def selectFE (address : Word (FExpr (ZMod p)))
+@[expose] def selectFE (address : Word (FExpr (ZMod p)))
     (field : MemoryInterval → ZMod p) : List MemoryInterval → FExpr (ZMod p)
   | [] => 0
   | interval :: rest => .ite (containsFE address interval) (.const (field interval))

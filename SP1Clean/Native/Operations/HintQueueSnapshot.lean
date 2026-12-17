@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
-import SP1Clean.FormalModel.Contracts.HintQueue
-import SP1Clean.FormalModel.Contracts.HintWords
-import ToClean.Air.StaticProvider
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.FormalModel.Contracts.HintQueueSnapshot
+public import SP1Clean.FormalModel.Contracts.HintQueue
+public import SP1Clean.FormalModel.Contracts.HintWords
+public import ToClean.Air.StaticProvider
+public import Clean.Gadgets.Boolean
 
 /-! # A fixed word-by-word walk of the complete outgoing hint queue
 
@@ -10,6 +12,8 @@ The lengths, bytes, padding, ordinal and transition flags are verifier-fixed. On
 actual node and tail are private. Each active row consumes a walk cursor, reads its word,
 and emits the next cursor. The first word of each buffer also reads its node metadata.
 -/
+
+public section
 
 namespace SP1Clean.HostHintSnapshot
 
@@ -19,11 +23,11 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Physical component name and key of its six private pointer limbs. -/
-def tableName := "sp1.native.hint_target_words"
+@[expose] def tableName := "sp1.native.hint_target_words"
 
 /-- Reject an oversized target even when the resulting padded inventory contains no live word.
 The count is the generator-owned number of incoming cursor messages for this physical row. -/
-def main (hints : List Bytes) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (hints : List Bytes) (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if fits hints then 0 else 1))
   assertZero (r.2.2 - r.1.active)
   assertBool r.1.first
@@ -37,12 +41,12 @@ instance elaborated (hints : List Bytes) : ElaboratedCircuit (ZMod p) Inputs uni
 
 /-- A scheduled occurrence receives exactly one cursor and requests valid immutable metadata
 and words. Padding has zero count. -/
-def Valid (hints : List Bytes) (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Valid (hints : List Bytes) (r : Inputs (ZMod p)) : Prop :=
   fits hints = true ∧ r.2.2 = r.1.active ∧ IsBool r.1.first ∧ IsBool r.1.active ∧
     (r.1.first = 1 → (r.1.node r.2.1).Valid) ∧ (r.1.active = 1 → (r.1.word r.2.1).Valid)
 
 /-- Constrain the fixed schedule and its typed node and word reads. -/
-def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := tableName
   main := main hints
   elaborated := elaborated hints
@@ -69,7 +73,7 @@ def circuit (hints : List Bytes) : GeneralFormalCircuit (ZMod p) Inputs unit whe
     exact ⟨count, first, active, node, word⟩
 
 /-- The backing fixed inventory contains a row for the padding word even when a buffer is empty. -/
-def inventory (hints : List Bytes) : StaticTable (ZMod p) Shape :=
+@[expose] def inventory (hints : List Bytes) : StaticTable (ZMod p) Shape :=
   StaticTable.ofRows tableName (schedule hints)
 
 /-- The complete padded table fits the index type of the native row generator. -/
@@ -85,12 +89,12 @@ theorem height_bound (hints : List Bytes) : (inventory (p := p) hints).height < 
   omega
 
 /-- Fixed shapes are addressed by their physical row number. Padding reads the zero shape. -/
-def fixedShapes (hints : List Bytes) : Vector (Shape (ZMod p)) (inventory (p := p) hints).height :=
+@[expose] def fixedShapes (hints : List Bytes) : Vector (Shape (ZMod p)) (inventory (p := p) hints).height :=
   let rows := (schedule (p := p) hints).toArray
   Vector.ofFn fun i => (rows[i.val]?).getD Shape.padding
 
 /-- Each prover hint has six cells, the actual node and tail at that public ordinal. -/
-def generation (hints : List Bytes) : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
+@[expose] def generation (hints : List Bytes) : WitnessGeneration.PreallocatedMode (ZMod p) Inputs where
   channel := channel
   trigger := .push
   height := UInt64.ofNatLT _ (height_bound (p := p) hints)
@@ -119,7 +123,7 @@ theorem fixed_of_shape (hints : List Bytes) (i : Fin (inventory (p := p) hints).
   exact privateWithMultiplicity_unfixed _
 
 /-- Preallocated table that reads the complete outgoing queue. -/
-def component (hints : List Bytes) : Component (ZMod p) where
+@[expose] def component (hints : List Bytes) : Component (ZMod p) where
   circuit := circuit hints
   generation := .preallocated (generation hints)
 

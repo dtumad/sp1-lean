@@ -1,15 +1,17 @@
+module
+
 import SP1Clean.FormalModel.Contracts.Chips
-import SP1Clean.Native.Operations.AddressOperation
-import SP1Clean.Native.Readers.CPUState
-import SP1Clean.Native.Readers.ITypeReader
-import SP1Clean.Native.Readers.MemoryAccess
-import SP1Clean.Native.Readers.RegisterWrite
-import SP1Clean.Circuits.Channels.Channels
-import SP1Clean.Circuits.Channels.ByteTable
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
-import Clean.Gadgets.Equality
+public import SP1Clean.Native.Operations.AddressOperation
+public import SP1Clean.Native.Readers.CPUState
+public import SP1Clean.Native.Readers.ITypeReader
+public import SP1Clean.Native.Readers.MemoryAccess
+public import SP1Clean.Native.Readers.RegisterWrite
+public import SP1Clean.Circuits.Channels.Channels
+public import SP1Clean.Circuits.Channels.ByteTable
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
+public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `LoadByte` chip row as a `GeneralFormalCircuit`
@@ -24,6 +26,8 @@ U8-range-checked via an inline `ByteOpcode.U8Range` pair) and its sign bit `msb`
 
 Unlike `LoadWord`/`LoadHalf` (which compose `U16MSBOperation` as a sub-gadget), SP1 inlines the byte-bus
 lookups, so this chip emits them directly via `byteChannel.pullIf` (witnessing nothing). -/
+
+public section
 
 namespace SP1Clean.LoadByteChip
 
@@ -64,8 +68,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
+@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
+@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
 
 theorem eval_inputs {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :
@@ -83,18 +87,18 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.eval_eq_eval]; rfl
 
 
-@[reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
+@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
   state.clk_0_16 + state.clk_16_24 * 65536
 
-@[reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_lb + input.is_lbu
+@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_lb + input.is_lbu
 
 /-- The sub-limb high byte `(selected_limb - selected_limb_low_byte)·256⁻¹` (over the field). -/
-@[reducible] def highByte (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible] def highByte (input : Inputs (ZMod p)) : ZMod p :=
   (input.selected_limb - input.selected_limb_low_byte) * (256 : ZMod p)⁻¹
 
 /-- Shared LoadByte row. The only variable operation is the range check on the selected
 limb's two bytes. It receives the activity gate followed by the low and high byte expressions. -/
-@[circuit_norm] def withByteCheck (input : Var Inputs (ZMod p))
+@[expose, circuit_norm] def withByteCheck (input : Var Inputs (ZMod p))
     (check : Expression (ZMod p) → Expression (ZMod p) → Expression (ZMod p) → Circuit (ZMod p) Unit) :
     Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_lb + input.is_lbu
@@ -149,7 +153,7 @@ limb's two bytes. It receives the activity gate followed by the low and high byt
     input.is_lb, input.is_lbu⟩
 
 /-- SP1 checks both selected-limb bytes with a single U8Range request. -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) :=
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) :=
   withByteCheck input fun gate low high =>
     byteChannel.pullIf gate (⟨3, 0, low, high⟩ : ByteRow (Expression (ZMod p)))
 
@@ -193,7 +197,7 @@ theorem eval_columns {F : Type} [FiniteField F]
 /-- Semantic contract. The spine sub-`Spec`s, the (real-row-gated) byte bounds, the (LB-gated) sign-bit
 fact, the four limb-selection equations, the byte-mux equation, the `op_a != x0` flag, the `is_lbu·msb`
 zero-extension gate, and the selector binaries. -/
-def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], isReal input⟩

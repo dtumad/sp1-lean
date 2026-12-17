@@ -1,12 +1,16 @@
-import SP1Clean.FormalModel.Contracts.HostHintTarget
-import SP1Clean.FormalModel.Contracts.PublicValues
-import ToClean.Air.PublicVerifier
+module
+
+public import SP1Clean.FormalModel.Contracts.HostHintTarget
+public import SP1Clean.FormalModel.Contracts.PublicValues
+public import ToClean.Air.PublicVerifier
 
 /-! # Verifier-owned target hint suffix and host frame
 
 The snapshots and terminal pointer are fixed instance data. A single checked constant binds
 their finite comparison in the public verifier.
 -/
+
+public section
 
 namespace SP1Clean.HostHintTarget
 
@@ -15,11 +19,11 @@ open Air.Flat Circuit Semantics
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Assert the finite host comparison for the verifier-owned endpoint. -/
-def main (source target : HostState) (head : ℕ) (_ : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit :=
+@[expose] def main (source target : HostState) (head : ℕ) (_ : Var SP1PublicIO (ZMod p)) : Circuit (ZMod p) Unit :=
   assertZero (.const (if check source target head then 0 else 1))
 
 /-- Bundled soundness and completeness of the fixed comparison. -/
-def circuit (source target : HostState) (head : ℕ) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
+@[expose] def circuit (source target : HostState) (head : ℕ) : GeneralFormalCircuit (ZMod p) SP1PublicIO unit where
   main := main source target head
   Spec _ _ _ := Spec source target head
   ProverAssumptions _ _ _ := Spec source target head
@@ -33,7 +37,7 @@ def circuit (source target : HostState) (head : ℕ) : GeneralFormalCircuit (ZMo
     simp [(check_iff ..).mpr h_assumptions]
 
 /-- One verifier assertion with a dedicated balance channel. -/
-def checker (source target : HostState) (head : ℕ) : PublicVerifier (ZMod p) SP1PublicIO where
+@[expose] def checker (source target : HostState) (head : ℕ) : PublicVerifier (ZMod p) SP1PublicIO where
   name := "host_hint_target"
   circuit := circuit source target head
   assumptions := by intros; trivial

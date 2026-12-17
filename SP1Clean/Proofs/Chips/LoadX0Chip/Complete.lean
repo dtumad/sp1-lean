@@ -1,30 +1,19 @@
-import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+module
+
+public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
+public import SP1Clean.FormalModel.TraceGen.Memory
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
 import SP1Clean.Proofs.Chips.MemoryPadding
-import SP1Clean.FormalModel.TraceGen.Memory
-import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
-import SP1Clean.Native.Operations.AddressOperation
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
-import ToClean.Air.TableBuild
 
-/-! # `SP1Clean.LoadX0Chip` — from trace events to a valid AIR table
+/-! # LoadX0 instruction inputs
 
-The `rd = x0` form of all seven loads through the trace-generation chain (see
-`LoadWordChip/Complete.lean` for the memory-family programme note, including **why there is no
-padding row**).
-
-Two things are genuinely new, and both come from `x0`.
-
-1. **The event is the `x0` one.** `MemoryEvent.WellFormedX0` replaces `WellFormed`'s "the
-   destination is not `x0`" with its negation — the routing condition that puts the event on this
-   chip — plus "`x0` reads as zero", which is what the immutable adapter's four
-   `op_a_0 · prev_value_i = 0` gates record. `iTypeReaderImmutable_spec_x0` is the matching reader
-   discharge.
-2. **One chip, seven opcodes.** The row commits a selector per load variant and gates the address's
-   low bits per variant (`LD` clears all three offset bits, `LW`/`LWU` the low two, `LH`/`LHU` the
-   lowest). `MemoryEvent.IsLoad` carries exactly that pairing — which of the seven, and the
-   alignment RISC-V requires of it — and the proof splits on it once.
+`MemoryEvent.WellFormedX0` supplies an immutable zero-register read when a load
+discards its result. `MemoryEvent.IsLoad` pairs each of the seven load opcodes with
+its alignment condition. The row commits the corresponding selectors.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 
@@ -33,7 +22,7 @@ variable {p : ℕ}
 /-- The `LoadX0` chip's committed input row for one event — a **real** row. The seven selectors are
 read off the event's opcode discriminant (`Opcode::{LB,LBU,LH,LHU,LW,LWU,LD}` =
 `29,32,30,33,31,34,35`), and the three offset bits are the address's low three bits. -/
-def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) where
+@[expose] def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) where
   is_lb := if e.opcode = 29 then 1 else 0
   is_lbu := if e.opcode = 32 then 1 else 0
   is_lh := if e.opcode = 30 then 1 else 0
@@ -47,13 +36,13 @@ def MemoryEvent.toLoadX0Inputs (e : MemoryEvent) : LoadX0Chip.Inputs (ZMod p) wh
   offset_bit := #v[((e.addr % 2 : ℕ) : ZMod p), ((memLimbIndex e.addr % 2 : ℕ) : ZMod p),
                    ((memLimbIndex e.addr / 2 : ℕ) : ZMod p)]
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_zero (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_zero (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[0] = ((e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_one (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_one (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[1] = ((memLimbIndex e.addr % 2 : ℕ) : ZMod p) := rfl
 
-lemma MemoryEvent.toLoadX0Inputs_offset_bit_two (e : MemoryEvent) :
+private lemma MemoryEvent.toLoadX0Inputs_offset_bit_two (e : MemoryEvent) :
     (e.toLoadX0Inputs (p := p)).offset_bit[2] = ((memLimbIndex e.addr / 2 : ℕ) : ZMod p) := rfl
 
 end SP1Clean.TraceGen
@@ -148,75 +137,26 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedX0) (hload
   · rw [hbranch.1, hone]; simp
   · rw [hbranch.1]; simp
 
-/-! ## The built table -/
-
-/-- The LoadX0 chip as a flat-AIR component: one circuit, checked independently on each row.
-
-A plain `def`, deliberately not an `abbrev` (see `AddChip.component` for the measurement). -/
-def component : Air.Flat.Component (ZMod p) where
-  circuit := circuit
-  Assumptions := circuit.Assumptions
-  generation := generation
-
-/-- The event rows, before ensemble-level zero padding (see `LoadWordChip/Complete.lean`). -/
-def traceInputs (events : List MemoryEvent) : List (Inputs (ZMod p)) :=
-  events.map MemoryEvent.toLoadX0Inputs
-
-/-- Every row of a built trace satisfies the chip's honest-prover contract. -/
-theorem proverAssumptions_of_mem_traceInputs {events : List MemoryEvent}
-    (h : ∀ e ∈ events, e.WellFormedX0 ∧ e.IsLoad) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) :
-    ∀ input ∈ traceInputs (p := p) events, ProverAssumptions input data hint := by
-  intro input hin
-  obtain ⟨e, he, rfl⟩ := List.mem_map.mp hin
-  exact proverAssumptions_of_event (h e he).1 (h e he).2 data hint
-
-/-- **A real trace builds a valid LoadX0 table.** -/
-theorem traceTable_constraints (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedX0 ∧ e.IsLoad)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Constraints :=
-  Air.Flat.Table.build_constraints _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The same table satisfies its **channel guarantees**. -/
-theorem traceTable_guarantees (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (h : ∀ e ∈ events, e.WellFormedX0 ∧ e.IsLoad)
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data hint bounded (by trivial) consistent).Guarantees :=
-  Air.Flat.Table.build_guarantees _ _ _ _ bounded _ consistent
-    (proverAssumptions_of_mem_traceInputs h data hint)
-
-/-- The table's interaction list on a channel, in closed form. -/
-theorem traceTable_interactionsWith (events : List MemoryEvent) (data : ProverData (ZMod p))
-    (hint : ProverHint (ZMod p)) (channel : RawChannel (ZMod p))
-    (bounded : (traceInputs (p := p) events).length ≤ UInt64.size)
-    (consistent : data.tables (circuit (p := p)).name (size Inputs) =
-      ((traceInputs (p := p) events).map toElements).toArray) :
-    (Air.Flat.Table.build (component (p := p)) (traceInputs events) data
-        hint bounded (by trivial) consistent).interactionsWith channel =
-      (traceInputs (p := p) events).flatMap fun input =>
-        (component (p := p)).operations.interactionValuesWith channel
-          (Environment.fromArray ((component (p := p)).buildRow input data hint) data) :=
-  Air.Flat.Table.build_interactions _ _ _ _ bounded (by trivial) consistent channel
-
-end SP1Clean.LoadX0Chip
-
-namespace SP1Clean.LoadX0Chip
-open TraceGen
-
-/-- The installed compiler consumes this family's checked active and padding inputs. -/
-@[reducible] def compiler : InstructionCompiler (InstructionChipId.Valid .loadX0) (ProverAssumptions (p := SP1Prime)) where
+/-- The registered event encoder and padding row satisfy the chip's prover contract. -/
+@[expose, reducible] def compiler :
+    InstructionCompiler (InstructionChipId.Valid .loadX0) (ProverAssumptions (p := p)) where
   active := MemoryEvent.toLoadX0Inputs
-  padding := (0 : LoadX0Chip.Inputs (ZMod SP1Prime))
-  active_valid := fun _ valid data hint => proverAssumptions_of_event valid.1 valid.2 data hint
+  padding :=
+    { is_lb := 0
+      is_lbu := 0
+      is_lh := 0
+      is_lhu := 0
+      is_lw := 0
+      is_lwu := 0
+      is_ld := 0
+      state := zeroCPUStateCols
+      adapter := zeroITypeReaderCols
+      memory_access := zeroMemoryAccessCols
+      offset_bit := #v[0, 0, 0] }
+  active_valid _ valid := proverAssumptions_of_event valid.1 valid.2
   padding_valid := by
     intro data hint
-    unfold ProverAssumptions
+    unfold ProverAssumptions Inputs.op_b_val Inputs.op_c_imm isReal
     memory_padding
 
 end SP1Clean.LoadX0Chip

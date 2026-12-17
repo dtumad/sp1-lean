@@ -1,7 +1,10 @@
-import SP1Clean.Native.Operations.AddwOperation.RawSpec
-import SP1Clean.Native.Operations.AddwOperation.Populate
-import SP1Clean.Native.Operations.AddwOperation.Defs
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.Native.Operations.AddwOperation.RawSpec
+public import SP1Clean.Native.Operations.AddwOperation.Populate
+public import SP1Clean.Native.Operations.AddwOperation.Defs
+public import Clean.Gadgets.Boolean
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # `AddwOperation` — the `FormalAssertion` (Spec / soundness / completeness / contract)
 
@@ -9,6 +12,8 @@ SP1's `AddwOperation::eval` as a Clean `FormalAssertion`. Composes `U16MSBOperat
 result limb `value[1]`, pulls two limb ranges from the byte bus, asserts the two gated carries.
 Soundness routes through `addwSemantics_of_carries`; completeness through `carries_of_addwSemantics`.
 `Spec`/`spec_populate` live here (not in `FormalModel/Contracts/Operations.lean`) to avoid an import cycle. -/
+
+public section
 
 namespace SP1Clean.AddwOperation
 
@@ -18,12 +23,12 @@ open SP1Clean.Channels (byteChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Operand words fit in 64 bits, and `is_real` is binary. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   Word.isU64 input.a ∧ Word.isU64 input.b ∧ (input.is_real = 0 ∨ input.is_real = 1)
 
 /-- `msb` booleanness holds unconditionally (the composed `U16MSBOperation` asserts it ungated).
 On a real row the result is the 64-bit sign extension of the low-32 add. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   (input.cols.msb.msb = 0 ∨ input.cols.msb.msb = 1) ∧
   (input.is_real = 1 →
     (resultWord input.cols).isU64 ∧
@@ -164,7 +169,7 @@ theorem spec_populate {a b : Word (ZMod p)} (ha : a.isU64) (hb : b.isU64) (is_re
 
 /-- SP1's `AddwOperation::eval` as a Clean-native `FormalAssertion`: composes the demoted `U16MSBOperation`,
 byte-bus range checks, native carry chain + sign-extension keystone, witnessing nothing. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
@@ -175,7 +180,6 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

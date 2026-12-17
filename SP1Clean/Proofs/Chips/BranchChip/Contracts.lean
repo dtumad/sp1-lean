@@ -1,7 +1,9 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Chips.BranchChip.Defs
-import SP1Clean.Soundness.RowView
-import Clean.Circuit.Extensions
+public import SP1Clean.Native.Chips.BranchChip.Defs
+public import SP1Clean.Soundness.RowView
+public import Clean.Circuit.Extensions
 
 /-! # Branch chip proof assumptions
 
@@ -10,12 +12,14 @@ row. These live separately from the circuit proof so `Formal.lean` remains a sma
 channel-exposure surface.
 -/
 
+public section
+
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Operands `isU64`; `is_real` and the flag/branch bits are proven from AIR gates. -/
-def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Word.isU64 input.adapter.op_c_imm ∧
   Word.isU64
     (#v[input.adapter.op_a_memory.prev_value[0],
@@ -37,7 +41,7 @@ The two pure `AddOperation.populate` targets are proof-level witness calculation
 subcircuits. The selected addition has a zero high limb because SP1 encodes the outgoing PC
 in three limbs. Complete output ranges are supplied for the three real-row byte pulls.
 -/
-def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_hint : ProverHint (ZMod p)) : Prop :=
   let br := populateBranching input
   Word.isU64 input.adapter.op_c_imm ∧
@@ -83,7 +87,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The completed Branch columns at one physical component row (the folded `elaborated.output`;
 definitionally the component `rowOutput` of `BranchChip.circuit`). -/
-noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
     BranchChip.Columns (ZMod p) :=
   Eval.eval env
     ((BranchChip.elaborated (p := p)).output (varFromOffset BranchChip.Inputs 0)
@@ -91,7 +95,7 @@ noncomputable def BranchChip.physicalCols (env : Environment (ZMod p)) :
 
 /-- The completed Branch row view at one physical component row (the inline `BranchChip.rowView`
 literal at the component `rowInput`). -/
-noncomputable def BranchChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def BranchChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   ⟨(BranchChip.physicalCols env).state,
     #v[(BranchChip.physicalCols env).next_pc[0], (BranchChip.physicalCols env).next_pc[1],

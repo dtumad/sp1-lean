@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.WriteReadback
-import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
-import ToClean.Circuit.Receipt
-import ToClean.Air.ComponentReplacement
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteReadback
+public import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
+public import ToClean.Circuit.Receipt
+public import ToClean.Air.ComponentReplacement
 
 /-! # Publishing genuine register read-back intervals
 
@@ -10,6 +12,8 @@ a later clock. Its receipt exposes precisely that pair of clocks, key and unchan
 Physical padding contributes a zero-weight occurrence with the original row intact.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat Channels
@@ -17,7 +21,7 @@ open Circuit Air.Flat Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Both timestamps and the register value are projected from the actual refreshed Memory cells. -/
-def refreshReadback {F : Type} [Zero F] [Add F] [Mul F] [OfNat F 256] [OfNat F 65536]
+@[expose] def refreshReadback {F : Type} [Zero F] [Add F] [Mul F] [OfNat F 256] [OfNat F 65536]
     (r : MemoryBumpChip.Inputs F) : Readback F :=
   ⟨#v[r.addr, 0, 0], r.access.access_timestamp.prev_high, r.access.access_timestamp.prev_low,
     r.clk_24_32 + r.clk_32_48 * 256, r.clk_0_16 + r.clk_16_24 * 65536, r.access.prev_value⟩
@@ -59,17 +63,15 @@ theorem refresh_row_receipt (env : Environment (ZMod p)) :
   rw [row, ← eval_varFromOffset_valueFromOffset]
   simp only [projection, refreshReadback, circuit_norm]
 
-private abbrev original : Component (ZMod p) :=
-  { circuit := MemoryBumpChip.circuit, Assumptions := MemoryBumpChip.circuit.Assumptions,
-    generation := MemoryBumpChip.generation }
-
 /-- Install the receipt on the actual register refresh table without changing its rows or hints. -/
-def publishRefresh (table : Table (ZMod p)) (registered : table.component = original) : Table (ZMod p) :=
+def publishRefresh (table : Table (ZMod p))
+    (registered : table.component = MemoryBumpChip.component) : Table (ZMod p) :=
   table.withComponent refreshComponent (by rw [registered]; rfl) (by rw [registered]; rfl)
     (by rw [registered]; rfl) (by rw [registered]; rfl)
 
 /-- Publishing the receipt retains all original row constraints. -/
-theorem publishRefresh_constraints (table : Table (ZMod p)) (registered : table.component = original) :
+theorem publishRefresh_constraints (table : Table (ZMod p))
+    (registered : table.component = MemoryBumpChip.component) :
     (publishRefresh table registered).Constraints ↔ table.Constraints := by
   apply Table.withComponent_constraints
   · rw [registered]
@@ -78,7 +80,8 @@ theorem publishRefresh_constraints (table : Table (ZMod p)) (registered : table.
     exact Receipt.lookups _ _ (fun _ _ => trivial) projection
 
 /-- Count one authenticated occurrence for every physical row, including disabled padding. -/
-theorem publishRefresh_receipts (table : Table (ZMod p)) (registered : table.component = original) :
+theorem publishRefresh_receipts (table : Table (ZMod p))
+    (registered : table.component = MemoryBumpChip.component) :
     (publishRefresh table registered).interactionsWith readbackChannel.toRaw =
       table.table.map fun row =>
         let input := valueFromOffset MemoryBumpChip.Inputs 0 (table.environment row)

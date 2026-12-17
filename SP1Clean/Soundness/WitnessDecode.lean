@@ -1,7 +1,9 @@
+module
+
 import ToClean.Air.ComponentOutput
-import SP1Clean.Soundness.ChipRegistry
-import SP1Clean.Soundness.TypedInteractions
-import Clean.Air.FlatComponent
+public import SP1Clean.Soundness.ChipRegistry
+public import SP1Clean.Soundness.TypedInteractions
+public import Clean.Air.FlatComponent
 
 /-! # Deterministic decoding of heterogeneous chip tables
 
@@ -14,6 +16,8 @@ The typed circuit retained by `SupportedChip` is the key invariant: a decoded ro
 from that circuit's `Input` and `Output`, so no cast from an unrelated flat `Component` is involved.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -25,7 +29,7 @@ namespace SupportedChip
 /-- Decode one physical table row with the descriptor's typed circuit and the ensemble's shared
 prover data.  Width and constraint validity are propositions about this value, not preconditions to
 constructing it. -/
-noncomputable def decodeRow (chip : SupportedChip p) (data : ProverData (ZMod p))
+@[expose] noncomputable def decodeRow (chip : SupportedChip p) (data : ProverData (ZMod p))
     (row : Array (ZMod p)) : ChipRow p := by
   letI := chip.kind.provableInputs
   letI := chip.kind.provableCols
@@ -44,7 +48,7 @@ theorem decodeRow_setData (chip : SupportedChip p) (data data' : ProverData (ZMo
   rfl
 
 /-- Decode every physical row of one chip table. -/
-noncomputable def decodeTable (chip : SupportedChip p) (data : ProverData (ZMod p))
+@[expose] noncomputable def decodeTable (chip : SupportedChip p) (data : ProverData (ZMod p))
     (table : Table (ZMod p)) : List (ChipRow p) :=
   table.table.map (chip.decodeRow data)
 
@@ -93,12 +97,12 @@ structure DecodedInstructionRow (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] whe
 namespace DecodedInstructionRow
 
 /-- The environment used by both the typed decoder and the circuit's actual interactions. -/
-def environment (row : DecodedInstructionRow p) (data : ProverData (ZMod p)) :
+@[expose] def environment (row : DecodedInstructionRow p) (data : ProverData (ZMod p)) :
     Environment (ZMod p) :=
   Environment.fromArray row.physical data
 
 /-- The heterogeneous semantic row decoded by the same dependent circuit. -/
-noncomputable def toChipRow (row : DecodedInstructionRow p)
+@[expose] noncomputable def toChipRow (row : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : ChipRow p :=
   row.chip.decodeRow data row.physical
 
@@ -108,7 +112,7 @@ theorem toChipRow_setData (row : DecodedInstructionRow p) (data data' : ProverDa
   row.chip.decodeRow_setData data data' row.physical
 
 /-- The exact evaluated interactions of this physical row on a typed channel. -/
-noncomputable def interactionsWith {Message : TypeMap} [ProvableType Message]
+@[expose] noncomputable def interactionsWith {Message : TypeMap} [ProvableType Message]
     (row : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (channel : Channel (ZMod p) Message) : List (TypedInteraction channel) :=
   typedInteractionValuesWith row.chip.table.operations channel (row.environment data)
@@ -145,7 +149,7 @@ theorem toChipRow_ramAccess (row : DecodedInstructionRow p)
 end DecodedInstructionRow
 
 /-- Decode corresponding supported-chip/table pairs while retaining each physical row. -/
-noncomputable def decodeInstructionTables :
+@[expose] noncomputable def decodeInstructionTables :
     List (SupportedChip p) → List (Table (ZMod p)) → List (DecodedInstructionRow p)
   | chip :: chips, table :: tables =>
       table.table.map (⟨chip, ·⟩) ++ decodeInstructionTables chips tables
@@ -189,7 +193,7 @@ theorem position_of_mem_decodeInstructionTables
             exact ⟨index + 1, by simpa using chipBound, by simpa using tableBound, same, physicalMem⟩
 
 /-- The canonical physical instruction rows of the stable first 25 witness tables. -/
-noncomputable def decodedInstructionRows (tables : List (Table (ZMod p))) :
+@[expose] noncomputable def decodedInstructionRows (tables : List (Table (ZMod p))) :
     List (DecodedInstructionRow p) :=
   decodeInstructionTables (supportedChips (p := p)) (tables.take 25)
 
@@ -207,7 +211,7 @@ noncomputable def decodedInstructionRows (tables : List (Table (ZMod p))) :
 
 /-- Positional alignment identifies each physical table with its supported circuit descriptor.
 Evaluation data is supplied explicitly to both the decoder and the physical ledger. -/
-def InstructionTablesAligned
+@[expose] def InstructionTablesAligned
     (chips : List (SupportedChip p)) (tables : List (Table (ZMod p))) : Prop :=
   List.Forall₂ (fun chip table => table.component = chip.table) chips tables
 
@@ -280,7 +284,7 @@ theorem channelGuarantees_of_mem_decodeInstructionTables (data : ProverData (ZMo
           decodedMem
 
 /-- All typed interactions emitted by a positionally decoded instruction-table batch. -/
-noncomputable def decodedInstructionInteractionsWith {Message : TypeMap} [ProvableType Message]
+@[expose] noncomputable def decodedInstructionInteractionsWith {Message : TypeMap} [ProvableType Message]
     (data : ProverData (ZMod p)) (chips : List (SupportedChip p))
     (tables : List (Table (ZMod p))) (channel : Channel (ZMod p) Message) :
     List (TypedInteraction channel) :=
@@ -317,7 +321,7 @@ theorem decodedInstructionInteractionsWith_eq_tables {Message : TypeMap} [Provab
       rfl
 
 /-- The stable 25-table specialization used by the native capstone. -/
-noncomputable def decodedWitnessInstructionInteractionsWith {Message : TypeMap}
+@[expose] noncomputable def decodedWitnessInstructionInteractionsWith {Message : TypeMap}
     [ProvableType Message] (data : ProverData (ZMod p)) (tables : List (Table (ZMod p)))
     (channel : Channel (ZMod p) Message) : List (TypedInteraction channel) :=
   decodedInstructionInteractionsWith data (supportedChips (p := p)) (tables.take 25) channel
@@ -325,13 +329,13 @@ noncomputable def decodedWitnessInstructionInteractionsWith {Message : TypeMap}
 /-- Decode corresponding descriptor/table pairs.  The ensemble witness proves that the two lists have
 the same length; defining the transformation by recursion keeps it total and deterministic even before
 that proof is supplied. -/
-noncomputable def decodeChipTables (data : ProverData (ZMod p)) :
+@[expose] noncomputable def decodeChipTables (data : ProverData (ZMod p)) :
     List (SupportedChip p) → List (Table (ZMod p)) → List (ChipRow p)
   | chips, tables => (decodeInstructionTables chips tables).map (·.toChipRow data)
 
 /-- The canonical heterogeneous instruction-row list decoded from an ensemble witness.  Provider and
 boundary tables begin after the first 25 entries and intentionally produce no `ChipRow`. -/
-noncomputable def decodedChipRows (data : ProverData (ZMod p))
+@[expose] noncomputable def decodedChipRows (data : ProverData (ZMod p))
     (tables : List (Table (ZMod p))) : List (ChipRow p) :=
   (decodedInstructionRows (p := p) tables).map (·.toChipRow data)
 
@@ -342,12 +346,12 @@ noncomputable def decodedChipRows (data : ProverData (ZMod p))
 
 /-- The active instruction rows of the canonical decode.  Padding remains part of the AIR table but
 does not denote a Sail step; the ordering engine permutes exactly this filtered list. -/
-noncomputable def realDecodedInstructionRows (data : ProverData (ZMod p))
+@[expose] noncomputable def realDecodedInstructionRows (data : ProverData (ZMod p))
     (tables : List (Table (ZMod p))) : List (DecodedInstructionRow p) :=
   (decodedInstructionRows (p := p) tables).filter fun row => (row.toChipRow data).is_real = 1
 
 /-- The active semantic rows after erasing the typed descriptors. -/
-noncomputable def realDecodedChipRows (data : ProverData (ZMod p))
+@[expose] noncomputable def realDecodedChipRows (data : ProverData (ZMod p))
     (tables : List (Table (ZMod p))) : List (ChipRow p) :=
   (decodedChipRows data tables).filter fun row => row.is_real = 1
 
@@ -372,7 +376,7 @@ theorem mem_realDecodedChipRows_iff (data : ProverData (ZMod p))
       row ∈ decodedChipRows data tables ∧ row.is_real = 1 := by
   simp [realDecodedChipRows]
 
-theorem mem_kind_of_mem_decodeChipTables (data : ProverData (ZMod p)) :
+private theorem mem_kind_of_mem_decodeChipTables (data : ProverData (ZMod p)) :
     ∀ {chips : List (SupportedChip p)} {tables : List (Table (ZMod p))} {row : ChipRow p},
       row ∈ decodeChipTables data chips tables → row.kind ∈ chips.map (·.kind) := by
   intro chips tables row hrow

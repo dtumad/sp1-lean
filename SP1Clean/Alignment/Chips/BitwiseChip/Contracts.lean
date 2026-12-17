@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
+public import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Bitwise — circuit-grounding contracts
@@ -8,6 +10,8 @@ Folded structural facts used by whole-machine grounding.  Arithmetic meaning rem
 `BitwiseChip.Spec`; this file only projects the retained reader, adapter/state passthrough, and the
 chip-owned selector/routing constraints from the physical circuit.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -31,7 +35,7 @@ structure BitwiseChip.ControlFacts (isXor isOr isAnd opA0 : ZMod p) : Prop where
   opA0Zero : opA0 = 0
 
 /-- The active-selector proposition consumed by Bitwise's `advanceReady`. -/
-def BitwiseChip.ActiveSelector (cols : BitwiseChip.Columns (ZMod p)) : Prop :=
+@[expose] def BitwiseChip.ActiveSelector (cols : BitwiseChip.Columns (ZMod p)) : Prop :=
   cols.is_and = 1 ∨ cols.is_or = 1 ∨ cols.is_xor = 1
 
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
@@ -113,16 +117,15 @@ theorem BitwiseChip.selectorActive_of_mainConstraints
 
 /-- Bitwise passes its independent state input through to the completed row. -/
 theorem BitwiseChip.inputOutputState (env : Environment (ZMod p)) :
-    (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env).state =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).state := by
+    ((BitwiseChip.component (p := p)).rowInput env).state =
+      ((BitwiseChip.component (p := p)).rowOutput env).state := by
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
   let offset := size BitwiseChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((BitwiseChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
   have outputEq : Eval.eval env ((BitwiseChip.circuit (p := p)).output input offset) =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((BitwiseChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).state =
     (Eval.eval env ((BitwiseChip.elaborated (p := p)).output input offset)).state
@@ -130,16 +133,15 @@ theorem BitwiseChip.inputOutputState (env : Environment (ZMod p)) :
 
 /-- Bitwise passes its independent ALU adapter input through to the completed row. -/
 theorem BitwiseChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((BitwiseChip.component (p := p)).rowInput env).adapter =
+      ((BitwiseChip.component (p := p)).rowOutput env).adapter := by
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
   let offset := size BitwiseChip.Inputs
   have inputEq : Eval.eval env input =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((BitwiseChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
   have outputEq : Eval.eval env ((BitwiseChip.circuit (p := p)).output input offset) =
-      (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      ((BitwiseChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   change (Eval.eval env input).adapter =
     (Eval.eval env ((BitwiseChip.elaborated (p := p)).output input offset)).adapter
@@ -147,15 +149,15 @@ theorem BitwiseChip.inputOutputAdapter (env : Environment (ZMod p)) :
 
 /-- The completed Bitwise view at one physical component row. Keeping this projection folded avoids
 normalizing the full witnessed arithmetic row in every structural theorem statement. -/
-noncomputable def BitwiseChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def BitwiseChip.physicalCols (env : Environment (ZMod p)) :
     BitwiseChip.Columns (ZMod p) :=
-  ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env
+  (BitwiseChip.component (p := p)).rowOutput env
 
 /-- The completed Bitwise view at one physical component row. -/
-noncomputable def BitwiseChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def BitwiseChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   BitwiseChip.rowView
-    (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env)
+    ((BitwiseChip.component (p := p)).rowInput env)
     (BitwiseChip.physicalCols env)
 
 /-- The folded physical view's selector is exactly the evaluated typed input selector. -/
@@ -163,7 +165,7 @@ theorem BitwiseChip.physicalView_isReal (env : Environment (ZMod p)) :
     (BitwiseChip.physicalView env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) BitwiseChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset BitwiseChip.Inputs 0) =
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env :=
+      (BitwiseChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
   simpa only [BitwiseChip.physicalView, BitwiseChip.rowView] using
     congrArg (fun input : BitwiseChip.Inputs (ZMod p) => input.is_real) inputEq.symm
@@ -171,7 +173,7 @@ theorem BitwiseChip.physicalView_isReal (env : Environment (ZMod p)) :
 /-- Component-level form of Bitwise's physical non-`x0` route. -/
 theorem BitwiseChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
+      (BitwiseChip.component (p := p)).operations.ConstraintsHold env) :
     (BitwiseChip.physicalView env).adapter.op_a_0 = 0 := by
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
   let offset := size BitwiseChip.Inputs
@@ -180,9 +182,9 @@ theorem BitwiseChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod 
   have route :=
     (BitwiseChip.controlFacts_of_mainConstraints input offset env mainConstraints).opA0Zero
   have inputEq : Eval.eval env input =
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env :=
+      (BitwiseChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
-  change (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+  change ((BitwiseChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
   rw [← BitwiseChip.inputOutputAdapter env, ← inputEq, BitwiseChip.eval_inputAdapter,
     Readers.ALUTypeReader.eval_opA0]
   exact route
@@ -190,7 +192,7 @@ theorem BitwiseChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod 
 /-- Component-level active opcode partition used by `advanceReady`. -/
 theorem BitwiseChip.rowViewSelectorActive_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (BitwiseChip.component (p := p)).operations.ConstraintsHold env)
     (real : (BitwiseChip.physicalView env).is_real = 1) :
     BitwiseChip.ActiveSelector (BitwiseChip.physicalCols env) := by
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
@@ -203,8 +205,7 @@ theorem BitwiseChip.rowViewSelectorActive_of_constraints (env : Environment (ZMo
     exact (BitwiseChip.eval_inputIsReal env input).symm.trans realValue
   have active := BitwiseChip.selectorActive_of_mainConstraints input offset env mainConstraints realInput
   have outputEq : Eval.eval env ((BitwiseChip.circuit (p := p)).output input offset) =
-      BitwiseChip.physicalCols env := by
-    simp only [input, offset, BitwiseChip.physicalCols, Component.rowOutput, circuit_norm]
+      BitwiseChip.physicalCols env := rfl
   rw [BitwiseChip.ActiveSelector, ← outputEq]
   change BitwiseChip.ActiveSelector
     (Eval.eval env ((BitwiseChip.elaborated (p := p)).output input offset))
@@ -212,7 +213,7 @@ theorem BitwiseChip.rowViewSelectorActive_of_constraints (env : Environment (ZMo
   simpa only [offset, circuit_norm] using active
 
 /-- The exact ALU reader input retained after Bitwise's sixteen byte witness cells. -/
-def BitwiseChip.aluTypeReaderInput (input : Var BitwiseChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def BitwiseChip.aluTypeReaderInput (input : Var BitwiseChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
@@ -232,7 +233,7 @@ theorem BitwiseChip.aluTypeReader_mem (input : Var BitwiseChip.Inputs (ZMod p)) 
 /-- The retained ALU reader binds source C to the decoded immediate on immediate rows. -/
 theorem BitwiseChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (BitwiseChip.component (p := p)).operations.ConstraintsHold env)
     (immediate : (BitwiseChip.physicalView env).adapter.imm_c = 1) :
     (BitwiseChip.physicalView env).adapter.op_c_memory.prev_value =
       (BitwiseChip.physicalView env).adapter.op_c := by
@@ -245,19 +246,19 @@ theorem BitwiseChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p)
     ((BitwiseChip.main input).operations offset) Readers.ALUTypeReader.circuit readerInput
     (offset + 16) (BitwiseChip.aluTypeReader_mem input offset) mainConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowInput env :=
+      (BitwiseChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
   have immediateInput : Expression.eval env readerInput.cols.imm_c = 1 := by
     change Expression.eval env input.adapter.imm_c = 1
-    change (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).adapter.imm_c = 1
+    change ((BitwiseChip.component (p := p)).rowOutput env).adapter.imm_c = 1
       at immediate
     rw [← BitwiseChip.inputOutputAdapter env, ← inputEq, BitwiseChip.eval_inputs,
       Readers.ALUTypeReader.eval_immC] at immediate
     exact immediate
   have binding := Readers.ALUTypeReader.eval_opCPrev_eq_opC_of_mainConstraints
     readerInput (offset + 16) env readerConstraints immediateInput
-  change (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_c_memory.prev_value =
-    (({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_c
+  change ((BitwiseChip.component (p := p)).rowOutput env).adapter.op_c_memory.prev_value =
+    ((BitwiseChip.component (p := p)).rowOutput env).adapter.op_c
   rw [← BitwiseChip.inputOutputAdapter env, ← inputEq, BitwiseChip.eval_inputs,
     Readers.ALUTypeReader.eval_opCPrev, Readers.ALUTypeReader.eval_opC]
   simpa only [readerInput, BitwiseChip.aluTypeReaderInput] using binding
@@ -298,7 +299,7 @@ private theorem BitwiseChip.flagCombo_ne_ecall {x y z : ZMod p}
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem BitwiseChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := BitwiseChip.circuit (p := p), Assumptions := (BitwiseChip.circuit (p := p)).Assumptions, generation := BitwiseChip.generation } : Component (ZMod p)).operations.ConstraintsHold env)
+      (BitwiseChip.component (p := p)).operations.ConstraintsHold env)
     (real : (BitwiseChip.physicalView env).is_real = 1) :
     (BitwiseChip.physicalView env).opcode ≠ (50 : ZMod p) := by
   let input : Var BitwiseChip.Inputs (ZMod p) := varFromOffset BitwiseChip.Inputs 0
@@ -319,8 +320,7 @@ theorem BitwiseChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
           Expression.eval env input.isAnd * 5 ≠ (50 : ZMod p) :=
     BitwiseChip.flagCombo_ne_ecall control.xorBinary control.orBinary control.andBinary sumOne
   have outputEq : Eval.eval env ((BitwiseChip.circuit (p := p)).output input offset) =
-      BitwiseChip.physicalCols env := by
-    simp only [input, offset, BitwiseChip.physicalCols, Component.rowOutput, circuit_norm]
+      BitwiseChip.physicalCols env := rfl
   show (BitwiseChip.physicalCols env).is_xor * 3 + (BitwiseChip.physicalCols env).is_or * 4 +
     (BitwiseChip.physicalCols env).is_and * 5 ≠ (50 : ZMod p)
   rw [← outputEq]

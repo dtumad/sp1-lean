@@ -1,4 +1,6 @@
-import SP1Clean.Semantics.Specs.Chips.Branch
+module
+
+public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Math.Gate
 
 /-! # `SP1Clean.BranchChip` — the six-way decision dispatch (shared field lemmas)
@@ -22,6 +24,8 @@ The flag↔index convention matches `Defs.lean`'s `main` and `Semantics/Specs/Ch
 selector is `is_signed = is_blt + is_bge = b2 + b3`; `is_eq = 1 - sum` where `sum` is the four
 `u16_flags`; and
 `decision = b0·(1-sum) + b1·(1-(1-sum)) + (b3+b5)·(1-bit) + (b2+b4)·bit`. -/
+
+public section
 
 namespace SP1Clean.BranchChip
 
@@ -47,7 +51,7 @@ lemma one_hot6 {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : (b0 + b1 + b2 + b3 + b4 + b5) * (b0 + b1 + b2 + b3 + b4 + b5 - 1) = 0) :
     b0.val + b1.val + b2.val + b3.val + b4.val + b5.val ≤ 1 := by
-  have hp : (7 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : (7 : ℕ) < p := lt_of_limb_bound (by decide)
   set S := b0 + b1 + b2 + b3 + b4 + b5 with hS
   have v0 := bool_val_le h0; have v1 := bool_val_le h1; have v2 := bool_val_le h2
   have v3 := bool_val_le h3; have v4 := bool_val_le h4; have v5 := bool_val_le h5
@@ -124,7 +128,7 @@ lemma flags_zero_of_sum_zero {b0 b1 b2 b3 b4 b5 : ZMod p}
     (h3 : b3 = 0 ∨ b3 = 1) (h4 : b4 = 0 ∨ b4 = 1) (h5 : b5 = 0 ∨ b5 = 1)
     (hsum : b0 + b1 + b2 + b3 + b4 + b5 = 0) :
     b0 = 0 ∧ b1 = 0 ∧ b2 = 0 ∧ b3 = 0 ∧ b4 = 0 ∧ b5 = 0 := by
-  have hp : 6 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 6 < p := lt_of_limb_bound (by decide)
   have v0 := bool_val_le h0
   have v1 := bool_val_le h1
   have v2 := bool_val_le h2

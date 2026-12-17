@@ -1,11 +1,15 @@
-import SP1Clean.FormalModel.Contracts.CommitmentBoundary
-import SP1Clean.FormalModel.Contracts.SailBoundary
+module
+
+public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
+public import SP1Clean.FormalModel.Contracts.SailBoundary
 
 /-! # Public header of a local execution
 
 The public clock and PC describe the two complete endpoints. Exit records a HALT in this
 segment, while the commitment fields encode the verifier's immutable statement.
 -/
+
+public section
 
 namespace SP1Clean.SP1StateBoundary
 open Semantics
@@ -14,7 +18,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Encode the two clocks in SP1's (16, 8, 8, 16) layout, the two PCs in 16-bit limbs,
 and the segment exit and commitment statement in their released public formats. -/
-def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc : BitVec 64)
+@[expose] def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc : BitVec 64)
     (exit : ℕ) (statement : CommitmentStatement) : SP1StateBoundary (ZMod p) where
   init_clk_0_16 := (initClk % 2 ^ 16 : ℕ)
   init_clk_16_24 := (initClk / 2 ^ 16 % 2 ^ 8 : ℕ)
@@ -38,11 +42,11 @@ def ofEndpoints (initClk : ℕ) (initPc : BitVec 64) (finalClk : ℕ) (finalPc :
   commitDeferredSyscall := if statement.commitDeferred then 1 else 0
 
 /-- The new exit receipt for this segment, including a real HALT with code zero. -/
-def haltCode (source target : ExecutionSnapshot) : Option (BitVec 32) :=
+@[expose] def haltCode (source target : ExecutionSnapshot) : Option (BitVec 32) :=
   if source.host.exitCode = none then target.host.exitCode else none
 
 /-- The public header constructed from exactly the complete endpoints and statement. -/
-def ofExecution (source target : ExecutionSnapshot) (statement : CommitmentStatement) :
+@[expose] def ofExecution (source target : ExecutionSnapshot) (statement : CommitmentStatement) :
     SP1StateBoundary (ZMod p) :=
   ofEndpoints source.clock source.pc target.clock target.pc ((haltCode source target).getD 0).toNat statement
 

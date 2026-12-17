@@ -1,6 +1,8 @@
-import SP1Clean.Semantics.ISA.Decode
-import SP1Clean.Circuits.Channels.HostExit
-import ToClean.Air.VerifierExtension
+module
+
+public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Circuits.Channels.HostExit
+public import ToClean.Air.VerifierExtension
 
 /-! # Optional terminal status at a local host boundary
 
@@ -9,6 +11,8 @@ receipt; padding supplies none. A stopped source must retain its exact optional 
 The endpoint circuit has no witness cells and does not infer status from the numeric code.
 -/
 
+public section
+
 namespace SP1Clean.HostExitBoundary
 
 open Circuit Air.Flat
@@ -16,9 +20,9 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime]
 
-def encode (code : BitVec 32) : Word (ZMod p) := Semantics.bitVecToWord (code.setWidth 64)
+@[expose] def encode (code : BitVec 32) : Word (ZMod p) := Semantics.bitVecToWord (code.setWidth 64)
 
-def main (source target : Option (BitVec 32)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (source target : Option (BitVec 32)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if source = none ∨ source = target then 0 else 1))
   channel.pullIf (.const (if source = none ∧ target.isSome then 1 else 0))
     (const (encode (target.getD 0)))
@@ -27,7 +31,7 @@ instance elaborated (source target : Option (BitVec 32)) :
     ElaboratedCircuit (ZMod p) unit unit (main source target) := by
   elaborate_circuit
 
-def circuit (source target : Option (BitVec 32)) : GeneralFormalCircuit (ZMod p) unit unit where
+@[expose] def circuit (source target : Option (BitVec 32)) : GeneralFormalCircuit (ZMod p) unit unit where
   main := main source target
   elaborated := elaborated source target
   Spec _ _ _ := source = none ∨ source = target
@@ -57,7 +61,7 @@ theorem values (source target : Option (BitVec 32)) (offset : ℕ) (env : Enviro
   · simp [main, Operations.interactionValuesWith, Operations.interactionsWith,
       circuit_norm, ChannelInteraction.toRaw, Ne.symm same, same]
 
-def closed (source target : Option (BitVec 32)) : ClosedVerifier (ZMod p) where
+@[expose] def closed (source target : Option (BitVec 32)) : ClosedVerifier (ZMod p) where
   name := "host-exit"
   circuit := circuit source target
   assumptions := by intros; trivial

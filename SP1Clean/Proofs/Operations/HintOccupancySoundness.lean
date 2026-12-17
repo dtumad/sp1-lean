@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintOccupancyPhysical
-import SP1Clean.Proofs.Operations.HintOccupancyInduction
+module
+
+public import SP1Clean.Proofs.Operations.HintOccupancyPhysical
+public import SP1Clean.Proofs.Operations.HintOccupancyInduction
 
 /-! # Recovering fresh-row validity through the physical parent lookup
 
@@ -7,6 +9,8 @@ The parent guarantee is discharged along strict tail descent, beginning with a f
 source row. A fresh node can therefore serve as a parent at any fanout without a
 cyclic assumption about globally valid channel providers.
 -/
+
+public section
 
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue

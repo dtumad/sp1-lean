@@ -1,6 +1,10 @@
-import SP1Clean.Native.Operations.WriteCellEndpoint
+module
+
+public import SP1Clean.Native.Operations.WriteCellEndpoint
 
 /-! # Exact floor and ceiling cell indices at both ends of guest memory -/
+
+public section
 
 namespace SP1Clean.WriteBuffer.Endpoint
 open Circuit
@@ -122,7 +126,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expressi
     Eval.eval env (Address.asWord a) = Address.asWord (Eval.eval env a) := by simp only [Address.asWord, circuit_norm]
 
 /-- Checked inclusive-domain endpoint division with selectable round direction. -/
-def circuit (ceil : Bool) : GeneralFormalCircuit (ZMod p) Endpoint unit where
+@[expose] def circuit (ceil : Bool) : GeneralFormalCircuit (ZMod p) Endpoint unit where
   main := main ceil
   elaborated := elaborated ceil
   computableWitnesses := by computable_witnesses [division, low, adjustment, Address.asWord]

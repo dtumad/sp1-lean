@@ -1,5 +1,7 @@
-import SP1Clean.Circuits.Channels.FinalMemoryChange
-import SP1Clean.FormalModel.Contracts.MemoryBoundary
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryChange
+public import SP1Clean.FormalModel.Contracts.MemoryBoundary
 import SP1Clean.Math.WordEquality
 
 /-! # Selected contributions to the complete target-change inventory
@@ -8,6 +10,8 @@ Each input refers to a full final record. Its Boolean selector contributes zero 
 of the record's tagged location. Target-check wrappers compose this operation after validation
 of the same record; selection cannot substitute another address or omit the validation.
 -/
+
+public section
 
 namespace SP1Clean.FinalMemoryChange
 
@@ -23,11 +27,11 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Select the record's own address; the enclosing table fixes its register/RAM kind. -/
-def key {F : Type} [Zero F] [One F] (ram : Bool) (record : MemoryMsg F) : Key F :=
+@[expose] def key {F : Type} [Zero F] [One F] (ram : Bool) (record : MemoryMsg F) : Key F :=
   ⟨if ram then 1 else 0, MemoryBoundary.address record⟩
 
 /-- Each validated record contributes either zero or one changed-location occurrence. -/
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
   input.selected = 0 ∨ input.selected = 1
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
+module
+
+public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
 import SP1Clean.Circuits.Gadgets.Mul
 import SP1Clean.Math.WordEquality
@@ -9,7 +11,9 @@ Ingredients for the eight glue equalities at the populate values: the low/high f
 limbs, viewed as words, are exactly the low/high 64-bit slices of the 128-bit product
 `quotient_comp · c` (`ctqLo_eq_*`/`ctqHi_eq_*`), and `MulOperation.semantic_populate` pins the
 populated product struct's `resultWord` to the same slices — so the per-limb glue follows from
-limb-uniqueness of `isU64` words (`word_eq_of_toBitVec64_eq`). -/
+limb-uniqueness of `isU64` words (`Word.eq_of_toBitVec64_eq`). -/
+
+public section
 
 namespace SP1Clean.DivRemChip
 
@@ -18,12 +22,6 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-set_option linter.unusedSectionVars false in
-/-- Two `isU64` words with the same 64-bit value are equal (per-limb base-2^16 uniqueness). -/
-lemma word_eq_of_toBitVec64_eq {w w' : Word (ZMod p)} (hw : Word.isU64 w) (hw' : Word.isU64 w')
-    (h : Word.toBitVec64 w = Word.toBitVec64 w') : w = w' :=
-  Word.eq_of_toBitVec64_eq hw hw' h
 
 /-- `wordOfBits` round-trips through `toBitVec64`. -/
 lemma wordOfBits_toBitVec64 (x : BitVec 64) : Word.toBitVec64 (wordOfBits (p := p) x) = x := by
@@ -133,7 +131,7 @@ lemma populateMulLower_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
     (cComp_isU64 hcU f) 1 0 0 0 0 (Or.inr rfl) (Or.inl rfl) (Or.inl rfl) (Or.inl rfl)
     (Or.inl rfl) (Or.inr (by norm_num))
   obtain ⟨hru, hmul, -, -, -, -⟩ := hsem
-  have hword := word_eq_of_toBitVec64_eq hloU hru (by
+  have hword := Word.eq_of_toBitVec64_eq hloU hru (by
     rw [ctqLo_eq, wordOfBits_toBitVec64]
     exact (hmul rfl).symm)
   simp [MulOperation.resultWord, MulOperation.productVal] at hword
@@ -176,7 +174,7 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
       (cComp_isU64 hcU f) 0 1 0 0 0 (Or.inl rfl) (Or.inr rfl) (Or.inl rfl) (Or.inl rfl)
       (Or.inl rfl) (Or.inr (by norm_num))
     obtain ⟨hru, -, -, hmulh, -, -⟩ := hsem
-    have hword := word_eq_of_toBitVec64_eq hhiU hru (by
+    have hword := Word.eq_of_toBitVec64_eq hhiU hru (by
       rw [ctqHi_eq, wordOfBits_toBitVec64]
       refine Eq.trans ?_ (hmulh rfl).symm
       simp [ctqProd, hsg])
@@ -198,7 +196,7 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
       (cComp_isU64 hcU f) 0 0 1 0 0 (Or.inl rfl) (Or.inl rfl) (Or.inr rfl) (Or.inl rfl)
       (Or.inl rfl) (Or.inr (by norm_num))
     obtain ⟨hru, -, hmulhu, -, -, -⟩ := hsem
-    have hword := word_eq_of_toBitVec64_eq hhiU hru (by
+    have hword := Word.eq_of_toBitVec64_eq hhiU hru (by
       rw [ctqHi_eq, wordOfBits_toBitVec64]
       refine Eq.trans ?_ (hmulhu rfl).symm
       simp [ctqProd, hsg])
@@ -217,7 +215,7 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
     norm_num at hg
 
 /-- Every committed product limb is zero on SP1's canonical DivRem padding template. -/
-lemma populateCtq_padding (k : ℕ) (hk : k < 8) :
+private lemma populateCtq_padding (k : ℕ) (hk : k < 8) :
     (populateCtq (#v[0, 0, 0, 0] : Word (ZMod p)) #v[1, 0, 0, 0]
       #v[0, 1, 0, 0, 0, 0, 0, 0])[k]'hk = 0 := by
   have hb0 : Word.toBitVec64 (#v[0, 0, 0, 0] : Word (ZMod p)) = 0 := by
@@ -245,7 +243,7 @@ lemma populateCtq_padding (k : ℕ) (hk : k < 8) :
 
 /-- Equality-oriented wrapper for applying `populateCtq_padding` without unfolding the large
 populate term in a parent theorem. -/
-lemma populateCtq_padding_of_eq {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
+private lemma populateCtq_padding_of_eq {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
     (hB : B = #v[0, 0, 0, 0]) (hC : C = #v[1, 0, 0, 0])
     (hf : f = #v[0, 1, 0, 0, 0, 0, 0, 0]) (k : ℕ) (hk : k < 8) :
     (populateCtq B C f)[k]'hk = 0 := by

@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.WriteEffects
-import SP1Clean.Proofs.Operations.WriteBufferPhysical
+module
+
+public import SP1Clean.Native.Operations.WriteEffects
+public import SP1Clean.Proofs.Operations.WriteBufferPhysical
 import ToClean.Circuit.InteractionRecovery
 
 /-! # Physical native WRITE effect request and complete word decoding
@@ -8,6 +10,8 @@ Both demand modes check the entire selected incoming receipt. A header is unique
 clock and a word uses its clock and absolute aligned byte address. Padding retains zero-weight
 occurrences on the same private channels as the corresponding active rows.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Channels
@@ -79,7 +83,7 @@ instance wordGuardSupported : Guarded.Supported (wordCircuit (p := p)) :=
       rfl)
 
 /-- One guarded classification per header even when the buffer is empty or ignored. -/
-def requestComponent : Component (ZMod p) where
+@[expose] def requestComponent : Component (ZMod p) where
   circuit := Guarded.circuit requestCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (requestCircuit (p := p)).name WriteBuffer.effectHeaderChannel .push
     (fun h => [WriteBuffer.hintKey h.clock]) (fun row => row.1.header) (fun row => row.2)
@@ -87,7 +91,7 @@ def requestComponent : Component (ZMod p) where
   circuit_assumptions_of_assumptions := fun _ _ _ _ _ assumed => assumed
 
 /-- Decode every observed word independent of descriptor, preserving all partial-word lanes. -/
-def wordComponent : Component (ZMod p) where
+@[expose] def wordComponent : Component (ZMod p) where
   circuit := Guarded.circuit wordCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (wordCircuit (p := p)).name WriteBuffer.wordChannel .push
     (fun r => [WriteBuffer.hintKey r.clock, WriteBuffer.hintKey r.key]) (fun row => row.1.read) (fun row => row.2)

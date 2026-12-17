@@ -4,6 +4,7 @@ import SP1CleanTest.Alignment.Core.PackedRows
 import SP1CleanTest.Alignment.Examples.Counter
 import SP1CleanTest.Core.DemandMultiplicity
 import SP1CleanTest.Core.EnsembleCheck
+import SP1CleanTest.Core.Gadgets
 import SP1CleanTest.Core.HostIO
 import SP1CleanTest.Core.MemoryDemand
 import SP1CleanTest.Core.NonVacuity

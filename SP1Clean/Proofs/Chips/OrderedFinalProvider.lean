@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.OrderedMemoryProvider
-import SP1Clean.Proofs.Chips.FinalRegisterProvider
-import SP1Clean.Proofs.Chips.FinalRamProvider
+module
+
+public import SP1Clean.Proofs.Chips.OrderedMemoryProvider
+public import SP1Clean.Proofs.Chips.FinalRegisterProvider
+public import SP1Clean.Proofs.Chips.FinalRamProvider
 
 /-! # Constructive ordered finalization
 
@@ -9,20 +11,22 @@ accept exactly canonical register or bounded aligned RAM locations,
 and a preceding key smaller than the record's key. No internal address-gadget condition escapes.
 -/
 
+public section
+
 namespace SP1Clean.OrderedFinalProvider
 
 open Circuit SP1Clean.Channels SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def channelName : String := "SP1NativeMemoryFinalOrder"
+@[expose] def channelName : String := "SP1NativeMemoryFinalOrder"
 
-def registerCircuit :
+@[expose] def registerCircuit :
     GeneralFormalCircuit (ZMod p) (OrderedMemoryProvider.RowInput MemoryMsg) MemoryMsg :=
   OrderedMemoryProvider.circuit channelName MemoryBoundary.FinalSpec FinalRegisterProvider.circuit
     (fun _ _ _ valid => valid.1) (fun _ valid => valid)
 
-def ramCircuit :
+@[expose] def ramCircuit :
     GeneralFormalCircuit (ZMod p) (OrderedMemoryProvider.RowInput MemoryMsg) MemoryMsg :=
   OrderedMemoryProvider.circuit channelName MemoryBoundary.RamFinalSpec FinalRamProvider.circuit
     (fun _ _ _ valid => valid.1) (fun _ valid => valid.1)
@@ -33,13 +37,13 @@ instance (record : MemoryMsg (ZMod p)) :
   unfold MemoryMsg.isU64 MemoryMsg.ClkBound Word.isU64
   infer_instance
 
-def populateRegister? (previous : ℕ) (record : MemoryMsg (ZMod p)) :
+@[expose] def populateRegister? (previous : ℕ) (record : MemoryMsg (ZMod p)) :
     Option (OrderedMemoryProvider.RowInput MemoryMsg (ZMod p)) :=
   if (FinalRegisterProvider.Domain record ∧ MemoryMsg.isU64 record ∧ MemoryMsg.ClkBound record) ∧ previous < Word.toNat (MemoryBoundary.address record) + 1 then
     some (OrderedMemoryProvider.populate record previous (Word.toNat (MemoryBoundary.address record)))
   else none
 
-def populateRam? (previous : ℕ) (record : MemoryMsg (ZMod p)) :
+@[expose] def populateRam? (previous : ℕ) (record : MemoryMsg (ZMod p)) :
     Option (OrderedMemoryProvider.RowInput MemoryMsg (ZMod p)) :=
   if (FinalRamProvider.Domain record ∧ MemoryMsg.isU64 record ∧ MemoryMsg.ClkBound record) ∧ previous < Word.toNat (MemoryBoundary.address record) + 1 then
     some (OrderedMemoryProvider.populate record previous (Word.toNat (MemoryBoundary.address record)))

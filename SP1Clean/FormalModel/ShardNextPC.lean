@@ -1,5 +1,8 @@
-import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.Semantics.Execution.SailBookkeeping
+module
+
+public import SP1Clean.FormalModel.ShardPreservation
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+import SP1Clean.Semantics.Sail.SailInstructionFrame
 
 /-! # The semantic nextPC at a local segment boundary
 
@@ -7,6 +10,8 @@ Normal Sail retirement commits nextPC to PC. Host transitions preserve nextPC an
 the incoming PC of their own event. Together these observations recover the entire local tape's
 nextPC from its endpoints, including HALT and a trailing suffix of host calls.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.Shard.Executes
 open Semantics Machine LeanRV64D

@@ -197,7 +197,7 @@ lemma memoryAccessCols_diff_high_limb (value prevTs currTs : ℕ) :
       = ((memDiffOf prevTs currTs / 2 ^ 16 : ℕ) : ZMod p) := rfl
 
 /-- The all-zero RAM access block of a padding row. -/
-def zeroMemoryAccessCols : Circuits.Types.MemoryAccessCols (ZMod p) where
+@[expose] def zeroMemoryAccessCols : Circuits.Types.MemoryAccessCols (ZMod p) where
   prev_value := #v[0, 0, 0, 0]
   access_timestamp :=
     { prev_high := 0, prev_low := 0, compare_low := 0, diff_low_limb := 0, diff_high_limb := 0 }

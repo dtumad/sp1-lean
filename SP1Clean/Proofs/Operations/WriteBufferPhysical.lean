@@ -1,14 +1,19 @@
-import SP1Clean.Proofs.Operations.WriteBuffer
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
-import Clean.Air.FlatComponent
+module
+
+public import SP1Clean.Proofs.Operations.WriteBuffer
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
+public import Clean.Air.FlatComponent
 import ToClean.Circuit.InteractionRecovery
+import ToClean.Circuit.EmptyChannelInterface
 
 /-! # Physical native WRITE buffer table family
 
 Header demand creates one span. Positive cursor demand creates one word and its next cursor.
 Clean's guard checks the entire selected input receipt. Both row types keep zero-weight padding.
 -/
+
+public section
 
 namespace SP1Clean.WriteBuffer
 open Circuit Air.Flat Channels
@@ -118,11 +123,11 @@ abbrev SpanRow := ProvablePair Span field
 abbrev WordRow := ProvablePair Step field
 
 /-- The installed packet domain uses full absolute clocks and full cell indices as hint keys. -/
-def hintKey {F : Type} (limbs : fields 3 (Expression F)) : Witgen.U64Expr F :=
+@[expose] def hintKey {F : Type} (limbs : fields 3 (Expression F)) : Witgen.U64Expr F :=
   limbs[0].val + limbs[1].val * 65536 + limbs[2].val * 4294967296
 
 /-- Span rows answer the exact original WRITE packet. -/
-def spanComponent : Component (ZMod p) where
+@[expose] def spanComponent : Component (ZMod p) where
   circuit := Guarded.circuit spanCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (spanCircuit (p := p)).name WritePacket.channel .push
     (fun h => [hintKey h.clock]) (fun s => s.1.header) (fun s => s.2)
@@ -130,7 +135,7 @@ def spanComponent : Component (ZMod p) where
   circuit_assumptions_of_assumptions := fun _ _ _ _ _ assumed => assumed
 
 /-- Each unanswered source cursor produces exactly one aligned-word observation row. -/
-def wordComponent : Component (ZMod p) where
+@[expose] def wordComponent : Component (ZMod p) where
   circuit := Guarded.circuit stepCircuit inferInstance
   generation := Witgen.HintIndex.unitDemandKeys (stepCircuit (p := p)).name channel .push
     (fun c => [hintKey c.clock, hintKey c.index]) (fun s => s.1.source) (fun s => s.2)
@@ -138,6 +143,6 @@ def wordComponent : Component (ZMod p) where
   circuit_assumptions_of_assumptions := fun _ _ _ _ _ assumed => assumed
 
 /-- Native buffer ownership slots in span-then-word order. -/
-def components : List (Component (ZMod p)) := [spanComponent, wordComponent]
+@[expose] def components : List (Component (ZMod p)) := [spanComponent, wordComponent]
 
 end SP1Clean.WriteBuffer

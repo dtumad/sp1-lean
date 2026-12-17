@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.ClockOrder
-import SP1Clean.Circuits.Channels.BusMessages
-import SP1Clean.Math.Word
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.FormalModel.Contracts.ClockOrder
+public import SP1Clean.Circuits.Channels.BusMessages
+public import SP1Clean.Math.Word
+public import Clean.Gadgets.Boolean
 
 /-! # Ordered observations of ordinary instruction retirement
 
@@ -12,6 +14,8 @@ as emitted; this contract does not impose a new canonical representation on the 
 The segment's retirement flag rides in every observation: the chain's verifier-owned start fixes
 it, and each row carries it unchanged, so the tables need no static parameter.
 -/
+
+public section
 
 namespace SP1Clean.OrdinaryObservation
 
@@ -44,28 +48,28 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- The eight-tick ordinary successor retains its high limb even at a window crossing. -/
-def Inputs.clock {R : Type} [Sub R] [OfNat R 8] (input : Inputs R) : ClockOrder.Inputs R :=
+@[expose] def Inputs.clock {R : Type} [Sub R] [OfNat R 8] (input : Inputs R) : ClockOrder.Inputs R :=
   ⟨input.previous.clkHigh, input.previous.clkLow, input.receipt.clk_high, input.receipt.clk_low - 8⟩
 
 /-- Record the new counter and the exact successor PC, ranked by the ordinary source clock. -/
-def Inputs.next {R : Type} [Sub R] [OfNat R 8] (input : Inputs R) : State R :=
+@[expose] def Inputs.next {R : Type} [Sub R] [OfNat R 8] (input : Inputs R) : State R :=
   ⟨input.receipt.clk_high, input.receipt.clk_low - 8, input.counter,
     #v[input.receipt.pc0, input.receipt.pc1, input.receipt.pc2], input.previous.enabled⟩
 
 /-- The retirement flag as the counter increment in the existing four-limb encoding. -/
-def increment {R : Type} [Zero R] (enabled : R) : Word R :=
+@[expose] def increment {R : Type} [Zero R] (enabled : R) : Word R :=
   #v[enabled, 0, 0, 0]
 
 /-- A strictly later ordinary observation of a Boolean-flagged chain updates the architectural
 counter modulo 2^64 by its flag. -/
-def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec {p : ℕ} [Fact p.Prime] (input : Inputs (ZMod p)) : Prop :=
   ClockOrder.Spec input.clock ∧ IsBool input.previous.enabled ∧ Word.isU64 input.previous.counter ∧
     Word.isU64 input.counter ∧
     Word.toBitVec64 input.counter =
       Word.toBitVec64 input.previous.counter + BitVec.ofNat 64 input.previous.enabled.val
 
 /-- Private observation links; complete endpoint meaning is established by ordered consumption. -/
-def stateChannel {p : ℕ} : Channel (ZMod p) State where
+@[expose] def stateChannel {p : ℕ} : Channel (ZMod p) State where
   name := "SP1OrdinaryObservation"
   Guarantees _ _ := True
 

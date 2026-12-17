@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootHintBalance
-import SP1Clean.Export.BootHintSpans
-import ToClean.Gadgets.ChunkCuts
+module
+
+public import SP1Clean.Export.BootHintBalance
+public import SP1Clean.Export.BootHintSpans
+public import ToClean.Gadgets.ChunkCuts
 import ToClean.Air.MessageFilter
 
 /-! # Identifying node lengths from the tape
@@ -11,21 +13,21 @@ the case of an empty queue. The last contribution from a live node accounts
 for the final boundary.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHintCuts
 
 open Circuit Gadgets.ByteChunks BootHintBalance BootHintSpans
 
-private abbrev Fp := ZMod SP1Prime
-
 /-- One signed contribution per physical node and the initial boundary. -/
-def ledger (tags : List Fp) (ss : List (Span Fp)) : List (Interaction Fp) :=
+@[expose] def ledger (tags : List SP1Field) (ss : List (Span SP1Field)) : List (Interaction SP1Field) :=
   point 1 0 :: ((tags.zip ss).reverse.map fun (w, s) => channel.emittedValue w s.stop)
 
-private theorem ledger_cons (tag : Fp) (tags : List Fp) (s : Span Fp) (ss : List (Span Fp)) :
+private theorem ledger_cons (tag : SP1Field) (tags : List SP1Field) (s : Span SP1Field) (ss : List (Span SP1Field)) :
     ledger (tag :: tags) (s :: ss) = ledger tags ss ++ [channel.emittedValue tag s.stop] := by
   simp [ledger]
 
-private theorem canonical (ks : List Nat) (pad : Nat) (msg : Array Fp) :
+private theorem canonical (ks : List Nat) (pad : Nat) (msg : Array SP1Field) :
     balanceOf (ledger (List.replicate ks.length 1 ++ List.replicate pad 0)
       (schedule pad ks)) msg = balanceOf ((cuts ks.reverse).map (point 1)) msg := by
   induction ks with
@@ -37,21 +39,21 @@ private theorem canonical (ks : List Nat) (pad : Nat) (msg : Array Fp) :
       rw [List.replicate_succ, List.replicate_succ, ledger_cons, balanceOf_append, ih]
       have weight : (channel.emittedValue 0 blank.stop).signedMult = 0 := rfl
       rw [balanceOf_cons, weight, ite_self]
-      simp [show balanceOf ([] : List (Interaction Fp)) msg = 0 by rfl]
+      simp [show balanceOf ([] : List (Interaction SP1Field)) msg = 0 by rfl]
   | cons k ks ih =>
     rw [List.length_cons, List.replicate_succ, List.cons_append, schedule, ledger_cons,
       balanceOf_append, ih, List.reverse_cons, cuts, cuts, cutsFrom_snoc, List.map_append,
       balanceOf_append, List.length_reverse, List.sum_reverse, Nat.zero_add]
     rfl
 
-theorem total_reverse (ks : List Nat) : total ks.reverse = total ks := by
+private theorem total_reverse (ks : List Nat) : total ks.reverse = total ks := by
   simp [total]
 
 /-- Tape consistency for a public width. No row count is inferred by summing
 field elements. Each occupied boundary has a distinct address. -/
-theorem checked_iff {n : Nat} (count pad : Nat) (ss : List (Span Fp)) (ns : List Nat)
+theorem checked_iff {n : Nat} (count pad : Nat) (ss : List (Span SP1Field)) (ns : List Nat)
     (room : total ns ≤ n) (small : n < 2^48) :
-    let tags : List Fp := List.replicate count 1 ++ List.replicate pad 0
+    let tags : List SP1Field := List.replicate count 1 ++ List.replicate pad 0
     Scan AddressSum.Spec tags ss ∧ LogUpBalanced (ledger tags ss ++
       marked (Vector.ofFn fun i : Fin (n+1) => if i.val ∈ cuts ns then 1 else 0)) ↔
       count = ns.length ∧ ss = schedule pad ns.reverse := by

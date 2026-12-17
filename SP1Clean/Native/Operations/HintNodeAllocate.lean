@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.HintNodeAllocate
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Native.Operations.AddressOrder
-import SP1Clean.Proofs.Operations.AddrAddOperation.Formal
+module
+
+public import SP1Clean.FormalModel.Contracts.HintNodeAllocate
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Native.Operations.AddressOrder
+public import SP1Clean.Proofs.Operations.AddrAddOperation.Formal
 
 /-! # A checked append to the persistent hint store
 
@@ -11,13 +13,15 @@ The operation does not publish node contents or alter the queue ledger by itself
 host handler must authorize the bytes and assemble its full before/after call transition.
 -/
 
+public section
+
 namespace SP1Clean.HintNodeAllocate
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var HostHintQueue.State (ZMod p)) := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var HostHintQueue.State (ZMod p)) := do
   assertion WordRangeCheck.circuit (Address.asWord input.previous.head)
   assertion WordRangeCheck.circuit (Address.asWord input.previous.allocated)
   assertion AddressOrder.circuit ⟨input.previous.head, input.previous.allocated⟩

@@ -1,5 +1,7 @@
-import SP1Clean.Native.Chips.HaltPaddingChip
-import ToClean.Air.ComponentReplacement
+module
+
+public import SP1Clean.Native.Chips.HaltPaddingChip
+public import ToClean.Air.ComponentReplacement
 
 /-! # Installing the padding-only legacy HALT table
 
@@ -8,6 +10,8 @@ Projection retains every physical row, channel and public input. Its complete ca
 is unchanged because the wrapper retains the original table name and input layout.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.HaltPadding
 
 open Circuit Air.Flat
@@ -15,21 +19,21 @@ open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   {PublicIO : TypeMap} [ProvableType PublicIO]
 
-def install (ens : Ensemble (ZMod p) PublicIO)
-    (slot : TableSlot ens.tables HaltPaddingChip.original) : Ensemble (ZMod p) PublicIO :=
+@[expose] def install (ens : Ensemble (ZMod p) PublicIO)
+    (slot : TableSlot ens.tables HaltChip.component) : Ensemble (ZMod p) PublicIO :=
   ens.replaceComponent slot HaltPaddingChip.component rfl (by
-    change HaltPaddingChip.original.circuit.channels ⊆ ens.channels
+    change HaltChip.component.circuit.channels ⊆ ens.channels
     apply ens.tables_channels
     rw [← slot.component_eq]
     exact List.getElem_mem _)
 
 /-- The strengthened HALT occupies the same physical slot as the legacy component. -/
-def paddedSlot (ens : Ensemble (ZMod p) PublicIO)
-    (slot : TableSlot ens.tables HaltPaddingChip.original) :
+@[expose] def paddedSlot (ens : Ensemble (ZMod p) PublicIO)
+    (slot : TableSlot ens.tables HaltChip.component) :
     TableSlot (install ens slot).tables HaltPaddingChip.component :=
   slot.setSelf _
 
-variable {ens : Ensemble (ZMod p) PublicIO} {slot : TableSlot ens.tables HaltPaddingChip.original}
+variable {ens : Ensemble (ZMod p) PublicIO} {slot : TableSlot ens.tables HaltChip.component}
 variable (witness : EnsembleWitness (install ens slot))
 
 theorem bound : slot.index.val < witness.tables.length := by
@@ -41,20 +45,20 @@ theorem table_component :
   (paddedSlot ens slot).table_component witness
 
 /-- Erase only the added assertion, retaining the complete physical table. -/
-def project : EnsembleWitness ens :=
+@[expose] def project : EnsembleWitness ens :=
   EnsembleWitness.ofCanonicalTables ens
     (witness.tables.set slot.index.val
-      ((witness.tables[slot.index.val]'(bound witness)).withComponent HaltPaddingChip.original
+      ((witness.tables[slot.index.val]'(bound witness)).withComponent HaltChip.component
         (by rw [table_component]; rfl) (by rw [table_component]; rfl)
         (by rw [table_component]; rfl) (by rw [table_component]; rfl)))
     witness.publicInput (by
       rw [List.map_set, Table.withComponent_component, witness.tables_map_component]
       change (ens.tables.set slot.index.val HaltPaddingChip.component).set slot.index.val
-        HaltPaddingChip.original = ens.tables
+        HaltChip.component = ens.tables
       rw [List.set_set]
       simpa only [slot.component_eq] using List.set_getElem_self slot.index.isLt) (by
       apply witness.same_data_set ⟨slot.index.val, bound witness⟩
-      · change HaltPaddingChip.original.circuit.name =
+      · change HaltChip.component.circuit.name =
           (witness.tables[slot.index.val]'(bound witness)).component.circuit.name
         rw [table_component]; rfl
       · intro arity; rfl
@@ -66,7 +70,7 @@ def project : EnsembleWitness ens :=
   unfold deriveProverData EnsembleWitness.data
   congr 1
   apply deriveTables_set witness.tables ⟨slot.index.val, bound witness⟩
-  · change HaltPaddingChip.original.circuit.name =
+  · change HaltChip.component.circuit.name =
       (witness.tables[slot.index.val]'(bound witness)).component.circuit.name
     rw [table_component]
     rfl
@@ -117,7 +121,7 @@ theorem constraints (checked : witness.Constraints) : (project witness).Constrai
 theorem interactions (channel : RawChannel (ZMod p)) :
     (project witness).interactionsWith channel = witness.interactionsWith channel := by
   have row := Table.withComponent_interactions (witness.tables[slot.index.val]'(bound witness))
-    HaltPaddingChip.original (by rw [table_component]; rfl) (by rw [table_component]; rfl)
+    HaltChip.component (by rw [table_component]; rfl) (by rw [table_component]; rfl)
         (by rw [table_component]; rfl) (by rw [table_component]; rfl)
     channel (by rw [table_component, HaltPaddingChip.interactions])
   simp only [EnsembleWitness.interactionsWith, EnsembleWitness.verifierInteractionsWith,

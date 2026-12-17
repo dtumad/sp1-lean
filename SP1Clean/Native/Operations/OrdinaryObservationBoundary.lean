@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
-import Clean.Gadgets.Bits
-import Clean.Gadgets.IsZeroField
+module
+
+public import SP1Clean.FormalModel.Contracts.OrdinaryObservationBoundary
+public import Clean.Gadgets.Bits
+public import Clean.Gadgets.IsZeroField
 import ToClean.Circuit.InteractionRecovery
-import ToClean.Air.HintIndex
+public import ToClean.Air.HintIndex
 
 /-! # Terminal of the ordinary observation chain
 
@@ -14,6 +16,8 @@ the verifier pulls only the sentinel of the mode the target fixes, so another mo
 balance.
 -/
 
+public section
+
 namespace SP1Clean.OrdinaryObservation
 
 open Circuit
@@ -22,34 +26,31 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Each mode's terminal table name. -/
-def terminalName : Mode → String
+@[expose] def terminalName : Mode → String
   | .empty => "sp1.native.ordinary_observation.terminal.empty"
   | .nonempty => "sp1.native.ordinary_observation.terminal.nonempty"
   | .any => "sp1.native.ordinary_observation.terminal.any"
 
 /-- The one private routing tag distinguishes an all-zero last observation from an absent hint. -/
-def terminalModeHint : String := "sp1.native.ordinary_observation.terminal_mode"
-
-omit [Fact p.Prime] in
-private theorem limbBound : 2 ^ 24 < p := by have := Fact.out (p := 2 ^ 25 < p); omega
+@[expose] def terminalModeHint : String := "sp1.native.ordinary_observation.terminal_mode"
 
 /-- No ordinary retirement: the last observation is the start, at clock zero. -/
-def emptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def emptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   assertZero input.previous.clkHigh
   assertZero input.previous.clkLow
   stateChannel.pull input.previous
   stateChannel.push (final .empty input.previous.counter input.pc input.previous.enabled)
 
 /-- Some ordinary retirement: the last observation is a receipt, at a nonzero clock. -/
-def nonemptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def nonemptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   let high ← Gadgets.IsZeroField.circuit input.previous.clkHigh
   let low ← Gadgets.IsZeroField.circuit input.previous.clkLow
   high * low === 0
@@ -57,16 +58,16 @@ def nonemptyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit :
   stateChannel.push (final .nonempty input.previous.counter input.pc input.previous.enabled)
 
 /-- The target's bookkeeping does not distinguish the two cases. -/
-def anyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def anyMain (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertBool input.carryLow
   assertBool input.carryMiddle
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkHigh
-  assertion (Gadgets.ToBits.rangeCheck 24 limbBound) input.previous.clkLow
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkHigh
+  assertion (Gadgets.ToBits.rangeCheck 24 Fact.out) input.previous.clkLow
   stateChannel.pull input.previous
   stateChannel.push (final .any input.previous.counter input.pc input.previous.enabled)
 
 /-- The terminal when the target records no ordinary retirement. -/
-def terminalEmpty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
+@[expose] def terminalEmpty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
   name := terminalName .empty
   main := emptyMain
   Spec input _ _ := TerminalInputs.Valid .empty input
@@ -80,7 +81,7 @@ def terminalEmpty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
     simp_all
 
 /-- The terminal when the target records at least one ordinary retirement. -/
-def terminalNonempty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
+@[expose] def terminalNonempty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
   name := terminalName .nonempty
   main := nonemptyMain
   Spec input _ _ := TerminalInputs.Valid .nonempty input
@@ -102,7 +103,7 @@ def terminalNonempty : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
     by_cases zero : input_previous_clkHigh = 0 <;> simp_all
 
 /-- The terminal when the target does not distinguish the two cases. -/
-def terminalAny : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
+@[expose] def terminalAny : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
   name := terminalName .any
   main := anyMain
   Spec input _ _ := TerminalInputs.Valid .any input
@@ -116,14 +117,14 @@ def terminalAny : GeneralFormalCircuit (ZMod p) TerminalInputs unit where
     simp_all
 
 /-- The terminal for a static mode. -/
-def terminal : Mode → GeneralFormalCircuit (ZMod p) TerminalInputs unit
+@[expose] def terminal : Mode → GeneralFormalCircuit (ZMod p) TerminalInputs unit
   | .empty => terminalEmpty
   | .nonempty => terminalNonempty
   | .any => terminalAny
 
 /-- Exactly the complete private last observation routes the chain's final occurrence. A valid
 chain has one terminal row, so its physical height needs no padding. -/
-def terminalGeneration (mode : Mode) : Air.Flat.WitnessGeneration.Generation (ZMod p) TerminalInputs :=
+@[expose] def terminalGeneration (mode : Mode) : Air.Flat.WitnessGeneration.Generation (ZMod p) TerminalInputs :=
   .demand {
     channel := stateChannel
     trigger := .push

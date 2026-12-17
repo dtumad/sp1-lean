@@ -1,8 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.FormalModel.BootFrame
-import SP1Clean.Semantics.Memory.MemoryPatch
+module
+
+public import SP1Clean.FormalModel.BootFrame
+public import SP1Clean.Semantics.Memory.MemoryPatch
 
 /-! # Opening a boot endpoint over its public RAM image
 
@@ -10,6 +12,8 @@ The endpoint contains writable register values, changed RAM words, the execution
 and private host streams. Boot supplies the preserved Sail state, exit status, public
 output and both commitment banks.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.BootClaim
 open Semantics Machine
@@ -34,16 +38,16 @@ structure TargetOpening where
 namespace TargetOpening
 
 /-- Keep the cell index and value of a tagged RAM edit, discarding register edits. -/
-def ramWord : MemLoc × BitVec 64 → Option (RamCell × BitVec 64)
+@[expose] def ramWord : MemLoc × BitVec 64 → Option (RamCell × BitVec 64)
   | (.ram cell, word) => some (cell, word)
   | (.reg _, _) => none
 
 /-- Tagged changes for the existing native sparse-memory decoder. -/
-def entries (o : TargetOpening) : List (MemLoc × BitVec 64) :=
+@[expose] def entries (o : TargetOpening) : List (MemLoc × BitVec 64) :=
   o.ram.map fun e => (.ram e.1, e.2)
 
 /-- Rebuild every endpoint field before installing its physical providers. -/
-def snapshot (o : TargetOpening) (c : BootClaim) : ExecutionSnapshot :=
+@[expose] def snapshot (o : TargetOpening) (c : BootClaim) : ExecutionSnapshot :=
   { sail := { (c.boot []).sail with
         registers := o.registers.restore c
         memory := (c.image.memorySnapshot.applyPatch o.entries).memory }
@@ -53,7 +57,7 @@ def snapshot (o : TargetOpening) (c : BootClaim) : ExecutionSnapshot :=
     clock := o.clock }
 
 /-- Open each changed RAM word once and project the writable Sail registers. -/
-def ofSnapshot (c : BootClaim) (t : ExecutionSnapshot) : TargetOpening :=
+@[expose] def ofSnapshot (c : BootClaim) (t : ExecutionSnapshot) : TargetOpening :=
   { registers := BootRegisters.capture t.sail
     ram := (c.image.memorySnapshot.patch t.sail.memorySnapshot).filterMap ramWord
     clock := t.clock

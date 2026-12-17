@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostCallChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostCallChip.Formal
 import ToClean.Circuit.InteractionRecovery
 
 /-! # The instruction-to-host ledger
@@ -6,6 +8,8 @@ import ToClean.Circuit.InteractionRecovery
 The physical ECALL preserves every guarded instruction interaction and adds one host receipt.
 Each receipt uses the incoming instruction clock, including repeated calls and disabled rows.
 -/
+
+public section
 
 namespace SP1Clean.HostCallChip
 

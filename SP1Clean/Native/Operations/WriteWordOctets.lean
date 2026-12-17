@@ -1,8 +1,10 @@
-import SP1Clean.FormalModel.Contracts.WriteEffects
-import SP1Clean.Circuits.Gadgets.U16toU8Safe
-import SP1Clean.Semantics.Specs.U16toU8Bytes
-import SP1Clean.Native.Operations.WordRangeCheck
-import ToClean.Gadgets.UInt16Octets
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteEffects
+public import SP1Clean.Circuits.Gadgets.U16toU8Safe
+public import SP1Clean.Semantics.Specs.U16toU8Bytes
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import ToClean.Gadgets.UInt16Octets
 
 /-! # Native little-endian decoder for authenticated WRITE words
 
@@ -10,6 +12,8 @@ Four local bit decompositions yield the octets of a sampled word in increasing g
 order. The output can be put directly into the WRITE octets receipt with the key and clock
 of the authenticated read.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects.WordOctets
 open Circuit Gadgets

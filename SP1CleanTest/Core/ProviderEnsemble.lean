@@ -20,27 +20,28 @@ private def program (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   SoundEnsemble.empty (ZMod p) PublicIO Balance.logUp
     |>.addChannel programChannel.toRaw
-    |>.addTable { circuit := ProgramProviderChip.circuit, Assumptions := (ProgramProviderChip.circuit).Assumptions, generation := ProgramProviderChip.generation }
-        (by simp [circuit_norm, ProgramProviderChip.circuit])
-        (by simp [circuit_norm, ProgramProviderChip.circuit]) (by simp [circuit_norm])
+    |>.addTable ProgramProviderChip.component
+        (by simp [circuit_norm, ProgramProviderChip.component, ProgramProviderChip.circuit])
+        (by simp [circuit_norm, ProgramProviderChip.component, ProgramProviderChip.circuit]) (by simp [circuit_norm])
     |>.markFinished programChannel.toRaw
 
 private def memory (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   SoundEnsemble.empty (ZMod p) PublicIO Balance.logUp
     |>.addChannel memoryChannel.toRaw
-    |>.addTable { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation }
-        (by simp [circuit_norm, MemoryProviderChip.circuit])
-        (by simp [circuit_norm, MemoryProviderChip.circuit]) (by simp [circuit_norm])
+    |>.addTable MemoryProviderChip.component
+        (by simp [circuit_norm, MemoryProviderChip.component, MemoryProviderChip.circuit])
+        (by simp [circuit_norm, MemoryProviderChip.component, MemoryProviderChip.circuit]) (by simp [circuit_norm])
     |>.markFinished memoryChannel.toRaw
 
 private def boundary (PublicIO : TypeMap) [ProvableType PublicIO] :
     SoundEnsemble (ZMod p) PublicIO Balance.logUp :=
   memory (p := p) PublicIO
-    |>.addTable { circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, memory])
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, memory])
-        (by simp [circuit_norm, MemoryFinalizeChip.circuit, MemoryProviderChip.circuit, memory])
+    |>.addTable MemoryFinalizeChip.component
+        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, memory])
+        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit, memory])
+        (by simp [circuit_norm, MemoryFinalizeChip.component, MemoryFinalizeChip.circuit,
+          MemoryProviderChip.component, MemoryProviderChip.circuit, memory])
 
 theorem programFinished (PublicIO : TypeMap) [ProvableType PublicIO] :
     (programChannel (p := p)).toRaw ∈ (program (p := p) PublicIO).finished := by
@@ -52,7 +53,7 @@ theorem memoryFinished (PublicIO : TypeMap) [ProvableType PublicIO] :
 
 theorem boundaryComponents (PublicIO : TypeMap) [ProvableType PublicIO] :
     (boundary (p := p) PublicIO).tables =
-      [{ circuit := MemoryFinalizeChip.circuit, Assumptions := (MemoryFinalizeChip.circuit).Assumptions, generation := MemoryFinalizeChip.generation }, { circuit := MemoryProviderChip.circuit, Assumptions := (MemoryProviderChip.circuit).Assumptions, generation := MemoryProviderChip.generation }] := rfl
+      [MemoryFinalizeChip.component, MemoryProviderChip.component] := rfl
 
 theorem boundaryNames (PublicIO : TypeMap) [ProvableType PublicIO] :
     ((boundary (p := p) PublicIO).tables.map (·.circuit.name)) =

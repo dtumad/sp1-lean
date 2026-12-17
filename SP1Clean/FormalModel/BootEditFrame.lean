@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.BootTarget
+module
+
+public import SP1Clean.FormalModel.BootTarget
 
 /-! # One memory opening for a boot endpoint
 
@@ -6,6 +8,8 @@ The private control and host data carry no integer register vector or byte memor
 A single sequence of tagged edits supplies both. Restoring a valid patch preserves
 the precise sparse byte history and every architectural register.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.BootClaim
 open Semantics Machine
@@ -31,13 +35,13 @@ structure EndpointData (c : BootClaim) where
 namespace EndpointData
 
 /-- Project the residual fields and count consumed replies. -/
-def ofOpening (c : BootClaim) (o : TargetOpening) : EndpointData c :=
+@[expose] def ofOpening (c : BootClaim) (o : TargetOpening) : EndpointData c :=
   ⟨o.registers.nextPC, o.registers.retired, o.registers.increment, o.remaining.hints,
     ⟨c.publicInputs.replies.length - o.remaining.replies.length, by omega⟩, o.stdout, o.stderr⟩
 
 /-- Read x1 through x31 from the patched image and retain the RAM subsequence
 in the original order. Neither projection canonicalizes the submitted list. -/
-def opening {c : BootClaim} (d : EndpointData c) (pc : BitVec 64) (clock : Nat)
+@[expose] def opening {c : BootClaim} (d : EndpointData c) (pc : BitVec 64) (clock : Nat)
     (es : List (MemLoc × BitVec 64)) : TargetOpening :=
   let m := c.image.memorySnapshot.applyPatch es
   { registers := ⟨BootRegisters.writable m, pc, d.nextPC, d.retired, d.increment⟩

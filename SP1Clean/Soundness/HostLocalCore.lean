@@ -115,9 +115,9 @@ theorem protectedExtension (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) :
     TableExtension (fun ch => ch ≠ HostCallChip.channel.toRaw)
       (ProtectedLocalCore.tables (p := p) image source) (tables image source auxiliary) := by
-  let slot : TableSlot (ProtectedLocalCore.tables (p := p) image source) HostCallProjection.original :=
+  let slot : TableSlot (ProtectedLocalCore.tables (p := p) image source) SyscallInstrsChip.component :=
     ⟨⟨58, by rw [ProtectedLocalCore.tables_length]; decide⟩, rfl⟩
-  have wrapper : (HostCallProjection.original (p := p)).Strengthening HostCallLedger.producer
+  have wrapper : (SyscallInstrsChip.component (p := p)).Strengthening HostCallLedger.producer
       (fun ch => ch ≠ HostCallChip.channel.toRaw) :=
     ⟨of_decide_eq_true rfl, rfl, fun row data data' _ => HostCallProjection.constraints_prefix row data data',
       fun ch kept row data data' _ => HostCallProjection.other_values_prefix row data data' ch kept⟩
@@ -538,7 +538,7 @@ theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables := List.get
 /-- The ECALL projection keeps precisely the original instruction column prefix. -/
 theorem hostCallTable_originalRows :
     (LocalCore.systemTable (localWitness witness) 3).table =
-      (hostCallTable witness).table.map (·.extract 0 (HostCallProjection.original (p := p)).width) := rfl
+      (hostCallTable witness).table.map (·.extract 0 (SyscallInstrsChip.component (p := p)).width) := rfl
 
 /-- The active instruction inventory is decoded from the same actual rows, including padding. -/
 theorem hostCallTable_projection :
@@ -546,12 +546,12 @@ theorem hostCallTable_projection :
       activeSystemRows (LocalCore.systemTable (localWitness witness) 3)
         (syscallInstrsRow (localWitness witness).data) (·.is_real) := by
   have rows : (LocalCore.systemTable (localWitness witness) 3).table =
-      (hostCallTable witness).table.map (·.extract 0 (HostCallProjection.original (p := p)).width) := by
+      (hostCallTable witness).table.map (·.extract 0 (SyscallInstrsChip.component (p := p)).width) := by
     exact hostCallTable_originalRows witness
   simp only [HostCallLedger.activeRows, activeSystemRows, rows,
     List.map_map, List.filter_map, Function.comp_def]
   have decode (row : Array (ZMod p)) :
-      syscallInstrsRow (localWitness witness).data (row.extract 0 (HostCallProjection.original (p := p)).width) =
+      syscallInstrsRow (localWitness witness).data (row.extract 0 (SyscallInstrsChip.component (p := p)).width) =
         (HostCallLedger.input (Environment.fromArray row witness.data)) :=
     HostCallProjection.input_prefix row witness.data (localWitness witness).data
   simp only [decode]

@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Native.Chips.HostHintReadChip.Defs
+public import SP1Clean.Native.Chips.HostHintReadChip.Defs
 
 /-! # Soundness and completeness of HINT_READ coordination
 
@@ -8,13 +10,15 @@ padded endpoints. The span constructor supplies its quotient columns; all other 
 conditions are semantic. Node and final-word contents still need ledger authentication.
 -/
 
+public section
+
 namespace SP1Clean.HostHintReadChip
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def ProverAssumptions (input : Inputs (ZMod p)) : Prop :=
   HintReadSpan.ProverAssumptions input.span ∧ Spec input
 
 omit [Fact (2 ^ 25 < p)] in
@@ -31,7 +35,7 @@ private theorem eval_endStep (env : Environment (ZMod p)) (input : Var Inputs (Z
   rcases span with ⟨start, quotients, length, last, count⟩
   simp only [Inputs.endStep, circuit_norm]
 
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   computableWitnesses := by
     intro n input env env'
     constructor

@@ -1,7 +1,9 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.SubChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.SubChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for Sub (+ `ChipKind` registration)
@@ -11,6 +13,8 @@ given the chip's semantic fact `a_val = op_b - op_c` and the register/PC reads.
 `execute_RTYPE rs2 rs1 rd .SUB` computes `rX(rs1) - rX(rs2)`, so `rs1 ↦ op_b_val`,
 `rs2 ↦ op_c_val` — the non-commutative order is load-bearing. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.SubSail
 
@@ -19,18 +23,17 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SUB`. -/
-noncomputable def spec_sub (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sub (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.SUB
   pure ()
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the result register `rd`
 (x0-uniform via `wX_bits`, exactly as `execute_RTYPE` writes its result). -/
-def sp1_sub (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_sub (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence: the chip's semantic `Spec` (`h_sub`) plus the register/PC reads
 drive `spec_sub ≡ sp1_sub`, with no SP1Chips borrow. -/
@@ -75,7 +78,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- **Sub's committed bus view** — the chip-agnostic `RowView` (opcode `2`, the `pc+4` straight-line next-pc,
 `sub_operation` result as `rdWrite`). Standalone so `SubChip.advance` can be supplied *as* `kind.advance`
 (see `AddChip.rowView`). -/
-def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.sub_operation.value, 2, .regWrite⟩
 
@@ -121,7 +124,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
 
 /-- **Sub's `ChipKind` registration.** Program-bus opcode `2`; `advance`/`advanceReady` route to
 `SubChip.advance`, with `sub_chip_reaches_sail` retained as a local bridge helper. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "Sub"
   Inputs := SubChip.Inputs
   Cols := SubChip.Columns

@@ -1,11 +1,14 @@
-import ToClean.Air.HintIndex
-import SP1Clean.Circuits.Channels.Channels
-import Clean.Circuit.Basic
-import Clean.Circuit.Subcircuit
-import Clean.Circuit.Channel
+module
+
+public import Clean.Air.FlatComponent
+public import ToClean.Air.HintIndex
+public import SP1Clean.Circuits.Channels.Channels
+public import Clean.Circuit.Basic
+public import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Channel
 import Clean.Utils.Tactics
 import Clean.Utils.Tactics.ProvableStructDeriving
-import Clean.Gadgets.Boolean
+public import Clean.Gadgets.Boolean
 
 /-! # The in-circuit Memory-boundary finalizer (pull side of SP1's memory init/finalize chips)
 
@@ -25,12 +28,14 @@ A pull *receives* the channel guarantee (`MemoryMsg.isU64`) and owes nothing, so
 really is the last access of its address chain) is a bus-balance fact established at the capstone
 (`Soundness/ProviderBindings.lean`), not a per-row constraint. -/
 
+public section
+
 namespace SP1Clean.MemoryFinalizeChip
 
 open Circuit
 open SP1Clean.Channels (memoryChannel MemoryMsg)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
 /-- One memory-finalize row: the claimed final message and its boolean activity selector. -/
 structure Inputs (F : Type) where
@@ -45,7 +50,7 @@ deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Forget the provider-only multiplicity column and recover the Memory-bus payload. -/
-def Inputs.toMessage {R : Type} (input : Inputs R) : MemoryMsg R where
+@[expose] def Inputs.toMessage {R : Type} (input : Inputs R) : MemoryMsg R where
   clk_high := input.clk_high
   clk_low := input.clk_low
   addr0 := input.addr0
@@ -53,7 +58,7 @@ def Inputs.toMessage {R : Type} (input : Inputs R) : MemoryMsg R where
   addr2 := input.addr2
   value := input.value
 
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
+omit [Fact p.Prime] in
 /-- The selector is the field immediately following the nine-field Memory message prefix. -/
 @[circuit_norm] theorem Inputs.varFromOffset_multiplicity (offset : ℕ) :
     (varFromOffset Inputs offset : Var Inputs (ZMod p)).multiplicity =
@@ -62,7 +67,7 @@ omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
 
 /-- Read a boolean multiplicity `m` and pull the claimed final memory record `input.message` with
 multiplicity `m` (the flipped bus's finalize side: the pull cancelling the chain's last push). -/
-def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (input.multiplicity * (input.multiplicity - 1))
   memoryChannel.pullIf input.multiplicity input.toMessage
 
@@ -71,11 +76,9 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [memoryChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p))) =
       [memoryChannel.toRaw] := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
@@ -88,7 +91,7 @@ pulled record's guarantee — in a real trace the finalize value is the chain's 
 selector. The off-gate obligations (a pull at
 a multiplicity other than `-1`/`0` would act as a send) are vacuous under the boolean gate
 (`off_gate_vacuous`). -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.memory_finalize"
   main
   Spec _ _ _ := True
@@ -109,7 +112,7 @@ def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
 
 /-- Final records are selected by their full 48-bit address, with the complete record
 checked before routing. The authenticated assembly additionally enforces its final inventory. -/
-def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
+@[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   let read (message : Var MemoryMsg (ZMod p)) : Inputs (Witgen.FExpr (ZMod p)) :=
     Witgen.HintIndex.input (circuit (p := p)).name
       (message.addr0.val + message.addr1.val * 65536 + message.addr2.val * 4294967296)
@@ -121,5 +124,11 @@ def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
     input message := pure (fromElements ((toElements (read message)).map
       Air.Flat.WitnessGeneration.Cell.witness))
   }
+
+/-- The memory-finalize table as a flat-AIR component. -/
+@[expose] def component : Air.Flat.Component (ZMod p) where
+  circuit := circuit
+  Assumptions := circuit.Assumptions
+  generation := generation
 
 end SP1Clean.MemoryFinalizeChip

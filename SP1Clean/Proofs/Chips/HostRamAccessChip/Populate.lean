@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 import SP1Clean.Semantics.Memory.MemoryClock
 
 /-! # Constructing the host RAM timestamp witness
@@ -8,13 +10,15 @@ comparison selector and both gap limbs. Its domain consists of bounded words, an
 address, a canonical event clock, and strict time order; no timestamp-column equations are assumed.
 -/
 
+public section
+
 namespace SP1Clean.HostRamAccessChip
 
 open Circuit Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
+@[expose] def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
     (newValue : Word (ZMod p)) : Inputs (ZMod p) :=
   let sameHigh := prior.clk_high = clkHigh
   let previous := if sameHigh then prior.clk_low else prior.clk_high
@@ -24,7 +28,7 @@ def populate (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
       (gap % 65536 : ℕ), (gap / 65536 : ℕ)⟩⟩,
     clkHigh, clk0, clk1, prior.addr0, prior.addr1, prior.addr2, newValue⟩
 
-def Domain (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
+@[expose] def Domain (prior : MemoryMsg (ZMod p)) (clkHigh clk0 clk1 : ZMod p)
     (newValue : Word (ZMod p)) : Prop :=
   FinalRamProvider.Domain prior ∧ Word.isU64 prior.value ∧ Word.isU64 newValue ∧
     prior.clk_high.val < 2 ^ 24 ∧ MemoryMsg.ClkBound prior ∧ clkHigh.val < 2 ^ 24 ∧

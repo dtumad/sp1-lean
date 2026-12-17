@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.RowSoundness
-import SP1Clean.Soundness.TypedTimeContracts
-import SP1Clean.Soundness.AlignedCarrier
+module
+
+public import SP1Clean.Soundness.RowSoundness
+public import SP1Clean.Soundness.TypedTimeContracts
+public import SP1Clean.Soundness.AlignedCarrier
 import SP1Clean.Alignment.Chips.AddChip.Contracts
 
 /-! # The grounding adapter — `ChipKind.advance` → the timed-engine per-row records
@@ -24,6 +26,8 @@ consumed/produced Memory lists).  Add is the concrete anchor: its exact Memory e
 evaluated from `AddChip.exposedMemoryInteractions`. (The former Add-specific `addRow_engineFacts`
 end-to-end validation instance was retired with the D0 conditional-feed refactor; the generic
 `ChipGroundingContracts.engineFacts` supersedes it.) -/
+
+public section
 
 open LeanRV64D
 
@@ -56,7 +60,7 @@ theorem pcBits_statePushOfView (view : Trace.RowView (ZMod p)) :
 
 /-- The proposition carried by a migrated `ChipKind.advance` field (definitionally the `PLift`
 content).  Naming it lets the adapter theorems take the payload as an ordinary hypothesis. -/
-def ChipKind.AdvancePayload (kind : ChipKind p) : Prop :=
+@[expose] def ChipKind.AdvancePayload (kind : ChipKind p) : Prop :=
   ∀ (inp : kind.Inputs (ZMod p)) (cols : kind.Cols (ZMod p)) (data : ProverData (ZMod p))
       (prog : Semantics.GuestProgram) (s : SailState),
     (kind.view inp cols).is_real = 1 →
@@ -83,7 +87,7 @@ proofs consume its RAM cases, while register-only chips may ignore it.
 
 This is not a new assumption.  `advance_at` and `memoryPullsBound_of_grounded` derive it from the
 timed grounding currency together with `RowWiring.readTime`. -/
-def MemoryPullsBound (rf : Semantics.RowFacts p) (state : SailState) : Prop :=
+@[expose] def MemoryPullsBound (rf : Semantics.RowFacts p) (state : SailState) : Prop :=
   ∀ mp ∈ rf.memPulls,
     locContent state (MemoryMsg.locOf mp.1) = some (Word.toBitVec64 mp.1.value)
 
@@ -316,20 +320,20 @@ lemma val_3_zmod_p : (3 : ZMod p).val = 3 := by
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- The read-prior pull message an R-type register slot consumes. -/
-def rtypePriorMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
+@[expose] def rtypePriorMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
     (access : Circuits.Types.RegisterAccessCols (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨view.state.clk_high, access.access_timestamp.prev_low, index, 0, 0, access.prev_value⟩
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- The read-back push message an R-type register slot produces at effect offset `delta`. -/
-def rtypeReadBackMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
+@[expose] def rtypeReadBackMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
     (access : Circuits.Types.RegisterAccessCols (ZMod p)) (delta : ZMod p) : MemoryMsg (ZMod p) :=
   ⟨view.state.clk_high, view.state.clk_0_16 + view.state.clk_16_24 * 65536 + delta,
    index, 0, 0, access.prev_value⟩
 
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- The committed `op_a` register-write push message at the `+ 4` effect slot. -/
-def rtypeWriteMessage (view : Trace.RowView (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def rtypeWriteMessage (view : Trace.RowView (ZMod p)) : MemoryMsg (ZMod p) :=
   ⟨view.state.clk_high, view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4,
    view.adapter.op_a, 0, 0, view.rdWrite⟩
 
@@ -427,7 +431,7 @@ at `+ 3`/`+ 2`, and the `op_a` write at `+ 4` — the whole `RowWiring` bundle f
 CPUState clock byte bounds, the reader's `op_a < 32` decode bound, and the write value's range
 check.  No `op_b`/`op_c` register-index bound is needed: a read-back push re-asserts its own pull's
 location and value, and the adapter's step fact handles both location kinds. -/
-theorem rowWiring_rtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
+private theorem rowWiring_rtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.regWrite)
     (opa_lt : view.adapter.op_a.val < 32)
@@ -653,7 +657,7 @@ sublist is push-time sorted even when op_b/op_c alias the same register (`add x3
 register-index distinctness is needed.  Feeding this to `alignedOf` re-pairs the ordinary carrier's
 window-start pulls with the produced pushes, exactly the positional `RowOK` shape the timed grounding
 walk consumes. -/
-def rtypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
+@[expose] def rtypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view (view.adapter.op_c[0]) view.adapter.op_c_memory,
        StateMsg.timeNat rf.statePull + 2),
      rtypeReadBackMessage view (view.adapter.op_c[0]) view.adapter.op_c_memory 2),
@@ -665,7 +669,7 @@ def rtypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : L
      rtypeWriteMessage view)]
 
 /-- Immutable R-type touches, in ascending push-time order. -/
-def immutableRtypeTouches (view : Trace.RowView (ZMod p))
+@[expose] def immutableRtypeTouches (view : Trace.RowView (ZMod p))
     (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory,
        StateMsg.timeNat rf.statePull + 2),
@@ -973,7 +977,7 @@ section RTypeInteractionShape
 variable [Fact (2 ^ 25 < p)]
 
 /-- The canonical typed six-pack emitted by an active-or-padding R-type row. -/
-noncomputable def rtypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
+@[expose] noncomputable def rtypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory),
@@ -988,7 +992,7 @@ noncomputable def rtypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
    TypedInteraction.pushedIfValue memoryChannel view.is_real (rtypeWriteMessage view)]
 
 /-- Descriptor-level structural contract for the canonical R-type Memory six-pack. -/
-def RTypeMemoryInteractionShape (chip : SupportedChip p) : Prop :=
+@[expose] def RTypeMemoryInteractionShape (chip : SupportedChip p) : Prop :=
   ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       decoded.interactionsWith data memoryChannel =
@@ -1034,7 +1038,7 @@ theorem rtypeOperandWords_isU64_of_shape {chip : SupportedChip p}
       MemoryMsg.isU64, rtypePriorMessage] using cGuarantee.1
 
 /-- The three active register timestamp facts carried by an R-type semantic row. -/
-def RTypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def RTypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
   ActiveTimestampBounds view.adapter.op_a_memory.access_timestamp.prev_low
       view.adapter.op_a_memory.access_timestamp.diff_low_limb
       (view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4) ∧
@@ -1147,21 +1151,21 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add instruction descriptor (entry 0 of `supportedChips`). -/
-def addChipDescriptor : SupportedChip p :=
+@[expose] def addChipDescriptor : SupportedChip p :=
   ⟨.add, AddChip.kind, AddChip.circuit, AddChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add row view denoted by one physical environment. -/
-noncomputable def addViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  AddChip.rowView (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env)
+@[expose] noncomputable def addViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+  AddChip.rowView ((AddChip.component (p := p)).rowInput env)
+    ((AddChip.component (p := p)).rowOutput env)
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add row view's selector is the component input selector.  This tiny evaluator boundary keeps
 clients from asking unification to normalize the complete concrete Add circuit just to project it. -/
 theorem addViewOf_isReal (env : Environment (ZMod p)) :
     (addViewOf env).is_real =
-      (({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowInput env).is_real := by
+      ((AddChip.component (p := p)).rowInput env).is_real := by
   simp only [addViewOf, AddChip.rowView]
 
 /-- The typed decoder's Add view is `addViewOf` at the row's physical environment — the descriptor's
@@ -1173,7 +1177,7 @@ theorem addViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod
 omit [Fact (2 ^ 25 < p)] in
 /-- The descriptor's flat table is the bare Add component — again structure-literal projection. -/
 theorem addChipDescriptor_table :
-    (addChipDescriptor (p := p)).table = ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)) := rfl
+    (addChipDescriptor (p := p)).table = (AddChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Add descriptor's heterogeneous view is the native Add row view.  Keeping this projection
@@ -1198,8 +1202,8 @@ theorem addChip_circuit_output_eq (input : Var AddChip.Inputs (ZMod p)) (offset 
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Add's completed output row is the evaluated symbolic output (definitional). -/
-theorem addChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).rowOutput env =
+private theorem addChip_rowOutput_eq (env : Environment (ZMod p)) :
+    (AddChip.component (p := p)).rowOutput env =
       Eval.eval env ((AddChip.circuit (p := p)).output (varFromOffset AddChip.Inputs 0)
         (size AddChip.Inputs)) := rfl
 
@@ -1244,7 +1248,7 @@ omit [Fact (2 ^ 25 < p)] in
 row view: the three read-prior pulls and the two read-backs + `op_a` write pushes, all gated by the
 view's selector.  Evaluated once from the circuit's public exposed list. -/
 theorem addChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddChip.circuit (p := p), Assumptions := (AddChip.circuit (p := p)).Assumptions, generation := AddChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       [memoryChannel.pulledIfValue (addViewOf env).is_real
          (rtypePriorMessage (addViewOf env) (addViewOf env).adapter.op_a
@@ -1472,7 +1476,7 @@ theorem addChip_viewClockBounds (decoded : DecodedInstructionRow p)
 /-- The exact R-type reader input retained by `AddChip.main`.  Keeping this construction opaque and
 crossing its scalar spellings with the `rfl` lemmas below prevents the elaborator from normalizing a
 large nested `Var RTypeReader.Inputs` merely to read one field. -/
-def addChipRTypeInput (input : Var AddChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def addChipRTypeInput (input : Var AddChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + i }
@@ -1670,25 +1674,25 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Sub instruction descriptor (entry 3 of `supportedChips`). -/
-def subChipDescriptor : SupportedChip p :=
+@[expose] def subChipDescriptor : SupportedChip p :=
   ⟨.sub, SubChip.kind, SubChip.circuit, SubChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def subViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
-  SubChip.rowView (({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowOutput env)
+@[expose] noncomputable def subViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+  SubChip.rowView ((SubChip.component (p := p)).rowInput env)
+    ((SubChip.component (p := p)).rowOutput env)
 
-theorem subViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
+private theorem subViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((subChipDescriptor (p := p)).decodeRow data physical).view =
       subViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem subChipDescriptor_table :
+private theorem subChipDescriptor_table :
     (subChipDescriptor (p := p)).table =
-      ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)) := rfl
+      (SubChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem subChip_circuit_output_eq (input : Var SubChip.Inputs (ZMod p)) (offset : ℕ) :
+private theorem subChip_circuit_output_eq (input : Var SubChip.Inputs (ZMod p)) (offset : ℕ) :
     (SubChip.circuit (p := p)).output input offset =
       (⟨input.is_real, input.state, input.adapter,
          ⟨Vector.mapRange 4 fun i => var { index := offset + i }⟩⟩ :
@@ -1696,8 +1700,8 @@ theorem subChip_circuit_output_eq (input : Var SubChip.Inputs (ZMod p)) (offset 
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Sub's completed output row is the evaluated symbolic output (definitional). -/
-theorem subChip_rowOutput_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).rowOutput env =
+private theorem subChip_rowOutput_eq (env : Environment (ZMod p)) :
+    (SubChip.component (p := p)).rowOutput env =
       Eval.eval env ((SubChip.circuit (p := p)).output (varFromOffset SubChip.Inputs 0)
         (size SubChip.Inputs)) := rfl
 
@@ -1740,7 +1744,7 @@ theorem subViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Sub's public exposed Memory list evaluates to the common R-type six-pack. -/
 theorem subChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := SubChip.circuit (p := p), Assumptions := (SubChip.circuit (p := p)).Assumptions, generation := SubChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (SubChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (rtypeMemoryInteractions (subViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -1776,7 +1780,7 @@ theorem subChip_rtypeMemoryInteractionShape :
   subChip_typedMemoryInteractions_eq
 
 /-- The exact R-type reader input retained by `SubChip.main`. -/
-def subChipRTypeInput (input : Var SubChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def subChipRTypeInput (input : Var SubChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.RTypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + i }

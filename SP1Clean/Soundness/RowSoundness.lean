@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Soundness.FinishedChannels
 import SP1Clean.Soundness.ChipRegistry
-import Mathlib.Data.Set.Basic
+public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
-import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.PublicValues
 import SP1Clean.Semantics.Execution.Syscall
 import SP1Clean.Semantics.Execution.SailStep
 import SP1Clean.Semantics.Transition.InstructionPlan
@@ -11,7 +13,8 @@ import SP1Clean.Semantics.Transition.TransitionDecode
 import SP1Clean.Semantics.Execution.ProgramCommitment
 import SP1Clean.Semantics.Transition.GenericTruth
 import SP1ToMathlib.MultisetWalk
-import SP1Clean.Soundness.TypedMemory
+public import SP1Clean.Soundness.TypedMemory
+import ToClean.Air.TableBuild
 
 /-! # The decoded-row circuit soundness boundary
 
@@ -27,6 +30,8 @@ separates what global grounding must still supply:
 The resulting API prevents the capstone from assuming `ChipRow.chipSpec` directly or rebuilding a
 second operation-level semantics beside the chip circuit.
 -/
+
+public section
 
 open LeanRV64D
 
@@ -52,14 +57,14 @@ structure DecodedRowChannelGuarantees (decoded : DecodedInstructionRow p)
 
 /-- Every interaction in a supported instruction circuit must use one of the four declared SP1
 buses.  Keeping this structural condition explicit catches an accidentally unregistered channel. -/
-def UsesSupportedBusChannels (decoded : DecodedInstructionRow p) : Prop :=
+@[expose] def UsesSupportedBusChannels (decoded : DecodedInstructionRow p) : Prop :=
   decoded.chip.table.operations.channels ⊆
     [stateChannel.toRaw, byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
 
 /-- Descriptor-level form of the same four-bus invariant.  It talks only about the circuit's declared
 channel lists, so the generic `FormalCircuitBase.channels_subset` theorem can transport it to the
 flattened component operations. -/
-def SupportedChipUsesSupportedBusChannels (chip : SupportedChip p) : Prop :=
+@[expose] def SupportedChipUsesSupportedBusChannels (chip : SupportedChip p) : Prop :=
   chip.table.circuit.channels ⊆
     [stateChannel.toRaw, byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
 

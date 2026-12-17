@@ -1,5 +1,7 @@
-import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
-import SP1Clean.Semantics.Execution.LoadedWords
+module
+
+public import SP1Clean.FormalModel.Contracts.StockGlobalInteraction
+public import SP1Clean.Semantics.Execution.LoadedWords
 
 /-! # The released program's initial global digest
 
@@ -8,13 +10,15 @@ SP1 tries offsets in increasing order, lifts the first admissible hash to a rece
 and subtracts it from the digest offset using the complete elliptic-curve group law.
 -/
 
+public section
+
 namespace SP1Clean.FormalModel.StockProgramSetup
 
 open Septic StockGlobalSum StockGlobalInteraction
 
 /-- Complete setup addition starts at the offset and subtracts every lifted contribution.
 A failed lift or a final point at infinity has no affine key encoding. -/
-def initial? (messages : List Message) : Option Coords :=
+@[expose] def initial? (messages : List Message) : Option Coords :=
   (liftedSum? messages).bind fun total => affine? (offsetPoint - total)
 
 /-- Parallel iteration of the two Rust hash maps can enumerate entries in any order. -/
@@ -32,12 +36,12 @@ An enabled program can have an empty map. Keys use the released 36-bit page-inde
 abbrev ProtectionImage := Option (Std.TreeMap (BitVec 36) (BitVec 8))
 
 /-- Hash inputs read by the released program setup, including occupied zero words. -/
-def messages (image : Semantics.ProgramImage) (pages : ProtectionImage) : List Message :=
+@[expose] def messages (image : Semantics.ProgramImage) (pages : ProtectionImage) : List Message :=
   let words := image.loadedWordMap.map fun (address,word) => memoryMessage address word
   words ++ (pages.toList.flatMap fun t => t.toList.map fun (page,mask) => pageMessage page.toNat mask)
 
 /-- Open the program-dependent global fields of a machine key on the supplied loader data. -/
-def opensSetup {D : Type} (image : Semantics.ProgramImage) (pages : ProtectionImage)
+@[expose] def opensSetup {D : Type} (image : Semantics.ProgramImage) (pages : ProtectionImage)
     (key : SP1MachineVerifyingKey F D) : Bool :=
   key.untrusted_config.enable_untrusted_programs == (if pages.isSome then 1 else 0) &&
     decide (initial? (messages image pages) = some (coords key.initial_global_cumulative_sum))

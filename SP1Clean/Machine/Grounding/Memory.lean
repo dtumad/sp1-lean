@@ -1929,7 +1929,7 @@ scoped macro "chipMemoryValues " field:ident r:ident layout:ident : tactic => do
 scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : tactic => do
   let s := r.getId.toString
   let ns := Lean.Name.mkSimple (s.capitalize ++ "Chip")
-  let generation := Lean.mkIdent (ns ++ `generation)
+  let component := Lean.mkIdent (ns ++ `component)
   let (circ, inputs) := (Lean.mkIdent (ns ++ `circuit), Lean.mkIdent (ns ++ `Inputs))
   let desc := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor"))
   let tbl := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_table"))
@@ -1942,12 +1942,11 @@ scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : t
        $decoded $data $hchip
      intro env
      have inputEq : Eval.eval env (varFromOffset $inputs 0) =
-         ({ circuit := $circ (p := $field), Assumptions := ($circ (p := $field)).Assumptions, generation := $generation } : Component (ZMod $field)).rowInput env :=
+         ($component (p := $field)).rowInput env :=
        eval_varFromOffset_valueFromOffset $inputs 0 env
      have outputEq : Eval.eval env
          (($circ (p := $field)).output (varFromOffset $inputs 0) (size $inputs)) =
-         ({ circuit := $circ (p := $field), Assumptions := ($circ (p := $field)).Assumptions, generation := $generation } : Component (ZMod $field)).rowOutput env := by
-       simp only [Component.rowOutput, circuit_norm]
+         ($component (p := $field)).rowOutput env := rfl
      simp only [$tbl:ident, $vw:ident, $ra:ident, Option.getD_some]
      rw [← inputEq, ← outputEq]
      exact $values:ident env))

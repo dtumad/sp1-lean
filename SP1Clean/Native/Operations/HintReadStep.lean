@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.HintReadStep
-import SP1Clean.Proofs.Operations.AddrAddOperation.Address
-import SP1Clean.Native.Operations.WordRangeCheck
-import Clean.Gadgets.Equality
+module
+
+public import SP1Clean.FormalModel.Contracts.HintReadStep
+public import SP1Clean.Proofs.Operations.AddrAddOperation.Address
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import Clean.Gadgets.Equality
 
 /-! # Checked successor and address for a hint word consumer
 
@@ -9,16 +11,18 @@ All arithmetic crosses existing Clean proof boundaries. The immutable word pull 
 end marker. The final variant retains the current cell instead of encoding a one-past address.
 -/
 
+public section
+
 namespace SP1Clean.HintReadStep
 
 open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def increment {F : Type} [Zero F] [OfNat F 8] (last : Bool) : Word F :=
+@[expose] def increment {F : Type} [Zero F] [OfNat F 8] (last : Bool) : Word F :=
   #v[if last then 0 else 8, 0, 0, 0]
 
-def main (last : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (last : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   HostHintQueue.wordChannel.pull input.word
   assertZero (input.word.isLast - (if last then 1 else 0))
   assertion WordRangeCheck.circuit (Address.asWord input.address)

@@ -1,4 +1,6 @@
-import SP1Clean.FormalModel.BootClaim
+module
+
+public import SP1Clean.FormalModel.BootClaim
 import SP1Clean.FormalModel.ShardHeader
 
 /-! # Writable Sail registers at a boot endpoint
@@ -8,6 +10,8 @@ Every register outside the execution footprint comes from the public image. For 
 configured SP1 machine the event marker starts cleared and refreshing the interrupt
 register leaves its initial value unchanged.
 -/
+
+public section
 
 namespace SP1Clean.FormalModel.BootClaim
 open Semantics Machine LeanRV64D
@@ -37,11 +41,11 @@ private theorem index_ne_zero (i : Fin 31) : index i ≠ 0 := by
   omega
 
 /-- The 31 mutable integer words of a native snapshot, in Sail register order. -/
-def writable (m : MemorySnapshot) : Vector (BitVec 64) 31 :=
+@[expose] def writable (m : MemorySnapshot) : Vector (BitVec 64) 31 :=
   Vector.ofFn fun i => m.registers[i.val + 1]
 
 /-- Project values without materializing the dense Sail memory. -/
-def capture (t : SailSnapshot) : BootRegisters :=
+@[expose] def capture (t : SailSnapshot) : BootRegisters :=
   { gprs := writable t.memorySnapshot
     pc := (t.registers.get? .PC).getD 0
     nextPC := (t.registers.get? .nextPC).getD 0

@@ -10,7 +10,6 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^25 < p)]
 
 private theorem encodeWord (value : BitVec 64) :
     wordOfNat (p := p) value.toNat = bitVecToWord value := by
-  have : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 25 < p); omega⟩
   apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
   rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
   rfl

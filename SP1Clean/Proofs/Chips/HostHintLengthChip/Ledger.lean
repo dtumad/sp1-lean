@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
 import SP1Clean.Native.Operations.HintQueueSource
 import ToClean.Circuit.InteractionRecovery
 import ToClean.Air.ChannelClosure
@@ -10,6 +12,8 @@ consumes one node precisely in the nonempty case. The fixed source provider auth
 node from raw lookup constraints. Head chronology and authorization of later allocations remain
 responsibilities of the enclosing assembly.
 -/
+
+public section
 
 namespace SP1Clean
 
@@ -50,13 +54,13 @@ theorem main_host_interactions (empty : Bool) (input : Var Inputs (ZMod p)) (off
   rw [main_filtered]
   cases empty <;> simp [HostCallChip.channel, stateChannel, nodeChannel, circuit_norm]
 
-theorem main_state_interactions (empty : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_state_interactions (empty : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main empty input).operations offset).interactionsWith stateChannel.toRaw =
       [(stateChannel.pulled input.previous).toRaw, (stateChannel.pushed input.next).toRaw] := by
   rw [main_filtered]
   cases empty <;> simp [HostCallChip.channel, stateChannel, nodeChannel, circuit_norm]
 
-theorem main_node_interactions (empty : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_node_interactions (empty : Bool) (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main empty input).operations offset).interactionsWith nodeChannel.toRaw =
       if empty then [] else [(nodeChannel.pulled input.node).toRaw] := by
   rw [main_filtered]

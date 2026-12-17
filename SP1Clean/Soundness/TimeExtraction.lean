@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Semantics.Memory.MemoryClock
-import SP1Clean.Semantics.Execution.ExecutionEncoding
-import SP1Clean.FormalModel.Contracts.Readers
-import SP1Clean.Semantics.Transition.MicroTime
+public import SP1Clean.Semantics.Execution.ExecutionEncoding
+public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Extracting natural-number time from CPUState clocks
 
@@ -24,11 +26,13 @@ Two axes:
   a field larger than `2 * 2^24`") — and `Fact (2 ^ 25 < p)` is precisely that `2 · 2^24` field bound.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 /-- The active-row scalar content of one register-access timestamp contract.  This is the minimal
 currency-free fact produced by the timestamp reader's Byte checks and consumed by memory ordering. -/
-def ActiveTimestampBounds {p : ℕ} (prevLow diffLow clkTarget : ZMod p) : Prop :=
+@[expose] def ActiveTimestampBounds {p : ℕ} (prevLow diffLow clkTarget : ZMod p) : Prop :=
   diffLow.val < 2 ^ 16 ∧
     ((clkTarget - prevLow - 1 - diffLow) * (65536 : ZMod p)⁻¹).val < 2 ^ 8
 

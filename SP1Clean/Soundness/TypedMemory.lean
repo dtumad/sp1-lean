@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.TypedState
-import SP1Clean.Soundness.TypedProgram
+module
+
+public import SP1Clean.Soundness.TypedState
+public import SP1Clean.Soundness.TypedProgram
 import SP1Clean.Soundness.TimedGrounding
 
 /-! # Typed Memory records for deterministically decoded rows
@@ -18,6 +20,8 @@ uniform currency point for all prior records. Later schedule generalization may 
 `RowFacts` carrier, but it must continue to derive these records from the circuit's emitted interaction
 list rather than duplicating it.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -56,19 +60,19 @@ theorem registerPullWitness_of_registerMessage
 namespace DecodedInstructionRow
 
 /-- The active prior-memory messages consumed by this exact physical row. -/
-noncomputable def consumedMemoryMessages (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def consumedMemoryMessages (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : List (MemoryMsg (ZMod p)) :=
   consumedMessages (decoded.interactionsWith data memoryChannel)
 
 /-- The active read-back/write messages produced by this exact physical row. -/
-noncomputable def producedMemoryMessages (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def producedMemoryMessages (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : List (MemoryMsg (ZMod p)) :=
   producedMessages (decoded.interactionsWith data memoryChannel)
 
 /-- The ordinary-window semantic record attached to a decoded physical row. Its bus fields are
 computed from that row's actual typed interactions, while State and Program use the already-proved
 canonical semantic projections of the same row. -/
-noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
+@[expose] noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) : Semantics.RowFacts p :=
   let row := decoded.toChipRow data
   let readTime := Semantics.StateMsg.timeNat (statePullMessage row)
@@ -104,7 +108,7 @@ noncomputable def ordinaryRowFacts (decoded : DecodedInstructionRow p)
 /-- Circuit-local exact-pull contract for one register operand.  It quantifies over the actual
 flattened Clean component and its evaluated typed Memory interactions; the three accessors select
 the operand gate, register index, and prior value from the common row view. -/
-def CircuitRegisterOperandPullAt {Input Output : TypeMap}
+@[expose] def CircuitRegisterOperandPullAt {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
@@ -147,7 +151,7 @@ circuit's public syntactic surface — `main`'s retained interaction list and th
 `circuit.output` — never against the flattened `Component` projections (`rowOutput`/`operations`),
 so per-chip instances stay cheap for the kernel; the single `rowOutput → circuit.output`
 identification happens once, over abstract circuits, in the generic transport below. -/
-def CircuitRegisterOperandPullContractAt {Input Output : TypeMap}
+@[expose] def CircuitRegisterOperandPullContractAt {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
@@ -253,7 +257,7 @@ theorem circuitRegisterOperandPullShape_of_exposure {Input Output : TypeMap}
    circuitRegisterOperandPullAt_of_exposure circuit view selector ready _ _ _ contract.opC⟩
 
 /-- Descriptor-level exact-pull contract for one register operand. -/
-def RegisterOperandPullAt (chip : SupportedChip p)
+@[expose] def RegisterOperandPullAt (chip : SupportedChip p)
     (immediate operandIndex : Trace.AdapterView (ZMod p) → ZMod p)
     (priorValue : Trace.AdapterView (ZMod p) → Word (ZMod p)) : Prop :=
   ∀ data physical program state,

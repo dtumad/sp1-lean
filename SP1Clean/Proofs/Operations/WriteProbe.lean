@@ -1,10 +1,14 @@
-import SP1Clean.Native.Operations.WriteProbe
+module
+
+public import SP1Clean.Native.Operations.WriteProbe
 
 /-! # Sound and complete read-only observation rows
 
 The location check derives the register/RAM distinction from canonical key limbs.
 Address and clock comparisons cannot alias through the coefficient field.
 -/
+
+public section
 
 namespace SP1Clean.WriteProbe
 
@@ -77,7 +81,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (x : fields 3 (Expressi
   simp only [Address.asWord, circuit_norm]
 
 /-- Checked read-only observation of an aligned RAM word or x12 at a bounded incoming clock. -/
-def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := "sp1.native.write_probe.row"
   main
   elaborated

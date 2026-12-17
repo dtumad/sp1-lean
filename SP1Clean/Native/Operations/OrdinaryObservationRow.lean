@@ -1,11 +1,16 @@
-import SP1Clean.Native.Operations.OrdinaryObservation
-import ToClean.Circuit.Guarded
+module
+
+public import SP1Clean.Native.Operations.OrdinaryObservation
+public import ToClean.Circuit.Guarded
+import ToClean.Gadgets.LookupProjection
 
 /-! # Padding the ordinary observation consumer
 
 Each live row consumes an instruction receipt. The additional activity field makes physical
 padding inert on every channel while retaining the original number of occurrences.
 -/
+
+public section
 
 namespace SP1Clean.OrdinaryObservation
 
@@ -17,7 +22,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 abbrev RowInput := ProvablePair Inputs field
 
 /-- Supply a populated observation as a live consumer row. -/
-def activeRow (input : Inputs (ZMod p)) : RowInput (ZMod p) := (input, 1)
+@[expose] def activeRow (input : Inputs (ZMod p)) : RowInput (ZMod p) := (input, 1)
 
 /-- Every pulled channel can discharge its declared guarantee at zero multiplicity. -/
 instance guardSupported : Guarded.Supported (circuit (p := p)) :=
@@ -42,7 +47,7 @@ instance guardSupported : Guarded.Supported (circuit (p := p)) :=
       exact List.mem_append_right [_, _, _, _] required)
 
 /-- Disable every child constraint and interaction on a Boolean padding row. -/
-def guardedCircuit : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def guardedCircuit : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit circuit guardSupported
 
 end SP1Clean.OrdinaryObservation

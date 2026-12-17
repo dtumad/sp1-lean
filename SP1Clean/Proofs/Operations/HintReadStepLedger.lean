@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Operations.HintReadStep
+module
+
+public import SP1Clean.Proofs.Operations.HintReadStep
 import ToClean.Circuit.InteractionRecovery
 
 /-! # The successive word operation's actual ledger
@@ -6,6 +8,8 @@ import ToClean.Circuit.InteractionRecovery
 The only non-Byte interaction is one complete immutable word pull, including its end marker.
 This equation is used by the physical consumer; no separately supplied word-request list is used.
 -/
+
+public section
 
 namespace SP1Clean.HintReadStep
 

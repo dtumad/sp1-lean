@@ -1,13 +1,18 @@
-import SP1Clean.Native.Operations.SubwOperation.RawSpec
-import SP1Clean.Native.Operations.SubwOperation.Populate
-import SP1Clean.Native.Operations.SubwOperation.Defs
-import Clean.Gadgets.Boolean
+module
+
+public import SP1Clean.Native.Operations.SubwOperation.RawSpec
+public import SP1Clean.Native.Operations.SubwOperation.Populate
+public import SP1Clean.Native.Operations.SubwOperation.Defs
+public import Clean.Gadgets.Boolean
+import ToClean.Circuit.ComputableWitnesses
 
 /-! # `SubwOperation` — the `FormalAssertion` (borrow-form analog of `AddwOperation`)
 
 SP1's `SubwOperation::eval` as a Clean `FormalAssertion`. Composes `U16MSBOperation` on the high
 result limb, pulls two limb ranges from the byte bus, asserts the two gated borrows. `Spec`/
 `spec_populate` live here (not in `FormalModel/Contracts/Operations.lean`) to avoid an import cycle. -/
+
+public section
 
 namespace SP1Clean.SubwOperation
 
@@ -26,13 +31,13 @@ private lemma carry_zero {x c : ZMod p} (h : c = 0 ∨ c = 1) (hxc : x = c) : x 
 /-- On a real row (`is_real = 1`) the operand words fit in 64 bits, and `is_real` is binary. The `isU64`
 precondition is **gated on `is_real`** (mirroring `AddOperation`/`SubOperation`): a padding row owes
 nothing, so a chip feeding reader-derived (Option-B, `is_real`-gated) operand `isU64` can discharge it. -/
-def Assumptions (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 1 → Word.isU64 input.a ∧ Word.isU64 input.b) ∧ (input.is_real = 0 ∨ input.is_real = 1)
 
 /-- Semantic contract: the sign bit `msb`'s booleanness holds **unconditionally** (the composed
 `U16MSBOperation` asserts it ungated), and on a real row (`is_real`-gated) the reconstructed result is
 the 64-bit sign extension of the low-32 subtract. On padding (`is_real = 0`) the latter is vacuous. -/
-def Spec (input : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
   (input.cols.msb.msb = 0 ∨ input.cols.msb.msb = 1) ∧
   (input.is_real = 1 →
     (resultWord input.cols).isU64 ∧
@@ -180,7 +185,7 @@ theorem spec_populate {a b : Word (ZMod p)} (ha : a.isU64) (hb : b.isU64) (is_re
   exact ⟨hbool, fun _ => subwSemantics_of_carries ha hb h_raw h_msb⟩
 
 /-- SP1's `SubwOperation::eval` as a Clean-native `FormalAssertion`. -/
-def circuit : FormalAssertion (ZMod p) Inputs :=
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
   { main, elaborated,
     Assumptions := Assumptions,
     Spec := Spec,
@@ -191,7 +196,6 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

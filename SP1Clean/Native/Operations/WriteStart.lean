@@ -1,12 +1,16 @@
-import SP1Clean.Proofs.Operations.AddOperation.Formal
-import SP1Clean.Native.Operations.WordRangeCheck
-import SP1Clean.Math.Address
+module
+
+public import SP1Clean.Proofs.Operations.AddOperation.Formal
+public import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Math.Address
 
 /-! # The byte just before a native WRITE buffer
 
 The represented address plus one may equal the exclusive upper RAM endpoint, including when
 an empty packet starts at exactly 2^48. The comparison uses a full four-limb destination.
 -/
+
+public section
 
 namespace SP1Clean.WriteStart
 open Circuit
@@ -23,11 +27,11 @@ provable_struct_eval_lemmas Inputs
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The full guest address is the natural-number successor of the bounded predecessor. -/
-def Spec (r : Inputs (ZMod p)) : Prop :=
+@[expose] def Spec (r : Inputs (ZMod p)) : Prop :=
   Address.Bounded r.previous ∧ r.address.isU64 ∧ r.address.toNat = Address.toNat r.previous + 1
 
 /-- Range-check the predecessor and enforce the full-width increment to the guest address. -/
-def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (r : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   assertion WordRangeCheck.circuit (Address.asWord r.previous)
   assertion AddOperation.circuit ⟨Address.asWord r.previous, #v[1,0,0,0], ⟨r.address⟩, 1⟩
 
@@ -80,7 +84,7 @@ private theorem start_checks {previous : fields 3 (ZMod p)} {address : Word (ZMo
     Nat.mod_eq_of_lt (by have := Address.toNat_lt bound; omega), eq]
 
 /-- Formal assertion for locating the byte immediately before a guest buffer. -/
-def circuit : FormalAssertion (ZMod p) Inputs where
+@[expose] def circuit : FormalAssertion (ZMod p) Inputs where
   main
   elaborated
   computableWitnesses := by computable_witnesses [Address.asWord]

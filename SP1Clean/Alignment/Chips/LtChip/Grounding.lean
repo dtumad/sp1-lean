@@ -42,9 +42,9 @@ theorem ltChip_aluTypeGroundingData :
     chip_subst ltChipDescriptor (p := p)
     let env := Environment.fromArray physical proverData
     change Word.isU64
-        (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput
+        ((LtChip.component (p := p)).rowInput
           env).adapter.op_b_memory.prev_value ∧
-      Word.isU64 (({ circuit := LtChip.circuit (p := p), Assumptions := (LtChip.circuit (p := p)).Assumptions, generation := LtChip.generation } : Component (ZMod p)).rowInput
+      Word.isU64 ((LtChip.component (p := p)).rowInput
         env).adapter.op_c_memory.prev_value
     rw [LtChip.inputOutputAdapter env]
     simpa only [LtChip.Inputs.op_b_val, LtChip.Inputs.op_c_val,

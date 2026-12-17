@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Chips.HintReadWordChip.Formal
-import SP1Clean.Proofs.Operations.HintReadStepPopulate
+module
+
+public import SP1Clean.Proofs.Chips.HintReadWordChip.Formal
+public import SP1Clean.Proofs.Operations.HintReadStepPopulate
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
-import SP1Clean.Proofs.Operations.HintReadSpanPopulate
+public import SP1Clean.Proofs.Operations.HintReadSpanPopulate
 
 /-! # Constructing physical hint word consumers
 
@@ -10,11 +12,13 @@ cursor. Its completeness domain consists of the existing RAM constructor domain 
 index/address bounds, which a complete permitted span supplies.
 -/
 
+public section
+
 namespace SP1Clean.HintReadWordChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def populate (last : Bool) (ram : HostRamAccessChip.Inputs (ZMod p))
+@[expose] def populate (last : Bool) (ram : HostRamAccessChip.Inputs (ZMod p))
     (pointer index : fields 3 (ZMod p)) : RowInput (ZMod p) :=
   let step := HintReadStep.populate last ⟨pointer, index, ram.new_value, if last then 1 else 0⟩
     #v[ram.addr0, ram.addr1, ram.addr2]

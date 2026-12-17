@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.PrivateHintNodes
-import SP1Clean.Native.Operations.HintOccupancySource
+module
+
+public import SP1Clean.Native.Operations.PrivateHintNodes
+public import SP1Clean.Native.Operations.HintOccupancySource
 
 /-! # Incoming suffix occupancy from the private FIFO
 
@@ -9,13 +11,14 @@ addition per public node slot authenticates its byte total. Buffer occupancy
 gates its length, so even nonempty data in a vacant node contributes zero.
 -/
 
+public section
+
 namespace SP1Clean.HostHintQueue.PrivateSource.Suffix
 open Circuit Gadgets Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy
-private abbrev Fp := ZMod SP1Prime
 
 /-- Encode a natural address for a consumer that range-checks its limbs. Values beyond
 the address space use a limb that fails the same range check. -/
-private def lengthEncoding (k : Nat) : fields 3 Fp :=
+private def lengthEncoding (k : Nat) : fields 3 SP1Field :=
   if k < 2^48 then Address.ofNat k else #v[0,0,65536]
 
 private theorem bounded_lengthEncoding (k : Nat) : Address.Bounded (lengthEncoding k) ↔ k < 2^48 := by
@@ -25,7 +28,7 @@ private theorem bounded_lengthEncoding (k : Nat) : Address.Bounded (lengthEncodi
   next bad =>
     refine ⟨fun h => ?_,fun h => (bad h).elim⟩
     have fail := h 2
-    exact False.elim ((by decide : ¬ ((65536 : Fp).val < 2^16)) fail)
+    exact False.elim ((by decide : ¬ ((65536 : SP1Field).val < 2^16)) fail)
 
 @[simp] private theorem lengthEncoding_zero : lengthEncoding 0 = Address.ofNat 0 := rfl
 
@@ -38,7 +41,7 @@ abbrev State (nodes bytes : Nat) := ProvablePair (Input nodes bytes) (TotalsAt n
 variable {n b : Nat}
 
 /-- Natural sum at a physical boundary of the initial persistent store. -/
-def byteTotal (xs : List Bytes) (k : Nat) := ((xs.reverse.take k).map List.length).sum
+@[expose] def byteTotal (xs : List Bytes) (k : Nat) := ((xs.reverse.take k).map List.length).sum
 
 private def increment (xs : List Bytes) (i : Nat) := (xs.reverse[i]?.getD []).length
 
@@ -57,29 +60,29 @@ private theorem byteTotal_le (xs : List Bytes) (i : Nat) : byteTotal xs i ≤ (x
   omega
 
 /-- The implicit zero at pointer zero, followed by the supplied totals. -/
-def atRoot {R : Type} [Zero R] (ts : TotalsAt n R) (i : Fin (n+1)) : Vector R 3 :=
+@[expose] def atRoot {R : Type} [Zero R] (ts : TotalsAt n R) (i : Fin (n+1)) : Vector R 3 :=
   Fin.cases (Vector.replicate 3 0) (fun j => ts[j.val]) i
 
 /-- Evaluation commutes with adjoining the fixed zero root. -/
-theorem eval_atRoot (env : Environment Fp) (ts : Var (TotalsAt n) Fp) (i : Fin (n+1)) :
+theorem eval_atRoot (env : Environment SP1Field) (ts : Var (TotalsAt n) SP1Field) (i : Fin (n+1)) :
     eval env (atRoot ts i) = atRoot (eval env ts) i := by
   refine Fin.cases ?_ (fun j => ?_) i
   · simp [atRoot,circuit_norm]
   · exact getElem_eval_vector (α := fields 3) env ts j.val j.isLt
 
 /-- Encoded length of an occupied buffer, with the zero increment for a vacant slot. -/
-def lengthAt {R : Type} [Mul R] (select : (Nat → Fp) → Vector R b → R)
+def lengthAt {R : Type} [Mul R] (select : (Nat → SP1Field) → Vector R b → R)
     (q : Input n b R) (i : Fin n) : Vector R 3 :=
   Vector.ofFn fun j : Fin 3 => q.1[i.val] * select (fun k => (lengthEncoding k)[j]) q.2[i.val].1
 
-private theorem eval_lengthAt (env : Environment Fp) (q : Var (Input n b) Fp) (i : Fin n) :
+private theorem eval_lengthAt (env : Environment SP1Field) (q : Var (Input n b) SP1Field) (i : Fin n) :
     eval env (lengthAt PrefixMask.selectExpr q i) = lengthAt PrefixMask.select (eval env q) i := by
   have buf := congrArg Prod.fst (getElem_eval_vector (α := ByteBuffer.Input b) env q.2 i.val i.isLt)
   simp only [circuit_norm] at buf
   ext j hj
   simp only [ProvableType.getElem_eval_fields,lengthAt,Vector.getElem_ofFn,circuit_norm,PrefixMask.eval_selectExpr,buf]
 
-private theorem lengthAt_eq {q : Input n b Fp} (valid : Valid q) (i : Fin n) :
+private theorem lengthAt_eq {q : Input n b SP1Field} (valid : Valid q) (i : Fin n) :
     lengthAt PrefixMask.select q i = lengthEncoding (increment (hints q) i.val) := by
   have mask := (flags valid).2 i
   obtain ⟨xs,room,packed⟩ := valid.2 i
@@ -99,35 +102,35 @@ private theorem lengthAt_eq {q : Input n b Fp} (valid : Valid q) (i : Fin n) :
       Option.getD_none,List.length_nil,lengthEncoding_zero,Address.ofNat_zero]
     simp
 
-private def step {R : Type} [Zero R] [Mul R] (select : (Nat → Fp) → Vector R b → R)
+private def step {R : Type} [Zero R] [Mul R] (select : (Nat → SP1Field) → Vector R b → R)
     (i : Fin n) (s : State n b R) : AddressSum.Inputs R :=
   ⟨atRoot s.2 i.castSucc,lengthAt select s.1 i,s.2[i.val]⟩
 
-private def stepCircuit (b : Nat) (i : Fin n) : FormalAssertion Fp (State n b) :=
+private def stepCircuit (b : Nat) (i : Fin n) : FormalAssertion SP1Field (State n b) :=
   AddressSum.circuit.contramap (step PrefixMask.selectExpr i) (step PrefixMask.select i) (fun env x => by
     rw [ProvableStruct.eval_eq_eval]
     simp only [step,circuit_norm,AddressSum.Inputs.mk.injEq]
     exact ⟨eval_atRoot env x.2 _,by simpa only [circuit_norm] using eval_lengthAt env x.1 i⟩)
 
 /-- Check the queue's node and byte masks and all nonwrapping byte-prefix sums. -/
-def scan (nodes bytes : Nat) : FormalAssertion Fp (State nodes bytes) :=
+def scan (nodes bytes : Nat) : FormalAssertion SP1Field (State nodes bytes) :=
   ((circuit nodes bytes).contramap (J := State nodes bytes) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     (FormalAssertion.all (List.ofFn (stepCircuit (n := nodes) bytes)))
 
-private theorem scan_spec (s : State n b Fp) : (scan n b).Spec s ↔
+private theorem scan_spec (s : State n b SP1Field) : (scan n b).Spec s ↔
     Valid s.1 ∧ ∀ i : Fin n, AddressSum.Spec (step PrefixMask.select i s) := by
   simp only [scan,FormalAssertion.conjunction,FormalAssertion.contramap,FormalAssertion.all_spec,
     List.forall_mem_ofFn_iff,stepCircuit,AddressSum.circuit,circuit]
 
 /-- The queue and arithmetic steps check all of their input conditions directly. -/
-theorem scan_assumptions (s : State n b Fp) : (scan n b).Assumptions s := by
+theorem scan_assumptions (s : State n b SP1Field) : (scan n b).Assumptions s := by
   refine ⟨trivial,(FormalAssertion.all_assumptions ..).mpr ?_⟩
   simp only [List.forall_mem_ofFn_iff]
   intro i
   trivial
 
 /-- Canonical encoder for the prefix cells, extending the last total through vacant slots. -/
-def packTotals (n : Nat) (xs : List Bytes) : TotalsAt n Fp :=
+@[expose] def packTotals (n : Nat) (xs : List Bytes) : TotalsAt n SP1Field :=
   Vector.ofFn fun i => Address.ofNat (byteTotal xs (i.val + 1))
 
 private theorem atRoot_packTotals (xs : List Bytes) (i : Fin (n+1)) :
@@ -143,7 +146,7 @@ private theorem increment_small {xs : List Bytes} (fits : SourceEncodable xs) (k
   rw [byteTotal_succ] at bound
   omega
 
-private theorem scan_at (s : State n b Fp) (ok : (scan n b).Spec s)
+private theorem scan_at (s : State n b SP1Field) (ok : (scan n b).Spec s)
     (k : Fin (n+1)) :
     Address.Bounded (atRoot s.2 k) ∧ Address.toNat (atRoot s.2 k) = byteTotal (hints s.1) k.val := by
   obtain ⟨valid,steps⟩ := (scan_spec s).mp ok
@@ -165,7 +168,7 @@ private theorem scan_at (s : State n b Fp) (ok : (scan n b).Spec s)
     exact add
 
 /-- The final checked byte total counts the actual FIFO at every public allocation. -/
-theorem scan_total (s : State n b Fp) (ok : (scan n b).Spec s) :
+theorem scan_total (s : State n b SP1Field) (ok : (scan n b).Spec s) :
     Address.Bounded (atRoot s.2 (Fin.last n)) ∧
     Address.toNat (atRoot s.2 (Fin.last n)) = ((hints s.1).map List.length).sum := by
   have room := (flags ((scan_spec s).mp ok).1).1
@@ -174,13 +177,13 @@ theorem scan_total (s : State n b Fp) (ok : (scan n b).Spec s) :
 
 /-- The last checked sum bounds the total byte count, including when the allocation
 is larger than the address space. -/
-theorem encodable_of_scan (s : State n b Fp) (nodes : (hints s.1).length < 2^48)
+theorem encodable_of_scan (s : State n b SP1Field) (nodes : (hints s.1).length < 2^48)
     (ok : (scan n b).Spec s) : SourceEncodable (hints s.1) := by
   obtain ⟨bounded,actual⟩ := scan_total s ok
   exact ⟨nodes,actual ▸ Address.toNat_lt bounded⟩
 
 /-- In the native source domain the raw assertion uniquely determines all prefix totals. -/
-theorem scan_iff (s : State n b Fp) (fits : SourceEncodable (hints s.1)) :
+theorem scan_iff (s : State n b SP1Field) (fits : SourceEncodable (hints s.1)) :
     (scan n b).Spec s ↔ Valid s.1 ∧ s.2 = packTotals n (hints s.1) := by
   constructor
   · intro ok
@@ -202,23 +205,23 @@ theorem scan_iff (s : State n b Fp) (fits : SourceEncodable (hints s.1)) :
     exact (byteTotal_le ..).trans_lt fits.2
 
 /-- Run the same finite arithmetic checks as the source assertion. -/
-instance scanDecidable (s : State n b Fp) : Decidable ((scan n b).Spec s) := by
+instance scanDecidable (s : State n b SP1Field) : Decidable ((scan n b).Spec s) := by
   letI (i : Fin n) : Decidable (AddressSum.Spec (step PrefixMask.select i s)) := by
     unfold AddressSum.Spec Address.Bounded
     infer_instance
   exact decidable_of_iff _ (scan_spec s).symm
 
 /-- Receipt at a public pointer, using the checked byte total on those same fields. -/
-def receipt {R : Type} [Zero R] (embed : Fp → R) (ts : TotalsAt n R) (i : Fin (n+1)) : Receipt R :=
+@[expose] def receipt {R : Type} [Zero R] (embed : SP1Field → R) (ts : TotalsAt n R) (i : Fin (n+1)) : Receipt R :=
   let pointer := (Address.ofNat (p := SP1Prime) i.val).map embed
   ⟨pointer,⟨pointer,atRoot ts i⟩⟩
 
 /-- Physical source inventory before the native table adds its padding and counts. -/
-def inventory (s : State n b Fp) : List (Receipt Fp) :=
+@[expose] def inventory (s : State n b SP1Field) : List (Receipt SP1Field) :=
   (List.ofFn (receipt id s.2)).take (PrefixMask.length s.1.1 + 1)
 
 /-- The arithmetic scan reproduces every original provider row in the same order. -/
-theorem inventory_eq (s : State n b Fp) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
+theorem inventory_eq (s : State n b SP1Field) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
     inventory s = sourceRows (hints s.1) := by
   obtain ⟨valid,packed⟩ := (scan_iff s fits).mp ok
   have bound := (flags valid).1
@@ -234,11 +237,11 @@ theorem inventory_eq (s : State n b Fp) (fits : SourceEncodable (hints s.1)) (ok
       List.length_take,Nat.min_eq_left live,List.map_reverse,List.sum_reverse,byteTotal]
 
 /-- Reuse the static table's original fixed-column, count and duplicate handling. -/
-def table (s : State n b Fp) : StaticTable Fp Receipt :=
+@[expose] def table (s : State n b SP1Field) : StaticTable SP1Field Receipt :=
   StaticTable.ofRows "sp1.native.hint_suffix_source" (inventory s)
 
 /-- Installing the checked receipts preserves the native static table exactly. -/
-theorem table_eq (s : State n b Fp) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
+theorem table_eq (s : State n b SP1Field) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
     table s = sourceTable (hints s.1) := by
   unfold table HintNodeOccupancy.sourceTable
   rw [inventory_eq s fits ok]
@@ -246,14 +249,14 @@ theorem table_eq (s : State n b Fp) (fits : SourceEncodable (hints s.1)) (ok : (
 private def eligible {R : Type} [One R] (q : Input n b R) (i : Fin (n+1)) : R :=
   Fin.cases 1 (fun (j : Fin n) => q.1[j.val]) i
 
-private theorem eval_receipt (env : Environment Fp) (ts : Var (TotalsAt n) Fp) (i : Fin (n+1)) :
+private theorem eval_receipt (env : Environment SP1Field) (ts : Var (TotalsAt n) SP1Field) (i : Fin (n+1)) :
     eval env (receipt Expression.const ts i) = receipt id (eval env ts) i := by
   have ptr : eval env ((Address.ofNat (p := SP1Prime) i.val).map Expression.const) = Address.ofNat i.val := by
     rw [← ProvableType.const_fields,ProvableType.eval_const]
   simp only [receipt,circuit_norm,ptr,eval_atRoot,Vector.map_id_fun,id_eq]
 
 /-- Pointer zero is always eligible. Every other receipt uses the original node's occupancy bit. -/
-def rows (n b : Nat) : FiniteLookup.TaggedRows Fp (State n b) Receipt (n+1) where
+def rows (n b : Nat) : FiniteLookup.TaggedRows SP1Field (State n b) Receipt (n+1) where
   wires s i := (receipt Expression.const s.2 i, eligible s.1 i)
   values s i := (receipt id s.2 i, eligible s.1 i)
   eval_wires env s i := by
@@ -262,7 +265,7 @@ def rows (n b : Nat) : FiniteLookup.TaggedRows Fp (State n b) Receipt (n+1) wher
     · rw [← ProvableStruct.eval_eq_eval,eval_receipt]
     · refine Fin.cases ?_ (fun j => ?_) i <;> simp [eligible,circuit_norm]
 
-private theorem eligible_iff {q : Input n b Fp} (valid : Valid q) (i : Fin (n+1)) :
+private theorem eligible_iff {q : Input n b SP1Field} (valid : Valid q) (i : Fin (n+1)) :
     eligible q i = 1 ↔ i.val < (hints q).length+1 := by
   refine Fin.cases ?_ (fun j => ?_) i
   · simp [eligible]
@@ -270,7 +273,7 @@ private theorem eligible_iff {q : Input n b Fp} (valid : Valid q) (i : Fin (n+1)
     change q.1[j.val] = _ at bit
     simp [eligible,bit]
 
-private theorem contains_iff {s : State n b Fp} (valid : Valid s.1) (r : Receipt Fp) :
+private theorem contains_iff {s : State n b SP1Field} (valid : Valid s.1) (r : Receipt SP1Field) :
     (rows n b).Contains s r ↔ r ∈ inventory s := by
   have count := PrefixMask.count_eq _ (flags valid).1 (flags valid).2
   simp only [FiniteLookup.TaggedRows.Contains,rows,Prod.mk.injEq,eligible_iff valid,inventory,count,List.mem_iff_getElem]
@@ -283,12 +286,12 @@ private theorem contains_iff {s : State n b Fp} (valid : Valid s.1) (r : Receipt
     exact ⟨⟨i,inside.2⟩,by simpa only [List.getElem_take,List.getElem_ofFn] using eqn, inside.1⟩
 
 /-- A fixed allocation of weighted physical suffix receipts shares one checked prefix scan. -/
-def publications (n b count : Nat) := ((scan n b).contramap
+@[expose] def publications (n b count : Nat) := ((scan n b).contramap
     (J := ProvablePair (State n b) (ProvableVector (ProvablePair Receipt field) count))
     Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction ((rows n b).publications count)
 
 /-- A passing batch authenticates every funded receipt against the native source on the decoded queue. -/
-theorem publications_iff {count : Nat} (s : State n b Fp) (ports : Vector (Receipt Fp × Fp) count)
+theorem publications_iff {count : Nat} (s : State n b SP1Field) (ports : Vector (Receipt SP1Field × SP1Field) count)
     (fits : SourceEncodable (hints s.1)) : (publications n b count).Spec (s,ports) ↔
     (scan n b).Spec s ∧ ∀ e ∈ ports.toList, e.2 ≠ 0 → (sourceTable (hints s.1)).Spec e.1 := by
   apply and_congr_right
@@ -298,7 +301,7 @@ theorem publications_iff {count : Nat} (s : State n b Fp) (ports : Vector (Recei
 
 /-- At representable pointer counts, every funded publication identifies the actual
 suffix in the persistent store, including its canonical limb bounds and both occupancy totals. -/
-theorem publications_bind {count : Nat} {s : State n b Fp} {ports : Vector (Receipt Fp × Fp) count}
+theorem publications_bind {count : Nat} {s : State n b SP1Field} {ports : Vector (Receipt SP1Field × SP1Field) count}
     (nodes : (hints s.1).length < 2^48) (checked : (publications n b count).Spec (s,ports)) :
     ∀ e ∈ ports.toList, e.2 ≠ 0 → e.1.Bounded ∧ e.1.Binds (ofList (hints s.1)).1 := by
   have fits := encodable_of_scan s nodes checked.1
@@ -306,7 +309,7 @@ theorem publications_bind {count : Nat} {s : State n b Fp} {ports : Vector (Rece
   exact fun e mem paid => source_sound _ _ (funded e mem paid)
 
 /-- Publication checks and prefix sums require no caller-provided validity conditions. -/
-theorem publications_assumptions {count : Nat} (s : State n b Fp) (ports : Vector (Receipt Fp × Fp) count) :
+theorem publications_assumptions {count : Nat} (s : State n b SP1Field) (ports : Vector (Receipt SP1Field × SP1Field) count) :
     (publications n b count).Assumptions (s,ports) :=
   ⟨scan_assumptions s, (rows n b).publications_assumptions _⟩
 

@@ -1,7 +1,11 @@
-import SP1Clean.FormalModel.Shard
-import SP1Clean.Semantics.Execution.SailBookkeeping
+module
+
+public import SP1Clean.FormalModel.Shard
+public import SP1Clean.Semantics.Execution.SailBookkeeping
 
 /-! # Dynamic Sail bookkeeping at the supplied shard endpoint -/
+
+public section
 
 namespace SP1Clean.FormalModel.Shard
 

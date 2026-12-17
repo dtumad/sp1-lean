@@ -1,5 +1,8 @@
-import SP1Clean.Native.Operations.OrderedBoundary
-import ToClean.Air.HintIndex
+module
+
+public import SP1Clean.Native.Operations.OrderedBoundary
+public import ToClean.Air.HintIndex
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Closing an ordered boundary inventory
 
@@ -8,17 +11,19 @@ the same construction accepts an empty inventory by connecting the start directl
 Multiplicity and uniqueness of this terminal row are consequences of global control balance.
 -/
 
+public section
+
 namespace SP1Clean.OrderedBoundaryEnd
 
 open Circuit OrderedBoundary
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def main (name : String) (final : Word (ZMod p))
+@[expose] def main (name : String) (final : Word (ZMod p))
     (input : Var TerminalInputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let _ ← OrderedBoundary.circuit name ⟨input.previous, const final, input.comparison⟩
 
-def circuit (name : String) (final : Word (ZMod p)) :
+@[expose] def circuit (name : String) (final : Word (ZMod p)) :
     GeneralFormalCircuit (ZMod p) TerminalInputs unit where
   name := s!"sp1.native.{name}.terminal"
   main := main name final
@@ -35,7 +40,7 @@ def circuit (name : String) (final : Word (ZMod p)) :
     simpa only [Vector.map_id', OrderedBoundary.ProverAssumptions] using h_assumptions
 
 /-- The sole terminal input is private; its full predecessor key must match the cursor. -/
-def generation (name : String) : Air.Flat.WitnessGeneration.Generation (ZMod p) TerminalInputs :=
+@[expose] def generation (name : String) : Air.Flat.WitnessGeneration.Generation (ZMod p) TerminalInputs :=
   .demand {
     channel := channel name
     trigger := .push
@@ -50,7 +55,7 @@ def generation (name : String) : Air.Flat.WitnessGeneration.Generation (ZMod p) 
     padding := 0
   }
 
-def populate (previous final : Word (ZMod p)) : TerminalInputs (ZMod p) :=
+@[expose] def populate (previous final : Word (ZMod p)) : TerminalInputs (ZMod p) :=
   ⟨previous, LtOperationUnsigned.populate previous final⟩
 
 theorem populate_assumptions (name : String) (previous final : Word (ZMod p))
@@ -60,7 +65,7 @@ theorem populate_assumptions (name : String) (previous final : Word (ZMod p))
     (circuit name final).ProverAssumptions (populate previous final) data hint :=
   OrderedBoundary.populate_assumptions previous final previousBound finalBound increases
 
-theorem main_interactions (name : String) (distinct : name ≠ "SP1Byte") (final : Word (ZMod p))
+private theorem main_interactions (name : String) (distinct : name ≠ "SP1Byte") (final : Word (ZMod p))
     (input : Var TerminalInputs (ZMod p)) (offset : ℕ) :
     ((main name final input).operations offset).interactionsWith (channel name).toRaw =
       [((channel name).pulled input.previous).toRaw, ((channel name).pushed (const final)).toRaw] := by

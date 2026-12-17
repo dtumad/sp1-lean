@@ -1,4 +1,6 @@
-import SP1Clean.Native.Chips.HostNoopChip.Defs
+module
+
+public import SP1Clean.Native.Chips.HostNoopChip.Defs
 import Clean.Utils.Tactics
 
 /-! # The zero-effect native control handler
@@ -7,6 +9,8 @@ The handler checks the canonical call and return with no witness cells. The same
 contract supplies local completeness, and no constructor needs auxiliary comparison columns.
 -/
 
+public section
+
 namespace SP1Clean.HostNoopChip
 
 open Circuit
@@ -14,7 +18,7 @@ open Circuit
 variable {p : ℕ} [Fact p.Prime]
 
 /-- The complete no-effect host circuit for the chosen released call. -/
-def circuit (kind : Kind) : GeneralFormalCircuit (ZMod p) Inputs unit where
+@[expose] def circuit (kind : Kind) : GeneralFormalCircuit (ZMod p) Inputs unit where
   name := match kind with | .enter => "sp1.native.enter" | .verify => "sp1.native.verify"
   main := main kind
   elaborated := elaborated kind

@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupBounds
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupBounds
 
 /-! # Sampling the signed receipt scan on the genuine CPU timeline
 
@@ -7,10 +9,10 @@ clock selects the same entire prefix as the incoming clock of the following
 CPU cut. This remains true across the larger retirement intervals of host calls.
 -/
 
+public section
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
-private abbrev F := ZMod SP1Prime
-private abbrev Receipt := Contribution F
 
 /-- All physical work at an incoming retirement is complete at its next canonical cut. -/
 theorem receipt_cut_succ (xs : List Receipt) {steps : ℕ} {start : ℕ → ℕ} (strict : StrictMono start)

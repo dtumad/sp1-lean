@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailMemory
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.LoadByteChip.Formal
-import SP1Clean.Soundness.ChipRow
+module
+
+public import SP1Clean.Semantics.Sail.SailMemory
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for LoadByte (LB / LBU)
@@ -14,6 +16,8 @@ emulation (write `nextPC = pc + 4` and the extended byte into `rd`), via
 `lb_chip_reaches_sail` discharges the `extend_value` equation: `selected_byte` and sign bit `msb`
 extend to `#v[selected_byte + 65280·msb, 65535·msb, 65535·msb, 65535·msb]` — the sign fills bits
 8–63, so the low limb already carries `65280·msb`. -/
+
+public section
 
 open LeanRV64D
 namespace SP1Clean.LoadByteSail
@@ -77,7 +81,7 @@ private lemma signExtend64_ofNat8_of_ge_128 [NeZero p] (b : ZMod p) (hb : b.val 
   unfold Word.toBitVec64
   rw [BitVec.toNat_ofNat, Word.toNat_def]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
-  have hp : 131072 < p := by have := Fact.out (p := 2 ^ 17 < p); omega
+  have hp : 131072 < p := Fact.out (p := 2 ^ 17 < p)
   have h65535 : (65535 : ZMod p).val = 65535 := val_65535_zmod_p
   have hsum : (b + 65280 : ZMod p).val = b.val + 65280 := by
     rw [show (65280 : ZMod p) = ((65280 : ℕ) : ZMod p) from by norm_cast,
@@ -89,13 +93,13 @@ private lemma signExtend64_ofNat8_of_ge_128 [NeZero p] (b : ZMod p) (hb : b.val 
 /-! ## The Sail bridge -/
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the width-1 Sail `LOAD`. -/
-noncomputable def spec_lb (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
+@[expose] noncomputable def spec_lb (imm : BitVec 12) (rs1 rd : BitVec 5) (is_unsigned : Bool) :
     SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   execute_LOAD imm (.Regidx rs1) (.Regidx rd) is_unsigned (width := 1)
 
 /-- The SP1 chip emulation: write `nextPC = pc + 4` and the extended byte into `rd`. -/
-def sp1_lb (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
+@[expose] def sp1_lb (rd : BitVec 5) (pc : BitVec 64) (val64 : BitVec 64) : SailM ExecutionResult := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits (.Regidx rd) val64
   pure RETIRE_SUCCESS
@@ -238,14 +242,14 @@ lemma loadByte_hval (input : Inputs (ZMod p)) (isU : Bool)
 /-- **LoadByte's committed bus view** — standalone (identical to the former inline `kind.view`) so
 `LoadByteChip.advance` can be supplied *as* `kind.advance`. Straight-line `next_pc = pc+4`, ITypeReader
 adapter, `rdWrite = #v[sb+65280·msb, 65535·msb, …]`, opcode `is_lb·29 + is_lbu·32`, `commit = .regWrite`. -/
-def rowView (inp : Inputs (ZMod p)) (_cols : LoadByteChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (_cols : LoadByteChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨inp.state, #v[inp.state.pc[0] + 4, inp.state.pc[1], inp.state.pc[2]],
     inp.adapter.toAdapterView, LoadByteChip.isReal inp,
     #v[inp.selected_byte + 65280 * inp.msb, 65535 * inp.msb, 65535 * inp.msb, 65535 * inp.msb],
     inp.is_lb * 29 + inp.is_lbu * 32, .regWrite⟩
 
 /-- LoadByte's exact aligned RAM-access projection. -/
-def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p)) :
+@[expose] def ramAccessView (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p)) :
     Trace.RamAccessView (ZMod p) :=
   { compareLow := inp.memory_access.access_timestamp.compare_low
     prevHigh := inp.memory_access.access_timestamp.prev_high
@@ -265,7 +269,7 @@ non-standard precondition, phrased in the ITypeReader columns `op_b_memory.prev_
 These are *premises here*, not assumptions of the final theorem: their discharge from the chip
 `Spec` plus the grounded RAM cell (incl. the 8-case lane-selection closure
 `loadByte_selectedMemoryByte`) is in `Alignment/Chips/LoadByteChip/Grounding.lean`. -/
-def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadByteChip.Columns (ZMod p))
+@[expose] def AdvanceReady (inp : Inputs (ZMod p)) (_cols : LoadByteChip.Columns (ZMod p))
     (_prog : GuestProgram) (s : SailState) : Prop :=
   inp.adapter.op_a ≠ 0 ∧
   (inp.state.pc[0]).val < 2 ^ 16 ∧
@@ -334,7 +338,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p))
 `advance` has no alignment hypothesis. `view := rowView` (`commit = .regWrite` — loads write rd);
 the proof uses `advance_of_load_width1`, with the memory-read binding /
 bounds / routing carried in `advanceReady`. -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "LoadByte"
   Inputs := LoadByteChip.Inputs
   Cols := LoadByteChip.Columns

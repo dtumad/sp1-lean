@@ -1,8 +1,10 @@
-import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Math.Word
-import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
-import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+module
+
+public import SP1Clean.Semantics.Sail.SailWrap
+public import SP1Clean.Math.Word
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+public import SP1Clean.Soundness.ChipRow
+public import SP1Clean.Proofs.Sail.Advance
 
 /-! # Native Sail bridge for the `ShiftLeft` chip (SLL + SLLW) + `ChipKind`
 
@@ -14,6 +16,8 @@ logical left shift) vs `spec_sllw` (`ropw.SLLW`, the low-32 left shift sign-exte
 `SLL`/`SLLW` via `execute_RTYPE_pure_sll = RV64.sll` / `execute_RTYPEW_pure_sllw = RV64.sllw`.
 `advance` dispatches the SLL/SLLW cases; `shiftleft_chip_reaches_sail` remains the semantic helper. -/
 
+public section
+
 open LeanRV64D
 namespace SP1Clean.ShiftLeftSail
 
@@ -22,20 +26,20 @@ open Sail LeanRV64D LeanRV64D.Functions
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLL` (64-bit logical left). -/
-noncomputable def spec_sll (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sll (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPE rs2 rs1 rd rop.SLL
   pure ()
 
 /-- The RISC-V spec: advance `nextPC ← PC + 4`, then execute the Sail `SLLW` (low-32 left, sext). -/
-noncomputable def spec_sllw (rs2 rs1 rd : regidx) : SailM Unit := do
+@[expose] noncomputable def spec_sllw (rs2 rs1 rd : regidx) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC ((← LeanRV64D.readReg Register.PC) + 4#64)
   _ ← execute_RTYPEW rs2 rs1 rd ropw.SLLW
   pure ()
 
 /-- The SP1 chip emulation (opcode-agnostic for SLL/SLLW): write `nextPC = pc + 4` and the result
 register `rd` (the shift result word's 64-bit value). -/
-def sp1_sl (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
+@[expose] def sp1_sl (rd : regidx) (pc : BitVec 64) (a_val : Word (ZMod p)) : SailM Unit := do
   LeanRV64D.writeReg Register.nextPC (pc + 4#64)
   wX_bits rd (Word.toBitVec64 a_val)
 
@@ -70,7 +74,6 @@ theorem execute_SHIFTIWOP_pure_slliw (x y : BitVec 64) :
   congr 2
   all_goals bv_decide
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (SLL): the chip's semantic RV64 `sll` fact (`h_sll`) plus the register/PC
 reads drive `spec_sll ≡ sp1_sl`, with no SP1Chips borrow. -/
@@ -90,7 +93,6 @@ theorem correct_sll_native
     SP1Clean.TryStepReduction.run_bind_of_run' s _ _ () run_writeReg]
   simp [execute_RTYPE_eq_execute_RTYPE', execute_RTYPE', execute_RTYPE_pure_sll, h_rs1, h_rs2, h_sll]
 
-set_option linter.unusedSimpArgs false in
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (SLLW): the chip's semantic RV64 `sllw` fact (`h_sllw`) plus the
 register/PC reads drive `spec_sllw ≡ sp1_sl`, with no SP1Chips borrow. -/
@@ -145,7 +147,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The ShiftLeft RowView (standalone, shared by `kind.view` and `advance`): straight-line `next_pc`,
 the ALU adapter, `cols.a` as the shift-result write, opcode `is_sll·6 + is_sllw·21` (SLL = 6, SLLW = 21). -/
-def rowView (inp : Inputs (ZMod p)) (cols : ShiftLeftChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] def rowView (inp : Inputs (ZMod p)) (cols : ShiftLeftChip.Columns (ZMod p)) : Trace.RowView (ZMod p) :=
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.a, cols.is_sll * 6 + cols.is_sllw * 21, .regWrite⟩
 
@@ -220,7 +222,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : ShiftLeftChip.Columns (ZMod p)) 
         hnonX0 hpc0 hstraight hval
 
 /-- `ChipKind` registration for ShiftLeft (SLL/SLLW). -/
-def kind : Soundness.ChipKind p where
+@[expose] def kind : Soundness.ChipKind p where
   name := "ShiftLeft"
   Inputs := ShiftLeftChip.Inputs
   Cols := ShiftLeftChip.Columns

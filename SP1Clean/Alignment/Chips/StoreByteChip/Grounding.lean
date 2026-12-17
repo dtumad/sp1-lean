@@ -27,7 +27,7 @@ def storeByteChipDescriptor : SupportedChip p :=
 omit [Fact (2 ^ 25 < p)] in
 theorem storeByteChipDescriptor_table :
     (storeByteChipDescriptor (p := p)).table =
-      ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)) := rfl
+      (StoreByteChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem storeByteChipDescriptor_view (input : StoreByteChip.Inputs (ZMod p))
@@ -915,24 +915,19 @@ prior Memory word. -/
 theorem StoreByteChip.storeValue_isU64_of_constraints
     (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-        Component (ZMod p)).operations.ConstraintsHold env)
+      (StoreByteChip.component (p := p)).operations.ConstraintsHold env)
     (guarantees :
-      ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-        Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw env)
+      (StoreByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw env)
     (real :
-      (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-        Component (ZMod p)).rowInput env).is_real = 1)
+      ((StoreByteChip.component (p := p)).rowInput env).is_real = 1)
     (prior : Word.isU64
-      (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-        Component (ZMod p)).rowInput env).memory_access.prev_value) :
+      ((StoreByteChip.component (p := p)).rowInput env).memory_access.prev_value) :
     Word.isU64
-      (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-        Component (ZMod p)).rowInput env).store_value := by
+      ((StoreByteChip.component (p := p)).rowInput env).store_value := by
   let input : Var StoreByteChip.Inputs (ZMod p) := varFromOffset StoreByteChip.Inputs 0
   let offset := size StoreByteChip.Inputs
   let addressInput : Var AddressOperation.Inputs (ZMod p) := storeByteAddressInput input
-  let component : Component (ZMod p) := { circuit := StoreByteChip.circuit, Assumptions := (StoreByteChip.circuit).Assumptions, generation := StoreByteChip.generation }
+  let component : Component (ZMod p) := StoreByteChip.component
   have rowConstraints : component.rowOperations.ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
   have mainConstraints :
@@ -1093,8 +1088,7 @@ theorem storeByteChip_ramAccessOf_decoded
 
 theorem storeByteChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreByteChip.circuit StoreByteChip.generation StoreByteChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -1104,11 +1098,9 @@ theorem storeByteChip_viewClockBounds_env
 
 theorem storeByteChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
-    (guarantees : ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-      Component (ZMod p)).operations.ChannelGuarantees byteChannel.toRaw
+    (guarantees : (StoreByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreByteChip.circuit StoreByteChip.generation StoreByteChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -1126,8 +1118,7 @@ theorem storeByteChip_timestampBounds_env
 omit [Fact (2 ^ 25 < p)] in
 theorem storeByteChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (constraints : ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-      Component (ZMod p)).operations.ConstraintsHold
+    (constraints : (StoreByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
     (real : (circuitRowViewOf StoreByteChip.circuit StoreByteChip.generation StoreByteChip.rowView
       (Environment.fromArray physical data)).is_real = 1) :
@@ -1169,7 +1160,7 @@ theorem storeByteChip_isRam
 omit [Fact (2 ^ 25 < p)] in
 /-- StoreByte's public exposed Memory list evaluates to the immutable RAM/I-type layout. -/
 theorem storeByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (StoreByteChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (immutableRamMemoryInteractions
         (StoreByteChip.rowView
@@ -1268,18 +1259,15 @@ private theorem storeByteChip_storeMemoryGroundingData_of_eq
       simpa only [StoreByteChip.rowView] using real
     rw [storeByteChipDescriptor_table] at rowConstraints byteG
     have priorPhysical : Word.isU64
-        (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-          Component (ZMod p)).rowInput env).memory_access.prev_value := by
+        ((StoreByteChip.component (p := p)).rowInput env).memory_access.prev_value := by
       rw [← circuitRowInputOf_eq_component]
       exact prior
     have realPhysical :
-        (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-          Component (ZMod p)).rowInput env).is_real = 1 := by
+        ((StoreByteChip.component (p := p)).rowInput env).is_real = 1 := by
       rw [← circuitRowInputOf_eq_component]
       exact realInput
     have storeValuePhysical : Word.isU64
-        (({ circuit := StoreByteChip.circuit (p := p), Assumptions := (StoreByteChip.circuit (p := p)).Assumptions, generation := StoreByteChip.generation } :
-          Component (ZMod p)).rowInput env).store_value :=
+        ((StoreByteChip.component (p := p)).rowInput env).store_value :=
       StoreByteChip.storeValue_isU64_of_constraints
         env rowConstraints byteG realPhysical priorPhysical
     have storeValue : Word.isU64

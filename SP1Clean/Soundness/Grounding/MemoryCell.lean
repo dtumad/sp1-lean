@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Math.ByteWord
 
 /-! # Aligned RAM-cell updates
@@ -17,6 +19,8 @@ prove `RamCellUpdate` from their existing read-modify-write equations; SD proves
 word write.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
@@ -32,12 +36,12 @@ theorem RamCell.baseAddr_toNat (cell : RamCell) :
   omega
 
 /-- Assemble eight little-endian bytes into the Memory bus's 64-bit cell value. -/
-def cellBytesToWord (bytes : Vector (BitVec 8) 8) : BitVec 64 :=
+@[expose] def cellBytesToWord (bytes : Vector (BitVec 8) 8) : BitVec 64 :=
   bytes[7] ++ bytes[6] ++ bytes[5] ++ bytes[4] ++
     bytes[3] ++ bytes[2] ++ bytes[1] ++ bytes[0]
 
 /-- The eight little-endian bytes of one 64-bit Memory-bus value. -/
-def wordBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
+@[expose] def wordBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
   #v[word.extractLsb' 0 8, word.extractLsb' 8 8, word.extractLsb' 16 8,
     word.extractLsb' 24 8, word.extractLsb' 32 8, word.extractLsb' 40 8,
     word.extractLsb' 48 8, word.extractLsb' 56 8]
@@ -266,7 +270,7 @@ theorem eq_wordBytes_of_cellBytesToWord_eq {bytes : Vector (BitVec 8) 8}
   cellBytesToWord_injective (assembled.trans (cellBytesToWord_wordBytes word).symm)
 
 /-- Apply a byte-addressed committed write to one aligned cell's prior bytes. -/
-def updatedCellBytes (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
+@[expose] def updatedCellBytes (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
     (old : Vector (BitVec 8) 8) : Vector (BitVec 8) 8 :=
   Vector.ofFn fun i =>
     let address := cell.baseAddr.toNat + i.val
@@ -282,7 +286,7 @@ omit [Fact p.Prime] in
 
 omit [Fact p.Prime] in
 /-- Fin-indexed spelling retained for proofs that carry the byte position as a typed index. -/
-theorem updatedCellBytes_getElem (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
+private theorem updatedCellBytes_getElem (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
     (old : Vector (BitVec 8) 8) (i : Fin 8) :
     (updatedCellBytes mw cell old)[i] =
       if mw.covers (cell.baseAddr.toNat + i.val) then
@@ -295,7 +299,7 @@ theorem updatedCellBytes_getElem (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
 /-- The canonical full-cell result of placing a contiguous store value at byte offset `offset`.
 This is the fixed-width bit-vector form to which the four store chips reduce their respective
 read-modify-write column equations. -/
-def patchedCellBytes (old : BitVec 64) (mw : Trace.MemWrite (ZMod p))
+@[expose] def patchedCellBytes (old : BitVec 64) (mw : Trace.MemWrite (ZMod p))
     (offset width : ℕ) : Vector (BitVec 8) 8 :=
   Vector.ofFn fun i =>
     if offset ≤ i.val ∧ i.val < offset + width then
@@ -315,7 +319,7 @@ omit [Fact (2 ^ 17 < p)] in
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Fin-indexed spelling retained for the fixed eight-byte case splits below. -/
-theorem patchedCellBytes_getElem (old : BitVec 64)
+private theorem patchedCellBytes_getElem (old : BitVec 64)
     (mw : Trace.MemWrite (ZMod p)) (offset width : ℕ) (i : Fin 8) :
     (patchedCellBytes old mw offset width)[i] =
       if offset ≤ i.val ∧ i.val < offset + width then
@@ -707,7 +711,7 @@ theorem patchedCellBytes_one
 /-- A Memory-bus new value faithfully represents applying `mw` to the prior aligned cell.  This is
 the common semantic statement behind SB/SH/SW's read-modify-write witnesses and SD's full-cell
 write. -/
-def RamCellUpdate (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
+@[expose] def RamCellUpdate (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
     (old new : BitVec 64) : Prop :=
   ∀ bytes : Vector (BitVec 8) 8,
     cellBytesToWord bytes = old →
@@ -746,7 +750,7 @@ theorem ramCellUpdate_of_patchedCell
     omega
 
 /-- The committed byte range lies wholly inside one canonical RAM cell. -/
-def _root_.SP1Clean.Trace.MemWrite.InCell
+@[expose] def _root_.SP1Clean.Trace.MemWrite.InCell
     (mw : Trace.MemWrite (ZMod p)) (cell : RamCell) : Prop :=
   ∀ address : ℕ, mw.covers address →
     cell.baseAddr.toNat ≤ address ∧ address < cell.baseAddr.toNat + 8

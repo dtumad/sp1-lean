@@ -1,8 +1,14 @@
-import SP1Clean.FormalModel.Contracts.ShardHeader
+module
+
+public import SP1Clean.FormalModel.Contracts.ShardHeader
 import SP1Clean.FormalModel.ShardResources
-import SP1Clean.FormalModel.ShardRetirement
+public import SP1Clean.FormalModel.ShardRetirement
+import SP1Clean.FormalModel.ShardNextPC
+import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # The complete execution supplies the public verifier's boundary facts -/
+
+public section
 
 namespace SP1Clean.FormalModel.Shard
 open Semantics Machine OrdinaryObservation

@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
+module
+
+public import SP1Clean.Proofs.Chips.HostHintReadChip.Formal
 import SP1Clean.Proofs.Operations.HintReadSpanNode
-import SP1Clean.Semantics.Host.HostExecutionLaws
+public import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # HINT_READ reaches the concrete host interpreter
 
@@ -9,6 +11,8 @@ queue pop, and complete padded write. Actual writable permission and register ob
 remain explicit until the enclosing AIR derives them. No per-instruction or word case split is
 part of the host execution statement.
 -/
+
+public section
 
 namespace SP1Clean.HostHintReadChip
 
@@ -62,7 +66,7 @@ theorem node_effect_of_spec (input : Inputs (ZMod p)) (valid : Spec input)
     head_effect_of_spec input valid store hints current.2.2.2 header word
   exact ⟨node,rest,found,hintsEq,⟨valid.2.2.2.2.2.2.2.2.2.2.1,current.2.1,current.2.2.1,next⟩,len,count⟩
 
-def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest : List Bytes) :
+@[expose] def execution (input : Inputs (ZMod p)) (host : HostState) (bytes : Bytes) (rest : List Bytes) :
     HostExecution :=
   ⟨.hintRead, Word.toBitVec64 input.call.arg1, Word.toBitVec64 input.call.arg2,
     Word.toBitVec64 input.call.result, ⟨{ host with io := { host.io with hints := rest } },

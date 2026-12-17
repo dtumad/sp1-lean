@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.GroundingAdapter
+module
+
+public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Alignment.Chips.AddiChip.Contracts
-import SP1Clean.Native.Readers.ITypeReaderImmutable
+public import SP1Clean.Native.Readers.ITypeReaderImmutable
 
 /-! # Canonical I-type grounding
 
@@ -8,6 +10,8 @@ The register-plus-immediate chips share a four-message Memory shape: destination
 source-B prior pull/read-back at `+3`, and destination write at `+4`.  This file states that shape
 once, builds its timed wiring/aligned carrier, and instantiates it for Addi.
 -/
+
+public section
 
 open LeanRV64D
 
@@ -27,7 +31,7 @@ section ITypeShape
 variable [Fact (2 ^ 25 < p)]
 
 /-- The canonical typed Memory interactions of a register-plus-immediate row. -/
-noncomputable def itypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
+@[expose] noncomputable def itypeMemoryInteractions (view : Trace.RowView (ZMod p)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   [TypedInteraction.pulledIfValue memoryChannel view.is_real
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory),
@@ -120,7 +124,7 @@ local macro "twoElementCases " h:ident ", " listEq:term : tactic => do
     rcases $h:ident with $rfl':ident | $rfl':ident))
 
 /-- Wiring for the canonical I-type register window. -/
-theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
+private theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
     (bounds : ViewClockBounds view)
     (commit_eq : view.commit = Trace.CommitEffect.regWrite)
     (imm_c_eq : view.adapter.imm_c = 1)
@@ -205,7 +209,7 @@ theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts
     exact hcontent
 
 /-- I-type touches ordered by their `+3`, `+4` push times. -/
-def itypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
+@[expose] def itypeTouches (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : List (Touch p) :=
   [((rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
        StateMsg.timeNat rf.statePull + 3),
      rtypeReadBackMessage view view.adapter.op_b[0] view.adapter.op_b_memory 3),
@@ -374,7 +378,7 @@ theorem itypeOperandB_isU64_of_shape {chip : SupportedChip p}
     MemoryMsg.isU64, rtypePriorMessage] using guarantee.1
 
 /-- The two active timestamp decompositions of an I-type row. -/
-def ITypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def ITypeTimestampBounds (view : Trace.RowView (ZMod p)) : Prop :=
   ActiveTimestampBounds view.adapter.op_a_memory.access_timestamp.prev_low
       view.adapter.op_a_memory.access_timestamp.diff_low_limb
       (view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4) ∧
@@ -618,30 +622,30 @@ variable [Fact (2 ^ 25 < p)]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Addi descriptor in the supported Core registry. -/
-def addiChipDescriptor : SupportedChip p :=
+@[expose] def addiChipDescriptor : SupportedChip p :=
   ⟨.addi, AddiChip.kind, AddiChip.circuit, AddiChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-noncomputable def addiViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def addiViewOf (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   AddiChip.rowView
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env)
-    (({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env)
+    ((AddiChip.component (p := p)).rowInput env)
+    ((AddiChip.component (p := p)).rowOutput env)
 
 theorem addiViewOf_decodeRow (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     ((addiChipDescriptor (p := p)).decodeRow data physical).view =
       addiViewOf (Environment.fromArray physical data) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiChipDescriptor_table :
+private theorem addiChipDescriptor_table :
     (addiChipDescriptor (p := p)).table =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)) := rfl
+      (AddiChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem addiViewOf_state (env : Environment (ZMod p)) :
     (addiViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).state := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact (AddiChip.inputOutputState env).symm.trans
@@ -653,7 +657,7 @@ theorem addiViewOf_adapter (env : Environment (ZMod p)) :
       (Eval.eval env
         (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).adapter.toAdapterView := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simp only [addiViewOf, AddiChip.rowView]
   exact congrArg Circuits.Types.ITypeReader.toAdapterView
@@ -674,25 +678,24 @@ theorem addiViewOf_opA0 (env : Environment (ZMod p)) :
   exact Readers.ITypeReader.eval_opA0 env _
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiViewOf_isReal (env : Environment (ZMod p)) :
+private theorem addiViewOf_isReal (env : Environment (ZMod p)) :
     (addiViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) AddiChip.Inputs 0)).is_real := by
   have inputEq : Eval.eval env (varFromOffset AddiChip.Inputs 0) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowInput env :=
+      (AddiChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset AddiChip.Inputs 0 env
   simpa only [addiViewOf, AddiChip.rowView] using
     congrArg (fun input : AddiChip.Inputs (ZMod p) => input.is_real) inputEq.symm
 
 omit [Fact (2 ^ 25 < p)] in
-theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
+private theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
     (addiViewOf env).rdWrite =
       Eval.eval env ((Vector.mapRange 4 fun i =>
         var { index := size AddiChip.Inputs + i }) : Word (Expression (ZMod p))) := by
   let input : Var AddiChip.Inputs (ZMod p) := varFromOffset AddiChip.Inputs 0
   let offset := size AddiChip.Inputs
   have outputEq : Eval.eval env ((AddiChip.circuit (p := p)).output input offset) =
-      ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).rowOutput env := by
-    simp only [input, offset, Component.rowOutput, circuit_norm]
+      (AddiChip.component (p := p)).rowOutput env := rfl
   simp only [addiViewOf, AddiChip.rowView]
   rw [← outputEq]
   change (Eval.eval env
@@ -703,7 +706,7 @@ theorem addiViewOf_rdWrite (env : Environment (ZMod p)) :
 omit [Fact (2 ^ 25 < p)] in
 /-- Addi's completed exposed Memory list evaluates to the canonical I-type four-pack. -/
 theorem addiChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
-    ({ circuit := AddiChip.circuit (p := p), Assumptions := (AddiChip.circuit (p := p)).Assumptions, generation := AddiChip.generation } : Component (ZMod p)).operations.interactionValuesWith
+    (AddiChip.component (p := p)).operations.interactionValuesWith
         (memoryChannel (p := p)).toRaw env =
       (itypeMemoryInteractions (addiViewOf env)).map TypedInteraction.raw := by
   rw [Operations.interactionValuesWith_eq_map, Component.interactionsWith_eq]
@@ -744,7 +747,7 @@ theorem addiChip_itypeMemoryInteractionShape :
     rfl
 
 /-- The exact I-type reader input retained after Addi's four result-witness cells. -/
-def addiChipITypeInput (input : Var AddiChip.Inputs (ZMod p)) (offset : ℕ) :
+@[expose] def addiChipITypeInput (input : Var AddiChip.Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ITypeReader.Inputs (ZMod p) :=
   let value : Word (Expression (ZMod p)) :=
     Vector.mapRange 4 fun i => var { index := offset + i }

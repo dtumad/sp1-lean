@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.SubwChip.Bridge
+public import SP1Clean.Alignment.Chips.SubwChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Subw — circuit-grounding contracts
@@ -7,6 +9,8 @@ import SP1Clean.Soundness.TypedMemory
 Structural facts crossing the completed SUBW circuit boundary: adapter passthrough and the physical
 non-`x0` routing assertion.  Arithmetic meaning remains in `SubwChip.Spec`.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 
@@ -31,16 +35,15 @@ private theorem subwInputOpA0_eq_zero_of_mainConstraints
 
 /-- SUBW passes its independent R-type adapter input through to the committed output row. -/
 theorem SubwChip.inputOutputAdapter (env : Environment (ZMod p)) :
-    (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env).adapter =
-      (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env).adapter := by
+    ((SubwChip.component (p := p)).rowInput env).adapter =
+      ((SubwChip.component (p := p)).rowOutput env).adapter := by
   have inputEq : Eval.eval env (varFromOffset SubwChip.Inputs 0) =
-      (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env) :=
+      ((SubwChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset SubwChip.Inputs 0 env
   have outputEq : Eval.eval env
       ((SubwChip.circuit (p := p)).output (varFromOffset SubwChip.Inputs 0)
         (size SubwChip.Inputs)) =
-      (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env) := by
-    simp only [Component.rowOutput, circuit_norm]
+      ((SubwChip.component (p := p)).rowOutput env) := rfl
   rw [← inputEq, ← outputEq]
   simp only [SubwChip.circuit, circuit_norm]
 
@@ -48,8 +51,8 @@ theorem SubwChip.inputOutputAdapter (env : Environment (ZMod p)) :
 non-`x0` routing branch. -/
 theorem SubwChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
-    (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env).adapter.op_a_0 = 0 := by
+      (SubwChip.component (p := p)).operations.ConstraintsHold env) :
+    ((SubwChip.component (p := p)).rowInput env).adapter.op_a_0 = 0 := by
   let input : Var SubwChip.Inputs (ZMod p) := varFromOffset SubwChip.Inputs 0
   let offset := size SubwChip.Inputs
   have rowConstraints : Operations.ConstraintsHold env ((SubwChip.main input).operations offset) :=
@@ -57,7 +60,7 @@ theorem SubwChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
   have flagConstraint :=
     subwInputOpA0_eq_zero_of_mainConstraints input offset env rowConstraints
   have inputEq : Eval.eval env input =
-      ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env :=
+      (SubwChip.component (p := p)).rowInput env :=
     eval_varFromOffset_valueFromOffset SubwChip.Inputs 0 env
   rw [← inputEq, SubwChip.eval_inputs, Readers.RTypeReader.eval_opA0]
   exact flagConstraint
@@ -65,11 +68,11 @@ theorem SubwChip.inputOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
 /-- Row-view form of SUBW's physical routing constraint. -/
 theorem SubwChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))
     (constraints :
-      ({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).operations.ConstraintsHold env) :
+      (SubwChip.component (p := p)).operations.ConstraintsHold env) :
     (SubwChip.rowView
-      (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowInput env)
-      (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env)).adapter.op_a_0 = 0 := by
-  change (({ circuit := SubwChip.circuit (p := p), Assumptions := (SubwChip.circuit (p := p)).Assumptions, generation := SubwChip.generation } : Component (ZMod p)).rowOutput env).adapter.op_a_0 = 0
+      ((SubwChip.component (p := p)).rowInput env)
+      ((SubwChip.component (p := p)).rowOutput env)).adapter.op_a_0 = 0 := by
+  change ((SubwChip.component (p := p)).rowOutput env).adapter.op_a_0 = 0
   rw [← SubwChip.inputOutputAdapter env]
   exact SubwChip.inputOpA0_eq_zero_of_constraints env constraints
 

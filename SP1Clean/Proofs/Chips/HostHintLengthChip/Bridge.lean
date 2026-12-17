@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
-import SP1Clean.Semantics.Host.HostQueue
+module
+
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Formal
+public import SP1Clean.Semantics.Host.HostQueue
 
 /-! # Current-queue HINT_LEN semantics
 
@@ -8,13 +10,15 @@ with the local handler contract they determine the entire host call: the exact r
 host state, and no guest-memory write. Neither premise is a channel payload guarantee.
 -/
 
+public section
+
 namespace SP1Clean.HostHintLengthChip
 
 open SP1Clean.Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
+@[expose] def execution (input : Inputs (ZMod p)) (host : HostState) : HostExecution :=
   ⟨.hintLength, Word.toBitVec64 input.call.arg1, Word.toBitVec64 input.call.arg2,
     Word.toBitVec64 input.call.result, ⟨host, none⟩⟩
 

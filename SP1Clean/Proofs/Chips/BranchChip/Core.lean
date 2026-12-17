@@ -1,13 +1,18 @@
-import SP1Clean.Proofs.Chips.BranchChip.Contracts
+module
+
+public import SP1Clean.Proofs.Chips.BranchChip.Contracts
 import SP1Clean.Proofs.Chips.BranchChip.Populate
-import SP1Clean.Proofs.CircuitProofStart
-import SP1Clean.Native.Operations.AddOperation.Carries
+meta import SP1Clean.Proofs.CircuitProofStart
+public import SP1Clean.Native.Operations.AddOperation.Carries
+import SP1Clean.Proofs.Chips.BranchChip.Decision
 
 /-! # Exact Branch circuit proof
 
 Soundness and honest-witness completeness for the native Branch circuit whose local columns,
 constraints, and interactions match pinned SP1 v6.10.0.
 -/
+
+public section
 
 namespace SP1Clean.BranchChip
 
@@ -182,7 +187,7 @@ theorem soundness :
   · and_intros <;> first | exact h_bin | exact h_clk
 
 /-- The selected target cells computed by this row's native witness generator. -/
-def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
+@[expose] def GeneratedTarget (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) : Prop :=
   ∀ k : Fin 3, cols.next_pc[k] = populateBranching input * (branchTargetWord input)[k.val] +
     (input.is_real - populateBranching input) * (fallThroughWord input)[k.val]
 

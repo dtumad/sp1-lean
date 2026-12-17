@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Operations.WriteProbe
-import ToClean.Circuit.Guarded
-import ToClean.Air.HintIndex
+module
+
+public import SP1Clean.Proofs.Operations.WriteProbe
+public import ToClean.Circuit.Guarded
+public import ToClean.Air.HintIndex
 import ToClean.Air.ChannelClosure
-import Clean.Air.FlatComponent
+public import Clean.Air.FlatComponent
 
 /-! # Physical WRITE probe component and its private ledger
 
@@ -11,6 +13,8 @@ The activity selector silences both occurrences on padding. No public channel or
 guest State/Memory interaction enters the row.
 -/
 
+public section
+
 namespace SP1Clean.WriteProbe
 
 open Circuit Air.Flat
@@ -18,7 +22,7 @@ open Circuit Air.Flat
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- All auxiliary ordering, bit, and division subcircuits are channel-free. -/
-theorem main_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
+private theorem main_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactions =
       [(versionChannel.pulled input.version).toRaw, (readChannel.pushed input.read).toRaw] := by
   simp [main, circuit_norm, AddressDiv8.circuit, AddressDiv8.main, WordRangeCheck.circuit, WordRangeCheck.main,
@@ -53,7 +57,7 @@ instance guardSupported : Guarded.Supported (circuit (p := p)) where
 abbrev RowInput := ProvablePair Inputs field
 
 /-- Active and padding rows share a single table. -/
-def guarded : GeneralFormalCircuit (ZMod p) RowInput unit :=
+@[expose] def guarded : GeneralFormalCircuit (ZMod p) RowInput unit :=
   Guarded.circuit circuit guardSupported
 
 /-- The flat row constraints force Boolean activity and the checked observation contract for
@@ -70,14 +74,14 @@ theorem guarded_spec_of_constraints (input : Var RowInput (ZMod p)) (offset : �
 
 /-- Route requests by their absolute clock and location. The built-in demand guard checks
 the whole read receipt, including its four-limb value, before accepting a private input. -/
-def generation : WitnessGeneration.Generation (ZMod p) RowInput :=
+@[expose] def generation : WitnessGeneration.Generation (ZMod p) RowInput :=
   Witgen.HintIndex.unitDemandKeys (guarded (p := p)).name readChannel .pull
     (fun read => [read.clock[0].val + read.clock[1].val * 65536 + read.clock[2].val * 4294967296,
       read.key[0].val + read.key[1].val * 65536 + read.key[2].val * 4294967296])
     (fun input => input.1.read) (fun input => input.2)
 
 /-- Physical native observation component for installation on the private read/version buses. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := guarded
   generation := generation
   Assumptions := guarded.Assumptions

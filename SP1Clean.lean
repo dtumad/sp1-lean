@@ -1,3 +1,5 @@
+import SP1Clean.Export
+import SP1Clean.Machine
 import SP1Clean.Core
 import SP1Clean.Machine.Assembly.Extension
 import SP1Clean.Export.CompiledOrdinaryPreset

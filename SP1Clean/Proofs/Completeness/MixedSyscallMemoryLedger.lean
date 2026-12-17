@@ -51,8 +51,8 @@ theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : Prover
     typedTableInteractionsWith t m = (MixedSyscallTable.inputs rows).flatMap
       (fun r => memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r)) := by
   intro t
-  let original := HostCallProjection.original (p := SP1Prime)
-  let narrow := t.projectPrefix original (by change HostCallProjection.original.width ≤ HostCallLedger.producer.width; decide) rfl
+  let narrow := t.projectPrefix SyscallInstrsChip.component
+    (by change SyscallInstrsChip.component.width ≤ HostCallLedger.producer.width; decide) rfl
   rw [← MixedSyscallTable.all_inputs rows data t.data hint fit,List.flatMap_map,typedTableInteractionsWith_eq_flatMap t t.data]
   apply List.flatMap_congr
   intro row _
@@ -60,7 +60,8 @@ theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : Prover
   have projected := syscallInstrsRow_typedMemory_of_component narrow t.data rfl row
   apply List.map_injective_iff.mpr TypedInteraction.raw_injective
   rw [typedInteractionValuesWith_raw]
-  exact same.trans ((typedInteractionValuesWith_raw original.operations m (Environment.fromArray row t.data)).symm.trans
+  exact same.trans ((typedInteractionValuesWith_raw SyscallInstrsChip.component.operations m
+    (Environment.fromArray row t.data)).symm.trans
     (congrArg (List.map TypedInteraction.raw) projected))
 
 /-- Chronological instruction transfers contributed by ECALL, with ordinary events omitted. -/

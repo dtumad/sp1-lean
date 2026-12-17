@@ -1,7 +1,10 @@
-import SP1Clean.FormalModel.Contracts.FinalRegisterValue
+module
+
+public import SP1Clean.FormalModel.Contracts.FinalRegisterValue
 import SP1Clean.Math.WordEquality
 import ToClean.Circuit.InteractionRecovery
-import ToClean.Air.StaticProvider
+public import ToClean.Air.StaticProvider
+public import SP1Clean.Circuits.Channels.FinalMemoryValue
 
 /-! # Fixed target-register authentication
 
@@ -10,6 +13,8 @@ final record, including its clock, and authenticates its value through the targe
 register provider. The separate provider retains all 32 rows, including unused registers.
 -/
 
+public section
+
 namespace SP1Clean.FinalRegisterValue
 
 open Circuit Semantics Channels
@@ -17,7 +22,7 @@ open Circuit Semantics Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The target keeps the snapshot predicate with its own private channel identity. -/
-def membership (target : MemorySnapshot) : StaticTable (ZMod p) RegisterSnapshotRow :=
+@[expose] def membership (target : MemorySnapshot) : StaticTable (ZMod p) RegisterSnapshotRow :=
   { target.registerTable with name := "sp1.native.target_registers" }
 
 omit [Fact (2 ^ 17 < p)] in
@@ -29,7 +34,7 @@ theorem membership_height_lt_uint64 (target : MemorySnapshot) :
   norm_num [UInt64.size] at *
   omega
 
-def main (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose] def main (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)) : Circuit (ZMod p) Unit := do
   (membership target).channel.pull ⟨⟨input.addr0, input.value⟩, 1⟩
   assertZero input.addr1
   assertZero input.addr2
@@ -49,7 +54,7 @@ theorem receipt_values (target : MemorySnapshot) (input : Var MemoryMsg (ZMod p)
   rw [Operations.interactionValuesWith, raw]
   exact congrArg (fun value => [value]) Channel.eval_pulled
 
-def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) MemoryMsg unit where
+@[expose] def circuit (target : MemorySnapshot) : GeneralFormalCircuit (ZMod p) MemoryMsg unit where
   name := "sp1.native.memory.check.registers"
   main := main target
   elaborated := elaborated target
@@ -72,7 +77,7 @@ instance (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Decidable (Sp
   infer_instance
 
 /-- A final record is already the complete input; construction only checks its target value. -/
-def populate? (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
+@[expose] def populate? (target : MemorySnapshot) (record : MemoryMsg (ZMod p)) : Option (MemoryMsg (ZMod p)) :=
   if Spec target record then some record else none
 
 omit [Fact (2 ^ 17 < p)] in
