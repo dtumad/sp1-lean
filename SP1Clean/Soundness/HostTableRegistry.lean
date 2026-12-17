@@ -78,12 +78,22 @@ and replacement of the earlier HALT component. -/
     TableSlot (HostHintQueueBoundary.ensemble image source final bankFinal HostCallReceivers.available
       (sourceResources source.host.io.hints ++ extra) channels sourceNames sourceRegistration.unique
       sourceRegistration.tables sourceRegistration.boundary).tables component :=
-  (slot.appendRight ((ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer)).setOther
-    57 HaltPaddingChip.component (by
-      change 57 ≠ ((ProtectedLocalCore.tables (p := p) image source).set 58 HostCallLedger.producer).length +
-        slot.index.val
-      rw [List.length_set, ProtectedLocalCore.tables_length]
-      omega)
+  let prefixTables := (ProtectedLocalCore.tables (p := p) image source).set
+    (HostLocalCore.syscallSlot (p := p) image source).index.val HostCallLedger.producer
+  let halt := HostHintQueueBoundary.haltSlot (p := p) image source []
+  (slot.appendRight prefixTables).setOther halt.index.val HaltPaddingChip.component (by
+    have early : halt.index.val < prefixTables.length := by
+      exact halt.index.isLt.trans_eq (by
+        simp only [HostLocalCore.tables, prefixTables, List.length_append,
+          List.length_nil, Nat.add_zero, List.length_set])
+    exact (early.trans_le (Nat.le_add_right _ slot.index.val)).ne)
+
+/-- Installation adds just the length of the protected CPU prefix. -/
+theorem install_index {component : Component (ZMod p)}
+    (slot : TableSlot (auxiliary source.host.io.hints extra) component) :
+    (install image source final bankFinal extra channels (sourceNames := sourceNames) slot).index.val =
+      (ProtectedLocalCore.tables (p := p) image source).length + slot.index.val := by
+  simp only [install, TableSlot.setOther, TableSlot.appendRight, List.length_set]
 
 /-- Reading a registered host slot after verifier projection returns the exact
 installed table, including its prover data and every row. -/
@@ -95,9 +105,7 @@ theorem install_lookup {component : Component (ZMod p)}
   rw [HostHintQueueBoundary.projected_auxiliaryTables, List.getElem?_drop]
   have found := (install image source final bankFinal extra channels
     (sourceNames := sourceNames) slot).table_lookup witness
-  change witness.tables[((ProtectedLocalCore.tables (p := p) image source).set 58 HostCallLedger.producer).length +
-    slot.index.val]? = _ at found
-  rw [List.length_set] at found
+  rw [install_index] at found
   exact found
 
 /-- Typed bank registration in the actual boundary-installed local ensemble. -/
@@ -112,8 +120,7 @@ theorem install_lookup {component : Component (ZMod p)}
 theorem installedBankSlot_index (deferred : Bool) (index : Index) :
     (installedBankSlot image source final bankFinal extra channels (sourceNames := sourceNames) deferred index).index.val =
       63 + bankPosition deferred index := by
-  change ((ProtectedLocalCore.tables (p := p) image source).set 58 HostCallLedger.producer).length +
-    bankPosition deferred index = _
-  rw [List.length_set, ProtectedLocalCore.tables_length]
+  rw [installedBankSlot, install_index, ProtectedLocalCore.tables_length]
+  rfl
 
 end SP1Clean.Soundness.HostTableRegistry

@@ -50,7 +50,8 @@ theorem boundary_channels_subset (source : ExecutionSnapshot) (final : State (ZM
     boundaryChannels, List.mem_cons, List.not_mem_nil, or_false] at used ⊢
   tauto
 
-private def haltSlot (image : ProgramImage) (source : ExecutionSnapshot)
+/-- The legacy HALT position is unchanged by replacing ECALL or appending resources. -/
+@[expose] def haltSlot (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) :
     TableSlot (HostLocalCore.tables image source auxiliary) HaltChip.component where
   index := ⟨57, by rw [HostLocalCore.tables_length]; omega⟩
@@ -67,7 +68,7 @@ private theorem installation_registered (image : ProgramImage) (source : Executi
       (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels).channels :=
   fun _ used => List.mem_append_left _ (registered (boundary_channels_subset source final bankFinal used))
 
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState)
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : ((HostLocalCore.tables image source
@@ -79,7 +80,7 @@ def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (final : State 
     Ensemble (ZMod p) SP1PublicIO :=
   HaltPadding.install
     ((boundary source final bankFinal).install (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
-      (installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
+      (by exact installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels))
     (haltSlot image source _)
 
 /-- The source-backed host witness with an arbitrary registered resource suffix. -/
@@ -102,10 +103,10 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {final : State (ZMo
   {boundaryChannels : BoundaryRegistered image source channels}
 
 /-- Erase only the legacy zero-selector assertion; every physical row and channel survives. -/
-def underlying (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+@[expose] def underlying (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
     EnsembleWitness ((boundary source final bankFinal).install
       (HostHintReadLocal.ensemble image source others resources channels names channelNames tableChannels)
-      (installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :=
+      (by exact installation_registered image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :=
   HaltPadding.project witness
 
 private theorem underlying_data

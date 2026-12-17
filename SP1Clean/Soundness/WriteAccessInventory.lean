@@ -43,7 +43,7 @@ theorem sources_nodup : sources.Nodup := by
   rw [sources, List.nodup_append]
   refine ⟨InstructionChipId.all_nodup.map (fun _ _ h => Source.ordinary.inj h), ?_, ?_⟩
   · simp
-  · intro s member other
+  · intro s member _ other rfl
     obtain ⟨id, _, rfl⟩ := List.mem_map.mp member
     simp at other
 

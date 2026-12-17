@@ -55,7 +55,8 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySna
   {names : UniqueNames image source (FinalMemoryChecks.checkTables target) others resources}
   {registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels}
 
-private theorem base_boundary_component (index : Fin 6) :
+/-- Installing host tables preserves the six memory boundary components. -/
+theorem base_boundary_component (index : Fin 6) :
     (base image source target final bankFinal others resources channels names registration).tables[index.val]'(by
       rw [base_tables_length]; omega) =
       (LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; omega) := by
@@ -66,7 +67,8 @@ private theorem base_boundary_component (index : Fin 6) :
           rw [List.length_set, HostLocalCore.tables_length]; have := index.isLt; omega) = _
   have bound := index.isLt
   rw [List.getElem_set_ne (by omega : 57 ≠ index.val)]
-  exact HostLocalCore.retained_component image source _ ⟨index.val, by omega⟩ (by omega) (by omega)
+  exact HostLocalCore.retained_component image source _ ⟨index.val, by omega⟩
+    (by change index.val < 25 ∨ 28 < index.val; omega) (by change index.val ≠ 58; omega)
 
 private theorem base_register_component :
     (base image source target final bankFinal others resources channels names registration).tables[3]'(by rw [base_tables_length]; omega) =
@@ -91,7 +93,8 @@ private theorem base_ram_component :
     (registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels) :=
   FinalReceiptEnsemble.install (base image source target final bankFinal others resources channels names registration)
     false OrderedFinalProvider.registerCircuit
-    ⟨⟨3, by rw [base_tables_length]; omega⟩, base_register_component⟩
+    (generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRegisterProvider.circuit (p := p)).name)
+    ⟨⟨3, by rw [base_tables_length]; omega⟩, by exact base_register_component⟩
     (List.mem_append_left _ (List.mem_append_left _ (registration.targetChannels (by simp [receiptChannels]))))
 
 private theorem withRegisters_ram_component :
@@ -117,10 +120,11 @@ private theorem withRegisters_ram_component :
     (registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels) :=
   FinalReceiptEnsemble.install (withRegisters image source target final bankFinal others resources channels names registration)
     true OrderedFinalProvider.ramCircuit
+    (generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRamProvider.circuit (p := p)).name)
     ⟨⟨4, by
       simp only [withRegisters, FinalReceiptEnsemble.install, Ensemble.replaceComponent,
         List.length_set, base_tables_length]
-      omega⟩, withRegisters_ram_component⟩
+      omega⟩, by exact withRegisters_ram_component⟩
     (List.mem_append_left _ (List.mem_append_left _ (registration.targetChannels (by simp [receiptChannels]))))
 
 /-- The source-to-target change inventory is fixed by the supplied complete snapshots. -/

@@ -26,6 +26,17 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
   {channelNames : ((registry (p := p) image source channels).map (·.name)).Nodup}
   {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
+private theorem retained_before (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) (i : ℕ)
+    (early : i < (ProtectedLocalCore.tables (p := p) image source).length)
+    (other : i ≠ (syscallSlot (p := p) image source).index.val) :
+    (tables image source auxiliary)[i]'(by rw [tables_length]; rw [ProtectedLocalCore.tables_length] at early; omega) =
+      (ProtectedLocalCore.tables image source)[i] := by
+  simp only [syscallSlot] at other
+  simp only [tables]
+  rw [List.getElem_append_left (by rw [List.length_set]; exact early),
+    List.getElem_set_ne (Ne.symm other)]
+
 /-- A fresh protocol's complete ledger comes only from the installed wrapper and actual auxiliaries. -/
 theorem interactions_split_new (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels))
     (channel : RawChannel (ZMod p)) (registered : channel ∈ (baseEnsemble image source auxiliary channels names channelNames tableChannels).channels)
@@ -41,17 +52,13 @@ theorem interactions_split_new (witness : EnsembleWitness (ensemble image source
     rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ registered]
     exact LocalCore.boundaryVerifier_silent image source channel fresh _
   rw [auxiliaryTables_eq]
-  refine (hostCallSlot image source auxiliary).prefix_ledger witness channel
+  refine installedHostSlot.prefix_ledger witness channel
     (ProtectedLocalCore.tables (p := p) image source).length ?_ verifierSilent ?_
-  · change 58 < (ProtectedLocalCore.tables (p := p) image source).length
-    rw [ProtectedLocalCore.tables_length]
-    decide
+  · exact (syscallSlot (p := p) image source).index.isLt
   intro j early other
-  change j.val ≠ 58 at other
-  change channel ∉ ((tables image source auxiliary)[j.val]'j.isLt).circuit.channels
-  simp only [tables]
-  rw [List.getElem_append_left (by rw [List.length_set]; exact early),
-    List.getElem_set_ne (Ne.symm other)]
+  simp only [installedHostSlot, hostCallSlot, TableSlot.appendLeft, TableSlot.setSelf] at other
+  refine (congrArg (fun c => channel ∉ c.circuit.channels)
+    (retained_before image source auxiliary j.val early other)).mpr ?_
   intro used
   have support := ProtectedLocalCore.component_channels_subset image source _ (List.getElem_mem _) used
   simp only [List.mem_cons] at support

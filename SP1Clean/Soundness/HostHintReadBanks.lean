@@ -56,10 +56,10 @@ private theorem slot_tables (deferred : Bool)
   intro i
   rw [List.getElem?_ofFn, List.getElem?_take, List.getElem?_drop]
   by_cases inside : i < 8
-  · rw [dif_pos inside, if_pos inside]
+  · rw [dite_eq_left inside, ite_eq_left inside]
     exact (HostTableRegistry.install_lookup image source final bankFinal extra channels
       (HostTableRegistry.bankSlot source.host.io.hints extra deferred (some ⟨i, inside⟩)) witness).symm
-  · rw [dif_neg inside, if_neg inside]
+  · rw [dite_eq_right inside, ite_eq_right inside]
 
 /-- The registered references select exactly the handlers followed by their terminal. -/
 private theorem bankTables_eq (deferred : Bool)
@@ -358,7 +358,7 @@ theorem active_slot_of_byte (deferred : Bool)
     exact List.mem_singleton_self _
   obtain ⟨table, tableMem, emitted⟩ := List.mem_flatMap.mp banked
   have physical : table ∈ witness.tables := by
-    rw [bankTables_eq] at tableMem
+    rw [bankTables_eq, HostHintQueueBoundary.projected_auxiliaryTables] at tableMem
     rcases List.mem_append.mp tableMem with within | within <;>
       exact List.mem_of_mem_drop (List.mem_of_mem_drop (List.mem_of_mem_take within))
   exact EnsembleWitness.mem_interactionsWith.mpr (Or.inr ⟨table, physical, emitted⟩)

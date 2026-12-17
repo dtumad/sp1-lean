@@ -34,7 +34,8 @@ theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxili
     (by change 6 ≤ (LocalCore.tables image source).length; rw [LocalCore.tables_length]; decide)
   intro index
   have bound := index.isLt
-  exact (retained_component image source auxiliary ⟨index.val, by omega⟩ (by omega) (by omega)).symm
+  exact (retained_component image source auxiliary ⟨index.val, by omega⟩
+    (by change index.val < 25 ∨ 28 < index.val; omega) (by change index.val ≠ 58; omega)).symm
 
 /-- Every physical interior interaction, including zero multiplicities, is retained. -/
 @[expose] noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :

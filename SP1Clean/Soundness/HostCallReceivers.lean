@@ -29,54 +29,54 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
     generation := Witgen.HintIndex.unitDemand (HostHaltChip.circuit (p := p)).name HostCallChip.channel .push
       (fun message => message.clk_high.val * 16777216 + message.clk_low.val)
       (fun input => input.call) (fun _ => 1) }
-  message env := eval env (varFromOffset HostHaltChip.Inputs 0).call
+  message env := eval env (varFromOffset (F := ZMod p) HostHaltChip.Inputs 0).call
   interactions env := by
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
-    change ((HostHaltChip.main (varFromOffset HostHaltChip.Inputs 0)).operations
+    change ((HostHaltChip.main (varFromOffset (F := ZMod p) HostHaltChip.Inputs 0)).operations
       (size HostHaltChip.Inputs)).interactionValuesWith HostCallChip.channel.toRaw env = _
     exact HostHaltChip.host_values _ _ env
 
 /-- The two profiles share the guarded no-effect slot and its physical activity. -/
 @[expose] def profileNoop (includeVerify : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
   component := HostNoopChip.component includeVerify
-  message env := eval env (varFromOffset HostNoopChip.RowInput 0).1
-  activity := (varFromOffset HostNoopChip.RowInput 0).2
+  message env := eval env (varFromOffset (F := ZMod p) HostNoopChip.RowInput 0).1
+  activity := (varFromOffset (F := ZMod p) HostNoopChip.RowInput 0).2
   activity_of_constraints := by
     intro env valid
     rw [Component.constraintsHold_iff] at valid
     exact Guarded.activity_of_constraints (HostNoopChip.activeCircuit includeVerify) inferInstance
-      (varFromOffset HostNoopChip.RowInput 0) (size HostNoopChip.RowInput) env valid
+      (varFromOffset (F := ZMod p) HostNoopChip.RowInput 0) (size HostNoopChip.RowInput) env valid
   interactions env := by
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
     exact HostNoopChip.guarded_host_values includeVerify _ _ env
 
 @[expose] def commit (deferred : Bool) (slot : Fin 8) : ReceiverView (HostCallChip.channel (p := p)) where
   component := { circuit := HostCommitChip.circuit deferred slot, Assumptions := (HostCommitChip.circuit deferred slot).Assumptions, generation := HostCommitChip.generation deferred slot }
-  message env := eval env (varFromOffset HostCommitChip.RowInput 0).1.call
-  activity := (varFromOffset HostCommitChip.RowInput 0).2
+  message env := eval env (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0).1.call
+  activity := (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0).2
   activity_of_constraints := by
     intro env valid
     rw [Component.constraintsHold_iff] at valid
     exact Guarded.activity_of_constraints (HostCommitChip.activeCircuit deferred slot) inferInstance
-      (varFromOffset HostCommitChip.RowInput 0) (size HostCommitChip.RowInput) env valid
+      (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0) (size HostCommitChip.RowInput) env valid
   interactions env := by
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
-    change (((HostCommitChip.circuit deferred slot).main (varFromOffset HostCommitChip.RowInput 0)).operations
+    change (((HostCommitChip.circuit deferred slot).main (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0)).operations
       (size HostCommitChip.RowInput)).interactionValuesWith HostCallChip.channel.toRaw env = _
     exact HostCommitChip.guarded_host_values deferred slot _ _ env
 
 @[expose] def hintLength (empty : Bool) : ReceiverView (HostCallChip.channel (p := p)) where
   component := HostHintLengthChip.component empty
-  message env := eval env (varFromOffset HostHintLengthChip.RowInput 0).1.call
-  activity := (varFromOffset HostHintLengthChip.RowInput 0).2
+  message env := eval env (varFromOffset (F := ZMod p) HostHintLengthChip.RowInput 0).1.call
+  activity := (varFromOffset (F := ZMod p) HostHintLengthChip.RowInput 0).2
   activity_of_constraints := by
     intro env valid
     rw [Component.constraintsHold_iff] at valid
     exact Guarded.activity_of_constraints (HostHintLengthChip.circuit empty) inferInstance
-      (varFromOffset HostHintLengthChip.RowInput 0) (size HostHintLengthChip.RowInput) env valid
+      (varFromOffset (F := ZMod p) HostHintLengthChip.RowInput 0) (size HostHintLengthChip.RowInput) env valid
   interactions env := by
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
-    exact HostHintLengthChip.guarded_host_values empty (varFromOffset HostHintLengthChip.RowInput 0) (size HostHintLengthChip.RowInput) env
+    exact HostHintLengthChip.guarded_host_values empty (varFromOffset (F := ZMod p) HostHintLengthChip.RowInput 0) (size HostHintLengthChip.RowInput) env
 
 /-- The receiver reads the complete call from the physical HALT row. -/
 theorem halt_message (env : Environment (ZMod p)) :
@@ -109,7 +109,7 @@ theorem commit_message (deferred : Bool) (slot : Fin 8) (env : Environment (ZMod
   have evaluated (input : Var HostCommitChip.Inputs (ZMod p)) : eval env input.call = (eval env input).call := by
     cases input
     simp only [circuit_norm]
-  change eval env (varFromOffset HostCommitChip.RowInput 0).1.call = _
+  change eval env (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0).1.call = _
   rw [evaluated]
   have decoded := eval_varFromOffset_valueFromOffset HostCommitChip.RowInput 0 env
   rw [CircuitType.eval_var_provablePair] at decoded
@@ -121,7 +121,7 @@ theorem hintLength_message (empty : Bool) (env : Environment (ZMod p)) :
   have evaluated (input : Var HostHintLengthChip.Inputs (ZMod p)) : eval env input.call = (eval env input).call := by
     cases input
     simp only [circuit_norm]
-  change eval env (varFromOffset HostHintLengthChip.RowInput 0).1.call = _
+  change eval env (varFromOffset (F := ZMod p) HostHintLengthChip.RowInput 0).1.call = _
   rw [evaluated]
   have decoded := eval_varFromOffset_valueFromOffset HostHintLengthChip.RowInput 0 env
   rw [CircuitType.eval_var_provablePair] at decoded
@@ -129,7 +129,7 @@ theorem hintLength_message (empty : Bool) (env : Environment (ZMod p)) :
 
 /-- A commitment receiver uses the same guard as its bank transition view. -/
 theorem commit_activity (deferred : Bool) (slot : Fin 8) :
-    (commit (p := p) deferred slot).activity = (varFromOffset HostCommitChip.RowInput 0).2 := by
+    (commit (p := p) deferred slot).activity = (varFromOffset (F := ZMod p) HostCommitChip.RowInput 0).2 := by
   simp only [commit]
 
 /-- The implemented non-RAM handlers: control, both eight-slot commitment families,

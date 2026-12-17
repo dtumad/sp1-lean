@@ -54,7 +54,7 @@ private theorem boundaryTables_components
     (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
     EnsembleWitness (FinalMemoryChecks.ensemble (p := p) source.sail.memorySnapshot target [] []
       (FinalMemoryChecks.empty_unique_names target)) :=
-  EnsembleWitness.ofTables _ (boundaryTables witness) () (boundaryTables_components witness)
+  EnsembleWitness.ofTables _ (boundaryTables witness) () (by exact boundaryTables_components witness)
 
 /-- Decode the installed final inventory through the existing ordered boundary decoder. -/
 @[expose] def finalRecords

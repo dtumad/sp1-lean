@@ -26,8 +26,8 @@ private theorem call_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
 /-- A packet row consumes its full HostCall payload exactly when its physical gate is active. -/
 @[expose] def receiver : ReceiverView (HostCallChip.channel (p := p)) where
   component := component
-  activity := (varFromOffset (ProvablePair Inputs field) 0).2
-  message env := eval env (varFromOffset (ProvablePair Inputs field) 0).1.call
+  activity := (varFromOffset (F := ZMod p) (ProvablePair Inputs field) 0).2
+  message env := eval env (varFromOffset (F := ZMod p) (ProvablePair Inputs field) 0).1.call
   activity_of_constraints env checked := by
     rw [Component.constraintsHold_iff] at checked
     exact Guarded.activity_of_constraints circuit guardSupported _ (size (ProvablePair Inputs field)) env checked

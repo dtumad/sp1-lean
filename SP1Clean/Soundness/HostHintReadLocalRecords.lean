@@ -377,17 +377,19 @@ private theorem source_auxiliary_names (includeVerify : Bool) (hints : List Byte
     (((receiver (p := p) :: HostCallReceivers.availableFor includeVerify).map
       (fun view : HostLocalHandoff.Receiver (p := p) => view.component) ++
       (wordResources ++ sourceResources hints)).map (fun component : Component (ZMod p) => component.circuit.name)) =
-    ["sp1.native.hint_read", "sp1.native.host_halt", if includeVerify then "sp1.native.enter_or_verify" else "sp1.native.enter",
-      "sp1.native.commit.0", "sp1.native.commit.1", "sp1.native.commit.2",
-      "sp1.native.commit.3", "sp1.native.commit.4", "sp1.native.commit.5",
-      "sp1.native.commit.6", "sp1.native.commit.7", "sp1.native.commit_deferred.0",
-      "sp1.native.commit_deferred.1", "sp1.native.commit_deferred.2", "sp1.native.commit_deferred.3",
-      "sp1.native.commit_deferred.4", "sp1.native.commit_deferred.5", "sp1.native.commit_deferred.6",
-      "sp1.native.commit_deferred.7", "sp1.native.hint_len.nonempty", "sp1.native.hint_len.empty",
+    let digits := ["0", "1", "2", "3", "4", "5", "6", "7"]
+    ["sp1.native.hint_read", "sp1.native.host_halt", if includeVerify then "sp1.native.enter_or_verify" else "sp1.native.enter"] ++
+    digits.map ("sp1.native.commit." ++ ·) ++ digits.map ("sp1.native.commit_deferred." ++ ·) ++
+    ["sp1.native.hint_len.nonempty", "sp1.native.hint_len.empty",
       "sp1.native.hint_read_word.next", "sp1.native.hint_read_word.last", "sp1.native.hint_node.source",
       "sp1.native.hint_word.source", "sp1.native.commit.terminal", "sp1.native.commit_deferred.terminal",
       "sp1.native.ordinary_observation", "sp1.native.ordinary_observation.terminal.empty",
       "sp1.native.ordinary_observation.terminal.nonempty", "sp1.native.ordinary_observation.terminal.any"] := by
+  have digits : (List.ofFn fun i : Fin 8 => toString i.val) =
+      ["0", "1", "2", "3", "4", "5", "6", "7"] := by
+    apply List.map_injective_iff.mpr (show Function.Injective String.toList from fun _ _ h => String.toList_injective h)
+    simp [List.ofFn_succ, Nat.toString_eq_repr, Nat.repr_of_lt]
+  rw [← digits]
   cases includeVerify <;> rfl
 
 private theorem source_auxiliary_fresh (image : ProgramImage) (source : ExecutionSnapshot)

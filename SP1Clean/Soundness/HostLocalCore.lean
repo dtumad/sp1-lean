@@ -11,7 +11,8 @@ provider. Its syscall component is replaced by the full-code/WRITE-read wrapper;
 are appended before allocating the public source-check channel. State chronology projects
 independently of their Memory effects and of changes to canonical data.
 Auxiliary Byte requirements and State silence are static component-interface obligations.
-Complete host execution, source-record authentication, and outgoing Memory currency remain open.
+The complete assembly separately authenticates the source, checks host execution and
+accounts for the outgoing Memory ledger.
 -/
 
 public section
@@ -556,15 +557,21 @@ theorem executionRows_ordered (interface : AuxiliaryInterface auxiliary) (constr
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered :=
   executionRows_ordered_of_orderingChannels witness constraints (orderingChannels witness interface constraints balanced)
 
+/-- Attaching the source check preserves the physical host slot. -/
+@[expose] def installedHostSlot :
+    TableSlot (ensemble image source auxiliary channels names channelNames registered).tables
+      HostCallLedger.producer :=
+  hostCallSlot image source auxiliary
+
 /-- The installed syscall wrapper's actual physical table. -/
 @[expose] def hostCallTable : Table (ZMod p) :=
-  (hostCallSlot image source auxiliary).table witness
+  installedHostSlot.table witness
 
 theorem hostCallTable_component : (hostCallTable witness).component = HostCallLedger.producer :=
-  (hostCallSlot image source auxiliary).table_component witness
+  installedHostSlot.table_component witness
 
 theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables :=
-  (hostCallSlot image source auxiliary).table_mem witness
+  installedHostSlot.table_mem witness
 
 /-- The ECALL projection keeps precisely the original instruction column prefix. -/
 theorem hostCallTable_originalRows :

@@ -19,7 +19,7 @@ open Semantics LeanRV64D
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Committed non-store opcodes require no memory-write permission. -/
-theorem Semantics.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
+theorem _root_.SP1Clean.Semantics.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
     {row : ProgramChip.ProgramRow (ZMod p)} (decoded : decodedInROM program row)
     {source : SailState} (pc : source.regs.get? Register.PC = some (pcBitsOfRow row))
     (readOnly : ℕ → Bool)
@@ -65,7 +65,7 @@ theorem supportedChipFor_write_permittedAt (id : InstructionChipId) :
         ready.2.1 ready.2.2.1 pc operands decoded permitted
     · exact StoreDoubleChip.write_permittedAt input cols data program source real spec
         ready.2.1 ready.2.2.1 pc operands decoded permitted
-  apply Semantics.decodedInROM.permittedAt_of_nonstore decoded pc image.readOnly
+  apply decoded.permittedAt_of_nonstore pc image.readOnly
   intro width equal
   obtain ⟨opcode, member, same⟩ := List.mem_map.mp
     (supportedChipFor_opcode_mem id input cols data program source real spec ready)
