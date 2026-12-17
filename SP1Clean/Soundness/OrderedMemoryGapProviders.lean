@@ -17,7 +17,8 @@ open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 local notation "F" => ZMod p
-private abbrev Edge := ProvablePair Word Word
+/-- Adjacent values in the memory walk, in previous-to-current order. -/
+abbrev Edge := ProvablePair Word Word
 
 private def packed {p : ℕ} (w : Var Word (ZMod p)) : Witgen.U64Expr (ZMod p) :=
   w[0].val + w[1].val * 65536 + w[2].val * 4294967296 + w[3].val * 281474976710656

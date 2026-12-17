@@ -17,14 +17,12 @@ open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
-private abbrev Edges (p : ℕ) := List (Word (ZMod p) × Word (ZMod p))
-
 /-- Clean's demand tally counts the actual opening rows selecting each four-limb edge pair. -/
-def count (reads : Edges p) : Word (ZMod p) × Word (ZMod p) → ℕ :=
+def count (reads : List (Edge (ZMod p))) : Edge (ZMod p) → ℕ :=
   ReaderCounts.byPayload (Row := ProvablePair Word Word) (OrderedMemoryGap.channel (p := p)) reads
 
 omit [Fact (2^17 < p)] in
-theorem count_eq (reads : Edges p) (edge : Word (ZMod p) × Word (ZMod p)) :
+theorem count_eq (reads : List (Edge (ZMod p))) (edge : Edge (ZMod p)) :
     count reads edge = reads.countP (fun x => decide (x = edge)) :=
   ReaderCounts.byPayload_eq_count (Row := ProvablePair Word Word) (OrderedMemoryGap.channel (p := p)) _ _
 
@@ -39,14 +37,14 @@ private theorem width (s : MemorySnapshot) (id : TableId) :
   CountedReceipt.width _ _ (fun _ _ => trivial) _ _
 
 private def fundedRow (s : MemorySnapshot) (id : TableId) (data : ProverData (ZMod p))
-    (weights : Word (ZMod p) × Word (ZMod p) → ℕ) (row : Array (ZMod p)) : Array (ZMod p) :=
+    (weights : Edge (ZMod p) → ℕ) (row : Array (ZMod p)) : Array (ZMod p) :=
   let view := viewFor (p := p) s id
   row.push (weights (view.edge (Environment.fromArray row data)) : ZMod p)
 
 /-- Attach the true reader count to each original physical row. Repeated readers share
 the same count cell, while the original layout, row order, and data prefixes are retained. -/
 def fundedTable (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
-    (same : t.component = (viewFor (p := p) s id).component) (reads : Edges p) : Table (ZMod p) where
+    (same : t.component = (viewFor (p := p) s id).component) (reads : List (Edge (ZMod p))) : Table (ZMod p) where
   component := component s id
   table := t.table.map (fundedRow s id t.data (count reads))
   data := t.data
@@ -81,7 +79,7 @@ private theorem input_push (c : Component (ZMod p)) (row : Array (ZMod p)) (amou
 
 /-- The rank payload decoded from the original typed input. -/
 def inputEdge (s : MemorySnapshot) (id : TableId) :
-    (viewFor (p := p) s id).component.Input (ZMod p) → Word (ZMod p) × Word (ZMod p) :=
+    (viewFor (p := p) s id).component.Input (ZMod p) → Edge (ZMod p) :=
   match id with
   | .registers => fun i => (i.1.link.previous,i.1.link.current)
   | .ram => fun i => (i.1.link.previous,i.1.link.current)
@@ -125,7 +123,7 @@ private theorem same_edge (s : MemorySnapshot) (id : TableId) (env env' : Enviro
 /-- The funded physical table emits exactly the demanded count at every active original
 edge, with zero weight on every original padding row. -/
 theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
-    (same : t.component = (viewFor (p := p) s id).component) (reads : Edges p) :
+    (same : t.component = (viewFor (p := p) s id).component) (reads : List (Edge (ZMod p))) :
     (fundedTable s id t same reads).interactionsWith OrderedMemoryGap.channel.toRaw =
       t.table.map (fun r =>
         let e := t.environment r
@@ -154,7 +152,7 @@ theorem fundedTable_ledger (s : MemorySnapshot) (id : TableId) (t : Table (ZMod 
 Clean's scope check covers every original message limb and multiplicity before the count cell. -/
 theorem fundedTable_preserves (s : MemorySnapshot) (id : TableId) (t : Table (ZMod p))
     (same : t.component = (viewFor (p := p) s id).component)
-    (reads : List (Word (ZMod p) × Word (ZMod p))) (ch : RawChannel (ZMod p))
+    (reads : List (Edge (ZMod p))) (ch : RawChannel (ZMod p))
     (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
     (fundedTable s id t same reads).interactionsWith ch = t.interactionsWith ch := by
   have scope := SnapshotMemoryEnsemble.interaction_scope (p := p) s id
@@ -186,7 +184,7 @@ No multiplicity depends on a prover-selected reconstruction of the source rows. 
 theorem fundedInputs (s : MemorySnapshot) (id : TableId)
     (inputs : List ((viewFor (p := p) s id).component.Input (ZMod p))) (data : ProverData (ZMod p))
     (bound : inputs.length ≤ UInt64.size) (demand : ∀ rs, (viewFor (p := p) s id).component.FixedRowsMatch rs)
-    (reads : Edges p) :
+    (reads : List (Edge (ZMod p))) :
     let old := Table.ofInputs (viewFor (p := p) s id).component inputs data bound demand
     (fundedTable s id old rfl reads).interactionsWith OrderedMemoryGap.channel.toRaw =
       inputs.map (fun i => OrderedMemoryGap.channel.emittedValue
@@ -214,7 +212,7 @@ theorem fundedInputs_valid (s : MemorySnapshot) (id : TableId)
     (inputs : List ((viewFor (p := p) s id).component.Input (ZMod p))) (data : ProverData (ZMod p))
     (bound : inputs.length ≤ UInt64.size) (demand : ∀ rs, (viewFor (p := p) s id).component.FixedRowsMatch rs)
     (honest : ∀ i ∈ inputs, (viewFor s id).component.circuit.ProverAssumptions i
-      ((viewFor (p := p) s id).component.inputData inputs data) (.empty _)) (reads : Edges p) :
+      ((viewFor (p := p) s id).component.inputData inputs data) (.empty _)) (reads : List (Edge (ZMod p))) :
     let old := Table.ofInputs (viewFor (p := p) s id).component inputs data bound demand
     let t := fundedTable s id old rfl reads
     t.Constraints ∧ t.Guarantees := by

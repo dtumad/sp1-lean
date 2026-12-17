@@ -14,8 +14,6 @@ open Circuit Air.Flat Semantics Soundness OrderedMemoryGapProviders
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^25 < p)]
 
-private abbrev ch (p : ℕ) := OrderedMemoryGap.channel (p := p)
-
 /-- A single gap request per physical active opening. Repeated endpoint pairs are retained. -/
 def openingEdges (openings : List (QuietOpening.Inputs (ZMod p))) :
     List (Word (ZMod p) × Word (ZMod p)) := openings.map (fun r => (r.1.previous,r.1.current))
@@ -47,18 +45,18 @@ theorem gapTables_balanced (s : MemorySnapshot) (rows : List (Terminal (ZMod p))
     (data : ProverData (ZMod p)) (fits) (openings : List (QuietOpening.Inputs (ZMod p))) (height)
     (real : ∀ r ∈ openings, Word.isU64 r.1.previous ∧ Word.isU64 r.1.current ∧
       HasEdge 0 rows (r.1.previous.toNat,r.1.current.toNat)) :
-    LogUpBalanced ((gapTables s rows data fits openings).flatMap (·.interactionsWith (ch p).toRaw) ++
-      (QuietOpening.table s.memory openings data height).interactionsWith (ch p).toRaw) := by
+    LogUpBalanced ((gapTables s rows data fits openings).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw) ++
+      (QuietOpening.table s.memory openings data height).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw) := by
   let edges := (sourceEdges 0 rows).map (encodeGap (p := p))
   let reads := openingEdges openings
   have covered (e) (used : e ∈ reads) : e ∈ edges := by
     obtain ⟨r,inside,rfl⟩ := List.mem_map.mp used
     obtain ⟨lo,hi,found⟩ := real r inside
     exact encoded_edge_mem rows bounded _ lo hi found
-  have funds := ReaderCounts.unique_balanced (Row := ProvablePair Word Word) (ch p) edges reads
+  have funds := ReaderCounts.unique_balanced (Row := ProvablePair Word Word) (OrderedMemoryGap.channel (p := p)) edges reads
     (encoded_edges_unique rows ordered bounded) covered
   intro msg
-  have consumer := WitnessGeneration.guarded_pull_sum (ch p) openings
+  have consumer := WitnessGeneration.guarded_pull_sum (OrderedMemoryGap.channel (p := p)) openings
     (fun r => (r.1.previous,r.1.current)) msg
   rw [QuietOpening.table_gaps]
   simp only [gapTables, List.flatMap_cons,List.flatMap_nil,List.append_nil,
@@ -78,11 +76,11 @@ def gapCost {F : Type} (rows : List (Terminal F)) (openings : ℕ) : ℕ :=
 /-- The physical occurrence bound uses exact scheduled heights and counts every padding row. -/
 theorem gapTables_cost (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))
     (data : ProverData (ZMod p)) (fits) (openings : List (QuietOpening.Inputs (ZMod p))) (height) :
-    (((gapTables s rows data fits openings).flatMap (·.interactionsWith (ch p).toRaw)) ++
-      (QuietOpening.table s.memory openings data height).interactionsWith (ch p).toRaw).length =
+    (((gapTables s rows data fits openings).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw)) ++
+      (QuietOpening.table s.memory openings data height).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw).length =
       gapCost rows openings.length := by
   have initial (ram : Bool) :
-      ((fundedInitial s ram rows data (fits ram) (openingEdges openings)).interactionsWith (ch p).toRaw).length =
+      ((fundedInitial s ram rows data (fits ram) (openingEdges openings)).interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw).length =
         WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == ram)).length := by
     rw [fundedInitial,fundedTable_ledger,List.length_map,initialTable_length]
   simp only [gapTables,List.flatMap_cons,List.flatMap_nil,List.append_nil,List.length_append,

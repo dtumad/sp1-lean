@@ -12,7 +12,6 @@ open Semantics Machine FormalModel.Shard HintQueue
 open Circuit Air.Flat HintReadWordChip
 
 private abbrev F := ZMod SP1Prime
-private abbrev Entry := Bool × RowInput F
 
 /-- Signed private-cursor interactions of one physical word row, guarded by its activity. -/
 def cursorValues (row : RowInput F) : List (Interaction F) :=
@@ -20,7 +19,7 @@ def cursorValues (row : RowInput F) : List (Interaction F) :=
 
 /-- The handler supplies the initial word cursor and receives the final one. A tape position
 without a HINT_READ contributes no endpoints. -/
-def endpoints (rows : List Entry) : List (Interaction F) :=
+def endpoints (rows : List WordEntry) : List (Interaction F) :=
   match rows.head?, rows.getLast? with
   | some first, some last => [stateChannel.pushedValue first.2.1.previous, stateChannel.pulledValue last.2.1.next]
   | _, _ => []
@@ -45,7 +44,7 @@ theorem endpoints_eq_handler (store : Store) (head previousClock clock : ℕ) (e
   let old (i : ℕ) := (ramWord64? sail (BitVec.ofNat 64 (request.destination i))).getD 0
   have ⟨first, final⟩ := handler_endpoints store head previousClock clock exec bytes length span
     (time 0) (time index) (old 0) (old index)
-  let entry (i : ℕ) : Entry := (request.last i, request.wordRow i (time i) (old i))
+  let entry (i : ℕ) : WordEntry := (request.last i, request.wordRow i (time i) (old i))
   change endpoints ((List.range (index + 1)).map entry) = _
   simp only [endpoints, List.head?_map, List.head?_range, Nat.succ_ne_zero, ↓reduceIte,
     List.getLast?_map, List.getLast?_range, Nat.add_sub_cancel, Option.map_some, entry]
@@ -73,7 +72,7 @@ theorem Request.cursor_closed (request : Request) (frontier : AccessFrontier) (s
     LogUpBalanced (endpoints rows ++ rows.flatMap (fun entry => cursorValues entry.2)) := by
   let row (i : ℕ) := request.wordRow i (frontier (.ram (request.cell i)))
     ((ramWord64? sail (BitVec.ofNat 64 (request.destination i))).getD 0)
-  let entry (i : ℕ) : Entry := (request.last i, row i)
+  let entry (i : ℕ) : WordEntry := (request.last i, row i)
   have live (i : ℕ) : (row i).2 = 1 := rfl
   dsimp only
   intro msg
@@ -115,7 +114,7 @@ private theorem at_closed {image : ProgramImage} {source target : ExecutionSnaps
         (Request.mk call.clock cursor.2 call.arg1.toNat bytes).cursor_closed frontier current.sail span
     · simp [rowsAt?, present, read, endpoints, LogUpBalanced, balanceOf]
 
-private theorem combined_balance {α : Type} (positions : List α) (batch : α → List Entry) (msg : Array F)
+private theorem combined_balance {α : Type} (positions : List α) (batch : α → List WordEntry) (msg : Array F)
     (closed : ∀ p ∈ positions, LogUpBalanced (endpoints (batch p) ++ (batch p).flatMap (fun e => cursorValues e.2))) :
     balanceOf (positions.flatMap (endpoints ∘ batch)) msg +
       balanceOf ((positions.flatMap batch).flatMap (fun e => cursorValues e.2)) msg = 0 := by
@@ -130,7 +129,7 @@ private theorem combined_balance {α : Type} (positions : List α) (batch : α �
 
 /-- Both demand-padded word variants recover the signed sum of the original chronological rows
 on any channel whose disabled physical row has zero weight. -/
-theorem physical_sum (values : RowInput F → List (Interaction F)) (entries : List Entry) (msg : Array F)
+theorem physical_sum (values : RowInput F → List (Interaction F)) (entries : List WordEntry) (msg : Array F)
     (off : balanceOf (values 0) msg = 0) :
     balanceOf ((physicalInputs false entries).flatMap values) msg +
       balanceOf ((physicalInputs true entries).flatMap values) msg =

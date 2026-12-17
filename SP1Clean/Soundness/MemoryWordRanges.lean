@@ -13,11 +13,10 @@ namespace SP1Clean.Soundness.MemoryRecordChain
 open Channels Semantics TimedGrounding NativeCore
 
 variable {p : ℕ}
-private abbrev Msg (p : ℕ) := MemoryMsg (ZMod p)
 
 private theorem read_before_write (loc : MemLoc) : readWindow loc < writeOffset loc := by cases loc <;> simp
 
-private theorem earlier_records [Fact p.Prime] {first last : Msg p} {path : List (Pair p)} (walk : Multiset.Walk.IsWalk id first last path)
+private theorem earlier_records [Fact p.Prime] {first last : MemoryMsg (ZMod p)} {path : List (Pair p)} (walk : Multiset.Walk.IsWalk id first last path)
     {bound : ℕ} (seed : MemoryMsg.timeNat first ≤ bound → MemoryMsg.isU64 first)
     (strict : ∀ e ∈ path, MemoryMsg.timeNat e.1 < MemoryMsg.timeNat e.2)
     (step : ∀ e ∈ path, MemoryMsg.timeNat e.2 ≤ bound → MemoryMsg.isU64 e.1 → MemoryMsg.isU64 e.2) :
@@ -54,7 +53,7 @@ private theorem in_inventory (cpu : List (RowFacts p)) (extra : List (Touch p)) 
 word and final frontier word to have four 16-bit limbs. Only an original row's own
 incoming words enter its local range implication. -/
 theorem words_of_histories [Fact p.Prime] (cpu : List (RowFacts p)) (extra : List (Touch p)) (refresh : List (Pair p))
-    (initial final : MemLoc → Option (Msg p))
+    (initial final : MemLoc → Option (MemoryMsg (ZMod p)))
     (histories : ∀ loc, History (atLocation loc (pairs cpu extra refresh)) (initial loc) (final loc))
     (seeds : ∀ loc m, initial loc = some m → MemoryMsg.isU64 m)
     (localTouches : ∀ row ∈ cpu, ∀ t ∈ rowTouches row, TouchOK (StateMsg.timeNat row.statePull) t.1 t.2)

@@ -10,7 +10,6 @@ new words. The two physical handler variants partition the actual stream occurre
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 private abbrev F := ZMod SP1Prime
-private abbrev Entry := Bool × HintReadWordChip.RowInput F
 
 private theorem packed_value (v : Word F) (bound : Word.isU64 v) :
     wordOfNat (p := SP1Prime) v.toBitVec64.toNat = v := by
@@ -19,7 +18,7 @@ private theorem packed_value (v : Word F) (bound : Word.isU64 v) :
 
 /-- Both complete canonical Memory payloads on a generated HINT_READ physical row. -/
 theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : AccessFrontier}
-    {s t : SailState} {store : HintQueue.Store} {entry : Entry}
+    {s t : SailState} {store : HintQueue.Store} {entry : HintReadTransfers.WordEntry}
     (phase : activeClockPhase request.clock) (span : HintReadSpan.Domain request.address request.bytes.length)
     (pos : j < HintQueue.wordCount request.bytes) (atWord : request.WordAt j f g s t store)
     (found : (request.rows f s)[j]? = some entry) :
@@ -55,7 +54,7 @@ theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : Acce
 of HINT_READ, including the final write for empty input. -/
 theorem hint_entries {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (entry : Entry) (used : entry ∈ HintReadTransfers.history image source events) :
+    (entry : HintReadTransfers.WordEntry) (used : entry ∈ HintReadTransfers.history image source events) :
     let a := hint entry.2
     a.pulledEntry.toMemoryMsg = entry.2.1.ram.prior ∧ a.pushedEntry.toMemoryMsg = entry.2.1.ram.pushed := by
   obtain ⟨i,_,inside⟩ := List.mem_flatMap.mp used

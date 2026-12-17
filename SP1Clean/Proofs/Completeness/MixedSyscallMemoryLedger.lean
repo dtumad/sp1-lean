@@ -14,7 +14,6 @@ namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Circuit Air.Flat Channels Semantics Soundness Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
-private abbrev Input := SyscallInstrsChip.Inputs F
 
 /-- Every allocated ECALL has the released active phase and its actual incoming execution clock. -/
 theorem syscall_clock {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -67,13 +66,13 @@ def syscallAccesses : MixedCompiledRow → List MemoryHistoryAccess
   | .ordinary _ => []
   | .syscall f clock call => instruction (.syscall f clock call)
 
-private def side (post : Bool) (r : Input) : List (MemoryMsg F) :=
+private def side (post : Bool) (r : SyscallInstrsChip.Inputs F) : List (MemoryMsg F) :=
   (SyscallInstrsChip.memoryPairs r).map (if post then Prod.snd else Prod.fst)
 
 private noncomputable def outputs (post : Bool) (xs : List (TypedInteraction memoryChannel)) : List (MemoryMsg F) :=
   if post then producedMessages xs else consumedMessages xs
 
-private theorem keep (post : Bool) (r : Input) (binary : r.is_real = 0 ∨ r.is_real = 1) :
+private theorem keep (post : Bool) (r : SyscallInstrsChip.Inputs F) (binary : r.is_real = 0 ∨ r.is_real = 1) :
     outputs post (memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r)) =
       if r.is_real = 1 then side post r else [] := by
   cases post <;> rcases binary with off | on <;>
@@ -112,12 +111,12 @@ private theorem syscall_table_side {image : ProgramImage} {source target : Execu
     let t := MixedSyscallTable.table rows data hint fit
     (outputs post (typedTableInteractionsWith t memoryChannel)).Perm ((rows.flatMap syscallAccesses).map (eventMsg post)) := by
   intro t
-  have flattened (xs : List Input) :
+  have flattened (xs : List (SyscallInstrsChip.Inputs F)) :
       outputs post (xs.flatMap (fun r => memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) =
       xs.flatMap (fun r => outputs post (memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) := by
     cases post <;> first | exact consumedMessages_flatMap .. | exact producedMessages_flatMap ..
   let calls := rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))
-  have live (r : Input) (h : r ∈ calls) : r.is_real = 1 := by
+  have live (r : SyscallInstrsChip.Inputs F) (h : r ∈ calls) : r.is_real = 1 := by
     obtain ⟨e,_,eq⟩ := List.mem_filterMap.mp h
     cases e with
     | ordinary => contradiction

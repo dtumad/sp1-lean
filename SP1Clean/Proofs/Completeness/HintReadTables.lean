@@ -15,12 +15,14 @@ open Semantics Machine FormalModel.Shard HintQueue
 open Circuit Air.Flat Soundness HintReadWordChip
 
 private abbrev F := ZMod SP1Prime
-private abbrev Entry := Bool × RowInput F
+/-- The selector identifies the final word of this HINT_READ. The input carries the row's
+actual data and activity flag. Both transfer history and memory reconstruction use this pair. -/
+abbrev WordEntry := Bool × RowInput F
 
 /-- Physical inputs of the event at a genuine tape position. Successful calls other than
 HINT_READ contribute no word transfers. -/
 noncomputable def rowsAt? (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (cut : ℕ) : Option (List Entry) := do
+    (cut : ℕ) : Option (List WordEntry) := do
   let event ← events[cut]?
   match event with
   | .ordinary => return []
@@ -35,13 +37,13 @@ noncomputable def rowsAt? (image : ProgramImage) (source : ExecutionSnapshot) (e
 
 /-- The complete word inputs in execution order, before table bucketing. -/
 noncomputable def history (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) :
-    List Entry :=
+    List WordEntry :=
   (List.finRange events.length).flatMap fun position => (rowsAt? image source events position.val).getD []
 
 private def markersFor (event : ExecutionEvent) : List Bool :=
   ((HintReadDemand.length? event).map fun n => List.replicate (n / 8) false ++ [true]).getD []
 
-private def Honest (entry : Entry) : Prop :=
+private def Honest (entry : WordEntry) : Prop :=
   entry.2.2 = 1 ∧ ∀ data hint, (circuit entry.1).ProverAssumptions entry.2 data hint
 
 private theorem rowsAt_complete {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -93,7 +95,7 @@ theorem history_active {image : ProgramImage} {source target : ExecutionSnapshot
     ∀ entry ∈ history image source events, entry.2.2 = 1 := fun e member => ((history_complete execution).2 e member).1
 
 /-- Inputs in a single physical variant, before applying demand padding. -/
-def selected (last : Bool) (entries : List Entry) : List (RowInput F) :=
+def selected (last : Bool) (entries : List WordEntry) : List (RowInput F) :=
   (entries.filter fun entry => entry.1 == last).map Prod.snd
 
 private theorem count_markers (events : List ExecutionEvent) (last : Bool) :
@@ -114,16 +116,16 @@ theorem selected_length {image : ProgramImage} {source target : ExecutionSnapsho
   simp [selected, Function.comp_def]
 
 /-- Physical inputs retain the zero row in every demand-padding position. -/
-def physicalInputs (last : Bool) (entries : List Entry) : List (RowInput F) :=
+def physicalInputs (last : Bool) (entries : List WordEntry) : List (RowInput F) :=
   let inputs := selected last entries
   inputs ++ List.replicate (WitnessGeneration.demandPadding inputs.length) 0
 
-theorem physicalInputs_length (last : Bool) (entries : List Entry) :
+theorem physicalInputs_length (last : Bool) (entries : List WordEntry) :
     (physicalInputs last entries).length = WitnessGeneration.demandHeight (selected last entries).length := by
   simp [physicalInputs, WitnessGeneration.add_demandPadding]
 
 /-- Use Clean's row builder on the named input data of the installed guarded word component. -/
-def wordTable (last : Bool) (entries : List Entry) (data : ProverData F)
+def wordTable (last : Bool) (entries : List WordEntry) (data : ProverData F)
     (height : WitnessGeneration.demandHeight (selected last entries).length ≤ UInt64.size) : Table F :=
   let rows := physicalInputs last entries
   let component := HintReadCoverage.component (p := SP1Prime) last
@@ -131,13 +133,13 @@ def wordTable (last : Bool) (entries : List Entry) (data : ProverData F)
     ((physicalInputs_length last entries).trans_le height) (by trivial) (component.inputData_consistent rows data)
 
 /-- The table height counts the full physical demand, including every inactive row. -/
-theorem wordTable_length (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_length (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     (wordTable last entries data height).length = WitnessGeneration.demandHeight (selected last entries).length := by
   change (_root_.List.map _ (physicalInputs last entries)).length = _
   exact (List.length_map ..).trans (physicalInputs_length last entries)
 
 /-- The complete physical ledger of a generated transfer table for any decoded row-site equation. -/
-theorem wordTable_ledger (last : Bool) (entries : List Entry) (data : ProverData F) (height)
+theorem wordTable_ledger (last : Bool) (entries : List WordEntry) (data : ProverData F) (height)
     (channel : RawChannel F) (values : RowInput F → List (Interaction F))
     (point : ∀ env, (HintReadCoverage.component last).operations.interactionValuesWith channel env =
       values (valueFromOffset RowInput 0 env)) :
@@ -156,7 +158,7 @@ theorem wordTable_ledger (last : Bool) (entries : List Entry) (data : ProverData
   exact (point _).trans (congrArg values read)
 
 /-- The exact signed private-cursor ledger retains two occurrences per physical row. -/
-theorem wordTable_cursors (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_cursors (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     (wordTable last entries data height).interactionsWith stateChannel.toRaw =
       (physicalInputs last entries).flatMap fun row =>
         [stateChannel.pulledIfValue row.2 row.1.previous, stateChannel.pushedIfValue row.2 row.1.next] := by
@@ -175,7 +177,7 @@ theorem row_activity (last : Bool) (env : Environment F) :
 
 /-- Each physical word row supplies its actual signed Memory predecessor and successor,
 including both zero-weight entries of inactive padding. -/
-theorem wordTable_memory (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_memory (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     (wordTable last entries data height).interactionsWith Channels.memoryChannel.toRaw =
       (physicalInputs last entries).flatMap fun row =>
         [Channels.memoryChannel.pulledIfValue row.2 row.1.ram.prior,
@@ -188,7 +190,7 @@ theorem wordTable_memory (last : Bool) (entries : List Entry) (data : ProverData
 
 /-- Every physical row retains all eight byte-permission requests, including the padding word
 and all zero-multiplicity requests from disabled physical rows. -/
-theorem wordTable_permissions (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_permissions (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     (wordTable last entries data height).interactionsWith WritePermissionProvider.channel.toRaw =
       (physicalInputs last entries).flatMap fun row =>
         List.ofFn (fun index : Fin 8 => WritePermissionProvider.channel.pulledIfValue row.2
@@ -206,7 +208,7 @@ private theorem eval_ram_message (env : Environment F) (input : Var Inputs F) :
 
 /-- The local host-RAM channel has the matching push and pull of the identical record for every
 physical transfer, even when the row is disabled. -/
-theorem wordTable_hostRam (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_hostRam (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     (wordTable last entries data height).interactionsWith HostRamAccessChip.channel.toRaw =
       (physicalInputs last entries).flatMap fun row =>
         [HostRamAccessChip.channel.pushedIfValue row.2 row.1.ram.message,
@@ -222,7 +224,7 @@ theorem wordTable_hostRam (last : Bool) (entries : List Entry) (data : ProverDat
       (valueFromOffset RowInput 0 env).2 input.ram.message]) (HintReadCoverage.eval_rowInput (last, env))
 
 /-- The complete generated host-RAM transfer ledger is locally balanced for every key. -/
-theorem wordTable_hostRam_closed (last : Bool) (entries : List Entry) (data : ProverData F) (height) :
+theorem wordTable_hostRam_closed (last : Bool) (entries : List WordEntry) (data : ProverData F) (height) :
     LogUpBalanced ((wordTable last entries data height).interactionsWith HostRamAccessChip.channel.toRaw) := by
   rw [wordTable_hostRam]
   intro msg

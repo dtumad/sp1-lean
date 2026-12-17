@@ -10,11 +10,9 @@ current access frontier. Every padded word, including the final one, is retained
 namespace SP1Clean.TraceGen.HintReadTransfers
 open Semantics Machine FormalModel.Shard HintQueue
 
-private abbrev Entry := Bool × HintReadWordChip.RowInput (ZMod SP1Prime)
-
 /-- Emit the exact word burst of one call using the native finite data carried to its cut. -/
 def sparseInputs? (sail : SailSnapshot) (frontier : AccessFrontier) (cursor : Store × Nat) :
-    ExecutionEvent → Option (List Entry)
+    ExecutionEvent → Option (List WordEntry)
   | .ordinary => some []
   | .syscall call =>
     if call.rawCode = SyscallKind.hintRead.code then do

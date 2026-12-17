@@ -13,7 +13,6 @@ namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
-private abbrev gap (p : ℕ) := OrderedMemoryGap.channel (p := p)
 
 /-- The unchanged private order cursor runs on the extended physical components. -/
 def transition (s : MemorySnapshot) (id : TableId) :
@@ -54,20 +53,20 @@ variable {PublicIO : TypeMap} [ProvableType PublicIO] (s : MemorySnapshot)
 
 /-- Exactly one counted gap push per physical provider or terminal row, retaining all padding. -/
 theorem ledger :
-    (w.tables.take (inventory (p := p) s).views.length).flatMap (·.interactionsWith (gap p).toRaw) =
+    (w.tables.take (inventory (p := p) s).views.length).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw) =
       ((inventory s).physicalRows w).map (fun (id,env) =>
         let old := viewFor (p := p) s id
-        (gap p).emittedValue (env old.activity * env.get old.component.width) (old.edge env)) := by
+        (OrderedMemoryGap.channel (p := p)).emittedValue (env old.activity * env.get old.component.width) (old.edge env)) := by
   have aligned := OrderedBoundaryEnsemble.tables_aligned w
   change List.Forall₂ _ ((inventory s).tableIds.map (inventory s).viewFor) _ at aligned
   rw [List.forall₂_map_left_iff] at aligned
   rw [TransitionView.readIndexedRows_interactions _ (component (p := p) s) _ _ aligned]
-  simp only [gap, row_gap, OrderedMemoryEnsemble.Inventory.physicalRows, ← List.map_eq_flatMap]
+  simp only [row_gap, OrderedMemoryEnsemble.Inventory.physicalRows, ← List.map_eq_flatMap]
   rfl
 
 /-- Exact source-side occurrence charge. The registered table heights already include padding. -/
 theorem occurrence_count :
-    ((w.tables.take (inventory (p := p) s).views.length).flatMap (·.interactionsWith (gap p).toRaw)).length =
+    ((w.tables.take (inventory (p := p) s).views.length).flatMap (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw)).length =
       ((w.tables.take (inventory (p := p) s).views.length).map Table.length).sum := by
   rw [ledger s w, List.length_map]
   have aligned := OrderedBoundaryEnsemble.tables_aligned w
@@ -90,7 +89,7 @@ theorem publication_excludes_record
     (balanced : w.BalancedChannel (OrderedBoundary.channel channelName).toRaw)
     (entry : Interaction (ZMod p))
     (found : entry ∈ (w.tables.take (inventory (p := p) s).views.length).flatMap
-      (·.interactionsWith (gap p).toRaw)) (live : entry.mult ≠ 0) :
+      (·.interactionsWith (OrderedMemoryGap.channel (p := p)).toRaw)) (live : entry.mult ≠ 0) :
     ∃ edge : Word (ZMod p) × Word (ZMod p), entry.msg = (toElements (M := ProvablePair Word Word) edge).toArray ∧
       ∀ record ∈ (inventory s).records w,
         (MemoryMsg.locOf record).busAddress + 1 ≤ Word.toNat edge.1 ∨
