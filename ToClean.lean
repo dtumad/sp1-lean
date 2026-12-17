@@ -34,6 +34,7 @@ public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
 import ToClean.Air.EnsembleRelabel
 public import ToClean.Air.TableLedgerSlices
+public import ToClean.Air.TableWindow
 import ToClean.Air.AppendedTables
 import ToClean.Air.AppendedAuthentication
 import ToClean.Air.AppendedBuild
@@ -66,6 +67,7 @@ public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders
 public import ToClean.Air.StaticReadCounts
 public import ToClean.Air.ComputedReadCounts
+public import ToClean.Air.Tally
 public import ToClean.Air.PayloadReadCounts
 public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Theorems

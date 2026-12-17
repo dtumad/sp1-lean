@@ -597,7 +597,7 @@ so the bundle clears ≤40000 against the plain default. -/
     -- lawfulness is the standalone `main_exposedChannelsLawful` (which also backs
     -- `interactionsWith_memory_eq` below directly).
     exposedChannels := stateExposure,
-    exposedChannels_eq := main_exposedChannelsLawful }
+    exposedChannels_eq := by exact main_exposedChannelsLawful }
 
 /-- Folded circuit projections used by whole-chip row codecs. -/
 @[circuit_norm] theorem circuit_main_eq : (circuit (p := p)).main = main := rfl

@@ -58,6 +58,7 @@ theorem multiplicitySum_ofDirectedRows (rows : List Row) (lookup : Row → Looku
   | cons r rest ih =>
     rw [List.map_cons, multiplicitySum_cons, keyOf_accessAt, multOf_accessAt, ih,
       List.map_cons, List.sum_cons]
+    rfl
 
 /-- Directional balance and signed balance agree before any reduction into a field. -/
 theorem isConsistentBalanced_ofDirectedRows_iff (rows : List Row) (lookup : Row → LookupKey)
