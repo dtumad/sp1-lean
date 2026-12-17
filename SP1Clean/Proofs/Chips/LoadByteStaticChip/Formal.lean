@@ -52,10 +52,14 @@ private theorem shallowLookups_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
              Expression.const ((256 : ZMod p)⁻¹))] }] := rfl
 
 private theorem byte_soundness (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
-    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Soundness env ↔ (env x).val < 256 := Iff.rfl
+    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Soundness env ↔ (env x).val < 256 := by
+  rw [← ProvableType.eval_field env x]
+  exact Lookup.soundess_def Gadgets.ByteTable env x
 
 private theorem byte_completeness (env : Environment (ZMod p)) (x : Expression (ZMod p)) :
-    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Completeness env ↔ (env x).val < 256 := Iff.rfl
+    (Lookup.mk Gadgets.ByteTable.toRaw #v[x]).Completeness env ↔ (env x).val < 256 := by
+  rw [← ProvableType.eval_field env x]
+  exact Lookup.completeness_def Gadgets.ByteTable env x
 
 /-- For a binary gate, a U8Range guarantee says exactly that both gated lookup values
 are bytes. On padding rows this leaves the original limb and low byte unrestricted. -/
