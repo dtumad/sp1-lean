@@ -1,5 +1,9 @@
 module
 
+meta import SP1Clean.Export.NativeShardCompilation
+meta import SP1Clean.Export.OrderedSnapshotCompilation
+meta import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
+meta import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import SP1Clean.Export.NativeShardCompilation
 public import SP1Clean.Export.OrderedSnapshotCompilation
 import SP1Clean.Proofs.Completeness.OrderedMemoryRamCount
@@ -20,17 +24,17 @@ namespace SP1CleanTest.Alignment.Core.SparseWriteCapacity
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard SP1Clean.Export
 
-private def byteCount : ℕ := 8 * (2 ^ 24 + 1)
-private def image : ProgramImage := ⟨[(65536,0x73)],65536,[]⟩
-private def source : ExecutionSnapshot where
+def byteCount : ℕ := 8 * (2 ^ 24 + 1)
+def image : ProgramImage := ⟨[(65536,0x73)],65536,[]⟩
+def source : ExecutionSnapshot where
   sail := {
     registers := ((((configuredState 65536).regs.insert .x5 2).insert .x10 0).insert .x11 131072).insert .x12 (BitVec.ofNat 64 byteCount)
     memory := ⟨[(65536,0x73)]⟩ }
   host := {}
   clock := 9
 private def call : HostExecution := ⟨.write,0,131072,2,⟨source.host,none⟩⟩
-private def target : ExecutionSnapshot := ⟨call.applySnapshot source.sail 65536,source.host,273⟩
-private def event := call.toEvent source.clock 65536
+def target : ExecutionSnapshot := ⟨call.applySnapshot source.sail 65536,source.host,273⟩
+def event := call.toEvent source.clock 65536
 private def bytes := List.replicate byteCount (0 : BitVec 8)
 
 private theorem observed : source.sail.readContext.readGuest? (policy SP1Prime image).memory 131072 byteCount = some bytes := by
@@ -227,7 +231,7 @@ private theorem requested_window {packets : List WriteObservations.Packet}
   refine ⟨(packet.cut,step.read),List.mem_flatMap.mpr ⟨packet,inBatch,?_⟩,key⟩
   exact List.mem_map.mpr ⟨step.read,List.mem_cons_of_mem _ (List.mem_map_of_mem inPacket),rfl⟩
 
-private def context : InstalledAssembly.Context :=
+def context : InstalledAssembly.Context :=
   ⟨image,source,target,⟨Vector.replicate 8 0,Vector.replicate 8 0,false,false⟩,InstalledAssembly.fixedProviderPreset⟩
 
 /-- On the same real 128 MiB plus eight byte run the original per-word boundary construction
