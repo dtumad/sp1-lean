@@ -135,8 +135,8 @@ private theorem target_width (s : MemorySnapshot) : (MixedTargetMemory.checkComp
 
 /-- Actual Byte widths of the ordered RAM initializer, ordered RAM finalizer and target validator. -/
 theorem ram_widths (image : ProgramImage) (initial final : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field) :
-    (SnapshotMemoryEnsemble.ramView initial.sail.memorySnapshot).component.channelWidth byteChannel.toRaw = 53 ∧
-    (original (.finalizer true)).channelWidth byteChannel.toRaw = 9 ∧ (MixedTargetMemory.checkComponent final.sail.memorySnapshot true).channelWidth byteChannel.toRaw = 44 := by
+    (SnapshotMemoryEnsemble.ramView (p := SP1Prime) initial.sail.memorySnapshot).component.channelWidth byteChannel.toRaw = 53 ∧
+    (original (p := SP1Prime) (.finalizer true)).channelWidth byteChannel.toRaw = 9 ∧ (MixedTargetMemory.checkComponent final.sail.memorySnapshot true).channelWidth byteChannel.toRaw = 44 := by
   have init : (SnapshotMemoryEnsemble.ramView initial.sail.memorySnapshot).component ∈ (base image initial final finish).tables := by
     apply List.mem_of_mem_take (i := 6)
     rw [boundary_prefix]

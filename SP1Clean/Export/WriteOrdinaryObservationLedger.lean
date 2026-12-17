@@ -26,8 +26,6 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
     (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (rest : WriteMixedControlTables.Remaining image source target finish)
 
-attribute [local irreducible] HostObserved.ensemble HostObserved.observationSlot WriteMixedSourceTables.ofExecution table
-
 /-- Every channel on the four original observation tables has the exact ledger of
 the generated rows, including padding and the unselected terminal tables. -/
 theorem observation_block_ledger (ch : RawChannel SP1Field) :

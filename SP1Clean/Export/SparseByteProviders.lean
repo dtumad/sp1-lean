@@ -37,7 +37,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
     (packets : List WriteObservations.Packet)
 
-attribute [local irreducible] base supervisor atIndex ByteProviderDemand.table
+attribute [local irreducible] base supervisor ByteProviderDemand.table
 
 /-- Executable demand selection equals the complete typed ledger, with the same ordering and multiplicities. -/
 theorem collect_eq : collect image source target finish data header (tables run routed finish data hint header packets) =

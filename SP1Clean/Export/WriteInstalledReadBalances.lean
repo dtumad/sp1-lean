@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.ListFilterMap
 public import SP1Clean.Export.WriteObservationBuild
 import SP1Clean.Export.WriteObservationReads
 import ToClean.Air.AppendedAuthentication

@@ -35,9 +35,9 @@ theorem window_of_registered {components : List (Component SP1Field)}
   intro i
   rw [List.getElem?_take, List.getElem?_ofFn]
   by_cases inside : i < 23
-  · rw [if_pos inside, dif_pos inside, List.getElem?_drop]
+  · rw [ite_eq_left inside, dite_eq_left inside, List.getElem?_drop]
     exact installed ⟨i, inside⟩
-  · rw [if_neg inside, dif_neg inside]
+  · rw [ite_eq_right inside, dite_eq_right inside]
 
 /-- Build all 23 installed provider buckets from a single native tally. The only partial
 step checks the physical height used by Clean's table constructor. -/
@@ -86,13 +86,11 @@ theorem registered (pos : Fin 23) :
     List.getElem?_eq_getElem (show pos.val < all.length from pos.isLt)]
   rfl
 
-private abbrev suffix := (base image source target finish).tables.drop 6
-
-private theorem residual {i : Fin (suffix image source target finish).length}
+private theorem residual {i : Fin (supervisorTail image source target finish).length}
     (a : sourceAt (6 + i.val) = none) (b : WriteMixedHostTables.indexAt (6 + i.val) = none)
     (c : WriteMixedFixedResources.indexAt (6 + i.val) = none) (d : WriteMixedControlTables.indexAt (6 + i.val) = none) :
     32 ≤ 6 + i.val ∧ 6 + i.val < 55 := by
-  have found : 6 + i.val ∈ (List.range' 6 (suffix image source target finish).length).filter
+  have found : 6 + i.val ∈ (List.range' 6 (supervisorTail image source target finish).length).filter
       (fun j => (sourceAt j).isNone && (WriteMixedHostTables.indexAt j).isNone &&
         (WriteMixedFixedResources.indexAt j).isNone && (WriteMixedControlTables.indexAt j).isNone) := by
     apply List.mem_filter.mpr
@@ -131,7 +129,7 @@ def remaining : WriteMixedControlTables.Remaining image source target finish :=
 
 /-- At each provider index, the installed physical table is its corresponding generated
 opcode or range bucket. -/
-theorem remaining_at (pos : Fin 23) (i : Fin (suffix image source target finish).length)
+theorem remaining_at (pos : Fin 23) (i : Fin (supervisorTail image source target finish).length)
     (same : 6 + i.val = 32 + pos.val) (a b c d) :
     (remaining image source target finish support count valid data i a b c d).1 =
       ByteProviderDemand.table support count valid data (provider pos) := by
