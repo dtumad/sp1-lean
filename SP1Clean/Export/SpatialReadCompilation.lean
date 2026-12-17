@@ -417,21 +417,15 @@ theorem compiled :
 
   have sealCells : (full.tables.map Table.table)[109]? = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
       (WriteObservationAssembly.outgoingState (ctx := ctx) run.1) data).table := by
-    have placed := installed_observer_cells ordered b cert.previous_roles cert.added_roles 109 (by decide) (by decide)
-    have kept := OrderedGaps.retained_arrays ctx run.1 route data hint packets initial 109 (by decide) (by decide)
-    refine placed.trans (kept.trans ?_)
-    unfold initial fundedWitness
-    apply assembled_suffix_cells (ctx := ctx) (i := 11) execution data
+    apply compiled_observer_cell (ctx := ctx) execution native data route hint packets prepared b
+      cert.previous_roles cert.added_roles (i := 11) (by decide)
     have length : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
     rw [List.map_append,List.getElem?_append_right (by rw [List.length_map,length]; decide),List.length_map,length]
     rfl
   have nodeCells : AllocatorOrigin run.1 data ((full.tables.map Table.table)[114]?) := by
     refine ⟨entries,emitted,alloc.nodeFit,?_⟩
-    have placed := installed_observer_cells ordered b cert.previous_roles cert.added_roles 114 (by decide) (by decide)
-    have kept := OrderedGaps.retained_arrays ctx run.1 route data hint packets initial 114 (by decide) (by decide)
-    refine placed.trans (kept.trans ?_)
-    unfold initial fundedWitness
-    apply assembled_suffix_cells (ctx := ctx) (i := 16) execution data
+    apply compiled_observer_cell (ctx := ctx) execution native data route hint packets prepared b
+      cert.previous_roles cert.added_roles (i := 16) (by decide)
     have length : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length registered)
     rw [List.map_append,List.getElem?_append_right (by rw [List.length_map,length]; decide),List.length_map,length]
     rfl

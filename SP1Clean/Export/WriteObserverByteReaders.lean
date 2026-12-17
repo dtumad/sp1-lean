@@ -161,13 +161,12 @@ theorem observer_byte_count {image : ProgramImage} {source target : ExecutionSna
     (w : EnsembleWitness (assembly image source target final)) :
     ((w.tables.drop 98).flatMap (·.interactionsWith byteChannel.toRaw)).length =
       (List.zipWith (· * ·) (w.heights.drop 98) observerByteWidths).sum := by
-  have original : (WriteSourceRegistry.withSources image source target final).tables.length = 98 := by
-    rw [WriteSourceRegistry.tables_eq, List.length_mapIdx, WriteSourceRegistry.base_length]
   have layout : (assembly image source target final).tables =
       (WriteSourceRegistry.withSources image source target final).tables ++ tables source target :=
     (appended image source target final).tables
   have registered : (w.tables.drop 98).map Table.component = tables source target := by
-    rw [List.map_drop, w.tables_map_component, layout, ← original, List.drop_left]
+    rw [List.map_drop, w.tables_map_component, layout,
+      List.drop_left' (WriteSourceRegistry.withSources_length ..)]
   rw [generated_byte_count image final _ registered, List.map_drop]
   rfl
 

@@ -116,8 +116,8 @@ private theorem emitted {t : Table Fp} (i : Fin 6)
     ((SparseTape.orderedWitness execution preset).tables.map Table.table)[98 + offset i]? = some t.table := by
   obtain ⟨_,_,_,route,ps,read,_⟩ := SparseTape.observedRows_correct execution preset
   let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
-  have kept := OrderedGaps.retained_arrays ctx run route (.empty Fp) (.empty Fp) ps
-    (SparseTape.nativeWitness execution preset) (98 + offset i) (by omega) (by fin_cases i <;> decide)
+  have kept := observer_cell_retained ctx run route (.empty Fp) (.empty Fp) ps
+    (SparseTape.nativeWitness execution preset) (offset i)
   rw [SparseTape.orderedWitness_eq execution preset route read]
   refine kept.trans ?_
   unfold SparseTape.nativeWitness SparseTape.observedWitness

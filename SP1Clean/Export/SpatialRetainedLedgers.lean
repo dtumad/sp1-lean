@@ -55,7 +55,7 @@ private theorem SnapshotLedgerScope.boundary (scope : SnapshotLedgerScope ctx ch
         exact scope.original id
       · exact scope.finals c terminal)
   have gapRoles : (gapTables s ts data fits opens).map Table.component =
-      OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) s) := rfl
+      OrderedGaps.gapComponents s := rfl
   have gaps := empty_of_components gapRoles (ch := ch) (by
     intro c used seen
     obtain ⟨id,_,rfl⟩ := List.mem_map.mp used

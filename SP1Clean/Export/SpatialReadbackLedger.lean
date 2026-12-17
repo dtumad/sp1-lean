@@ -16,9 +16,9 @@ variable (ctx : InstalledAssembly.Context)
 private abbrev last := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 private abbrev prior := withSources ctx.image ctx.source ctx.target (last ctx)
 private abbrev native := base ctx.image ctx.source ctx.target (last ctx)
-private abbrev head := OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot)
 
-private theorem widen_silent {c : Component F} (member : c ∈ head ctx) : bus ∉ c.circuit.channels := by
+private theorem widen_silent {c : Component F}
+    (member : c ∈ OrderedGaps.gapComponents ctx.source.sail.memorySnapshot) : bus ∉ c.circuit.channels := by
   obtain ⟨id,present,rfl⟩ := List.mem_map.mp member
   intro used
   rcases OrderedGaps.provider_channels _ _ used with old | changed
@@ -32,8 +32,8 @@ private theorem widen_silent {c : Component F} (member : c ∈ head ctx) : bus �
   · exact (by decide : bus.name ≠ (OrderedMemoryGap.channel (p := SP1Prime)).name) (congrArg RawChannel.name changed)
 
 private theorem after_head (i : ℕ) (later : 3 ≤ i) :
-    (head ctx ++ (prior ctx).tables.drop 3)[i]? = (prior ctx).tables[i]? := by
-  have size : (head ctx).length = 3 := rfl
+    (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (prior ctx).tables.drop 3)[i]? = (prior ctx).tables[i]? := by
+  have size : (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot).length = 3 := rfl
   rw [List.getElem?_append_right (by omega),size,List.getElem?_drop,Nat.add_sub_of_le later]
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources NativeShard.assembly OrderedGaps.assembly
@@ -56,9 +56,9 @@ physical group order. Every inactive and repeated occurrence is retained. -/
 theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (original : Source → Table F)
     (reg : ∀ id, (original id).component = AccessInventory.original id)
     (cells : ∀ id, (w.tables.map Table.table)[position id]? = some (original id).table) :
-    ((w.tables.take 98).flatMap (·.interactionsWith bus)).Perm (sources.flatMap (fun id =>
+    ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith bus)).Perm (sources.flatMap (fun id =>
       (publish id (original id) (reg id)).interactionsWith bus)) := by
-  let rows := w.tables.take 98
+  let rows := w.tables.take (packetWindow ctx).start
   have n : rows.length = 98 := by
     have size := w.same_length.symm.trans (OrderedGaps.table_count ctx)
     simp only [rows,List.length_take,size]; rfl
@@ -68,7 +68,8 @@ theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (origi
   let t := rows[i.val]
   have selected : rows[i.val]? = some t := List.getElem?_eq_getElem i.isLt
   have who := congrArg (fun xs : List (Component F) => xs[i.val]?) shape
-  change (rows.map Table.component)[i.val]? = (head ctx ++ (prior ctx).tables.drop 3)[i.val]? at who
+  change (rows.map Table.component)[i.val]? =
+    (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot ++ (prior ctx).tables.drop 3)[i.val]? at who
   rw [List.getElem?_map,selected,Option.map_some] at who
   cases choice : sourceAt i.val with
   | some id =>
@@ -89,7 +90,8 @@ theorem readback_sources (w : EnsembleWitness (OrderedGaps.assembly ctx)) (origi
   | none =>
     apply t.interactionsWith_nil_of_channel_not_mem
     by_cases earlier : i.val < 3
-    · rw [List.getElem?_append_left (show i.val < (head ctx).length from earlier)] at who
+    · have first : i.val < (OrderedGaps.gapComponents ctx.source.sail.memorySnapshot).length := earlier
+      rw [List.getElem?_append_left first] at who
       exact widen_silent ctx (List.mem_of_getElem? who.symm)
     · rw [after_head ctx i.val (by omega)] at who
       exact not_publisher ctx choice who.symm
@@ -114,7 +116,7 @@ theorem whole_readback (cells : ∀ id, (w.tables.map Table.table)[position id]?
   rw [show w.verifierInteractionsWith bus = [] from readback_verifier_silent ctx _,readback_tail ctx w,
     List.nil_append,List.append_nil,List.append_assoc,← List.flatMap_append,readback_role b cert.previous_roles cert.added_roles] at baseEq
   have prefixPaid := readback_sources ctx w original reg cells
-  change ((w.tables.take 98).flatMap (·.interactionsWith bus)).Perm pubs at prefixPaid
+  change ((w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith bus)).Perm pubs at prefixPaid
   have perm := ((List.Perm.of_eq (fullEq.trans baseEq)).trans (prefixPaid.append_right readers)).trans List.perm_append_comm
   apply cert.readback.of_perm
   simpa only [AccessInventory.ledger,List.flatMap_cons,List.flatMap_map] using perm

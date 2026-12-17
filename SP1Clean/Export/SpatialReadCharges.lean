@@ -145,21 +145,33 @@ theorem installed_observer_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)
     List.getElem?_append_left (by omega)]
   exact install_retained ctx w b.previous b.added roles added i inside (.inr afterPacket)
 
-private theorem installed_dispatch_cells (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block) (roles added) :
-    let spatial := install ctx w b.previous b.added roles added
-    let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
-    ((dispatchSlot ctx).table full).table = (w.tables[106]'(by rw [← w.same_length,OrderedGaps.table_count]; decide)).table := by
-  intro spatial full
-  have slotCells : (full.tables.map Table.table)[106]? = some ((dispatchSlot ctx).table full).table :=
-    (dispatchSlot ctx).rows_lookup full
-  have result := installed_observer_cells w b roles added 106 (by decide) (by decide)
-  change (full.tables.map Table.table)[106]? = (w.tables.map Table.table)[106]? at result
-  rw [slotCells,List.getElem?_map,List.getElem?_eq_getElem (show 106 < w.tables.length by rw [← w.same_length,OrderedGaps.table_count]; decide)] at result
-  exact Option.some.inj result
-
 attribute [local irreducible] OrderedGaps.assembly SpatialReads.assembly ProgramCounterInstallation.compile
   install OrderedGaps.withSnapshots fundedWitness NativeShard.assembly withDeclarations withFundedDeclarations
   WriteSourceRegistry.base WriteObservationAssembly.build WriteObservationAssembly.preprocessing
+
+/-- Every generated observer array beyond the packet prefix survives the snapshot,
+packet and event-counter installations at its original physical position. -/
+theorem compiled_observer_cell {mixed : List MixedCompiledRow}
+    (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
+    (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table F)} (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
+    (b : Block) (roles added) {i : ℕ} {cells : List (Array F)}
+    (after : packetComponents.length ≤ i) (found : (suffix.map Table.table)[i]? = some cells) :
+    let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
+    let ordered := OrderedGaps.withSnapshots ctx (execution.1.1.mono bounds) routed data hint packets initial
+    let spatial := install ctx ordered b.previous b.added roles added
+    let full := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
+    (full.tables.map Table.table)[(packetWindow ctx).start + i]? = some cells := by
+  intro initial ordered spatial full
+  have size : suffix.length = 19 := (List.length_map ..).symm.trans (congrArg List.length prepared.registered)
+  have inside := (List.getElem?_eq_some_iff.mp found).1
+  rw [List.length_map, size] at inside
+  change 5 ≤ i at after
+  have placed := installed_observer_cells ordered b roles added (98 + i) (by omega) (by omega)
+  have kept := observer_cell_retained ctx (execution.1.1.mono bounds) routed data hint packets initial i
+  refine placed.trans (kept.trans ?_)
+  unfold initial fundedWitness
+  exact assembled_suffix_cells (ctx := ctx) execution data _ _ _ found
 
 /-- The physical dispatcher of the constructed witness charges the original execution and
 funds both new cumulative buses at their real heights. -/
@@ -178,14 +190,8 @@ theorem compiled_read_charges {mixed : List MixedCompiledRow}
   intro original ordered spatial full
   apply charges_from_rows execution bounds full emitted
   apply source_from_cells data full _ cap.dispatches
-  rw [show ((dispatchSlot ctx).table full).table = _ from installed_dispatch_cells ordered b roles added]
-  apply Option.some.inj
-  have retained := OrderedGaps.retained_arrays ctx (execution.1.1.mono bounds) routed data hint packets original 106 (by decide) (by decide)
-  have origin : (original.tables.map Table.table)[106]? = some (dispatchTable (inputs entries).dispatches data cap.dispatches).table := by
-    unfold original fundedWitness
-    apply assembled_suffix_cells (ctx := ctx) (i := 8) execution data
-    exact found
-  have result : (ordered.tables.map Table.table)[106]? = some (dispatchTable (inputs entries).dispatches data cap.dispatches).table := retained.trans origin
-  simpa only [List.getElem?_map,List.getElem?_eq_getElem (show 106 < ordered.tables.length by rw [← ordered.same_length,OrderedGaps.table_count]; decide),Option.map_some] using result
+  have generated := compiled_observer_cell (ctx := ctx) execution bounds data routed hint packets prepared
+    b roles added (i := 8) (by decide) found
+  exact Option.some.inj (((dispatchSlot ctx).rows_lookup full).symm.trans generated)
 
 end SP1Clean.Export.NativeShard.SpatialReads

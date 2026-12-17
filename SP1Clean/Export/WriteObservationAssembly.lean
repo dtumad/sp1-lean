@@ -252,7 +252,7 @@ def preprocessing : Ensemble F SP1PublicIO :=
 /-- The 98 supervisor components retain their positions; the packet, effect and outgoing queue tables follow. -/
 theorem table_count : (preprocessing image source target final).tables.length = 117 := by
   change ((withSources image source target final).tables ++ tables source target).length = _
-  rw [List.length_append, WriteSourceRegistry.tables_eq, List.length_mapIdx, base_length]
+  rw [List.length_append, withSources_length]
   rfl
 
 /-- Read an observation component at its physical suffix position without consulting a name or a hint. -/
@@ -265,7 +265,7 @@ def slot (index : Fin 19) : TableSlot (preprocessing image source target final).
 theorem slot_index (index : Fin 19) :
     (slot image source target final index).index.val = 98 + index.val := by
   change (withSources image source target final).tables.length + index.val = _
-  rw [WriteSourceRegistry.tables_eq, List.length_mapIdx, base_length]
+  rw [withSources_length]
 
 private theorem slot_at (index : Fin 19) :
     (preprocessing image source target final).tables[98 + index.val]? = some (tables source target)[index.val] := by

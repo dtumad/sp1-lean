@@ -70,7 +70,8 @@ private theorem compiled_effect_window {entries : List Entry} {suffix : List (Ta
     let spatial := install ctx ordered b.previous b.added cert.previous_roles cert.added_roles
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full : EnsembleWitness (withCumulativeResources ctx) := CumulativeInstallation.compile _ (dispatchSlot ctx) event ctx.limits.readBytes
-    full.interactionsWith k.channel = (b.previous ++ suffix.drop 5).flatMap (·.interactionsWith k.channel) := by
+    full.interactionsWith k.channel =
+      (b.previous ++ suffix.drop (packetWindow ctx).count).flatMap (·.interactionsWith k.channel) := by
   intro initial ordered spatial event full
   have fresh : k.channel ∈ channels := by cases k <;> simp [BufferEffect.channel,channels]
   have registry := observer_protocol_registered ctx k.channel fresh
@@ -81,7 +82,9 @@ private theorem compiled_effect_window {entries : List Entry} {suffix : List (Ta
   have first := CumulativeInstallation.compile_prior (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes k.channel (List.mem_cons_of_mem _ registry)
   have next := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events k.channel registry
   rw [show full.interactionsWith k.channel = spatial.interactionsWith k.channel from first.trans next,
-    install_ledger,head.1,head.2,show (ordered.tables.drop 103).flatMap (·.interactionsWith k.channel) = _ from tail,
+    install_ledger, head.1, head.2,
+    show (ordered.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap
+      (·.interactionsWith k.channel) = _ from tail,
     extra_empty b cert.added_roles k,List.nil_append,List.nil_append,List.append_nil,List.flatMap_append]
 
 

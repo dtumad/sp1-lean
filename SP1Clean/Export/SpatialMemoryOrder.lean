@@ -113,7 +113,7 @@ private theorem tail_silent (ctx : InstalledAssembly.Context) (k : MemoryOrder) 
   let old := withSources ctx.image ctx.source ctx.target finish
   have count : 6 ≤ old.tables.length := by
     change 6 ≤ (withSources _ _ _ _).tables.length
-    rw [WriteSourceRegistry.tables_eq,List.length_mapIdx,base_length]; decide
+    rw [withSources_length]; decide
   intro c used
   change c ∈ ((old.tables ++ tables ctx.source ctx.target) ++ [CommitmentDeclaration.source ctx.commitments]).drop 6 at used
   rw [List.append_assoc,List.drop_append_of_le_length count,List.mem_append,List.mem_append] at used

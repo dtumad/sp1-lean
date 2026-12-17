@@ -16,7 +16,9 @@ open SnapshotMemoryEnsemble OrderedMemoryGapProviders
 private abbrev F := ZMod SP1Prime
 private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 
-private abbrev sources (s : MemorySnapshot) := sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) s)
+/-- Gap-counted replacements for the register, RAM and terminal source components, in order. -/
+abbrev gapComponents (s : MemorySnapshot) :=
+  sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) s)
 
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly
@@ -35,11 +37,11 @@ def assembly : Ensemble F SP1PublicIO :=
   let old := NativeShard.assembly ctx
   let s := ctx.source.sail.memorySnapshot
   { old with
-    tables := sources s ++ old.tables.drop 3
+    tables := gapComponents s ++ old.tables.drop 3
     channels := gap :: old.channels
     unique_channel_names := List.nodup_cons.mpr ⟨fresh ctx,old.unique_channel_names⟩
     unique_names := by
-      have same : (sources s).map (·.circuit.name) = (originalComponents s).map (·.circuit.name) := rfl
+      have same : (gapComponents s).map (·.circuit.name) = (originalComponents s).map (·.circuit.name) := rfl
       rw [List.map_append,same,← show old.tables.take 3 = originalComponents s from original_prefix ctx,← List.map_append,List.take_append_drop]
       exact old.unique_names
     verifier_channels := fun _ used => List.mem_cons_of_mem _ (old.verifier_channels used)
@@ -55,17 +57,17 @@ def assembly : Ensemble F SP1PublicIO :=
       · exact List.mem_cons_of_mem _ (old.tables_channels _ (List.mem_of_mem_drop tail) used) }
 
 /-- The complete source and final boundaries remain contiguous in the 118-slot native layout. -/
-theorem boundary_layout : (assembly ctx).tables = sources ctx.source.sail.memorySnapshot ++
+theorem boundary_layout : (assembly ctx).tables = gapComponents ctx.source.sail.memorySnapshot ++
     (finalComponents ++ (NativeShard.assembly ctx).tables.drop 6) := by
-  change sources _ ++ (NativeShard.assembly ctx).tables.drop 3 = _
-  apply congrArg (sources ctx.source.sail.memorySnapshot ++ ·)
+  change gapComponents _ ++ (NativeShard.assembly ctx).tables.drop 3 = _
+  apply congrArg (gapComponents ctx.source.sail.memorySnapshot ++ ·)
   have same := congrArg (List.drop 3) (List.take_append_drop 6 (NativeShard.assembly ctx).tables)
   rw [boundary_prefix] at same
   exact same.symm
 
 /-- Replacing these three providers adds no new physical table. -/
 theorem table_count : (assembly ctx).tables.length = 118 := by
-  change (sources ctx.source.sail.memorySnapshot ++ (NativeShard.assembly ctx).tables.drop 3).length = _
+  change (gapComponents ctx.source.sail.memorySnapshot ++ (NativeShard.assembly ctx).tables.drop 3).length = _
   rw [List.length_append,List.length_drop,NativeShard.table_count]
   rfl
 

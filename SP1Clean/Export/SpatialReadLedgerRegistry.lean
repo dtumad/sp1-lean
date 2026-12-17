@@ -32,9 +32,6 @@ private abbrev finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) 
 private abbrev old := WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (finish ctx)
 private abbrev obs := preprocessing ctx.image ctx.source ctx.target (finish ctx)
 
-private theorem old_size : (old ctx).tables.length = 98 := by
-  rw [old,WriteSourceRegistry.tables_eq,List.length_mapIdx,WriteSourceRegistry.base_length]
-
 private theorem registered_pre (k : Protocol) : k.channel ∈ (obs ctx).channels :=
   protocol_installed _ _ _ _ _ (internal k)
 
@@ -100,41 +97,24 @@ theorem readback_registered : readbackChannel.toRaw ∈ (assembly ctx).channels 
     List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ earlier))
   exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ upper)
 
-private abbrev gapPrefix := OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot)
-private abbrev front := gapPrefix ctx ++ (old ctx).tables.drop 3
-private abbrev suffix := WriteObservationAssembly.tables ctx.source ctx.target ++ [CommitmentDeclaration.source ctx.commitments]
-
-private theorem layout : (OrderedGaps.assembly ctx).tables = front ctx ++ suffix ctx := by
-  change gapPrefix ctx ++ (NativeShard.assembly ctx).tables.drop 3 = _
-  rw [original_components,List.append_assoc,List.drop_append_of_le_length (show 3 ≤ (old ctx).tables.length by rw [old_size]; decide)]
-  simp only [front,suffix,List.append_assoc]
-
-private theorem front_size : (front ctx).length = 98 := by
-  rw [front,List.length_append,List.length_drop,old_size]
-  rfl
-
-/-- The observer and immutable source occupy the entire suffix after the original supervisor. -/
-theorem observer_suffix_components (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    (w.tables.drop 98).map Table.component = WriteObservationAssembly.tables ctx.source ctx.target ++
-      [CommitmentDeclaration.source ctx.commitments] := by
-  rw [List.map_drop,w.tables_map_component,layout,← front_size ctx,List.drop_left]
-
-/-- The actual publisher prefix consists of three widened boundary sources followed
-by the remaining physical arrays of the decorated original supervisor. -/
-theorem source_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    (w.tables.take 98).map Table.component = gapPrefix ctx ++ (old ctx).tables.drop 3 := by
-  rw [List.map_take,w.tables_map_component,layout,List.take_left' (front_size ctx)]
-
 private theorem old_starts : (old ctx).tables.take 3 = OrderedGaps.originalComponents ctx.source.sail.memorySnapshot := by
   have eq := OrderedGaps.original_prefix ctx
-  rw [original_components,List.append_assoc,List.take_append_of_le_length (show 3 ≤ (old ctx).tables.length by rw [old_size]; decide)] at eq
+  have size : 3 ≤ (old ctx).tables.length := by rw [old, WriteSourceRegistry.withSources_length]; decide
+  rw [original_components, List.append_assoc, List.take_append_of_le_length size] at eq
   exact eq
 
-private theorem before (ch : RawChannel F) (off : ch ∉ (old ctx).channels)
-    (different : ch ≠ OrderedMemoryGap.channel.toRaw) {c : Component F} (listed : c ∈ (front ctx)) : ch ∉ c.circuit.channels := by
+private theorem prefix_silent (w : EnsembleWitness (OrderedGaps.assembly ctx))
+    (ch : RawChannel F) (off : ch ∉ (old ctx).channels) (different : ch ≠ OrderedMemoryGap.channel.toRaw) :
+    (w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith ch) = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro t member
+  have listed := List.mem_map_of_mem (f := Table.component) member
+  rw [source_prefix ctx w] at listed
+  apply t.interactionsWith_nil_of_channel_not_mem
   intro used
   rcases List.mem_append.mp listed with gap | prior
-  · obtain ⟨id,idx,rfl⟩ := List.mem_map.mp gap
+  · obtain ⟨id, idx, provider⟩ := List.mem_map.mp gap
+    rw [← provider] at used
     rcases OrderedGaps.provider_channels _ _ used with orig | eq
     · have retained : (viewFor (p := SP1Prime) ctx.source.sail.memorySnapshot id).component ∈ (old ctx).tables.take 3 := by
         rw [old_starts]; exact List.mem_map_of_mem idx
@@ -149,49 +129,37 @@ theorem private_observer_prefix (w : EnsembleWitness (OrderedGaps.assembly ctx))
     (gap : ch ≠ OrderedMemoryGap.channel.toRaw)
     (cursor : (WriteEffects.cursorChannel (p := SP1Prime)).toRaw ≠ ch)
     (close : (WriteEffects.closeChannel (p := SP1Prime)).toRaw ≠ ch) :
-    w.verifierInteractionsWith ch = [] ∧ (w.tables.take 98).flatMap (·.interactionsWith ch) = [] := by
+    w.verifierInteractionsWith ch = [] ∧ (w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith ch) = [] := by
   have off := protocol_fresh ctx.image ctx.source ctx.target (finish ctx) ch fresh
   constructor
   · exact (public_verifier_values ctx ch _ (protocol_installed _ _ _ _ _ fresh) cursor close).trans
       (decorated_verifier ctx ch off _)
-  · apply List.flatMap_eq_nil_iff.mpr
-    intro t used
-    apply t.interactionsWith_nil_of_channel_not_mem
-    apply before ctx ch off gap
-    have member := List.mem_map_of_mem (f := Table.component) used
-    rw [source_prefix ctx w] at member
-    exact member
+  · exact prefix_silent ctx w ch off gap
 
-private theorem after (k : Protocol) :
-    k.channel.name ∉ ((suffix ctx).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name) := by
-  cases k <;> exact of_decide_eq_true rfl
-
-private theorem tail_silent (ch : RawChannel F) (w : EnsembleWitness (OrderedGaps.assembly ctx))
-    (notUsed : ch.name ∉ ((suffix ctx).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name)) :
-    (w.tables.drop 103).flatMap (·.interactionsWith ch) = [] := by
+/-- A channel absent from the retained observer roles and the declaration contributes
+no traffic after the packet block, for any choice of witness arrays. -/
+theorem after_packet_silent (ch : RawChannel F) (w : EnsembleWitness (OrderedGaps.assembly ctx))
+    (notUsed : ch.name ∉ ((WriteObservationAssembly.tables ctx.source ctx.target ++
+      [CommitmentDeclaration.source ctx.commitments]).drop (packetWindow ctx).count).flatMap
+        (fun c => c.circuit.channels.map RawChannel.name)) :
+    (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap (·.interactionsWith ch) = [] := by
   apply List.flatMap_eq_nil_iff.mpr
   intro t used
   apply t.interactionsWith_nil_of_channel_not_mem
   intro included
   have member := List.mem_map_of_mem (f := Table.component) used
-  rw [List.map_drop,w.tables_map_component,layout,show 103 = (front ctx).length + 5 by rw [front_size],List.drop_length_add_append] at member
+  rw [← List.drop_drop, List.map_drop, observer_suffix_components ctx w] at member
   exact notUsed (List.mem_flatMap.mpr ⟨t.component,member,List.mem_map_of_mem included⟩)
 
 theorem readback_tail (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    (w.tables.drop 103).flatMap (·.interactionsWith readbackChannel.toRaw) = [] :=
-  tail_silent ctx _ w (of_decide_eq_true rfl)
+    (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap
+      (·.interactionsWith readbackChannel.toRaw) = [] :=
+  after_packet_silent ctx _ w (of_decide_eq_true rfl)
 
 theorem quiet_parts (k : Protocol) (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
-    (w.tables.take 98).flatMap (·.interactionsWith k.channel) = [] ∧
-      (w.tables.drop 103).flatMap (·.interactionsWith k.channel) = [] := by
-  constructor
-  · apply List.flatMap_eq_nil_iff.mpr
-    intro t used
-    apply t.interactionsWith_nil_of_channel_not_mem
-    apply before ctx k.channel (absent ctx k) (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
-    have member := List.mem_map_of_mem (f := Table.component) used
-    rw [List.map_take,w.tables_map_component,layout,List.take_left' (front_size ctx)] at member
-    exact member
-  · exact tail_silent ctx _ w (after ctx k)
+    (w.tables.take (packetWindow ctx).start).flatMap (·.interactionsWith k.channel) = [] ∧
+      (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count)).flatMap (·.interactionsWith k.channel) = [] := by
+  exact ⟨prefix_silent ctx w k.channel (absent ctx k) (ne_of_apply_ne RawChannel.name (by cases k <;> decide)),
+    after_packet_silent ctx _ w (by cases k <;> exact of_decide_eq_true rfl)⟩
 
 end SP1Clean.Export.NativeShard.SpatialReads

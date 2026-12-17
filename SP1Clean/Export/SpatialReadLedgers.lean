@@ -124,8 +124,9 @@ theorem whole_word_ledger :
   obtain ⟨verifier,tables⟩ := List.append_eq_nil_iff.mp noOld
   have quiet (xs : List (Table F)) (included : xs ⊆ w.tables) : xs.flatMap (·.interactionsWith ch) = [] :=
     List.flatMap_eq_nil_iff.mpr (fun _ used => List.flatMap_eq_nil_iff.mp tables _ (included used))
-  have before := quiet (w.tables.take 98) (fun _ mod => List.mem_of_mem_take mod)
-  have after := quiet (w.tables.drop 103) (fun _ mod => List.mem_of_mem_drop mod)
+  have before := quiet (w.tables.take (packetWindow ctx).start) (fun _ mod => List.mem_of_mem_take mod)
+  have after := quiet (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count))
+    (fun _ mod => List.mem_of_mem_drop mod)
   have previous : b.previous.flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t member

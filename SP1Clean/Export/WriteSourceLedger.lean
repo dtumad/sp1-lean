@@ -97,7 +97,7 @@ theorem readback_ledger (w : EnsembleWitness (withSources image source target fi
   let f := fun id => (publish id (rawSource w id) (rawSource_component w id)).interactionsWith readbackChannel.toRaw
   change (_ ++ w.tables.flatMap (·.interactionsWith readbackChannel.toRaw)).Perm (sources.flatMap f)
   rw [show w.verifierInteractionsWith readbackChannel.toRaw = [] from verifier_silent image source target final _, List.nil_append]
-  have size : w.tables.length = 98 := by rw [← w.same_length, tables_eq, List.length_mapIdx, base_length]
+  have size : w.tables.length = 98 := by rw [← w.same_length, withSources_length]
   exact readback_slots w.tables size f (table_ledger_at w)
 
 end SP1Clean.Export.WriteSourceRegistry

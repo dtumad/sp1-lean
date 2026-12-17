@@ -64,7 +64,7 @@ theorem spatial_gap_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
 private theorem counted_aligned (w : EnsembleWitness (OrderedGaps.assembly ctx)) :
     List.Forall₂ (fun id (t : Table F) => OrderedMemoryGapProviders.component ctx.source.sail.memorySnapshot id = t.component)
       OrderedGaps.sourceIds (w.tables.take 3) := by
-  have eq : OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot) =
+  have eq : OrderedGaps.gapComponents ctx.source.sail.memorySnapshot =
       (w.tables.take 3).map Table.component := by
     rw [List.map_take, w.tables_map_component]
     change _ = (_ ++ (NativeShard.assembly ctx).tables.drop 3).take 3

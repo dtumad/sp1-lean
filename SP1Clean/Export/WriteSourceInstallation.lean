@@ -83,6 +83,10 @@ def withSources : Ensemble (ZMod SP1Prime) SP1PublicIO :=
 theorem tables_eq : (withSources image source target final).tables =
     (base image source target final).tables.mapIdx decorate := rfl
 
+/-- Adding the readback publishers preserves the complete supervisor's physical size. -/
+theorem withSources_length : (withSources image source target final).tables.length = 98 := by
+  rw [tables_eq, List.length_mapIdx, base_length]
+
 theorem names_eq : (withSources image source target final).tables.map (·.circuit.name) =
     (base image source target final).tables.map (·.circuit.name) :=
   mapNames _ (sameName image source target final)

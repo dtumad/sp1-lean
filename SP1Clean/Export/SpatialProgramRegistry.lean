@@ -67,7 +67,7 @@ private theorem outside (ctx : InstalledAssembly.Context) {n : ℕ}
   by_cases early : n < 6
   · rw [(appended ctx).tables,List.getElem?_append_left (by rw [OrderedGaps.table_count]; omega),
       OrderedGaps.boundary_layout] at located
-    let initial := OrderedGaps.sourceIds.map (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot)
+    let initial := OrderedGaps.gapComponents ctx.source.sail.memorySnapshot
     change (initial ++ (_ ++ _))[n]? = some c at located
     have three : initial.length = 3 := rfl
     by_cases first : n < 3

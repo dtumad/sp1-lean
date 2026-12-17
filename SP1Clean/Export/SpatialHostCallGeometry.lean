@@ -64,19 +64,6 @@ private theorem added_empty (b : Block) (roles : b.added.map Table.component = e
     rw [QuietOpening.source,ByteMemory.wordTable]
     exact of_decide_eq_true rfl
 
-private theorem tail_empty {suffix : List (Table F)} (registered : suffix.map Table.component = tables ctx.source ctx.target) :
-    (suffix.drop 5).flatMap (·.interactionsWith ch) = [] := by
-  have no : ch.name ∉ ((tables ctx.source ctx.target).drop 5).flatMap (fun c => c.circuit.channels.map RawChannel.name) :=
-    of_decide_eq_true rfl
-  apply List.flatMap_eq_nil_iff.mpr
-  intro t seen
-  apply t.interactionsWith_nil_of_channel_not_mem
-  apply outside
-  intro used
-  apply no
-  rw [← registered,← List.map_drop]
-  exact List.mem_flatMap.mpr ⟨_,List.mem_map_of_mem seen,used⟩
-
 private theorem packet_registered_host (ctx : InstalledAssembly.Context) :
     ch ∈ (preprocessing ctx.image ctx.source ctx.target (last ctx)).channels := by
   let slot := packetSlot ctx.image ctx.source ctx.target (last ctx)
@@ -118,16 +105,18 @@ theorem compiled_host_call_geometry (b : Block) {original : Source → Table F} 
   have allOld := ((snapshot_scope ctx).ordered run.1 routed data hint packets initial).trans old
   change ordered.interactionsWith ch = (withPublicChecks (build originalSupervisor suffix prepared.registered)).interactionsWith ch at allOld
   rw [withPublicChecks_ledger _ ch pre (by decide), build_ledger,installSources_ledger _ ch (ne_of_apply_ne RawChannel.name (by decide))] at allOld
-  have tail := ordered_observer_slice (ctx := ctx) execution bounds routed data hint packets prepared 0 (by decide) ch (ne_of_apply_ne RawChannel.name (by decide))
-  have parts := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch)) (List.take_append_drop 98 ordered.tables)
+  have tail := ordered_observer_slice (ctx := ctx) execution bounds routed data hint packets prepared 0 ch
+    (ne_of_apply_ne RawChannel.name (by decide))
+  have parts := congrArg (List.flatMap (fun t : Table F => t.interactionsWith ch))
+    (List.take_append_drop (packetWindow ctx).start ordered.tables)
   change ordered.verifierInteractionsWith ch ++ ordered.tables.flatMap _ = _ at allOld
-  rw [← parts,List.flatMap_append,show (ordered.tables.drop 98).flatMap _ = _ from tail,← List.append_assoc] at allOld
+  rw [← parts, List.flatMap_append,
+    show (ordered.tables.drop (packetWindow ctx).start).flatMap _ = _ from tail, ← List.append_assoc] at allOld
   have head := List.append_cancel_right allOld
-  have after := retained_observer_ledger (ctx := ctx) execution bounds routed data hint packets prepared ch (ne_of_apply_ne RawChannel.name (by decide))
   have keep := (CumulativeInstallation.compile_prior (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes ch (List.mem_cons_of_mem _ spatialReg)).trans
     (ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events ch spatialReg)
   rw [show full.interactionsWith ch = spatial.interactionsWith ch from keep,install_ledger,
-    show (ordered.tables.drop 103).flatMap _ = _ from after,tail_empty (ctx := ctx) prepared.registered,
+    after_packet_silent ctx ch ordered (of_decide_eq_true rfl),
     packet_values b cert.previous_roles,added_empty b cert.added_roles,List.append_nil,List.append_nil,← List.append_assoc,head]
   rw [MixedHostCallTables.ledger run routed data hint (last ctx) ctx.header packets bank]
 
