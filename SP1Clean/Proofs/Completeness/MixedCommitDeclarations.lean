@@ -17,12 +17,10 @@ private abbrev F := ZMod SP1Prime
 def declaration (d : Bool) (slot : Fin 8) (input : Inputs F) : CommitmentDeclaration.Row F :=
   ⟨if d then 1 else 0, slot.val, input.call.arg2, 1⟩
 
-private abbrev ch := CommitmentDeclaration.channel (p := SP1Prime)
-
 /-- Every row emits its full declaration payload at its physical activity. -/
 theorem lane_declarations (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) :
-    (laneTable d slot rows data fit).interactionsWith ch.toRaw =
-      (guardedRows (lane slot rows)).map (fun r => ch.pulledIfValue r.2 (declaration d slot r.1)) := by
+    (laneTable d slot rows data fit).interactionsWith CommitmentDeclaration.channel.toRaw =
+      (guardedRows (lane slot rows)).map (fun r => CommitmentDeclaration.channel.pulledIfValue r.2 (declaration d slot r.1)) := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger
   intro env
@@ -33,7 +31,7 @@ theorem lane_declarations (d : Bool) (slot : Fin 8) (rows : List Entry) (data : 
     rw [← argument]
     simp only [circuit_norm]
   simp only [Operations.interactionValuesWith, Component.interactionsWith_eq, Component.rowOperations]
-  change (((circuit d slot).main (varFromOffset (F := F) RowInput 0)).operations (size RowInput)).interactionValuesWith ch.toRaw env = _
+  change (((circuit d slot).main (varFromOffset (F := F) RowInput 0)).operations (size RowInput)).interactionValuesWith CommitmentDeclaration.channel.toRaw env = _
   rw [guarded_declaration_values]
   rw [Guarded.eval_activity, eval_varFromOffset_valueFromOffset]
   simp only [circuit_norm] at value
@@ -88,7 +86,7 @@ theorem calls_ticks (events : List ExecutionEvent) :
 /-- The signed ledger of the original lane tables at their generated heights. -/
 noncomputable def declarationLedger (d : Bool) (rows : List Entry) (data : ProverData F)
     (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : List (Interaction F) :=
-  (List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fits slot)).interactionsWith ch.toRaw
+  (List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fits slot)).interactionsWith CommitmentDeclaration.channel.toRaw
 
 theorem declarationLedger_length (d : Bool) (rows : List Entry) (data : ProverData F) (fits) :
     (declarationLedger d rows data fits).length = declarationSites rows := by
@@ -97,7 +95,7 @@ theorem declarationLedger_length (d : Bool) (rows : List Entry) (data : ProverDa
 
 /-- Zero-activity rows contribute their physical site and zero signed multiplicity. -/
 theorem declarationLedger_sum (d : Bool) (rows : List Entry) (data : ProverData F) (fits) (msg : Array F) :
-    balanceOf (declarationLedger d rows data fits) msg = balanceOf ((bankRequests d rows).map ch.pulledValue) msg := by
+    balanceOf (declarationLedger d rows data fits) msg = balanceOf ((bankRequests d rows).map CommitmentDeclaration.channel.pulledValue) msg := by
   unfold declarationLedger bankRequests
   rw [List.map_flatMap]
   generalize List.finRange 8 = slots

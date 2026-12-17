@@ -13,7 +13,6 @@ their two sites to the capacity calculation.
 namespace SP1Clean.WriteEffects
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness Witness
 private abbrev F := ZMod SP1Prime
-private abbrev ch := positionChannel (p := SP1Prime)
 private abbrev edge (g : Group F) := (g.previous,g.next)
 
 private theorem disjointSums {A : Type*} (xs : List A) (left right : A → List (Interaction F))
@@ -44,7 +43,7 @@ private theorem placement_sum {image : ProgramImage} {source target : ExecutionS
     · exact (native_direct_groups_valid run readers collected g (List.mem_flatMap.mpr ⟨e,used,priv⟩)).1.2.2.2.1
     · exact (native_public_groups run readers collected g (List.mem_flatMap.mpr ⟨e,used,pub⟩)).1.1.2.2.2.1
   have walk := native_entry_placement_walk run collected used
-  have closed := Multiset.Walk.gatedTransition_logUp ch edge (start := e.dispatch.start e.dispatch.flags)
+  have closed := Multiset.Walk.gatedTransition_logUp positionChannel edge (start := e.dispatch.start e.dispatch.flags)
     (finish := e.dispatch.finish e.dispatch.flags) (rows := gs) (fun g => g.plan.nonempty) bit (by
       apply Eq.mp _ walk
       apply congrArg (Multiset.Walk.IsWalk edge (e.dispatch.start e.dispatch.flags) (e.dispatch.finish e.dispatch.flags))
@@ -61,18 +60,18 @@ theorem compiled_positions {image : ProgramImage} {source target : ExecutionSnap
     let full := WriteStreams.fromEndpoints source.host target.host
     let ds := (inputs entries).dispatches
     let gs := entries.flatMap (Entry.placementGroups full)
-    let ledger := (dispatchTable ds data dh).interactionsWith ch.toRaw ++ (groupTable gs data gh).interactionsWith ch.toRaw
+    let ledger := (dispatchTable ds data dh).interactionsWith positionChannel.toRaw ++ (groupTable gs data gh).interactionsWith positionChannel.toRaw
     ledger.length = 2 * (WitnessGeneration.demandHeight ds.length + WitnessGeneration.demandHeight gs.length) ∧
       ledger.length < SP1Prime ∧ LogUpBalanced ledger := by
   intro full ds gs ledger
-  have dispatch : (dispatchTable ds data dh).interactionsWith ch.toRaw =
+  have dispatch : (dispatchTable ds data dh).interactionsWith positionChannel.toRaw =
       (WitnessGeneration.guardedRows ds).flatMap dispatchPositions :=
     Table.ofInputs_ledger dispatchComponent (WitnessGeneration.guardedRows ds) data
-      ((WitnessGeneration.guardedRows_length ds).trans_le dh) (fun _ => trivial) ch.toRaw dispatchPositions dispatch_positions_at
-  have group : (groupTable gs data gh).interactionsWith ch.toRaw =
+      ((WitnessGeneration.guardedRows_length ds).trans_le dh) (fun _ => trivial) positionChannel.toRaw dispatchPositions dispatch_positions_at
+  have group : (groupTable gs data gh).interactionsWith positionChannel.toRaw =
       (WitnessGeneration.guardedRows gs).flatMap groupPositions :=
     Table.ofInputs_ledger groupComponent (WitnessGeneration.guardedRows gs) data
-      ((WitnessGeneration.guardedRows_length gs).trans_le gh) (fun _ => trivial) ch.toRaw groupPositions group_positions_at
+      ((WitnessGeneration.guardedRows_length gs).trans_le gh) (fun _ => trivial) positionChannel.toRaw groupPositions group_positions_at
   have physical : ledger = (WitnessGeneration.guardedRows ds).flatMap dispatchPositions ++
       (WitnessGeneration.guardedRows gs).flatMap groupPositions := congrArg₂ List.append dispatch group
   rw [physical]

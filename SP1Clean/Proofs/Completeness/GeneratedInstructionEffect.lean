@@ -18,18 +18,17 @@ namespace SP1Clean.TraceGen.OrdinaryMemory
 open Circuit Air.Flat Channels Semantics Soundness FormalModel.Shard
 open Semantics Soundness
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Byte, Program and Memory guarantees of the real original instruction follow from its
 constructed input. The two installed wrappers preserve each of these original channel lists. -/
 theorem generated_inputs (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data : ProverData F) (hint : ProverHint F) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     DecodedRowStaticInputs r data ∧
       r.chip.table.operations.ChannelGuarantees memoryChannel.toRaw (r.environment data) := by
   intro cells r
-  have full := ((installed id).buildRow_constraintsHold (InstalledInstructionTables.activeInput id e) data hint
+  have full := ((installedInstruction id).buildRow_constraintsHold (InstalledInstructionTables.activeInput id e) data hint
     ((InstalledInstructionTables.compiler id).active_valid e valid data hint)).2
   have kept (ch : RawChannel F) (permission : ch ≠ WritePermissionProvider.channel.toRaw)
       (receipt : ch ≠ InstructionReceipt.channel.toRaw) :
@@ -50,7 +49,7 @@ theorem generated_decode {image : ProgramImage} (imageValid : image.Valid)
     (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (route : InstructionProgram.opcode id e ∈ id.route.opcodes.map Opcode.toNat)
     (listed : InstructionProgram.message id e ∈ image.programRows) (data : ProverData F) (hint : ProverHint F) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     decodedInROM image.program (programAccess (r.toChipRow data).view).toRow := by
   intro cells r
@@ -69,7 +68,7 @@ architectural effect and all its outgoing value classifications on the actual Sa
 theorem effect_of_pulls (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data : ProverData F) (hint : ProverHint F) {program : GuestProgram} {source target : SailState}
     (configured : SailConfigured source) (rom : RomLoaded program source) (sail : SailStep source target) :
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     let r : DecodedInstructionRow SP1Prime := ⟨supportedChipFor id, cells⟩
     let v := (r.toChipRow data).view
     let rf := r.ordinaryRowFacts data

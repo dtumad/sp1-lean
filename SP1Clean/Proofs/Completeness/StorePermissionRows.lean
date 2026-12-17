@@ -15,7 +15,6 @@ namespace SP1Clean.TraceGen.StorePermissionRows
 open Circuit Air.Flat Soundness Trace Semantics WritePermissionProvider
 
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Canonical input layout for the dependent registry. -/
 local instance permissionRowInput (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Inputs :=
@@ -49,7 +48,7 @@ private theorem other_channel : (channel (p := SP1Prime)).toRaw ≠ InstructionR
   exact (by decide : "SP1WritePermission" ≠ "SP1OrdinaryStateReceipt") (congrArg RawChannel.name same)
 
 private theorem byte_emitted (env : Environment F) :
-    (installed .storeByte).operations.interactionValuesWith channel.toRaw env = values (view .storeByte env) := by
+    (installedInstruction .storeByte).operations.interactionValuesWith channel.toRaw env = values (view .storeByte env) := by
   rw [Operations.interactionValuesWith, ProtectedOrdinaryReceipt.interactions _ _ other_channel, Component.interactionsWith_eq]
   change (((ProtectedStore.byte.main (varFromOffset StoreByteChip.Inputs 0)).operations (size StoreByteChip.Inputs)).interactionsWith channel.toRaw).map _ = _
   rw [WritePermission.byte_emission]
@@ -62,15 +61,14 @@ private theorem byte_emitted (env : Environment F) :
     provable_struct_simp
   change [channel.pulledIfValue (eval env input.is_real) (eval env cols.address_operation.addr_operation.value)] = _
   rw [real,addr]
-  change _ = List.ofFn (fun i : Fin 1 => channel.pulledIfValue ((installed .storeByte).rowInput env).is_real
-    (Address.offset ((installed .storeByte).rowOutput env).address_operation.addr_operation.value (i.val : F)))
+  change _ = List.ofFn (fun i : Fin 1 => channel.pulledIfValue ((installedInstruction .storeByte).rowInput env).is_real
+    (Address.offset ((installedInstruction .storeByte).rowOutput env).address_operation.addr_operation.value (i.val : F)))
   simp only [List.ofFn_succ,List.ofFn_zero,Fin.val_zero,Nat.cast_zero,Address.offset_zero]
-  rw [show eval env input = (installed .storeByte).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
+  rw [show eval env input = (installedInstruction .storeByte).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
   rfl
 
-
 private theorem half_emitted (env : Environment F) :
-    (installed .storeHalf).operations.interactionValuesWith channel.toRaw env = values (view .storeHalf env) := by
+    (installedInstruction .storeHalf).operations.interactionValuesWith channel.toRaw env = values (view .storeHalf env) := by
   rw [Operations.interactionValuesWith, ProtectedOrdinaryReceipt.interactions _ _ other_channel, Component.interactionsWith_eq]
   change (((ProtectedStore.half.main (varFromOffset StoreHalfChip.Inputs 0)).operations (size StoreHalfChip.Inputs)).interactionsWith channel.toRaw).map _ = _
   rw [WritePermission.half_emission,eval_offsets]
@@ -81,12 +79,11 @@ private theorem half_emitted (env : Environment F) :
     provable_struct_simp
   change List.ofFn (fun i : Fin 2 => channel.pulledIfValue (eval env input.is_real)
     (Address.offset (eval env cols.address_operation.addr_operation.value) (i.val : F))) = _
-  rw [gate,addr,show eval env input = (installed .storeHalf).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
+  rw [gate,addr,show eval env input = (installedInstruction .storeHalf).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
   rfl
 
-
 private theorem word_emitted (env : Environment F) :
-    (installed .storeWord).operations.interactionValuesWith channel.toRaw env = values (view .storeWord env) := by
+    (installedInstruction .storeWord).operations.interactionValuesWith channel.toRaw env = values (view .storeWord env) := by
   rw [Operations.interactionValuesWith, ProtectedOrdinaryReceipt.interactions _ _ other_channel, Component.interactionsWith_eq]
   change (((ProtectedStore.word.main (varFromOffset StoreWordChip.Inputs 0)).operations (size StoreWordChip.Inputs)).interactionsWith channel.toRaw).map _ = _
   rw [WritePermission.word_emission,eval_offsets]
@@ -97,12 +94,11 @@ private theorem word_emitted (env : Environment F) :
     provable_struct_simp
   change List.ofFn (fun i : Fin 4 => channel.pulledIfValue (eval env input.is_real)
     (Address.offset (eval env cols.address_operation.addr_operation.value) (i.val : F))) = _
-  rw [gate,addr,show eval env input = (installed .storeWord).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
+  rw [gate,addr,show eval env input = (installedInstruction .storeWord).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
   rfl
 
-
 private theorem double_emitted (env : Environment F) :
-    (installed .storeDouble).operations.interactionValuesWith channel.toRaw env = values (view .storeDouble env) := by
+    (installedInstruction .storeDouble).operations.interactionValuesWith channel.toRaw env = values (view .storeDouble env) := by
   rw [Operations.interactionValuesWith, ProtectedOrdinaryReceipt.interactions _ _ other_channel, Component.interactionsWith_eq]
   change (((ProtectedStore.double.main (varFromOffset StoreDoubleChip.Inputs 0)).operations (size StoreDoubleChip.Inputs)).interactionsWith channel.toRaw).map _ = _
   rw [WritePermission.double_emission,eval_offsets]
@@ -113,7 +109,7 @@ private theorem double_emitted (env : Environment F) :
     provable_struct_simp
   change List.ofFn (fun i : Fin 8 => channel.pulledIfValue (eval env input.is_real)
     (Address.offset (eval env cols.address_operation.addr_operation.value) (i.val : F))) = _
-  rw [gate,addr,show eval env input = (installed .storeDouble).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
+  rw [gate,addr,show eval env input = (installedInstruction .storeDouble).rowInput env from eval_varFromOffset_valueFromOffset _ 0 env]
   rfl
 
 /-- A decoded row that never writes RAM emits no byte requests. -/
@@ -133,7 +129,7 @@ private theorem original_silent (id : InstructionChipId) :
 private theorem unchanged (id : InstructionChipId) (env : Environment F)
     (same : ProtectedOrdinaryReceipt.provider (p := SP1Prime) id = (supportedChipFor id).circuit)
     (empty : values (view id env) = []) :
-    (installed id).operations.interactionValuesWith channel.toRaw env = values (view id env) := by
+    (installedInstruction id).operations.interactionValuesWith channel.toRaw env = values (view id env) := by
   rw [Operations.interactionValuesWith,ProtectedOrdinaryReceipt.interactions _ _ other_channel,
     Component.interactionsWith_eq,same,empty]
   change (((supportedChipFor id).circuit.main (varFromOffset _ 0)).operations (size (supportedChipFor id).kind.Inputs) |>.interactionsWith channel.toRaw).map _ = []
@@ -143,7 +139,7 @@ private theorem unchanged (id : InstructionChipId) (env : Environment F)
 /-- The complete physical permission ledger of any original instruction row, including inactive
 STORE occurrences and all 21 silent instruction families. -/
 theorem emitted (id : InstructionChipId) (env : Environment F) :
-    (installed id).operations.interactionValuesWith channel.toRaw env =
+    (installedInstruction id).operations.interactionValuesWith channel.toRaw env =
       values ((supportedChipFor id).kind.view ((supportedChipFor id).table.rowInput env) ((supportedChipFor id).table.rowOutput env)) := by
   cases id
   case storeByte => exact byte_emitted env

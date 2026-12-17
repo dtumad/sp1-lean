@@ -12,9 +12,6 @@ from the full inventory. All local checks and raw channel occurrences survive th
 namespace SP1Clean.TraceGen
 open Air.Flat Circuit Semantics Machine FormalModel.Shard Soundness
 
-local notation "Fp" => ZMod SP1Prime
-local notation "installed" => ProtectedOrdinaryReceipt.component (p := SP1Prime)
-
 namespace InstalledInstructionTables
 
 /-- Reuse the sealed registry descriptor when elaborating its underlying circuit. -/
@@ -25,20 +22,20 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := S
 local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := SP1Prime) id).kind.Cols :=
   (supportedChipFor (p := SP1Prime) id).kind.provableCols
 
-private def Independent (ch : RawChannel Fp) : Prop :=
-  ∀ (mult : Fp) (msg : Vector Fp ch.arity) (before after : ProverData Fp),
+private def Independent (ch : RawChannel SP1Field) : Prop :=
+  ∀ (mult : SP1Field) (msg : Vector SP1Field ch.arity) (before after : ProverData SP1Field),
     ch.Guarantees mult msg before → ch.Guarantees mult msg after
 
 private theorem channels_independent (id : InstructionChipId) :
-    ∀ channel ∈ (installed id).circuit.channels, Independent channel := by
-  have original (id : InstructionChipId) {ch : RawChannel Fp}
+    ∀ channel ∈ (installedInstruction id).circuit.channels, Independent channel := by
+  have original (id : InstructionChipId) {ch : RawChannel SP1Field}
       (member : ch ∈ (supportedChipFor (p := SP1Prime) id).circuit.channels) : Independent ch := by
     have core := sp1Tables_channels_subset _
       (List.mem_map.mpr ⟨_, List.mem_map.mpr ⟨id, InstructionChipId.mem_all id, rfl⟩, rfl⟩) member
     simp only [sp1CoreChannels_eq, List.mem_cons, List.not_mem_nil, or_false] at core
     rcases core with rfl | rfl | rfl | rfl | rfl <;> exact fun _ _ _ _ h => h
   intro ch used
-  have names : (installed id).circuit.channels =
+  have names : (installedInstruction id).circuit.channels =
       (ProtectedOrdinaryReceipt.provider (p := SP1Prime) id).channels ++ [InstructionReceipt.channel.toRaw] := by
     change _ ++ (_ ++ [_]) = (_ ++ _) ++ [_]
     exact (List.append_assoc ..).symm
@@ -80,12 +77,12 @@ private theorem channels_independent (id : InstructionChipId) :
 /-- Install a constructed table in Clean's canonical data at its physical inventory position. -/
 theorem atSlot (id : InstructionChipId) (events : List id.Event)
     (bounded : WitnessGeneration.demandHeight events.length ≤ UInt64.size)
-    (valid : ∀ event ∈ events, id.Valid event) (inventory : List (Table Fp))
-    (unique : (inventory.map fun t => t.component.circuit.name).Nodup) (publicInput : Array Fp)
+    (valid : ∀ event ∈ events, id.Valid event) (inventory : List (Table SP1Field))
+    (unique : (inventory.map fun t => t.component.circuit.name).Nodup) (publicInput : Array SP1Field)
     (i : Fin inventory.length)
     (position : inventory[i.val] = table id events (ProverData.empty _) (ProverHint.empty _) bounded) :
     ∃ actual, (withDerivedData inventory unique publicInput)[i.val]? = some actual ∧
-      actual.component = installed id ∧ actual.table = inventory[i.val].table ∧
+      actual.component = installedInstruction id ∧ actual.table = inventory[i.val].table ∧
       actual.data = deriveProverData inventory publicInput ∧ actual.Constraints ∧ actual.Guarantees ∧
       ∀ channel, actual.interactionsWith channel = inventory[i.val].interactionsWith channel := by
   let original := inventory[i.val]
@@ -93,8 +90,8 @@ theorem atSlot (id : InstructionChipId) (events : List id.Event)
   have consistent : data.tables original.component.circuit.name (size original.component.Input) =
       original.rowPrefixes (size original.component.Input) :=
     deriveTables_eq_of_mem inventory unique (List.getElem_mem i.isLt) _
-  let actual : Table Fp := { original with data, data_consistent := consistent }
-  have component : original.component = installed id := by rw [show original = _ from position]; rfl
+  let actual : Table SP1Field := { original with data, data_consistent := consistent }
+  have component : original.component = installedInstruction id := by rw [show original = _ from position]; rfl
   refine ⟨actual, ?_, component, rfl, rfl, ?_, ?_, Table.interactionsWith_setData original data consistent⟩
   · have inside : i.val < (withDerivedData inventory unique publicInput).length := by simp [withDerivedData]
     rw [List.getElem?_eq_getElem inside]
@@ -119,9 +116,9 @@ theorem atSlot (id : InstructionChipId) (events : List id.Event)
 
 /-- The active input prefix, registered padding and literal ledgers of an installed table,
 including their behavior under the complete witness's canonical data. -/
-structure Compiled (id : InstructionChipId) (bucket : List id.Event) (physical : Table Fp) : Prop where
-  registered : physical.component = installed id
-  prefixes : physical.rowPrefixes (size (installed id).Input) = ((inputs id bucket).map toElements).toArray
+structure Compiled (id : InstructionChipId) (bucket : List id.Event) (physical : Table SP1Field) : Prop where
+  registered : physical.component = installedInstruction id
+  prefixes : physical.rowPrefixes (size (installedInstruction id).Input) = ((inputs id bucket).map toElements).toArray
   height : physical.length = WitnessGeneration.demandHeight bucket.length
   constraints : physical.Constraints
   guarantees : physical.Guarantees
@@ -131,10 +128,10 @@ structure Compiled (id : InstructionChipId) (bucket : List id.Event) (physical :
   receipt_count : (physical.interactionsWith InstructionReceipt.channel.toRaw).length = physical.length
   weights : (physical.interactionsWith InstructionReceipt.channel.toRaw).map (·.mult) =
     List.replicate bucket.length 1 ++ List.replicate (WitnessGeneration.demandPadding bucket.length) 0
-  canonical : ∀ (inventory : List (Table Fp)) (unique : (inventory.map fun t => t.component.circuit.name).Nodup)
-    (publicInput : Array Fp) (i : Fin inventory.length), inventory[i.val] = physical →
+  canonical : ∀ (inventory : List (Table SP1Field)) (unique : (inventory.map fun t => t.component.circuit.name).Nodup)
+    (publicInput : Array SP1Field) (i : Fin inventory.length), inventory[i.val] = physical →
     ∃ actual, (withDerivedData inventory unique publicInput)[i.val]? = some actual ∧
-      actual.component = installed id ∧ actual.table = physical.table ∧
+      actual.component = installedInstruction id ∧ actual.table = physical.table ∧
       actual.data = deriveProverData inventory publicInput ∧ actual.Constraints ∧ actual.Guarantees ∧
       ∀ channel, actual.interactionsWith channel = physical.interactionsWith channel
 
@@ -145,26 +142,26 @@ theorem compiled (id : InstructionChipId) (bucket : List id.Event)
   let built := table id bucket (ProverData.empty _) (ProverHint.empty _) bounded
   obtain ⟨checked, supplied⟩ := table_valid id bucket _ _ bounded valid
   refine ⟨rfl, ?_, table_length .., checked, supplied, table_receipts .., ?_, receipt_weights _ _ _ _ _ valid, ?_⟩
-  · exact built.data_consistent.symm.trans ((installed id).inputData_consistent _ (ProverData.empty _))
+  · exact built.data_consistent.symm.trans ((installedInstruction id).inputData_consistent _ (ProverData.empty _))
   · rw [table_receipt_count, table_length]
   · intro inventory unique publicInput i position
     simpa only [← position] using atSlot id bucket bounded valid inventory unique publicInput i position
 
 /-- Canonicalizing the ordered block of all 25 tables requires no layout or data from the caller. -/
-def CanonicalBlock (physical : InstructionChipId → Table Fp) (publicInput : Array Fp) : Prop :=
+def CanonicalBlock (physical : InstructionChipId → Table SP1Field) (publicInput : Array SP1Field) : Prop :=
   let inventory := InstructionChipId.all.map physical
   ∃ unique : (inventory.map fun t => t.component.circuit.name).Nodup,
     ∀ id, ∃ actual ∈ withDerivedData inventory unique publicInput,
-      actual.component = installed id ∧ actual.table = (physical id).table ∧
+      actual.component = installedInstruction id ∧ actual.table = (physical id).table ∧
       actual.data = deriveProverData inventory publicInput ∧ actual.Constraints ∧ actual.Guarantees ∧
       ∀ ch, actual.interactionsWith ch = (physical id).interactionsWith ch
 
-private theorem canonicalBlock {rows : List RoutedEvent} {physical : InstructionChipId → Table Fp}
-    (tables : ∀ id, Compiled id (EventBuckets.ofChronological rows id) (physical id)) (publicInput : Array Fp) :
+private theorem canonicalBlock {rows : List RoutedEvent} {physical : InstructionChipId → Table SP1Field}
+    (tables : ∀ id, Compiled id (EventBuckets.ofChronological rows id) (physical id)) (publicInput : Array SP1Field) :
     CanonicalBlock physical publicInput := by
   let inventory := InstructionChipId.all.map physical
-  have names (id : InstructionChipId) : (physical id).component.circuit.name = (installed id).circuit.name :=
-    congrArg (fun (c : Component Fp) => c.circuit.name) (tables id).registered
+  have names (id : InstructionChipId) : (physical id).component.circuit.name = (installedInstruction id).circuit.name :=
+    congrArg (fun (c : Component SP1Field) => c.circuit.name) (tables id).registered
   have unique : (inventory.map fun t => t.component.circuit.name).Nodup := by
     simp only [inventory, List.map_map, Function.comp_def, names]
     decide +kernel
@@ -183,7 +180,7 @@ Their separately rounded tables together cost at most twice the tape's ordinary-
 theorem releaseAdmissibleExecution_instructionTables {limits : ResourceLimits}
     {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (execution : ReleaseAdmissibleExecution limits SP1Prime image source target events) :
-    ∃ (rows : List RoutedEvent) (physical : InstructionChipId → Table Fp),
+    ∃ (rows : List RoutedEvent) (physical : InstructionChipId → Table SP1Field),
       routeObservations? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
       rows.length = events.countP ExecutionEvent.isOrdinary ∧
       (InstructionChipId.all.map (fun id => (physical id).length)).sum ≤ 2 * rows.length ∧

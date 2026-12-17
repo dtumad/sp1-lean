@@ -11,7 +11,6 @@ namespace SP1Clean.TraceGen.StorePermissionRows
 open Circuit Air.Flat Semantics Soundness Trace WritePermissionProvider
 
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Canonical byte-permission pulls for the actual routed event. -/
 def requests (r : RoutedEvent) : List (Interaction F) :=
@@ -47,7 +46,7 @@ private theorem range_values (address width : ℕ) {fields : fields 3 F} (packed
 private theorem active_values (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (cols : (supportedChipFor id).kind.Cols F) (data : ProverData F)
     (spec : ∀ ram, RoutedEvent.memoryEvent? ⟨id,e⟩ = some ram →
-      (installed id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data) :
+      (installedInstruction id).circuit.Spec (InstalledInstructionTables.activeInput id e) cols data) :
     values ((supportedChipFor id).kind.view (InstalledInstructionTables.activeInput id e) cols) = requests ⟨id,e⟩ := by
   cases id <;> try rfl
   case jal | jalr | uType =>
@@ -79,12 +78,12 @@ private theorem active_values (id : InstructionChipId) (e : id.Event) (valid : i
 private theorem built_active (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
     let input := InstalledInstructionTables.activeInput id e
-    let env := Environment.fromArray ((installed id).buildRow input data hint) evaluation
-    (installed id).operations.interactionValuesWith channel.toRaw env = requests ⟨id,e⟩ := by
+    let env := Environment.fromArray ((installedInstruction id).buildRow input data hint) evaluation
+    (installedInstruction id).operations.interactionValuesWith channel.toRaw env = requests ⟨id,e⟩ := by
   intro input env
   rw [emitted]
-  change values ((supportedChipFor id).kind.view ((installed id).rowInput env) ((supportedChipFor id).table.rowOutput env)) = _
-  rw [(installed id).rowInput_buildRow input data evaluation hint]
+  change values ((supportedChipFor id).kind.view ((installedInstruction id).rowInput env) ((supportedChipFor id).table.rowOutput env)) = _
+  rw [(installedInstruction id).rowInput_buildRow input data evaluation hint]
   exact active_values id e valid _ data (fun _ h => InstalledInstructionTables.active_memory_spec id e valid h data evaluation hint)
 
 private theorem inactive_values (row : RowView F) (off : row.is_real = 0) (msg : Array F) :
@@ -108,13 +107,13 @@ theorem table_sum (id : InstructionChipId) (events : List id.Event)
     (valid : ∀ e ∈ events, id.Valid e) (data : ProverData F) (hint : ProverHint F) (fit) (msg : Array F) :
     balanceOf ((InstalledInstructionTables.table id events data hint fit).interactionsWith channel.toRaw) msg =
       balanceOf (events.flatMap (fun e => requests ⟨id,e⟩)) msg := by
-  let c := installed id
+  let c := installedInstruction id
   let d := c.inputData (InstalledInstructionTables.inputs id events) data
   let pulls (input : c.Input F) := c.operations.interactionValuesWith channel.toRaw
     (Environment.fromArray (c.buildRow input d hint) d)
   let pad := InstalledInstructionTables.paddingInput id
   have zero : balanceOf (pulls pad) msg = 0 := by
-    change balanceOf ((installed id).operations.interactionValuesWith channel.toRaw _) msg = 0
+    change balanceOf ((installedInstruction id).operations.interactionValuesWith channel.toRaw _) msg = 0
     rw [emitted]
     exact inactive_values _ (InstalledInstructionTables.padding_inactive id d d hint) msg
   have padding (n : ℕ) : balanceOf ((List.replicate n pad).flatMap pulls) msg = 0 := by

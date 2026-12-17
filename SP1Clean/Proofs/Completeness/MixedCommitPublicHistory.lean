@@ -7,7 +7,6 @@ namespace SP1Clean.TraceGen.CommitBanks
 open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard HostCommitChip WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := publicValuesChannel (p := SP1Prime)
 
 /-- The historical PublicValues pulls of the CPU event, including its disabled sites. -/
 def callPulls (c : CoreSyscallEvent) : List (Interaction F) :=
@@ -34,10 +33,10 @@ private theorem active_payloads {limits : ResourceLimits} {image : ProgramImage}
     {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events)
     (d : Bool) {rows : List Entry} (built : rows? d 0 (source.host.bank d) (calls d events) = some rows) :
     ((calls d events).flatMap callPulls).filter (fun i => decide (i.mult ≠ 0)) =
-      (rows.flatMap (messages d)).map ch.pulledValue := by
+      (rows.flatMap (messages d)).map publicValuesChannel.pulledValue := by
   have population := rows_population built
   have atRows : List.Forall₂ (fun (r : Entry) c =>
-      (callPulls c).filter (fun i => decide (i.mult ≠ 0)) = (messages d r).map ch.pulledValue) rows (calls d events) := by
+      (callPulls c).filter (fun i => decide (i.mult ≠ 0)) = (messages d r).map publicValuesChannel.pulledValue) rows (calls d events) := by
     apply List.forall₂_of_length_eq_of_get population.length_eq
     intro i hr hc
     obtain ⟨index,prior,made⟩ := population.get hr hc
@@ -46,16 +45,16 @@ private theorem active_payloads {limits : ResourceLimits} {image : ProgramImage}
     rw [made]
     exact syscall_public_payloads .initial d _ _ _ code index bound
   suffices general : ∀ {rs cs}, List.Forall₂ (fun (r : Entry) c =>
-      (callPulls c).filter (fun i => decide (i.mult ≠ 0)) = (messages d r).map ch.pulledValue) rs cs →
-      ((cs.flatMap callPulls).filter (fun i => decide (i.mult ≠ 0))) = (rs.flatMap (messages d)).map ch.pulledValue from general atRows
+      (callPulls c).filter (fun i => decide (i.mult ≠ 0)) = (messages d r).map publicValuesChannel.pulledValue) rs cs →
+      ((cs.flatMap callPulls).filter (fun i => decide (i.mult ≠ 0))) = (rs.flatMap (messages d)).map publicValuesChannel.pulledValue from general atRows
   intro rs cs pairs
   induction pairs with
   | nil => rfl
   | cons eq _ ih => rw [List.flatMap_cons,List.filter_append,eq,ih,List.flatMap_cons,List.map_append]
 
 private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fit) (msg : Array F) :
-    balanceOf ((laneTable d slot rows data fit).interactionsWith ch.toRaw) msg =
-      balanceOf (((rows.filter (fun r => decide (r.1 = slot))).flatMap (messages d)).map ch.pushedValue) msg := by
+    balanceOf ((laneTable d slot rows data fit).interactionsWith publicValuesChannel.toRaw) msg =
+      balanceOf (((rows.filter (fun r => decide (r.1 = slot))).flatMap (messages d)).map publicValuesChannel.pushedValue) msg := by
   rw [lane_public_ledger,guardedRows_balanceOf _ _ _ ?_,lane_eq_filter,List.flatMap_map,List.map_flatMap]
   · apply congrArg (balanceOf · msg)
     apply List.flatMap_congr
@@ -63,7 +62,7 @@ private theorem lane_sum (d : Bool) (slot : Fin 8) (rows : List Entry) (data : P
     obtain rfl := of_decide_eq_true (List.mem_filter.mp selected).2
     rfl
   · let payloads := publicMessages d slot (0 : RowInput F).1
-    change balanceOf (payloads.map (ch.pushedIfValue 0)) msg = 0
+    change balanceOf (payloads.map (publicValuesChannel.pushedIfValue 0)) msg = 0
     induction payloads with
     | nil => rfl
     | cons _ rest ih =>
@@ -77,21 +76,21 @@ theorem public_history_balanced {limits : ResourceLimits} {image : ProgramImage}
     {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events)
     (d : Bool) {rows : List Entry} (built : rows? d 0 (source.host.bank d) (calls d events) = some rows)
     (data : ProverData F) (fit : ∀ slot : Fin 8, demandHeight (lane slot rows).length ≤ UInt64.size) :
-    LogUpBalanced (((List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fit slot)).interactionsWith ch.toRaw) ++
+    LogUpBalanced (((List.finRange 8).flatMap fun slot => (laneTable d slot rows data (fit slot)).interactionsWith publicValuesChannel.toRaw) ++
       (calls d events).flatMap callPulls) := by
   intro msg
   have grouped (slots : List (Fin 8)) : balanceOf (slots.flatMap fun slot =>
-      (laneTable d slot rows data (fit slot)).interactionsWith ch.toRaw) msg =
-      balanceOf (((slots.flatMap fun slot => rows.filter fun r => decide (r.1 = slot)).flatMap (messages d)).map ch.pushedValue) msg := by
+      (laneTable d slot rows data (fit slot)).interactionsWith publicValuesChannel.toRaw) msg =
+      balanceOf (((slots.flatMap fun slot => rows.filter fun r => decide (r.1 = slot)).flatMap (messages d)).map publicValuesChannel.pushedValue) msg := by
     induction slots with
     | nil => rfl
     | cons slot rest ih => simp only [List.flatMap_cons,List.flatMap_append,List.map_append,balanceOf_append,lane_sum,ih]
   have perm := List.flatMap_filter_key_perm (List.finRange 8) rows Prod.fst (by decide) (by simp)
-  have paired := ch.logUp_unit_of_perm (List.Perm.refl (rows.flatMap (messages d))) msg
+  have paired := publicValuesChannel.logUp_unit_of_perm (List.Perm.refl (rows.flatMap (messages d))) msg
   rw [balanceOf_append] at paired ⊢
   have signed := (balanceOf_filter_nonzero ((calls d events).flatMap callPulls) msg).symm.trans
     (congrArg (balanceOf · msg) (active_payloads run d built))
-  rw [grouped,balanceOf_perm ((perm.flatMap_right (messages d)).map ch.pushedValue),signed]
+  rw [grouped,balanceOf_perm ((perm.flatMap_right (messages d)).map publicValuesChannel.pushedValue),signed]
   exact paired
 
 end SP1Clean.TraceGen.CommitBanks

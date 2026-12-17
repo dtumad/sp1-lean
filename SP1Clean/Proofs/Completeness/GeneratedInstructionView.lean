@@ -9,7 +9,6 @@ import SP1Clean.Soundness.Grounding.ControlFlowChips
 namespace SP1Clean.TraceGen.GeneratedInstructionView
 open Circuit Air.Flat Channels Soundness Machine Semantics
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Register adapter columns filled directly from each routed instruction event. -/
 def eventAdapter : (id : InstructionChipId) → id.Event → Trace.AdapterView F
@@ -47,7 +46,7 @@ local macro "memoryView " input:term : tactic => do
 /-- The committed active input of every supported chip fixes its decoded clock, PC and
 complete register reader independently of any appended circuit columns. -/
 theorem of_cells (id : InstructionChipId) (event : id.Event) (data : ProverData F) (cells : Array F)
-    (decoded : (installed id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id event) :
+    (decoded : (installedInstruction id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id event) :
     let view := ((supportedChipFor id).decodeRow data cells).view
     let routed : RoutedEvent := ⟨id, event⟩
     view.state = cpuStateCols routed.clock routed.pc ∧ view.adapter = eventAdapter id event := by

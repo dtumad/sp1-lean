@@ -15,9 +15,7 @@ open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
 open WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev component := HostCallLedger.producer (p := SP1Prime)
 private abbrev Input := SyscallInstrsChip.Inputs F
-
 
 /-- The released 65-column inactive instruction, with every selector and timestamp disabled. -/
 def padding : Input :=
@@ -30,13 +28,13 @@ def padding : Input :=
 
 /-- The original instruction-to-host component uses the all-zero ECALL input as its
 demand padding, at every shard height. -/
-theorem generation_padding : ∃ mode, component.generation = .demand mode ∧ mode.padding = padding := by
+theorem generation_padding : ∃ mode, HostCallLedger.producer.generation = .demand mode ∧ mode.padding = padding := by
   refine ⟨_, rfl, ?_⟩
   apply ProvableType.toElements_inj_iff.mp
   decide +kernel
 
 private theorem padding_valid (data : ProverData F) (hint : ProverHint F) :
-    component.circuit.ProverAssumptions padding data hint := by
+    HostCallLedger.producer.circuit.ProverAssumptions padding data hint := by
   let r := padding
   change SyscallInstrsChip.RowContract r ∧ SyscallCodeGuard.Spec ⟨r.op_a_memory.prev_value, r.is_real⟩
   have off : r.is_real = 0 := rfl
@@ -71,8 +69,8 @@ theorem input_height (compiled : List MixedCompiledRow) :
 def table (compiled : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F)
     (fit : demandHeight (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length ≤ UInt64.size) : Table F :=
   let rows := inputs compiled
-  Table.build component rows (component.inputData rows data) hint ((input_height compiled).trans_le fit)
-    (by trivial) (component.inputData_consistent rows data)
+  Table.build HostCallLedger.producer rows (HostCallLedger.producer.inputData rows data) hint ((input_height compiled).trans_le fit)
+    (by trivial) (HostCallLedger.producer.inputData_consistent rows data)
 
 /-- The ECALL table has the exact rounded height of its generated instruction rows. -/
 theorem table_length (compiled : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F) (fit) :
@@ -83,7 +81,7 @@ theorem table_length (compiled : List MixedCompiledRow) (data : ProverData F) (h
 literal original input, including the scheduler's disabled suffix. -/
 theorem all_inputs (compiled : List MixedCompiledRow) (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
     (table compiled data hint fit).table.map (fun r => HostCallLedger.input (Environment.fromArray r evaluation)) = inputs compiled :=
-  Table.build_inputs component (inputs compiled) _ hint ((input_height compiled).trans_le fit) (by trivial) (component.inputData_consistent _ data) evaluation
+  Table.build_inputs HostCallLedger.producer (inputs compiled) _ hint ((input_height compiled).trans_le fit) (by trivial) (HostCallLedger.producer.inputData_consistent _ data) evaluation
 
 /-- Decoding the physical arrays recovers exactly the active compiler inputs for the eight calls. -/
 theorem active (compiled : List MixedCompiledRow) (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
@@ -91,16 +89,16 @@ theorem active (compiled : List MixedCompiledRow) (data evaluation : ProverData 
       compiled.filterMap MixedCompiledRow.syscallInput? := by
   let : DecidableEq F := FiniteField.instDecidableEq
   let original := table compiled data hint fit
-  let env := fun (row : Input) => Environment.fromArray (component.buildRow row original.data hint) evaluation
+  let env := fun (row : Input) => Environment.fromArray (HostCallLedger.producer.buildRow row original.data hint) evaluation
   have get (r : Input) : HostCallLedger.input (env r) = r :=
-    component.rowInput_buildRow r original.data evaluation hint
+    HostCallLedger.producer.rowInput_buildRow r original.data evaluation hint
   have live (r : Input) (inRows : r ∈ compiled.filterMap MixedCompiledRow.syscallInput?) : r.is_real = 1 := by
     obtain ⟨entry, _, selected⟩ := List.mem_filterMap.mp inRows
     cases entry with
     | ordinary => contradiction
     | syscall frontier base call => cases selected; rfl
   have arrays : (original.table.map (Environment.fromArray · evaluation)) = (inputs compiled).map env :=
-    List.map_map (l := inputs compiled) (f := fun (r : Input) => component.buildRow r original.data hint) (g := fun row => Environment.fromArray row evaluation)
+    List.map_map (l := inputs compiled) (f := fun (r : Input) => HostCallLedger.producer.buildRow r original.data hint) (g := fun row => Environment.fromArray row evaluation)
   rw [HostCallLedger.activeRows, arrays]
   change (((inputs compiled).map env).filter (fun e => decide ((HostCallLedger.input e).is_real = 1))).map HostCallLedger.input = _
   rw [List.filter_map, List.map_map]
@@ -117,7 +115,7 @@ theorem checked {limits : ResourceLimits} {image : ProgramImage} {source target 
     (table compiled data hint fit).Constraints ∧ (table compiled data hint fit).Guarantees := by
   obtain ⟨other, built, ready⟩ := admissibleExecution_syscallInputs run
   obtain rfl := Option.some.inj (routed.symm.trans built)
-  have valid (r : Input) (member : r ∈ inputs compiled) : ∀ data hint, component.circuit.ProverAssumptions r data hint := by
+  have valid (r : Input) (member : r ∈ inputs compiled) : ∀ data hint, HostCallLedger.producer.circuit.ProverAssumptions r data hint := by
     rcases List.mem_append.mp member with used | padding
     · obtain ⟨i, bound, eq⟩ := List.mem_iff_getElem.mp used
       subst r

@@ -11,7 +11,6 @@ namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := queueEffectChannel (p := SP1Prime)
 
 private def gate (r : Dispatch F) := r.flags.direct + r.flags.hook
 
@@ -52,16 +51,16 @@ theorem collected_queue_ticket {image : ProgramImage} {source target : Execution
 
 /-- Complete physical ticket sends in dispatch order, with zero weights on inactive rows and nonallocating routes. -/
 theorem dispatch_queue_tickets (rows : List (Dispatch F)) (data : ProverData F) (fit) :
-    (dispatchTable rows data fit).interactionsWith ch.toRaw =
-      (guardedRows rows).map fun r => ch.pushedIfValue (ticketGate r) (r.1.ticket r.1.flags) := by
+    (dispatchTable rows data fit).interactionsWith queueEffectChannel.toRaw =
+      (guardedRows rows).map fun r => queueEffectChannel.pushedIfValue (ticketGate r) (r.1.ticket r.1.flags) := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger dispatchComponent (guardedRows rows) data ((guardedRows_length rows).trans_le fit) (fun _ => trivial)
   exact dispatch_ticket_at
 
 /-- Every physical allocator header consumes its complete guarded ticket. -/
 theorem opening_queue_tickets (rows : List (Open F)) (data : ProverData F) (fit) :
-    (openTable rows data fit).interactionsWith ch.toRaw =
-      (guardedRows rows).map fun r => ch.pulledIfValue r.2 r.1.ticket := by
+    (openTable rows data fit).interactionsWith queueEffectChannel.toRaw =
+      (guardedRows rows).map fun r => queueEffectChannel.pulledIfValue r.2 r.1.ticket := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger openComponent (guardedRows rows) data ((guardedRows_length rows).trans_le fit) (fun _ => trivial)
   exact open_ticket_at
@@ -71,8 +70,8 @@ def queueTicketSites (entries : List Entry) : Nat :=
   demandHeight (inputs entries).dispatches.length + demandHeight (inputs entries).openings.length
 
 private def ticket (e : Entry) := e.dispatch.ticket e.dispatch.flags
-private def sendTicket (e : Entry) := ch.emittedValue (gate e.dispatch) (ticket e)
-private def receiveTicket (b : BatchRows) := ch.pulledValue b.opening.ticket
+private def sendTicket (e : Entry) := queueEffectChannel.emittedValue (gate e.dispatch) (ticket e)
+private def receiveTicket (b : BatchRows) := queueEffectChannel.pulledValue b.opening.ticket
 
 private theorem entries_close (entries : List Entry) (msg : Array F) (checked : ∀ e ∈ entries,
     e.dispatch.flags.direct + e.dispatch.flags.hook = (if e.allocation.isSome then 1 else 0) ∧
@@ -105,8 +104,8 @@ theorem queue_ticket_funding {image : ProgramImage} {source target : ExecutionSn
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (built : native? image source events readers = some entries)
     (data : ProverData F) (hd ho) :
-    let xs := (dispatchTable (inputs entries).dispatches data hd).interactionsWith ch.toRaw ++
-      (openTable (inputs entries).openings data ho).interactionsWith ch.toRaw
+    let xs := (dispatchTable (inputs entries).dispatches data hd).interactionsWith queueEffectChannel.toRaw ++
+      (openTable (inputs entries).openings data ho).interactionsWith queueEffectChannel.toRaw
     xs.length = queueTicketSites entries ∧ queueTicketSites entries ≤ 131072 ∧ LogUpBalanced xs := by
   intro xs
   obtain ⟨_,same,_,packets,_⟩ := native_inputs run readers
@@ -128,13 +127,13 @@ theorem queue_ticket_funding {image : ProgramImage} {source target : ExecutionSn
   rw [dispatch_queue_tickets,opening_queue_tickets]
   refine ⟨by simp only [List.length_append,List.length_map,guardedRows_length]; rfl,size,?_⟩
   intro msg
-  have supply := guarded_emit_sum ch (inputs entries).dispatches gate (fun r => r.ticket r.flags) msg
-  have demand := guarded_pull_sum ch (inputs entries).openings Open.ticket msg
+  have supply := guarded_emit_sum queueEffectChannel (inputs entries).dispatches gate (fun r => r.ticket r.flags) msg
+  have demand := guarded_pull_sum queueEffectChannel (inputs entries).openings Open.ticket msg
   rw [balanceOf_append]
-  change balanceOf ((guardedRows (inputs entries).dispatches).map fun r => ch.emittedValue (r.2 * gate r.1) (r.1.ticket r.1.flags)) msg + _ = 0
+  change balanceOf ((guardedRows (inputs entries).dispatches).map fun r => queueEffectChannel.emittedValue (r.2 * gate r.1) (r.1.ticket r.1.flags)) msg + _ = 0
   rw [supply,demand]
   change balanceOf (((entries.map Entry.dispatch).map _) : List (Interaction F)) msg +
-    balanceOf ((((entries.filterMap Entry.allocation).map BatchRows.opening).map Open.ticket).map ch.pulledValue) msg = 0
+    balanceOf ((((entries.filterMap Entry.allocation).map BatchRows.opening).map Open.ticket).map queueEffectChannel.pulledValue) msg = 0
   simp only [List.map_map]
   change balanceOf (entries.map sendTicket) msg + balanceOf ((entries.filterMap Entry.allocation).map receiveTicket) msg = 0
   exact entries_close entries msg fun e member => collected_queue_ticket run readers built (e := e) member

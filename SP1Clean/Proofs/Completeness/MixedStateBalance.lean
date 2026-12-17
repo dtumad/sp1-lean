@@ -8,14 +8,13 @@ import SP1Clean.FormalModel.ShardHeader
 namespace SP1Clean.TraceGen.MixedStateBalance
 open Circuit Air.Flat Channels Semantics Machine Soundness FormalModel.Shard
 private abbrev F := ZMod SP1Prime
-private abbrev state := Channels.stateChannel (p := SP1Prime)
 
 /-- Materialize the two native CPU State handoffs of one active instruction or normalization. -/
 def pair (e : StateRecord × StateRecord) : List (Interaction F) :=
   (statePairInteractions 1 (e.1.toMessage,e.2.toMessage)).map TypedInteraction.raw
 
 private def weight (s : StateRecord) (msg : Array F) : F :=
-  if (state.pushedIfValue 1 s.toMessage).msg = msg then 1 else 0
+  if (Channels.stateChannel.pushedIfValue 1 s.toMessage).msg = msg then 1 else 0
 
 private theorem signed_pair (a b : StateRecord) (msg : Array F) :
     balanceOf (pair (a,b)) msg = weight b msg - weight a msg := by

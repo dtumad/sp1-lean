@@ -11,24 +11,23 @@ three PC limbs at any evaluation of the committed trace.
 namespace SP1Clean.TraceGen.GeneratedInstructionView
 open Circuit Air.Flat Channels Soundness Machine Semantics
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 private abbrev targetLimbs (n : ℕ) : Vector F 3 :=
   #v[(wordOfNat n)[0],(wordOfNat n)[1],(wordOfNat n)[2]]
 
 private theorem active_post (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
-    let c := installed id
+    let c := installedInstruction id
     let i := InstalledInstructionTables.activeInput id e
     c.circuit.ProverSpec i (c.rowOutput (.fromArray (c.buildRow i data hint) evaluation)) hint :=
-  (installed id).buildRow_proverSpec _ _ _ _ ((InstalledInstructionTables.compiler id).active_valid e valid data hint)
+  (installedInstruction id).buildRow_proverSpec _ _ _ _ ((InstalledInstructionTables.compiler id).active_valid e valid data hint)
 
 private theorem jal_next (e : JTypeEvent) (valid : InstructionChipId.jal.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
-    let cells := (installed .jal).buildRow (InstalledInstructionTables.activeInput .jal e) data hint
+    let cells := (installedInstruction .jal).buildRow (InstalledInstructionTables.activeInput .jal e) data hint
     ((supportedChipFor .jal).decodeRow evaluation cells).view.next_pc = targetLimbs e.jalTarget := by
   intro cells
-  let cols : JalChip.Columns F := (installed .jal).rowOutput (.fromArray cells evaluation)
+  let cols : JalChip.Columns F := (installedInstruction .jal).rowOutput (.fromArray cells evaluation)
   have post : JalChip.GeneratedTarget (e.toJalInputs (p := SP1Prime)) cols := active_post .jal e valid data evaluation hint
   have word := post.trans (JalChip.jumpTargetWord_toJalInputs valid.1.pc_lt)
   exact congrArg (fun w : Word F => #v[w[0],w[1],w[2]]) word
@@ -49,10 +48,10 @@ private theorem cleared_limbs (n : ℕ) :
 
 private theorem jalr_next (e : ITypeEvent) (valid : InstructionChipId.jalr.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
-    let cells := (installed .jalr).buildRow (InstalledInstructionTables.activeInput .jalr e) data hint
+    let cells := (installedInstruction .jalr).buildRow (InstalledInstructionTables.activeInput .jalr e) data hint
     ((supportedChipFor .jalr).decodeRow evaluation cells).view.next_pc = targetLimbs (e.jalrTarget - e.jalrTarget % 2) := by
   intro cells
-  let cols : JalrChip.Columns F := (installed .jalr).rowOutput (.fromArray cells evaluation)
+  let cols : JalrChip.Columns F := (installedInstruction .jalr).rowOutput (.fromArray cells evaluation)
   have post : JalrChip.GeneratedTarget (e.toJalrInputs (p := SP1Prime)) cols := active_post .jalr e valid data evaluation hint
   have word := post.1.trans (JalrChip.jumpTargetWord_toJalrInputs e)
   have bit := (post.2 rfl).trans (JalrChip.lsbBit_toJalrInputs e)
@@ -62,11 +61,11 @@ private theorem jalr_next (e : ITypeEvent) (valid : InstructionChipId.jalr.Valid
 
 private theorem branch_next (e : ITypeEvent) (valid : InstructionChipId.branch.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
-    let cells := (installed .branch).buildRow (InstalledInstructionTables.activeInput .branch e) data hint
+    let cells := (installedInstruction .branch).buildRow (InstalledInstructionTables.activeInput .branch e) data hint
     ((supportedChipFor .branch).decodeRow evaluation cells).view.next_pc = targetLimbs e.branchNextPc := by
   intro cells
   let i := e.toBranchInputs (p := SP1Prime)
-  let cols : BranchChip.Columns F := (installed .branch).rowOutput (.fromArray cells evaluation)
+  let cols : BranchChip.Columns F := (installedInstruction .branch).rowOutput (.fromArray cells evaluation)
   have post : BranchChip.GeneratedTarget i cols := active_post .branch e valid data evaluation hint
   have selected : #v[cols.next_pc[0],cols.next_pc[1],cols.next_pc[2]] =
       BranchChip.committedNextPc i (BranchChip.populateBranching i) := by
@@ -92,10 +91,10 @@ and selected PC of its routed event, for every ordinary instruction chip. -/
 theorem pushed (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data evaluation : ProverData F) (hint : ProverHint F) :
     let r := RoutedEvent.mk id e
-    let cells := (installed id).buildRow (InstalledInstructionTables.activeInput id e) data hint
+    let cells := (installedInstruction id).buildRow (InstalledInstructionTables.activeInput id e) data hint
     statePushMessage ((supportedChipFor id).decodeRow evaluation cells) = (r.rawPushState.toMessage : StateMsg F) := by
   intro r cells
-  have state := (of_cells id e evaluation cells ((installed id).rowInput_buildRow _ data evaluation hint)).1
+  have state := (of_cells id e evaluation cells ((installedInstruction id).rowInput_buildRow _ data evaluation hint)).1
   by_cases j : id = .jal
   · subst id
     exact selected_push e.clk e.pc e.jalTarget _ state (jal_next e valid data evaluation hint)

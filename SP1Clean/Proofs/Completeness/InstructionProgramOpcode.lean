@@ -12,10 +12,9 @@ namespace SP1Clean.TraceGen.InstructionProgram
 open SP1Clean.Semantics
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- Opcode represented by the literal input columns of each native instruction chip. -/
-def inputOpcode : (id : InstructionChipId) → (installed id).Input F → F
+def inputOpcode : (id : InstructionChipId) → (installedInstruction id).Input F → F
   | .add, _ => 0
   | .addi, _ => 1
   | .addw, _ => 19

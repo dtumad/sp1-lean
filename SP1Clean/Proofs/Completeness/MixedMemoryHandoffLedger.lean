@@ -14,7 +14,6 @@ open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 open WriteProbe.SparseBoundary MemoryHistoryAccess
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := memoryChannel (p := SP1Prime)
 
 private theorem nextEntry {a b : MemoryHistoryAccess} (linked : a.Continues b) : a.pushedEntry = b.pulledEntry := by
   obtain ⟨same,clock,word⟩ := linked
@@ -104,9 +103,9 @@ theorem memory_balanced {image : ProgramImage} {source target : ExecutionSnapsho
     let finals := (memoryFinalEntries tape).map (terminalOfEntry (p := SP1Prime))
     let pushes := finals.map (genesis source.sail.memorySnapshot) ++ tape.map (fun a => a.pushedEntry.toMemoryMsg)
     let pulls := tape.map (fun a => a.pulledEntry.toMemoryMsg) ++ finals.map Terminal.record
-    LogUpBalanced (pushes.map ch.pushedValue ++ pulls.map ch.pulledValue) := by
+    LogUpBalanced (pushes.map memoryChannel.pushedValue ++ pulls.map memoryChannel.pulledValue) := by
   intro tape finals pushes pulls
-  apply ch.logUp_unit_of_perm
+  apply memoryChannel.logUp_unit_of_perm
   have roots : finals.map (genesis source.sail.memorySnapshot) = (memoryInitialEntries tape).map (MemRecordEntry.toMemoryMsg (p := SP1Prime)) := by
     simp only [finals,memoryInitialEntries,memoryFinalEntries,List.map_map,Function.comp_def]
     exact List.map_congr_left fun h used => genesis_entry run routed h used

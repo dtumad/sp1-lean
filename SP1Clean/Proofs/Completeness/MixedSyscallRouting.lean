@@ -12,28 +12,27 @@ open Circuit Air.Flat Channels Machine Semantics Soundness FormalModel.Shard
 open SyscallInstrsChip SyscallInstrsChip.Ledger WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev bus := (syscallChannel (p := SP1Prime)).toRaw
 
 private theorem routing_site (r : Var SyscallInstrsChip.Inputs F) (offset : Nat) :
-    ((SyscallInstrsChip.main r).operations offset).interactionsWith bus =
+    ((SyscallInstrsChip.main r).operations offset).interactionsWith syscallChannel.toRaw =
       [(syscallChannel.pushedIf (tableByteVar r) (syscallMsg r)).toRaw] := by
   simp only [Operations.interactionsWith,syscallInstrsInteractionBlocks,isZeroInteractions,
     pcArmInteractions,writeArmInteractions,dispatchArmInteractions,commitArmInteractions,
     u16toU8SafeInteractions,u16CompareInteractions,fieldBoundArmInteractions,
     cpuStateInteractions,registerAccessColsInteractions,registerAccessTimestampInteractions,
     ChannelInteraction.toRaw_channel,List.filter_cons,List.filter_nil,List.append_nil,
-    List.nil_append,List.cons_append,decide_eq_true_eq,ite_true,ite_false,bus,
+    List.nil_append,List.cons_append,decide_eq_true_eq,ite_true,ite_false,
     byteChannel_eq_syscallChannel_false,stateChannel_eq_syscallChannel_false,memoryChannel_eq_syscallChannel_false,
     programChannel_eq_syscallChannel_false,exitChannel_eq_syscallChannel_false,publicValuesChannel_eq_syscallChannel_false]
   rfl
 
 private theorem row_weight (env : Environment F) :
-    (HostCallLedger.producer.operations.interactionValuesWith bus env).map Interaction.mult =
+    (HostCallLedger.producer.operations.interactionValuesWith syscallChannel.toRaw env).map Interaction.mult =
       [tableByte (HostCallLedger.input env)] := by
   rw [Operations.interactionValuesWith,← HostCallProjection.other_interactions _ (by apply ne_of_apply_ne RawChannel.name; decide),
     Component.interactionsWith_eq]
   let r := varFromOffset (F := F) SyscallInstrsChip.Inputs 0
-  change ((List.map (AbstractInteraction.eval env) (((SyscallInstrsChip.main r).operations (size SyscallInstrsChip.Inputs)).interactionsWith bus)).map _) = _
+  change ((List.map (AbstractInteraction.eval env) (((SyscallInstrsChip.main r).operations (size SyscallInstrsChip.Inputs)).interactionsWith syscallChannel.toRaw)).map _) = _
   rw [routing_site]
   simp only [List.map_cons,List.map_nil,Channel.eval_pushedIf,Channel.pushedIfValue]
   rw [HostCallLedger.input,← eval_varFromOffset_valueFromOffset]
@@ -56,10 +55,10 @@ theorem routing_weights {limits : ResourceLimits} {image : ProgramImage} {source
     (run : AdmissibleExecution limits SP1Prime image source target events)
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled)
     (data : ProverData F) (hint : ProverHint F) (fit) :
-    ((table compiled data hint fit).interactionsWith bus).map Interaction.mult =
+    ((table compiled data hint fit).interactionsWith syscallChannel.toRaw).map Interaction.mult =
       List.replicate (demandHeight (compiled.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length) 0 := by
   let actual := table compiled data hint fit
-  have weights : (actual.interactionsWith bus).map Interaction.mult = (inputs compiled).map tableByte := by
+  have weights : (actual.interactionsWith syscallChannel.toRaw).map Interaction.mult = (inputs compiled).map tableByte := by
     rw [← all_inputs compiled data actual.data hint fit,List.map_map]
     change (actual.table.flatMap _).map _ = _
     rw [List.map_flatMap,List.map_eq_flatMap]

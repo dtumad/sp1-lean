@@ -14,7 +14,6 @@ namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Circuit Air.Flat Channels Semantics Soundness Machine FormalModel.Shard
 private abbrev F := ZMod SP1Prime
-private abbrev m := memoryChannel (p := SP1Prime)
 private abbrev Input := SyscallInstrsChip.Inputs F
 
 /-- Every allocated ECALL has the released active phase and its actual incoming execution clock. -/
@@ -43,12 +42,11 @@ theorem syscall_clock {image : ProgramImage} {source target : ExecutionSnapshot}
     change call.clock = current.clock at clock
     exact ⟨clock.symm, clock ▸ phase, clock ▸ (by omega)⟩
 
-
 /-- The full installed ECALL producer emits the six signed original Memory sites on every
 physical row. No hypothesis about other tables enters the evaluated list. -/
 theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : ProverData F) (hint : ProverHint F) (fit) :
     let t := MixedSyscallTable.table rows data hint fit
-    typedTableInteractionsWith t m = (MixedSyscallTable.inputs rows).flatMap
+    typedTableInteractionsWith t memoryChannel = (MixedSyscallTable.inputs rows).flatMap
       (fun r => memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r)) := by
   intro t
   let narrow := t.projectPrefix SyscallInstrsChip.component
@@ -60,7 +58,7 @@ theorem syscall_table_interactions (rows : List MixedCompiledRow) (data : Prover
   have projected := syscallInstrsRow_typedMemory_of_component narrow t.data rfl row
   apply List.map_injective_iff.mpr TypedInteraction.raw_injective
   rw [typedInteractionValuesWith_raw]
-  exact same.trans ((typedInteractionValuesWith_raw SyscallInstrsChip.component.operations m
+  exact same.trans ((typedInteractionValuesWith_raw SyscallInstrsChip.component.operations memoryChannel
     (Environment.fromArray row t.data)).symm.trans
     (congrArg (List.map TypedInteraction.raw) projected))
 
@@ -72,7 +70,7 @@ def syscallAccesses : MixedCompiledRow → List MemoryHistoryAccess
 private def side (post : Bool) (r : Input) : List (MemoryMsg F) :=
   (SyscallInstrsChip.memoryPairs r).map (if post then Prod.snd else Prod.fst)
 
-private noncomputable def outputs (post : Bool) (xs : List (TypedInteraction m)) : List (MemoryMsg F) :=
+private noncomputable def outputs (post : Bool) (xs : List (TypedInteraction memoryChannel)) : List (MemoryMsg F) :=
   if post then producedMessages xs else consumedMessages xs
 
 private theorem keep (post : Bool) (r : Input) (binary : r.is_real = 0 ∨ r.is_real = 1) :
@@ -112,7 +110,7 @@ private theorem syscall_table_side {image : ProgramImage} {source target : Execu
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     (data : ProverData F) (hint : ProverHint F) (fit) (post : Bool) :
     let t := MixedSyscallTable.table rows data hint fit
-    (outputs post (typedTableInteractionsWith t m)).Perm ((rows.flatMap syscallAccesses).map (eventMsg post)) := by
+    (outputs post (typedTableInteractionsWith t memoryChannel)).Perm ((rows.flatMap syscallAccesses).map (eventMsg post)) := by
   intro t
   have flattened (xs : List Input) :
       outputs post (xs.flatMap (fun r => memoryPairInteractions r.is_real (SyscallInstrsChip.memoryPairs r))) =
@@ -143,7 +141,7 @@ theorem syscall_table_sides {image : ProgramImage} {source target : ExecutionSna
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     (data : ProverData F) (hint : ProverHint F) (fit) :
-    let ledger := typedTableInteractionsWith (MixedSyscallTable.table rows data hint fit) m
+    let ledger := typedTableInteractionsWith (MixedSyscallTable.table rows data hint fit) memoryChannel
     let accesses := rows.flatMap syscallAccesses
     (consumedMessages ledger).Perm (accesses.map (fun a => a.pulledEntry.toMemoryMsg)) ∧
       (producedMessages ledger).Perm (accesses.map (fun a => a.pushedEntry.toMemoryMsg)) :=

@@ -8,7 +8,6 @@ namespace SP1Clean.TraceGen.CommitBanks
 open Circuit Air.Flat Channels Machine Semantics HostCommitChip
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := publicValuesChannel (p := SP1Prime)
 
 private theorem populated_octet (deferred : Bool) (c : CoreSyscallEvent) (previous : State F) (i : Fin 4) :
     ((populate deferred (message c) previous).digest (256 : F)⁻¹)[i.val] = ((c.arg2.toNat / 256 ^ i.val % 256 : ℕ) : F) := by
@@ -41,20 +40,20 @@ private theorem index_bits (f : AccessFrontier) (c : CoreSyscallEvent) (slot : F
   simp only [syscallInstruction,Vector.getElem_ofFn,active,true_and,← index,Fin.ext_iff]
 
 private theorem filter_zero (payload : PublicValueMsg F) (rest : List (Interaction F)) :
-    (ch.pulledIfValue 0 payload :: rest).filter (fun i => decide (i.mult ≠ 0)) = rest.filter (fun i => decide (i.mult ≠ 0)) := by
+    (publicValuesChannel.pulledIfValue 0 payload :: rest).filter (fun i => decide (i.mult ≠ 0)) = rest.filter (fun i => decide (i.mult ≠ 0)) := by
   rw [List.filter_cons]
   rfl
 
 private theorem filter_unit (payload : PublicValueMsg F) (rest : List (Interaction F)) :
-    (ch.pulledIfValue 1 payload :: rest).filter (fun i => decide (i.mult ≠ 0)) =
-      ch.pulledValue payload :: rest.filter (fun i => decide (i.mult ≠ 0)) := by
+    (publicValuesChannel.pulledIfValue 1 payload :: rest).filter (fun i => decide (i.mult ≠ 0)) =
+      publicValuesChannel.pulledValue payload :: rest.filter (fun i => decide (i.mult ≠ 0)) := by
   rw [List.filter_cons]
   rfl
 
 private theorem primary_reads (r : SyscallInstrsChip.Inputs F) (on : r.is_commit.result = 1) (off : r.is_commit_deferred.result = 0) :
     (MixedSyscallTable.publicPulls r).filter (fun i => decide (i.mult ≠ 0)) =
       (PublicValueMsg.scalar 145 1 :: List.ofFn (fun i : Fin 4 =>
-        (⟨(32 + i.val : ℕ),4,r.digest_index_bits,r.digest_word[i.val]⟩ : PublicValueMsg F))).map ch.pulledValue := by
+        (⟨(32 + i.val : ℕ),4,r.digest_index_bits,r.digest_word[i.val]⟩ : PublicValueMsg F))).map publicValuesChannel.pulledValue := by
   simp only [MixedSyscallTable.publicPulls,on,off,mul_zero,filter_unit,filter_zero,List.filter_nil,List.map_cons,List.map_ofFn]
   rfl
 
@@ -62,7 +61,7 @@ private theorem deferred_reads (r : SyscallInstrsChip.Inputs F) (off : r.is_comm
     (on : r.is_commit_deferred.result = 1) (real : r.is_real = 1) :
     let v := r.op_c_memory.prev_value
     (MixedSyscallTable.publicPulls r).filter (fun i => decide (i.mult ≠ 0)) =
-      [ch.pulledValue (PublicValueMsg.scalar 147 1),ch.pulledValue
+      [publicValuesChannel.pulledValue (PublicValueMsg.scalar 147 1),publicValuesChannel.pulledValue
         ⟨72,1,r.digest_index_bits,v[0] + (v[1] + (v[2] + v[3]*65536)*65536)*65536⟩] := by
   simp only [MixedSyscallTable.publicPulls,off,on,real,mul_one,filter_unit,filter_zero,List.filter_nil]
 
@@ -72,7 +71,7 @@ theorem syscall_public_payloads (f : AccessFrontier) (deferred : Bool) (c : Core
     (previous : State F) (code : c.rawCode = (bankKind deferred).code) (index : slot.val = c.arg1.toNat)
     (bound : c.arg2.toNat < 2 ^ 32) :
     (MixedSyscallTable.publicPulls (syscallInstruction f c)).filter (fun i => decide (i.mult ≠ 0)) =
-      (publicMessages deferred slot (populate deferred (message c) previous)).map ch.pulledValue := by
+      (publicMessages deferred slot (populate deferred (message c) previous)).map publicValuesChannel.pulledValue := by
   let r := syscallInstruction (p := SP1Prime) f c
   obtain ⟨primary,secondary⟩ := syscallInstruction_commit_selectors f c
   have active : c.syscallId = SyscallInstrsChip.commitCode ∨ c.syscallId = SyscallInstrsChip.commitDeferredCode := by
@@ -101,7 +100,7 @@ theorem syscall_public_payloads (f : AccessFrontier) (deferred : Bool) (c : Core
     rw [primary_reads r (primary.trans (ite_eq_left id)) (secondary.trans (ite_eq_right no))]
     unfold publicMessages
     simp only [Bool.false_eq_true,ite_false]
-    apply congrArg (List.map ch.pulledValue)
+    apply congrArg (List.map publicValuesChannel.pulledValue)
     apply congrArg (PublicValueMsg.scalar 145 1 :: ·)
     apply congrArg List.ofFn
     funext i
@@ -110,7 +109,7 @@ theorem syscall_public_payloads (f : AccessFrontier) (deferred : Bool) (c : Core
     have id : c.syscallId = SyscallInstrsChip.commitDeferredCode := by unfold CoreSyscallEvent.syscallId; rw [code]; decide
     have no : c.syscallId ≠ SyscallInstrsChip.commitCode := id ▸ (by decide : SyscallInstrsChip.commitDeferredCode ≠ _)
     rw [deferred_reads r (primary.trans (ite_eq_right no)) (secondary.trans (ite_eq_left id)) real]
-    change [ch.pulledValue (PublicValueMsg.scalar 147 1), ch.pulledValue ⟨72,1,r.digest_index_bits,
+    change [publicValuesChannel.pulledValue (PublicValueMsg.scalar 147 1), publicValuesChannel.pulledValue ⟨72,1,r.digest_index_bits,
       r.op_c_memory.prev_value[0] + (r.op_c_memory.prev_value[1] +
         (r.op_c_memory.prev_value[2] + r.op_c_memory.prev_value[3] * 65536) * 65536) * 65536⟩] = _
     rw [upper.1,upper.2,zero_mul,zero_add,zero_mul,add_zero,idx,word]

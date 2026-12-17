@@ -11,19 +11,17 @@ namespace SP1Clean.TraceGen
 
 open Air.Flat Circuit Semantics Machine FormalModel.Shard Soundness WriteProbe
 
-local notation "Fp" => ZMod SP1Prime
-
 /-- Any verifier public input and every instruction family get the original canonical row arrays
 with positive WRITE sources authenticated by genuine same-row Memory pulls. -/
 theorem releaseAdmissibleExecution_writeOrdinary {limits : ResourceLimits}
     {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (execution : ReleaseAdmissibleExecution limits SP1Prime image source target events) :
-    ∃ (rows : List RoutedEvent) (physical : InstructionChipId → Table Fp),
+    ∃ (rows : List RoutedEvent) (physical : InstructionChipId → Table SP1Field),
       routeObservations? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows ∧
       rows.length = events.countP ExecutionEvent.isOrdinary ∧
       (InstructionChipId.all.map (fun id => (physical id).length)).sum ≤ 2 * rows.length ∧
-      ∀ (publicInput : Array Fp) (id : InstructionChipId),
-        ∃ original result : Table Fp,
+      ∀ (publicInput : Array SP1Field) (id : InstructionChipId),
+        ∃ original result : Table SP1Field,
           result.component = OrdinarySources.component id ∧ result.table = (physical id).table ∧
           result.data = deriveProverData (InstructionChipId.all.map physical) publicInput ∧ result.Constraints ∧
           result.length = WitnessGeneration.demandHeight (EventBuckets.ofChronological rows id).length ∧

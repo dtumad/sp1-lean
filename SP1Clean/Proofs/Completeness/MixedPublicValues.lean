@@ -7,7 +7,6 @@ namespace SP1Clean.TraceGen
 open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard CommitBanks WitnessGeneration
 
 private abbrev F := ZMod SP1Prime
-private abbrev ch := publicValuesChannel (p := SP1Prime)
 
 private theorem disabled (r : SyscallInstrsChip.Inputs F) (primary : r.is_commit.result = 0)
     (deferred : r.is_commit_deferred.result = 0) (msg : Array F) :
@@ -52,7 +51,7 @@ theorem MixedSyscallTable.public_signed {limits : ResourceLimits} {image : Progr
     {compiled : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled)
     (data : ProverData F) (hint : ProverHint F) (fit) (msg : Array F) :
-    balanceOf ((table compiled data hint fit).interactionsWith ch.toRaw) msg =
+    balanceOf ((table compiled data hint fit).interactionsWith publicValuesChannel.toRaw) msg =
       balanceOf ((calls false events).flatMap callPulls) msg + balanceOf ((calls true events).flatMap callPulls) msg := by
   obtain ⟨_,rr,length⟩ := admissibleExecution_routeMixedRows run
   cases Option.some.inj (rr.symm.trans routed)
@@ -98,8 +97,8 @@ theorem publicValues_balanced {limits : ResourceLimits} {image : ProgramImage} {
     (data : ProverData F) (hint : ProverHint F) (syscallFit) (rows : Bool → List Entry)
     (built : ∀ d, rows? d 0 (source.host.bank d) (calls d events) = some (rows d))
     (fit : ∀ d slot, demandHeight (lane slot (rows d)).length ≤ UInt64.size) :
-    let banks := fun d => (List.finRange 8).flatMap fun slot => (laneTable d slot (rows d) data (fit d slot)).interactionsWith ch.toRaw
-    LogUpBalanced (((MixedSyscallTable.table compiled data hint syscallFit).interactionsWith ch.toRaw ++ banks false) ++ banks true) := by
+    let banks := fun d => (List.finRange 8).flatMap fun slot => (laneTable d slot (rows d) data (fit d slot)).interactionsWith publicValuesChannel.toRaw
+    LogUpBalanced (((MixedSyscallTable.table compiled data hint syscallFit).interactionsWith publicValuesChannel.toRaw ++ banks false) ++ banks true) := by
   intro banks msg
   have paired (d : Bool) : balanceOf (banks d) msg + balanceOf ((calls d events).flatMap callPulls) msg = 0 := by
     rw [← balanceOf_append]

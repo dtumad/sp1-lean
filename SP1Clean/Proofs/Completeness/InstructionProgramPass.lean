@@ -17,10 +17,9 @@ circuit. The chip contracts identify their input copies in every generated row.
 namespace SP1Clean.TraceGen.InstructionProgram
 open Circuit Air.Flat Soundness Channels InstalledInstructionTables
 private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
 /-- The committed PC and operand columns carried by the individual chip inputs. -/
-def inputParts : (id : InstructionChipId) → (installed id).Input F → Vector F 3 × Trace.AdapterView F
+def inputParts : (id : InstructionChipId) → (installedInstruction id).Input F → Vector F 3 × Trace.AdapterView F
   | .add, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .addi, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
   | .addw, r => ⟨r.state.pc,r.adapter.toAdapterView⟩
@@ -62,7 +61,7 @@ private theorem sub_state (env : Environment F) :
 
 private noncomputable def physicalView (id : InstructionChipId) (env : Environment F) :=
   let chip := supportedChipFor (p := SP1Prime) id
-  chip.kind.view ((installed id).rowInput env) (chip.table.rowOutput env)
+  chip.kind.view ((installedInstruction id).rowInput env) (chip.table.rowOutput env)
 
 local macro "passProgramParts " stateFact:term ", " adapterFact:term : tactic =>
   `(tactic| (
@@ -74,7 +73,7 @@ local macro "passProgramParts " stateFact:term ", " adapterFact:term : tactic =>
 /-- The complete view selected by every registered ordinary circuit uses the PC and operand
 columns of its own input row. -/
 private theorem physical_parts (id : InstructionChipId) (env : Environment F) :
-    ((physicalView id env).state.pc,(physicalView id env).adapter) = inputParts id ((installed id).rowInput env) := by
+    ((physicalView id env).state.pc,(physicalView id env).adapter) = inputParts id ((installedInstruction id).rowInput env) := by
   cases id
   case add =>
     apply Prod.ext
@@ -110,12 +109,12 @@ private theorem physical_parts (id : InstructionChipId) (env : Environment F) :
 
 /-- On the generated row the entire PC and operand part matches the family's packed event. -/
 theorem active_parts (id : InstructionChipId) (e : id.Event) (data evaluation : ProverData F) (hint : ProverHint F) :
-    let view := ((supportedChipFor id).decodeRow evaluation ((installed id).buildRow (activeInput id e) data hint)).view
+    let view := ((supportedChipFor id).decodeRow evaluation ((installedInstruction id).buildRow (activeInput id e) data hint)).view
     (view.state.pc,view.adapter) = ((fields id e).pc,(fields id e).adapter) := by
-  let env := Environment.fromArray ((installed id).buildRow (activeInput id e) data hint) evaluation
+  let env := Environment.fromArray ((installedInstruction id).buildRow (activeInput id e) data hint) evaluation
   change ((physicalView id env).state.pc,(physicalView id env).adapter) = _
   rw [physical_parts]
-  rw [show (installed id).rowInput env = activeInput id e from (installed id).rowInput_buildRow ..]
+  rw [show (installedInstruction id).rowInput env = activeInput id e from (installedInstruction id).rowInput_buildRow ..]
   cases id <;> rfl
 
 end SP1Clean.TraceGen.InstructionProgram
