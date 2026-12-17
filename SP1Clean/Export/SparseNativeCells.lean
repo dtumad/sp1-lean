@@ -69,8 +69,7 @@ theorem nativeWitness_cells :
   let original := EnsembleWitness.ofTables (base ctx.image ctx.source ctx.target (targetToken ctx.target))
     actual.original.tables ctx.header layout
   change (WriteObservationAssembly.build original actual.suffix prepared.registered).tables.map Table.table = _
-  unfold WriteObservationAssembly.build
-  rw [Ensemble.AppendedTables.extend_arrays,installSources,Ensemble.SameRows.arrays]
+  rw [WriteObservationAssembly.build_arrays]
   simp only [original,EnsembleWitness.ofTables_tables,withDerivedData_map_table]
 
 /-- Clean's assembler returns exactly the certified native witness on every released

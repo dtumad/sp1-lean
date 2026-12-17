@@ -34,6 +34,22 @@ theorem build_publicInput (w : EnsembleWitness (base image source target final))
   ((appended image source target final).extend_publicInput (installSources w) suffix registered).trans
     (installSources_publicInput w)
 
+/-- Decorating the publishers and deriving the shared witness data preserve the original
+and appended row arrays in their physical order. -/
+theorem build_arrays (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+    (registered : suffix.map Table.component = tables source target) :
+    (build original suffix registered).tables.map Table.table =
+      original.tables.map Table.table ++ suffix.map Table.table := by
+  rw [build,Ensemble.AppendedTables.extend_arrays,installSources,Ensemble.SameRows.arrays]
+
+/-- Every slot of the original supervisor keeps its row array in the observer witness. -/
+theorem build_cells (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
+    (registered : suffix.map Table.component = tables source target) (i : Fin (base image source target final).tables.length) :
+    ((build original suffix registered).tables.map Table.table)[i.val]? = (original.tables.map Table.table)[i.val]? := by
+  rw [build_arrays,List.getElem?_append_left]
+  rw [List.length_map,← original.same_length]
+  exact i.isLt
+
 theorem build_heights (original : EnsembleWitness (base image source target final)) (suffix : List (Table F))
     (registered : suffix.map (·.component) = tables source target) :
     (build original suffix registered).heights = original.heights ++ suffix.map (·.length) := by

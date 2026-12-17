@@ -27,16 +27,10 @@ theorem build_original_cells (w : EnsembleWitness (base image source target fini
   have located : full.tables[i]? = some actual := List.getElem?_eq_getElem _
   have comp := congrArg (fun cs : List (Component F) => cs[i]?) full.tables_map_component
   simp only [List.getElem?_map,located,Option.map_some,whereAt] at comp
-  have arrays : full.tables.map Table.table = ((installSources w).tables ++ suffix).map Table.table := by
-    dsimp only [full,build,Ensemble.AppendedTables.extend]
-    rw [EnsembleWitness.ofTables_tables,withDerivedData_map_table]
-  have cells := congrArg (fun rs : List (List (Array F)) => rs[i]?) arrays
-  simp only [List.getElem?_map,located,Option.map_some] at cells
-  rw [List.getElem?_append_left (by rw [← (installSources w).same_length]; exact inside),
-    List.getElem?_eq_getElem (by rw [← (installSources w).same_length]; exact inside),Option.map_some] at cells
-  rw [List.getElem?_map,List.getElem?_eq_getElem (by rw [← w.same_length]; exact inOriginal),Option.map_some] at generated
-  exact ⟨actual,located,Option.some.inj comp,(Option.some.inj cells).trans (((sameRows image source target finish).symm.rows w ⟨i,inside⟩).trans
-    (Option.some.inj generated)),full.same_data _ (List.mem_of_getElem? located)⟩
+  have cells : (full.tables.map Table.table)[i]? = some original.table :=
+    (build_cells w suffix registered ⟨i,inOriginal⟩).trans generated
+  rw [List.getElem?_map,located,Option.map_some] at cells
+  exact ⟨actual,located,Option.some.inj comp,Option.some.inj cells,full.same_data _ (List.mem_of_getElem? located)⟩
 
 /-- Local checks and every signed occurrence survive canonical data replacement on an
 unchanged, lookup-free component whose channel guarantees are independent of prover data. -/

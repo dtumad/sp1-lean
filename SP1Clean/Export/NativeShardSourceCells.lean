@@ -21,17 +21,6 @@ private theorem append_at {α : Type*} {i : ℕ} {xs : List α} {a : α} (member
   rw [List.getElem?_append_left (List.getElem?_eq_some_iff.mp member).1]
   exact member
 
-private theorem build_at {image : ProgramImage} {source target : ExecutionSnapshot} {last : HostHintQueue.State F}
-    (original : EnsembleWitness (base image source target last)) (suffix : List (Table F))
-    (registered : suffix.map Table.component = tables source target) {i : ℕ} {cells : List (Array F)}
-    (found : (original.tables.map Table.table)[i]? = some cells) :
-    ((build original suffix registered).tables.map Table.table)[i]? = some cells := by
-  unfold build
-  rw [Ensemble.AppendedTables.extend_arrays]
-  apply append_at
-  rw [installSources,Ensemble.SameRows.arrays]
-  exact found
-
 private theorem declarations_at (obs : EnsembleWitness (observer ctx)) {i : ℕ} {cells : List (Array F)}
     (found : (obs.tables.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution obs data).tables.map Table.table)[i]? = some cells := by
@@ -50,8 +39,10 @@ theorem assembled_original_cells
     (suffix : List (Table F)) (registered : suffix.map Table.component = tables ctx.source ctx.target)
     {i : ℕ} {cells : List (Array F)} (found : (original.tables.map Table.table)[i]? = some cells) :
     ((statementWitness (ctx := ctx) execution (withPublicChecks (build original suffix registered)) data).tables.map Table.table)[i]? = some cells := by
-  have built := build_at original suffix registered found
-  exact declarations_at execution data (withPublicChecks (build original suffix registered)) built
+  apply declarations_at execution data (withPublicChecks (build original suffix registered))
+  change ((build original suffix registered).tables.map Table.table)[i]? = _
+  rw [build_arrays]
+  exact append_at found _
 
 /-- Each observer suffix array preserves its input cells through the public declaration installation. -/
 theorem assembled_suffix_cells
@@ -62,10 +53,9 @@ theorem assembled_suffix_cells
       some cells := by
   apply declarations_at execution data (withPublicChecks (build original suffix registered))
   change ((build original suffix registered).tables.map Table.table)[98 + i]? = _
-  unfold build
   have size : (original.tables.map Table.table).length = 98 :=
     (List.length_map ..).trans (original.same_length.symm.trans (base_length ..))
-  rw [Ensemble.AppendedTables.extend_arrays,installSources,Ensemble.SameRows.arrays,List.getElem?_append_right (by omega),size,Nat.add_sub_cancel_left]
+  rw [build_arrays,List.getElem?_append_right (by omega),size,Nat.add_sub_cancel_left]
   exact found
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}

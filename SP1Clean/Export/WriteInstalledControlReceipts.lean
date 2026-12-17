@@ -17,21 +17,6 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : Ho
 
 attribute [local irreducible] base withSources preprocessing ofExecution
 
-private theorem build_cells (w : EnsembleWitness (base image source target finish))
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
-    (i : Fin (base image source target finish).tables.length) :
-    ((build w suffix reg).tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
-  let layout := sameRows image source target finish
-  let j : Fin (withSources image source target finish).tables.length := ⟨i.val,layout.length ▸ i.isLt⟩
-  have inside : i.val < (installSources w).tables.length := (installSources w).same_length ▸ j.isLt
-  have original : i.val < w.tables.length := w.same_length ▸ i.isLt
-  have arrays : (build w suffix reg).tables.map Table.table = ((installSources w).tables ++ suffix).map Table.table := by
-    dsimp only [build,Ensemble.AppendedTables.extend]
-    rw [EnsembleWitness.ofTables_tables,withDerivedData_map_table]
-  rw [arrays,List.getElem?_map,List.getElem?_append_left inside,List.getElem?_eq_getElem inside,
-    List.getElem?_map,List.getElem?_eq_getElem original]
-  exact congrArg some (layout.symm.rows w j)
-
 /-- Full calls from active physical CPU rows whose released code selects the given receiver. -/
 def controlMessages (cpu : Table F) (data : ProverData F) (k : ControlHandlers.Bucket) :=
   (HostCallLedger.calls cpu data).filter fun m => k.accepts (Word.toBitVec64 m.code)
