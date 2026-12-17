@@ -137,6 +137,15 @@ theorem projected_drop
     (projected witness).tables.drop count = witness.tables.drop count :=
   HaltPadding.drop_tables witness count after
 
+/-- Neither installing the endpoint verifier nor replacing the earlier HALT
+slot changes a single table of the host registry. -/
+theorem projected_auxiliaryTables
+    (witness : EnsembleWitness (ensemble image source final bankFinal others resources channels names channelNames tableChannels boundaryChannels)) :
+    HostLocalCore.auxiliaryTables (projected witness) =
+      witness.tables.drop (ProtectedLocalCore.tables (p := p) image source).length := by
+  rw [HostLocalCore.auxiliaryTables_eq]
+  exact projected_drop witness _ (by rw [ProtectedLocalCore.tables_length]; decide)
+
 /-- Channels whose producers lie outside the host proof view: the final-memory receipts consumed
 by appended target validators, the commitment declarations pulled by COMMIT handlers from the
 verifier-owned statement provider, and the ordinary receipts and observation links whose producers
@@ -436,9 +445,8 @@ variable {availableTableChannels : ∀ component ∈
 theorem extraTables_eq
     (witness : EnsembleWitness (ensemble image source final bankFinal HostCallReceivers.available resources channels availableNames channelNames availableTableChannels boundaryChannels)) :
     extraTables (projected witness) = witness.tables.drop 86 := by
-  change (((projected witness).tables.drop 63).drop 21).drop 2 = _
-  rw [List.drop_drop, List.drop_drop]
-  exact projected_drop witness 86 (by decide)
+  change ((HostLocalCore.auxiliaryTables (projected witness)).drop 21).drop 2 = _
+  simp only [projected_auxiliaryTables, List.drop_drop, ProtectedLocalCore.tables_length, Nat.reduceAdd]
 
 /-- The original queue ledger has exactly the three handler families and the published
 boundary pair. This permutation remains available when an outer ensemble adds new queue edges. -/

@@ -22,37 +22,6 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
   {channelNames : ((registry (p := p) image source channels).map (·.name)).Nodup}
   {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
-private theorem prefix_length (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
-    63 ≤ witness.tables.length := by
-  rw [← witness.same_length]
-  change 63 ≤ (tables image source auxiliary).length
-  rw [tables_length]
-  omega
-
-private theorem prefixTable_silent (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels))
-    (channel : RawChannel (ZMod p)) (fresh : channel ∉ (LocalCore.baseEnsemble (p := p) image source).channels)
-    (permission : channel ≠ WritePermissionProvider.channel.toRaw)
-    (notMembership : channel ≠ image.writePermissionTable.channel.toRaw)
-    (index : Fin 63) (notWrapper : index.val ≠ 58) :
-    (witness.tables[index.val]'(by have := prefix_length witness; omega)).interactionsWith channel = [] := by
-  have component : (witness.tables[index.val]'(by have := prefix_length witness; omega)).component =
-      (ProtectedLocalCore.tables image source)[index.val]'(by rw [ProtectedLocalCore.tables_length]; exact index.isLt) := by
-    rw [← witness.same_circuits]
-    change (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega) = _
-    simp only [tables]
-    rw [List.getElem_append_left (by
-      simp only [List.length_set, ProtectedLocalCore.tables_length]; exact index.isLt),
-      List.getElem_set_ne (Ne.symm notWrapper)]
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  rw [component]
-  intro used
-  have support := ProtectedLocalCore.component_channels_subset image source _ (List.getElem_mem _) used
-  simp only [List.mem_cons] at support
-  rcases support with same | same | core
-  · exact permission same
-  · exact notMembership same
-  · exact fresh core
-
 /-- A fresh protocol's complete ledger comes only from the installed wrapper and actual auxiliaries. -/
 theorem interactions_split_new (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels))
     (channel : RawChannel (ZMod p)) (registered : channel ∈ (baseEnsemble image source auxiliary channels names channelNames tableChannels).channels)
@@ -67,32 +36,25 @@ theorem interactions_split_new (witness : EnsembleWitness (ensemble image source
         channel witness.data.publicEnvironment = []
     rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ registered]
     exact LocalCore.boundaryVerifier_silent image source channel fresh _
-  simp only [EnsembleWitness.interactionsWith, verifierSilent, List.nil_append,
-    EnsembleWitness.toTables, Tables.interactionsWith]
-  have split := List.take_append_drop 63 witness.tables
-  rw [← split, List.flatMap_append]
-  congr 1
-  have length := prefix_length witness
-  have prefixTables : witness.tables.take 63 = List.ofFn (fun index : Fin 63 =>
-      witness.tables[index.val]'(by omega)) := by
-    apply List.ext_getElem
-    · simp only [List.length_take, Nat.min_eq_left length, List.length_ofFn]
-    · intro index hi hj
-      simp only [List.getElem_take, List.getElem_ofFn]
-  rw [prefixTables]
-  have actual : (List.ofFn fun index : Fin 63 =>
-      (witness.tables[index.val]'(by omega)).interactionsWith channel) =
-      List.ofFn (fun index : Fin 63 => if index.val = 58 then (hostCallTable witness).interactionsWith channel else []) := by
-    apply congrArg List.ofFn
-    funext index
-    by_cases same : index.val = 58
-    · simp only [same, ↓reduceIte, hostCallTable]
-    · rw [ite_eq_right same]
-      exact prefixTable_silent witness channel fresh permission notMembership index same
-  simp only [List.flatMap, List.map_ofFn, Function.comp_def]
-  rw [actual]
-  simp only [List.ofFn_succ, List.ofFn_zero, Fin.val_zero, Fin.val_succ, Nat.reduceEqDiff,
-    ↓reduceIte, List.flatten_cons, List.flatten_nil, List.nil_append, List.append_nil]
+  rw [auxiliaryTables_eq]
+  refine (hostCallSlot image source auxiliary).prefix_ledger witness channel
+    (ProtectedLocalCore.tables (p := p) image source).length ?_ verifierSilent ?_
+  · change 58 < (ProtectedLocalCore.tables (p := p) image source).length
+    rw [ProtectedLocalCore.tables_length]
+    decide
+  intro j early other
+  change j.val ≠ 58 at other
+  change channel ∉ ((tables image source auxiliary)[j.val]'j.isLt).circuit.channels
+  simp only [tables]
+  rw [List.getElem_append_left (by rw [List.length_set]; exact early),
+    List.getElem_set_ne (Ne.symm other)]
+  intro used
+  have support := ProtectedLocalCore.component_channels_subset image source _ (List.getElem_mem _) used
+  simp only [List.mem_cons] at support
+  rcases support with same | same | core
+  · exact permission same
+  · exact notMembership same
+  · exact fresh core
 
 /-- HostCall is a fresh private channel of the native extension. -/
 theorem hostCall_fresh :
