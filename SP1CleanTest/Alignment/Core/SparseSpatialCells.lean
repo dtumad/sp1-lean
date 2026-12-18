@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.SparseSpatialCells
+meta import SP1CleanTest.Alignment.Core.SparseObservedRows
 import SP1Clean.Export.SparseSpatialCells
 import SP1CleanTest.Alignment.Core.SparseObservedRows
 
@@ -18,7 +20,7 @@ open NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
 
-private def physical? : Option (Nat × Nat × Nat × Bool × Bool) := do
+def physical? : Option (Nat × Nat × Nat × Bool × Bool) := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   match SparseTape.compileAllocation? ctx events with
@@ -41,6 +43,6 @@ private def physical? : Option (Nat × Nat × Nat × Bool × Bool) := do
 
 /-- Three occurrences share one actual fixed word. The final registered tables discharge
 all four retallied channels at the public header. -/
-example : physical? = some (123,4,3,true,true) := by native_decide
+theorem observed_cells : physical? = some (123,4,3,true,true) := by native_decide
 
 end SP1CleanTest.Alignment.Core.SparseSpatialCells

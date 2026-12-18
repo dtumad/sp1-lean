@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.SparseHintPeakRows
+meta import SP1CleanTest.Alignment.Core.SparseObservedRows
 import SP1Clean.Export.SparseHintPeakRows
 public import SP1CleanTest.Alignment.Core.SparseObservedRows
 
@@ -24,7 +26,7 @@ private def occurrences (table : Table SP1Field) (name : String) (direction : Ch
 private def receipt (pointer count bytes readers : Nat) : Array SP1Field × Nat :=
   ((toElements (Receipt.encode (p := SP1Prime) pointer ⟨count,bytes⟩)).toArray,readers)
 
-private def peaks? : Option Bool := do
+def peaks? : Option Bool := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   match SparseTape.compileHintPeaks? ctx events with
@@ -42,6 +44,6 @@ private def peaks? : Option Bool := do
     | _, _, _ => none
 
 /-- The unqueried final root still carries the complete four-hint, twelve-byte suffix. -/
-example : peaks? = some true := by native_decide
+theorem measured_peaks : peaks? = some true := by native_decide
 
 end SP1CleanTest.Alignment.Core.SparseHintPeakRows
