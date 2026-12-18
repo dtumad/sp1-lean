@@ -35,7 +35,7 @@ attribute [local irreducible] marked
 
 /-- The same source slot after installing its signed RAM or host publication. -/
 @[expose] def markedSource (f : Publisher) : TableSlot (marked ctx).tables (publisher ctx f) :=
-  TableSlot.ofGetElem? (marked_at ctx f)
+  TableSlot.ofGetElem? (i := (position f)) (by exact marked_at ctx f)
 
 private theorem slot_cells {a b : Ensemble SP1Field SP1PublicIO} {keep : RawChannel SP1Field → Prop} {x y : Component SP1Field}
     (same : Ensemble.SameRows keep a b) (w : EnsembleWitness b) (left : TableSlot a.tables x) (right : TableSlot b.tables y)

@@ -15,8 +15,6 @@ public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
-private abbrev charge (ctx : InstalledAssembly.Context) := CumulativeBudget.chargeChannel (p := SP1Prime) (names ctx)
-private abbrev state (ctx : InstalledAssembly.Context) := CumulativeBudget.stateChannel (p := SP1Prime) (names ctx)
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -66,7 +64,9 @@ theorem funded_slot_cells {c : Component SP1Field} (w : EnsembleWitness (base ct
 private theorem assemble_funding (old : EnsembleWitness (withCumulativeResources ctx)) (w : EnsembleWitness (assembly ctx))
     (paid : CompilerFunding ctx old) (header : w.publicInput = old.publicInput) (constraints : w.Constraints)
     (prior : ∀ ch ∈ (base ctx).channels, w.interactionsWith ch = old.interactionsWith ch)
-    (meters : ∀ ch ∈ [(charge ctx).toRaw,(state ctx).toRaw], (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧
+    (meters : ∀ ch ∈ [(CumulativeBudget.chargeChannel (p := SP1Prime) (names ctx)).toRaw,
+        (CumulativeBudget.stateChannel (names ctx)).toRaw],
+      (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧
       LogUpBalanced (w.interactionsWith ch)) : CompilerFunding ctx w := by
   have byteReg : Channels.byteChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_byte_registered ctx)
   have programReg : Channels.programChannel.toRaw ∈ (base ctx).channels := List.mem_cons_of_mem _ (spatial_program_registered ctx)

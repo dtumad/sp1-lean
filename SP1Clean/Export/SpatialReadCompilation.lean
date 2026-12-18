@@ -182,8 +182,8 @@ private theorem place
   · rw [arrays,slice_prefix _ _ _ _ (by omega),placed.2]
     exact List.take_of_length_le (by simp [Block.added])
 
-attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly install
+  OrderedGaps.withSnapshots fundedWitness
 
 /-- The same extended witness preserves every previously registered ledger and pays
 the selected table costs at its actual physical heights. -/

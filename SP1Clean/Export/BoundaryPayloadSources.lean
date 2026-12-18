@@ -23,12 +23,13 @@ abbrev prior := HintPeaks.assembly
 /-- Either a genuine RAM port or one retiring host header. -/
 abbrev Publisher := Sum RamSources.Family HostSources.Family
 
-private def ramSource : RamSources.Family → WriteProbe.AccessInventory.Source
+/-- The original access source of a RAM publisher before payload decoration. -/
+@[expose] def ramSource : RamSources.Family → WriteProbe.AccessInventory.Source
   | .ordinary id _ => .ordinary id
   | .hint last => .host (.word last)
 
 /-- Original supervisor slot to be relabeled. -/
-def position : Publisher → ℕ
+@[expose] def position : Publisher → ℕ
   | .inl ram => WriteSourceRegistry.position (ramSource ram)
   | .inr .hintRead => 63
   | .inr .write => 106

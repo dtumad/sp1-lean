@@ -90,7 +90,8 @@ theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ 
 
 end
 
-private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+/-- The extension keeps the original rows and is silent on the retained channels. -/
+theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx

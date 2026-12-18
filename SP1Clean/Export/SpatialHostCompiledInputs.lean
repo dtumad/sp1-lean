@@ -58,7 +58,7 @@ theorem compiled_hint_inputs {w : EnsembleWitness (base ctx)} {data}
   have bounded := read_valid run
   have spans (r) (m : r ∈ xs) : HintReadSpan.Spec r.span := (bounded r m).2.2.2.2.2.2.2.1
   have active : (guardedRows (F := SP1Field) xs).filter (fun r => decide (r.2 = 1)) = xs.map (fun r => (r,1)) := by
-    simp [guardedRows,List.filter_map,Function.comp_def]
+    simp [guardedRows_eq,List.filter_map,Function.comp_def]
   have sizes (r) (m : r ∈ xs) : Address.toNat r.span.count = Word.toNat r.call.arg2 / 8 + 1 := by
     rw [(spans r m).2.2.2.2.2.2,(bounded r m).2.2.2.1]
   rw [issued]
