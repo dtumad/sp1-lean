@@ -50,4 +50,14 @@ theorem Retirement.padding_valid (limit : ℕ) : padding.Valid limit := by
   · simpa only [padding, advance, Address.zero_limbs] using zeroAdd
   · simpa only [padding, Address.ofNat_zero] using Address.bounded_ofNat (p := SP1Prime) 0
 
+/- Disabled rows issue no transfers, host calls, continuations or retirements. -/
+theorem Ram.padding_inactive : padding.active = 0 := by rfl
+
+theorem Host.padding_inactive : padding.active = 0 := by rfl
+
+theorem Part.padding_gates : padding.active = 0 ∧ padding.more = 0 ∧ padding.last = 0 :=
+  ⟨zero_add 0, rfl, rfl⟩
+
+theorem Retirement.padding_inactive : padding.active = 0 := by rfl
+
 end SP1Clean.BoundaryPayload

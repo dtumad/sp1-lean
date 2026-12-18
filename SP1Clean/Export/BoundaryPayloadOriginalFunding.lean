@@ -15,7 +15,7 @@ messages. The full physical publication ledger still contains all disabled rows.
 public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat BoundaryPayload Semantics
+open Circuit Air.Flat WitnessGeneration BoundaryPayload Semantics
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HintPeaks.assembly marked assembly
@@ -84,13 +84,13 @@ theorem source_funding (w : EnsembleWitness (prior ctx)) (gs : List RetirementGr
   · rw [extendWitness,(appended ctx).extend_ledger,ram_published,(preserved ctx).transport_symm,added_ledger ctx _ _ _ valid,
       SuffixRows.ram_ledger]
     simp only [Inputs.encoded,List.map_map,Function.comp_def]
-    apply ramChannel.gated_logUp_of_perm ramSrc Prod.fst Prod.snd (padded input.ram Ram.padding) Ram.active Ram.transfer
+    apply ramChannel.gated_logUp_of_perm ramSrc Prod.fst Prod.snd (demandRows input.ram Ram.padding) Ram.active Ram.transfer
     · intro x m
       obtain ⟨f,_,mem⟩ := List.mem_flatMap.mp m
       exact known.ramBits f x mem
-    · exact padded_all input.ram Ram.padding (fun r => IsBool r.active) (fun r m => (ok.1 r m).1.1) (Or.inl rfl)
-    · change ((live ramSrc Prod.fst).map Prod.snd).Perm ((live (padded input.ram Ram.padding) Ram.active).map _)
-      rw [ramEq,padded_active input.ram Ram.padding Ram.active rfl (fun r m => (ok.1 r m).2)]
+    · exact demandRows_all input.ram Ram.padding (fun r => IsBool r.active) (fun r m => (ok.1 r m).1.1) Ram.padding_valid.1
+    · change ((live ramSrc Prod.fst).map Prod.snd).Perm ((live (demandRows input.ram Ram.padding) Ram.active).map _)
+      rw [ramEq,padded_active input.ram Ram.padding Ram.active Ram.padding_inactive (fun r m => (ok.1 r m).2)]
       apply List.Perm.of_eq
       change ramRecords ctx w = ((ramRecords ctx w).map Ram.encode).map Ram.transfer
       rw [List.map_map]
@@ -98,13 +98,13 @@ theorem source_funding (w : EnsembleWitness (prior ctx)) (gs : List RetirementGr
       exact List.map_congr_left (fun m mem => ((Ram.encode_transfer m (known.ram m mem).1 (known.ram m mem).2.1).1).symm)
   · rw [extendWitness,(appended ctx).extend_ledger,host_published,(preserved ctx).transport_symm,added_ledger ctx _ _ _ valid,
       SuffixRows.host_ledger]
-    apply headerChannel.gated_logUp_of_perm hostSrc Prod.fst Prod.snd (padded input.host Host.padding) Host.active Host.header
+    apply headerChannel.gated_logUp_of_perm hostSrc Prod.fst Prod.snd (demandRows input.host Host.padding) Host.active Host.header
     · intro x m
       obtain ⟨f,_,mem⟩ := List.mem_flatMap.mp m
       exact known.hostBits f x mem
-    · exact padded_all input.host Host.padding (fun r => IsBool r.active) (fun r m => (ok.2 r m).1.1) (Or.inl rfl)
-    · change ((live hostSrc Prod.fst).map Prod.snd).Perm ((live (padded input.host Host.padding) Host.active).map _)
-      rw [hostEq,padded_active input.host Host.padding Host.active rfl (fun r m => (ok.2 r m).2)]
+    · exact demandRows_all input.host Host.padding (fun r => IsBool r.active) (fun r m => (ok.2 r m).1.1) Host.padding_valid.1
+    · change ((live hostSrc Prod.fst).map Prod.snd).Perm ((live (demandRows input.host Host.padding) Host.active).map _)
+      rw [hostEq,padded_active input.host Host.padding Host.active Host.padding_inactive (fun r m => (ok.2 r m).2)]
       apply List.Perm.of_eq
       change hostRecords ctx w = ((hostRecords ctx w).map Host.fromHeader).map Host.header
       rw [List.map_map]

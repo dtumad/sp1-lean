@@ -17,7 +17,7 @@ gate. The same installed witness retains the original local constraints.
 public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat BoundaryPayload
+open Circuit Air.Flat WitnessGeneration BoundaryPayload
 variable (ctx : InstalledAssembly.Context)
 
 /-- Semantic conditions used to build the five checked native components, prior to channel funding. -/
@@ -51,15 +51,15 @@ theorem compiled_constraints (w : EnsembleWitness (prior ctx)) (checked : w.Cons
 
 /-- The complete physical receipt arrays in installed order retain all padded inputs. -/
 @[expose] def Inputs.encoded (input : Inputs) : SuffixRows :=
-  ⟨(padded input.ram Ram.padding).map (fun r => (r,r.measured)),padded input.host Host.padding,
-    padded input.parts BoundaryPayload.Part.padding,padded (compileRetirements 0 input.groups) Retirement.padding,
+  ⟨(demandRows input.ram Ram.padding).map (fun r => (r,r.measured)),demandRows input.host Host.padding,
+    demandRows input.parts BoundaryPayload.Part.padding,demandRows (compileRetirements 0 input.groups) Retirement.padding,
     (Address.ofNat (finalRank 0 input.groups),1)⟩
 
 private theorem ram_interactions (rows : List (Ram SP1Field)) (data : ProverData SP1Field) (fit)
     (ok : ∀ r ∈ rows, IsBool r.active ∧ r.clock.Bounded ∧ r.prior.isU64 ∧ r.next.isU64) :
-    (ramTable rows data fit).interactions = (padded rows Ram.padding).flatMap (fun r =>
+    (ramTable rows data fit).interactions = (demandRows rows Ram.padding).flatMap (fun r =>
       [ramChannel.pulledIfValue r.active r.transfer,contributionChannel.pushedIfValue r.active r.measured]) := by
-  apply Table.interactions_of_readback _ ramComponent rfl _ _ (ramTable_inputs _ _ _ _) (ramTable_checked _ _ _ ok)
+  apply Table.interactions_of_readback _ ramComponent (ramTable_component ..) _ _ (ramTable_inputs _ _ _ _) (ramTable_checked _ _ _ ok)
   intro env checked
   have out := (ram_checked env checked).2.2.2.2
   simpa only [Ram.measured,out] using ram_values env
@@ -74,14 +74,14 @@ theorem added_ledger (data : ProverData SP1Field) (input : Inputs) (fit : input.
   let f := ctx.target.resources .boundaryBytes
   let ss := compileRetirements 0 input.groups
   let rr := finalRank 0 input.groups
-  have h := Table.interactions_of_readback (hostTable input.host data fit.2.1) hostComponent rfl _
+  have h := Table.interactions_of_readback (hostTable input.host data fit.2.1) hostComponent (hostTable_component ..) _
     (fun r => [headerChannel.pulledIfValue r.active r.header,contributionChannel.pushedIfValue r.active r.receipt])
     (hostTable_inputs _ _ _ _) (hostTable_checked _ _ _ valid.host) (fun env _ => host_values env)
-  have p := Table.interactions_of_readback (partTable input.parts data fit.2.2.1) partComponent rfl _
+  have p := Table.interactions_of_readback (partTable input.parts data fit.2.2.1) partComponent (partTable_component ..) _
     (fun r => [contributionChannel.pulledIfValue r.active r.receipt,prefixChannel.pulledIfValue r.active r.before,
       prefixChannel.pushedIfValue r.more r.next,summaryChannel.pushedIfValue r.last r.next])
     (partTable_inputs _ _ _ _) (partTable_checked _ _ _ (all_parts _ _ 0 _ _ valid.tape)) (fun env _ => part_values env)
-  have s := Table.interactions_of_readback (retirementTable l ss data fit.2.2.2) (retirementComponent l) rfl _
+  have s := Table.interactions_of_readback (retirementTable l ss data fit.2.2.2) (retirementComponent l) (retirementTable_component ..) _
     (fun r => [summaryChannel.pulledIfValue r.active r.summary,prefixChannel.pushedIfValue r.active r.start,
       cutChannel.pulledIfValue r.active (r.previousRank,r.change.amounts.before),cutChannel.pushedIfValue r.active (r.nextRank,r.change.amounts.after)])
     (retirementTable_inputs _ _ _ _ _) (retirementTable_checked _ _ _ _ (fun r m => (compileRetirements_valid _ _ _ _ _ valid.tape r m).1))

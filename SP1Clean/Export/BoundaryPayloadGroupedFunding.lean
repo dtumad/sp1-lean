@@ -16,14 +16,14 @@ disabled sites.
 public section
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat BoundaryPayload
+open Circuit Air.Flat WitnessGeneration BoundaryPayload
 private def selected {R : Type*} (xs : List R) (gate : R → SP1Field) := xs.filter (fun r => gate r = 1)
 
 attribute [local instance 2000] FiniteField.instDecidableEq
 
 private theorem padded_filter {A : Type*} (rows : List A) (pad : A) (gate : A → SP1Field) (zero : gate pad = 0) :
-    live (padded rows pad) gate = live rows gate := by
-  unfold padded live
+    live (demandRows rows pad) gate = live rows gate := by
+  unfold demandRows live
   rw [List.filter_append]
   have erase (n : ℕ) : (List.replicate n pad).filter (fun a => decide (gate a = 1)) = [] := by
     induction n with
@@ -33,7 +33,7 @@ private theorem padded_filter {A : Type*} (rows : List A) (pad : A) (gate : A �
 
 /-- Filtering a native activity gate recovers every real row and removes exactly its disabled padding. -/
 theorem padded_active {A : Type*} (rows : List A) (pad : A) (gate : A → SP1Field) (zero : gate pad = 0)
-    (one : ∀ a ∈ rows, gate a = 1) : live (padded rows pad) gate = rows := by
+    (one : ∀ a ∈ rows, gate a = 1) : live (demandRows rows pad) gate = rows := by
   rw [padded_filter rows pad gate zero]
   exact List.filter_eq_self.mpr (fun a mem => decide_eq_true (one a mem))
 
@@ -92,35 +92,35 @@ theorem Inputs.grouped_funding (ctx : InstalledAssembly.Context) (input : Inputs
   let stops : Cut SP1Field := (rs.endpoint.1,Address.ofNat (ctx.target.resources .boundaryBytes))
   have parts := tape_parts _ _ _ _ valid.tape
   have ret := compileRetirements_valid _ _ _ _ _ valid.tape
-  have realParts := padded_active ps BoundaryPayload.Part.padding BoundaryPayload.Part.active (zero_add 0) (fun r m => (parts r m).2)
-  have realSteps := padded_active steps Retirement.padding Retirement.active rfl (fun r m => (ret r m).2)
-  have partYes : ∀ r ∈ rs.parts, r.Valid := padded_all ps _ _ (fun r m => (parts r m).1) BoundaryPayload.Part.padding_valid
-  have stepYes : ∀ r ∈ rs.retirements, IsBool r.active := padded_all steps _ _ (fun r m => (ret r m).1.1) (Or.inl rfl)
+  have realParts := padded_active ps BoundaryPayload.Part.padding BoundaryPayload.Part.active BoundaryPayload.Part.padding_gates.1 (fun r m => (parts r m).2)
+  have realSteps := padded_active steps Retirement.padding Retirement.active Retirement.padding_inactive (fun r m => (ret r m).2)
+  have partYes : ∀ r ∈ rs.parts, r.Valid := demandRows_all ps _ _ (fun r m => (parts r m).1) BoundaryPayload.Part.padding_valid
+  have stepYes : ∀ r ∈ rs.retirements, IsBool r.active := demandRows_all steps _ _ (fun r m => (ret r m).1.1) (Or.inl Retirement.padding_inactive)
   have partBits (r) (m : r ∈ rs.parts) := (partYes r m).2.2.1
   have prefixPay := tape_prefix_ledgers input.groups _ _ _ _ valid.tape
   have more : live rs.parts BoundaryPayload.Part.more = selected ps BoundaryPayload.Part.more := by
     rw [live_same ps]
-    exact padded_filter ps _ _ rfl
+    exact padded_filter ps _ _ BoundaryPayload.Part.padding_gates.2.1
   have last : live rs.parts BoundaryPayload.Part.last = selected ps BoundaryPayload.Part.last := by
     rw [live_same ps]
-    exact padded_filter ps _ _ rfl
+    exact padded_filter ps _ _ BoundaryPayload.Part.padding_gates.2.2
   have realRam : (live rs.ram (fun r => r.1.active)).map Prod.snd = input.ram.map Ram.measured := by
-    change (((padded input.ram Ram.padding).map (fun r => (r,r.measured))).filter _).map Prod.snd = _
+    change (((demandRows input.ram Ram.padding).map (fun r => (r,r.measured))).filter _).map Prod.snd = _
     simp only [List.filter_map,List.map_map,Function.comp_def]
-    exact congrArg (List.map Ram.measured) (padded_active _ Ram.padding Ram.active rfl ramLive)
-  have realHost : live rs.host Host.active = input.host := padded_active _ Host.padding Host.active rfl hostLive
+    exact congrArg (List.map Ram.measured) (padded_active _ Ram.padding Ram.active Ram.padding_inactive ramLive)
+  have realHost : live rs.host Host.active = input.host := padded_active _ Host.padding Host.active Host.padding_inactive hostLive
   have ramBits (x : Ram SP1Field × Contribution SP1Field) (m : x ∈ rs.ram) : IsBool x.1.active := by
-    change x ∈ (padded input.ram Ram.padding).map (fun r => (r,r.measured)) at m
+    change x ∈ (demandRows input.ram Ram.padding).map (fun r => (r,r.measured)) at m
     obtain ⟨r,mr,rfl⟩ := List.mem_map.mp m
-    exact padded_all input.ram Ram.padding (fun r => IsBool r.active) (fun r m => (valid.ram r m).1) (Or.inl rfl) r mr
+    exact demandRows_all input.ram Ram.padding (fun r => IsBool r.active) (fun r m => (valid.ram r m).1) Ram.padding_valid.1 r mr
   have hostBits (r) (m : r ∈ rs.host) : IsBool r.active :=
-    padded_all input.host Host.padding (fun r => IsBool r.active) (fun r m => (valid.host r m).1) (Or.inl rfl) _ m
+    demandRows_all input.host Host.padding (fun r => IsBool r.active) (fun r m => (valid.host r m).1) Host.padding_valid.1 _ m
   refine ⟨?_,?_,?_,?_⟩
   · rw [SuffixRows.contribution_ledger]
     apply two_sources contributionChannel rs.ram (fun r => r.1.active) Prod.snd rs.host Host.active Host.receipt rs.parts
       BoundaryPayload.Part.active BoundaryPayload.Part.receipt ramBits hostBits partBits
     rw [realRam,realHost]
-    change (List.Perm (input.ram.map Ram.measured ++ input.host.map Host.receipt) ((live (padded ps BoundaryPayload.Part.padding) BoundaryPayload.Part.active).map BoundaryPayload.Part.receipt))
+    change (List.Perm (input.ram.map Ram.measured ++ input.host.map Host.receipt) ((live (demandRows ps BoundaryPayload.Part.padding) BoundaryPayload.Part.active).map BoundaryPayload.Part.receipt))
     rw [realParts]
     exact receipts.symm.trans (List.Perm.of_eq (tape_receipts input.groups).symm)
   · rw [SuffixRows.prefix_ledger]
@@ -134,19 +134,19 @@ theorem Inputs.grouped_funding (ctx : InstalledAssembly.Context) (input : Inputs
     refine two_sources prefixChannel rs.retirements Retirement.active Retirement.start rs.parts BoundaryPayload.Part.more BoundaryPayload.Part.next rs.parts
       BoundaryPayload.Part.active BoundaryPayload.Part.before stepYes (fun r m => (partYes r m).1) partBits ?_ msg
     rw [more]
-    change (((live (padded steps Retirement.padding) Retirement.active).map _ ++ _).Perm ((live (padded ps BoundaryPayload.Part.padding) BoundaryPayload.Part.active).map _))
+    change (((live (demandRows steps Retirement.padding) Retirement.active).map _ ++ _).Perm ((live (demandRows ps BoundaryPayload.Part.padding) BoundaryPayload.Part.active).map _))
     rw [realSteps,realParts]
     exact prefixPay.1
   · rw [SuffixRows.summary_ledger]
     refine summaryChannel.gated_logUp_of_perm _ _ _ _ _ _ (fun r m => (partYes r m).2.1) stepYes ?_
-    change ((live rs.parts BoundaryPayload.Part.last).map _).Perm ((live (padded steps Retirement.padding) Retirement.active).map _)
+    change ((live rs.parts BoundaryPayload.Part.last).map _).Perm ((live (demandRows steps Retirement.padding) Retirement.active).map _)
     rw [last,realSteps]
     exact List.Perm.of_eq prefixPay.2
   · rw [SuffixRows.cut_ledger]
     have reversal : [cutChannel.pulledValue stops,cutChannel.pushedValue opens].Perm [cutChannel.pushedValue opens,cutChannel.pulledValue stops] :=
       .swap _ _ []
     have pay := (cutChannel.gatedTransitionLedger_balanced_iff opens stops rs.retirements Retirement.active Retirement.edge stepYes).mpr (by
-      change (opens :: (live (padded steps Retirement.padding) Retirement.active).map _).Perm (stops :: (live (padded steps Retirement.padding) Retirement.active).map _)
+      change (opens :: (live (demandRows steps Retirement.padding) Retirement.active).map _).Perm (stops :: (live (demandRows steps Retirement.padding) Retirement.active).map _)
       rw [realSteps]
       exact compileRetirements_edges _ _ _ _ _ valid.tape)
     have funded := pay.logUp_of_isBool (by

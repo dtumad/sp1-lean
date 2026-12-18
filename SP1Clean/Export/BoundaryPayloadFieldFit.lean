@@ -93,13 +93,13 @@ theorem compiled_field_fit {ctx : InstalledAssembly.Context} {events : List Exec
     rs.length hs.length gs.length eventsFit bytesFit ordinary paid read write activeRam activeHost count
   let input := receiverInputs ctx w gs
   have r : input.encoded.ram.length = demandHeight rs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,List.length_map,padded_length,rs]
+    simp only [input,Inputs.encoded,receiverInputs,List.length_map,demandRows_length,rs]
   have h : input.encoded.host.length = demandHeight hs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,padded_length,List.length_map,hs]
+    simp only [input,Inputs.encoded,receiverInputs,demandRows_length,List.length_map,hs]
   have p : input.encoded.parts.length = demandHeight (rs.length + hs.length) := by
-    simp only [input,Inputs.encoded,Inputs.parts,receiverInputs,padded_length,parts]
+    simp only [input,Inputs.encoded,Inputs.parts,receiverInputs,demandRows_length,parts]
   have t : input.encoded.retirements.length = demandHeight gs.length := by
-    simp only [input,Inputs.encoded,receiverInputs,padded_length,compileRetirements_length]
+    simp only [input,Inputs.encoded,receiverInputs,demandRows_length,compileRetirements_length]
   apply fit_all ctx w oldFit input fit valid
   · rwa [r]
   · rwa [h]

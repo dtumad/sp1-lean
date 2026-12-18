@@ -29,7 +29,8 @@ attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly
 
 /-- Test the exact submitted tape and every raw AIR obligation on one native witness. -/
 @[expose] def checkExecution (w : EnsembleWitness (assembly ctx)) (candidate : List ExecutionEvent) : Bool :=
-  let cells := ((TableSlot.ofGetElem? (ecall_at ctx)).table w).table
+  let cells := ((TableSlot.ofGetElem? (component := WriteSourceRegistry.publisher (p := SP1Prime) (.host .ecall))
+    (i := (publisherIndex (.host .ecall)).val) (by exact ecall_at ctx)).table w).table
   (description ctx).checkWitness w && EventTape.check ctx.source.clock ctx.target.clock (callsOfRows cells) candidate
 
 /-- At the supplied physical heights, Boolean acceptance checks the full raw constraints
