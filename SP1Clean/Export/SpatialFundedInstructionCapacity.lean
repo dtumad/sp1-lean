@@ -22,18 +22,19 @@ private noncomputable abbrev atSlot (w : EnsembleWitness (withCumulativeResource
 
 private theorem preserved (i : Fin 123) (outside : i.val < 32 ∨ 55 ≤ i.val) :
     atSlot (ByteFunding.replace ctx w typed) i = atSlot w i := by
-  let slot := TableSlot.ofIndex (withCumulativeResources ctx).tables ⟨i.val, by
-    rw [withCumulativeResources_count]
-    exact i.isLt⟩
-  exact ByteFunding.table_ledger ctx w typed slot outside Channels.byteChannel.toRaw
+  have atIndex (v : EnsembleWitness (withCumulativeResources ctx)) :
+      (v.tables[i.val]?).map (·.interactionsWith Channels.byteChannel.toRaw) = some (atSlot v i) := by
+    rw [List.getElem?_eq_getElem (by rw [← v.same_length,withCumulativeResources_count]; exact i.isLt)]
+    rfl
+  have same := ByteFunding.slot_ledger ctx w typed i.val outside Channels.byteChannel.toRaw
+  exact Option.some.inj ((atIndex _).symm.trans (same.trans (atIndex _)))
 
-/-- Funding the 23 Byte providers leaves the 35-table physical reservation exactly unchanged. -/
-theorem instructionAndReadByteSites_after_funding :
-    instructionAndReadByteSites ctx (ByteFunding.replace ctx w typed) = instructionAndReadByteSites ctx w := by
-  let next := ByteFunding.replace ctx w typed
+private theorem reservation_congr (next : EnsembleWitness (withCumulativeResources ctx))
+    (same : ∀ i : Fin 123, i.val < 32 ∨ 55 ≤ i.val → atSlot next i = atSlot w i) :
+    instructionAndReadByteSites ctx next = instructionAndReadByteSites ctx w := by
   have original (i : Fin 98) (outside : i.val < 32 ∨ 55 ≤ i.val) :
       (originalTable ctx next i).interactionsWith Channels.byteChannel.toRaw = (originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw :=
-    preserved w typed ⟨i.val,by omega⟩ outside
+    same ⟨i.val,by omega⟩ outside
   have shared (v : EnsembleWitness (withCumulativeResources ctx)) :
       ((sharedByteSlots ctx v).map (fun i => (v.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)) =
         ([1,4,95,102,104] : List (Fin 123)).map (fun i => (atSlot v i).length) := rfl
@@ -41,7 +42,7 @@ theorem instructionAndReadByteSites_after_funding :
       ([1,4,95,102,104] : List (Fin 123)).map (fun i => (atSlot w i).length) := by
     apply List.map_congr_left
     intro i member
-    apply congrArg List.length (preserved w typed i ?_)
+    apply congrArg List.length (same i ?_)
     simp only [List.mem_cons,List.not_mem_nil,or_false] at member
     rcases member with rfl | rfl | rfl | rfl | rfl <;> decide
   have hints : (hintReadTables next).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = (hintReadTables w).flatMap (·.interactionsWith Channels.byteChannel.toRaw) := by
@@ -57,7 +58,12 @@ theorem instructionAndReadByteSites_after_funding :
     change 7 + InstructionChipId.all.idxOf id < 32
     have h : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr member
     omega
-  change instructionAndReadByteSites ctx next = _
-  simp only [instructionAndReadByteSites,shared,sameShared,hints,cpu,opening_byte_ledger]
+  unfold instructionAndReadByteSites
+  rw [shared,shared,sameShared,hints,cpu,opening_byte_ledger,opening_byte_ledger]
+
+/-- Funding the 23 Byte providers leaves the 35-table physical reservation exactly unchanged. -/
+theorem instructionAndReadByteSites_after_funding :
+    instructionAndReadByteSites ctx (ByteFunding.replace ctx w typed) = instructionAndReadByteSites ctx w := by
+  exact reservation_congr w _ (preserved w typed)
 
 end SP1Clean.Export.NativeShard.SpatialReads
