@@ -15,7 +15,7 @@ public section
 
 namespace SP1Clean.Export.WriteOrdinaryReceipts
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
-private abbrev push (r : RoutedEvent) := InstructionReceipt.channel.pushedValue r.rawPushState.toMessage
+private abbrev push (r : RoutedEvent) : Interaction SP1Field := InstructionReceipt.channel.pushedValue r.rawPushState.toMessage
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
@@ -39,21 +39,8 @@ theorem instruction_block (bus : RawChannel SP1Field) :
         (WriteMixedControlTables.install run routed data bank))) (.ordinary id))
       (congrArg (fun c : Component SP1Field => c.operations.interactionsWith bus) ((raw_registered w _).trans
         (compiledSource_registered run routed data hint packets _).symm))
-  apply congrArg List.flatten
-  apply List.ext_getElem
-  · simp only [List.length_map,List.length_take,List.length_drop,w.same_length.symm.trans (base_length ..),
-      InstructionChipId.all_length]
-    decide
-  · intro n hl hr
-    have bound : n < 25 := by simpa only [List.length_map,InstructionChipId.all_length] using hr
-    let id := InstructionChipId.all[n]'bound
-    have idx : InstructionChipId.all.idxOf id = n := InstructionChipId.all_nodup.idxOf_getElem ⟨n, bound⟩
-    have located : (originalSlot image source target finish (.ordinary id)).index.val = 7+n :=
-      (originalSlot_index ..).trans (congrArg (7 + ·) idx)
-    simp only [List.getElem_map,List.getElem_take,List.getElem_drop]
-    apply Eq.trans _ (eqSource id)
-    apply congrArg (fun t : Table SP1Field => t.interactionsWith bus)
-    exact getElem_congr_idx located.symm
+  rw [ordinary_tables, List.flatMap_map]
+  exact List.flatMap_congr fun id _ => eqSource id
 
 /-- Cost of the independently rounded ordinary buckets and their chronological consumer. -/
 @[expose] def sites (rows : List RoutedEvent) : Nat :=
@@ -99,7 +86,7 @@ theorem compiled :
     apply Table.interactionsWith_nil_of_channel_not_mem
     change InstructionReceipt.channel.toRaw ∉ (Soundness.OrdinaryObservation.terminalComponent (p := SP1Prime) mode).circuit.channels
     rw [OrdinaryObservation.terminal_channels]
-    have distinct : InstructionReceipt.channel.toRaw ≠ SP1Clean.OrdinaryObservation.stateChannel.toRaw := ne_of_apply_ne RawChannel.name (by decide)
+    have distinct : (InstructionReceipt.channel (p := SP1Prime)).toRaw ≠ SP1Clean.OrdinaryObservation.stateChannel.toRaw := ne_of_apply_ne RawChannel.name (by decide)
     simp [distinct]
   rw [terminals,List.append_nil] at observation
   have ledger : w.interactionsWith InstructionReceipt.channel.toRaw = producers ++ consumer.interactionsWith InstructionReceipt.channel.toRaw := by

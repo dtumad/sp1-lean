@@ -1,7 +1,8 @@
 module
 
 public import SP1Clean.Export.BoundaryPayloadOrdinaryPorts
-import SP1Clean.Export.BoundaryPayloadCpuRows
+import SP1Clean.Export.BoundaryPayloadSourceCells
+import SP1Clean.Export.WriteSourceGrounding
 import SP1Clean.Export.BoundaryPayloadHintPorts
 
 /-! # The complete decoded RAM source multiset on the original witness -/
@@ -113,7 +114,8 @@ theorem ram_records (ctx : InstalledAssembly.Context) (w : EnsembleWitness (prio
   simp only [ordinary,List.flatMap_map]
   change (RamSources.instructions.attach.flatMap fun i => activeMessages (ramOccurrences ctx w (.ordinary i.val i.property))) = _
   rw [enum (fun id h => activeMessages (ramOccurrences ctx w (.ordinary id h))),LocalCore.activeInstructionRows]
-  rw [instruction_rows_from_sources (image := ctx.image) (source := ctx.source) (target := ctx.target) (final := ctx.rebasedHintQueue) host]
+  unfold cpuCore
+  rw [WriteSourceRegistry.decoded_ordinary_rows]
   simp only [List.filter_flatMap,List.filterMap_flatMap]
   apply List.flatMap_congr
   intro id _

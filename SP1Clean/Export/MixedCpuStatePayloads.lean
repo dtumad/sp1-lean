@@ -59,8 +59,7 @@ theorem bump_inputs (registers : List MemoryBumpEvent) (pushes : List StateBumpE
   unfold InstalledAssembly.bumpTables
   dsimp only []
   erw [decode]
-  change stateBumpTraceInputs pushes ++ List.replicate
-    (WitnessGeneration.demandPadding (stateBumpTraceInputs (p := SP1Prime) pushes).length) _ = _
+  unfold WitnessGeneration.demandRows
   simp only [stateBumpTraceInputs,List.length_map]
 
 /-- The physical two-site contribution of one generated normalization row. -/
@@ -121,7 +120,7 @@ theorem ecall_pairs (rows : List MixedCompiledRow) :
     (MixedSyscallTable.inputs rows).flatMap ecallPair = rows.flatMap ecallAt ++
       (List.replicate (WitnessGeneration.demandPadding (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length)
         MixedSyscallTable.padding).flatMap ecallPair := by
-  rw [MixedSyscallTable.inputs,List.flatMap_append]
+  rw [MixedSyscallTable.inputs,WitnessGeneration.demandRows,List.flatMap_append]
   apply congrArg (· ++ _)
   induction rows with
   | nil => rfl
@@ -145,7 +144,7 @@ theorem system_inputs {image : ProgramImage} {source target : ExecutionSnapshot}
     (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish) :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
-    let core := HostLocalCore.localWitness (hostWitness w)
+    let core := HostObserved.coreWitness w
     let ins := rows.map MixedCompiledRow.bumpInput
     let states := MixedBumpInput.stateRows ins
     (LocalCore.systemTable core 1).table.map (stateBumpRow core.data) =

@@ -39,7 +39,7 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
 
 /-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
 through declaration, observer, receipt and supervisor projection. -/
-theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
+theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 58)
     (enough : i.val < (cpuCore (projectObserver (declarationsOf w))).tables.length)
     (shifted : i.val < w.tables.length) :
     ((cpuCore (projectObserver (declarationsOf w))).tables[i.val]'enough).table = (w.tables[i.val]'shifted).table := by
@@ -47,7 +47,7 @@ theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
   let obs := projectObserver (declarationsOf w)
   let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
   let old := supervisor (observed obs)
-  have before (i : ℕ) (h : i < 57) : i < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
+  have before (i : ℕ) (h : i < 58) : i < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
     change i < (HostObserved.ensemble ctx.image ctx.source ctx.target final).tables.length
     rw [HostObserved.tables_length]
     omega

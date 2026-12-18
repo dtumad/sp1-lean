@@ -155,7 +155,6 @@ public import SP1Clean.Export.BoundaryPayloadHostOrigins
 public import SP1Clean.Export.BoundaryPayloadHostReplay
 public import SP1Clean.Export.BoundaryPayloadCuts
 public import SP1Clean.Export.BoundaryPayloadAdmittedCuts
-public import SP1Clean.Export.BoundaryPayloadCpuRows
 public import SP1Clean.Export.NativeHostPayloadCuts
 public import SP1Clean.Export.BoundaryPayloadInteriorBalance
 public import SP1Clean.Export.BoundaryPayloadSuffixLedgers
