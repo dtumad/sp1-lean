@@ -58,7 +58,7 @@ private def addDeferred? (ctx : Context) (ss : List SubmittedShard) : Nat → Op
 
 /-- Construct native witnesses and the physical supervisor memory tables from one tape.
 A single native identity witness serves every extra deferred record at the final snapshot. -/
-@[expose] def compileGlobalMemory? (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat) (placement : MemoryPlacement) :
+def compileGlobalMemory? (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat) (placement : MemoryPlacement) :
     Option (List SubmittedShard × List Rows) :=
   (partition? ctx events cuts).bind fun pieces =>
   (piecesInventory? ctx.image pieces).bind fun inv =>

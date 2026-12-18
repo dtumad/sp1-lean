@@ -50,7 +50,7 @@ private theorem publishRecords?_self_iff (interactions : List Interactions) (rec
 
 /-- Fill the Global count and curve digest of each template using the checked image,
 native retirement tapes and global rows. The incoming Global fields are ignored. -/
-@[expose] def publishShardInteractions? (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
+def publishShardInteractions? (image : ProgramImage) (ss : List (Context × List ExecutionEvent)) (chunks : List Rows)
     (records : List (SP1PublicValues SP1Field)) : Option (List (SP1PublicValues SP1Field)) := do
   let interactions ← shardInteractions? image ss chunks
   publishRecords? interactions records

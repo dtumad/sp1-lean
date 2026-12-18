@@ -69,7 +69,7 @@ structure LocalMemoryInput where
   input.groups.flatMap (fun g => (stockActivity g.instruction g.words).touched) ++ input.refresh.map Prod.fst
 
 /-- Emit the local rows in address order and carry the outgoing clocks to the next record. -/
-@[expose] def LocalMemoryInput.compile (input : LocalMemoryInput) (before : MemoryClocks) :
+def LocalMemoryInput.compile (input : LocalMemoryInput) (before : MemoryClocks) :
     List (Event × Event) × MemoryClocks :=
   let m := input.groups.foldl LocalMemory.retire ⟨before,∅⟩
   let final := input.refresh.foldl (fun mem (k,v,t) => mem.touch k v v t) m
