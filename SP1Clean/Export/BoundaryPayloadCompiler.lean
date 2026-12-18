@@ -49,7 +49,10 @@ instance (input : Inputs) : Decidable input.Fits := inferInstanceAs (Decidable (
      (finalRank 0 input.groups) data]
 
 theorem added_components (data : ProverData SP1Field) (input : Inputs) (fit : input.Fits) :
-    (addedTables ctx data input fit).map Table.component = extra ctx := rfl
+    (addedTables ctx data input fit).map Table.component = extra ctx := by
+  simp only [addedTables, List.map_cons, List.map_nil, ramTable_component, hostTable_component,
+    partTable_component, retirementTable_component]
+  rfl
 
 attribute [local irreducible] HintPeaks.assembly marked assembly
 

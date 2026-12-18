@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadTape
-public import ToClean.Air.DemandPadding
 
 /-! # Locally checked padding inputs for the four dynamic payload tables
 
@@ -13,7 +12,7 @@ empty demand. Zero gates carry neither a receipt nor a retirement transition.
 public section
 
 namespace SP1Clean.BoundaryPayload
-open Circuit Air.Flat WitnessGeneration
+open Circuit Air.Flat
 
 private def idleClock : ClockParts SP1Field := ⟨0,0,0,0⟩
 
@@ -50,20 +49,5 @@ theorem Retirement.padding_valid (limit : ℕ) : padding.Valid limit := by
     BoundaryPayload.encode_valid limit 0 0 0 0 (by decide) (by decide) (by decide) (by decide) rfl (Nat.zero_le _)⟩
   · simpa only [padding, advance, Address.zero_limbs] using zeroAdd
   · simpa only [padding, Address.ofNat_zero] using Address.bounded_ofNat (p := SP1Prime) 0
-
-/-- The exact demand rows of a component with an embedded native activity field. -/
-@[expose] def padded {R : Type*} (rows : List R) (padding : R) : List R := rows ++ List.replicate (demandPadding rows.length) padding
-
-/-- Each component's padding is charged to its own height. -/
-theorem padded_length {R : Type*} (rows : List R) (padding : R) : (padded rows padding).length = demandHeight rows.length := by
-  simp only [padded,List.length_append,List.length_replicate,add_demandPadding]
-
-/-- Local proofs cover all real and padded rows. -/
-theorem padded_all {R : Type*} (rows : List R) (padding : R) (P : R → Prop)
-    (real : ∀ r ∈ rows, P r) (pad : P padding) : ∀ r ∈ padded rows padding, P r := by
-  intro r mem
-  rcases List.mem_append.mp mem with old | new
-  · exact real r old
-  · exact (List.eq_of_mem_replicate new) ▸ pad
 
 end SP1Clean.BoundaryPayload

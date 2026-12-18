@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Proofs.Completeness.BoundaryPayloadPadding
+public import ToClean.Air.DemandPadding
 import ToClean.Air.GuardedDemandTable
 
 /-! # Constructing the four dynamic payload tables at their exact demand heights
@@ -17,14 +18,14 @@ open Circuit Air.Flat WitnessGeneration
 
 private def demandTable (c : Component SP1Field) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input SP1Field))
     (padding : c.Input SP1Field) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) : Table SP1Field :=
-  Table.ofInputs c (padded rows padding) data ((padded_length ..).trans_le fit) free
+  Table.ofInputs c (demandRows rows padding) data ((demandRows_length ..).trans_le fit) free
 
 private theorem demandTable_checked (c : Component SP1Field) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input SP1Field))
     (padding : c.Input SP1Field) (data : ProverData SP1Field) (fit) (P : c.Input SP1Field → Prop) (ok : ∀ x ∈ rows, P x) (pad : P padding)
     (honest : ∀ own x, P x → c.circuit.ProverAssumptions x own (.empty _)) :
     (demandTable c free rows padding data fit).Constraints := by
-  apply (Table.ofInputs_valid c (padded rows padding) data ((padded_length ..).trans_le fit) free _).1
-  exact fun x m => honest _ _ (padded_all rows padding P ok pad x m)
+  apply (Table.ofInputs_valid c (demandRows rows padding) data ((demandRows_length ..).trans_le fit) free _).1
+  exact fun x m => honest _ _ (demandRows_all rows padding P ok pad x m)
 
 /-- Physical RAM table receiving every active original transfer. -/
 def ramTable (rows : List (Ram SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :=
@@ -42,25 +43,37 @@ def partTable (rows : List (Part SP1Field)) (data : ProverData SP1Field) (fit : 
 def retirementTable (limit : ℕ) (rows : List (Retirement SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :=
   demandTable (retirementComponent limit) (fun _ => trivial) rows Retirement.padding data fit
 
+theorem ramTable_component (rows : List (Ram SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :
+    (ramTable rows data fit).component = ramComponent := by rfl
+
+theorem hostTable_component (rows : List (Host SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :
+    (hostTable rows data fit).component = hostComponent := by rfl
+
+theorem partTable_component (rows : List (Part SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :
+    (partTable rows data fit).component = partComponent := by rfl
+
+theorem retirementTable_component (limit : ℕ) (rows : List (Retirement SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) :
+    (retirementTable limit rows data fit).component = retirementComponent limit := by rfl
+
 private theorem demand_inputs (c : Component SP1Field) (free : ∀ rs, c.FixedRowsMatch rs) (rows : List (c.Input SP1Field))
     (padding : c.Input SP1Field) (data evaluation : ProverData SP1Field) (fit) :
-    (demandTable c free rows padding data fit).table.map (fun a => c.rowInput (.fromArray a evaluation)) = padded rows padding :=
-  Table.build_inputs c _ _ _ ((padded_length ..).trans_le fit) (free _) (c.inputData_consistent _ data) evaluation
+    (demandTable c free rows padding data fit).table.map (fun a => c.rowInput (.fromArray a evaluation)) = demandRows rows padding :=
+  Table.build_inputs c _ _ _ ((demandRows_length ..).trans_le fit) (free _) (c.inputData_consistent _ data) evaluation
 
 theorem ramTable_inputs (rows : List (Ram SP1Field)) (data evaluation : ProverData SP1Field) (fit) :
-    (ramTable rows data fit).table.map (fun a => ramComponent.rowInput (.fromArray a evaluation)) = padded rows Ram.padding :=
+    (ramTable rows data fit).table.map (fun a => ramComponent.rowInput (.fromArray a evaluation)) = demandRows rows Ram.padding :=
   demand_inputs ramComponent _ rows Ram.padding data evaluation fit
 
 theorem hostTable_inputs (rows : List (Host SP1Field)) (data evaluation : ProverData SP1Field) (fit) :
-    (hostTable rows data fit).table.map (fun a => hostComponent.rowInput (.fromArray a evaluation)) = padded rows Host.padding :=
+    (hostTable rows data fit).table.map (fun a => hostComponent.rowInput (.fromArray a evaluation)) = demandRows rows Host.padding :=
   demand_inputs hostComponent _ rows Host.padding data evaluation fit
 
 theorem partTable_inputs (rows : List (Part SP1Field)) (data evaluation : ProverData SP1Field) (fit) :
-    (partTable rows data fit).table.map (fun a => partComponent.rowInput (.fromArray a evaluation)) = padded rows Part.padding :=
+    (partTable rows data fit).table.map (fun a => partComponent.rowInput (.fromArray a evaluation)) = demandRows rows Part.padding :=
   demand_inputs partComponent _ rows Part.padding data evaluation fit
 
 theorem retirementTable_inputs (l : ℕ) (rows : List (Retirement SP1Field)) (data evaluation : ProverData SP1Field) (fit) :
-    (retirementTable l rows data fit).table.map (fun a => (retirementComponent l).rowInput (.fromArray a evaluation)) = padded rows Retirement.padding :=
+    (retirementTable l rows data fit).table.map (fun a => (retirementComponent l).rowInput (.fromArray a evaluation)) = demandRows rows Retirement.padding :=
   demand_inputs (retirementComponent l) _ rows Retirement.padding data evaluation fit
 
 attribute [local irreducible] demandTable
