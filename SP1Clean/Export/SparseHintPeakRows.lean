@@ -72,9 +72,9 @@ private theorem entries_store {entries : List Entry}
 funded occupancy tables, including their padding and all source multiplicities. -/
 theorem compileHintPeaks?_of_allocation {base : EnsembleWitness (HintPeaks.prior ctx)}
     (compiled : compileAllocation? ctx events = some base) {entries : List Entry}
-    (made : native? ctx.image ctx.source events (HintQueueReaders.freshDemand (run execution preset)).readers = some entries) :
+    (made : native? ctx.image ctx.source events (HintQueueReaders.freshDemand (execution.1.1.mono (InstalledAssembly.nativeBounds preset))).readers = some entries) :
     let n := InstalledAssembly.nativeBounds preset
-    let admitted := run execution preset
+    let admitted := execution.1.1.mono n
     let data := ProverData.empty SP1Field
     let readers := (HintQueueReaders.freshDemand admitted).readers
     let store := (HintQueueReaders.finalCursor admitted).1

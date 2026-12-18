@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.ShardExecutionChain
+meta import SP1CleanTest.Alignment.Core.SparseObservedRows
 public import SP1Clean.Export.ShardExecutionChain
 public import SP1Clean.Export.BoundaryPayloadSchedule
 public import SP1Clean.Export.BoundaryPayloadTape
