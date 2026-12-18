@@ -27,6 +27,11 @@ def StatementCheck.channel (ctx : InstalledAssembly.Context) : StatementCheck â†
   | .commitment => (commitmentCheck ctx).channel (withDeclarations ctx)
   | .resources => (resourceCheck ctx).channel (withCommitment ctx)
 
+/-- Physical positions of the two public statement assertions. -/
+theorem StatementCheck.registry (ctx : InstalledAssembly.Context) (k : StatementCheck) :
+    (withCumulativeResources ctx).channels[if k matches .commitment then 60 else 61]? = some (k.channel ctx) := by
+  cases k <;> rfl
+
 /-- Semantic meaning of the assertion on the public input. -/
 @[expose] def StatementCheck.Spec (ctx : InstalledAssembly.Context) (header : SP1PublicIO SP1Field) : StatementCheck â†’ Prop
   | .commitment => CommitmentBoundary.Spec ctx.commitments header

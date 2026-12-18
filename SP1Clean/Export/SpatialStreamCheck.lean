@@ -18,6 +18,9 @@ private abbrev check (ctx : InstalledAssembly.Context) := WriteEffects.checker (
 /-- The assertion channel of the installed stream endpoint verifier. -/
 def streamCheck (ctx : InstalledAssembly.Context) : RawChannel SP1Field := (check ctx).channel (cursors ctx)
 
+theorem streamCheck_registered (ctx : InstalledAssembly.Context) :
+    (withCumulativeResources ctx).channels[59]? = some (streamCheck ctx) := by rfl
+
 /-- Fit and signed balance on the fresh stream channel are equivalent to the endpoint
 record and stream-delta checks, on every physical witness and public header. -/
 theorem streamCheck_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :
