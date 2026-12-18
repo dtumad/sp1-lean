@@ -17,35 +17,11 @@ public section
 namespace SP1Clean.Export.BootRetirement
 open Semantics Machine FormalModel BootClaim LeanRV64D OrdinaryObservation
 
--- Separate the four control writes from the final integer-register batch.
--- This keeps the proof independent of the size of the configured register map.
-private theorem read_control (o : BootRegisters) (c : BootClaim) (r : Register)
-    (other : ∀ i : BitVec 5, r ≠ reg_idx_to_Register i) :
-    (o.restore c).get? r =
-      (((((c.boot []).sail.registers.insert .PC o.pc).insert .nextPC o.nextPC).insert
-        .minstret o.retired).insert .minstret_increment o.increment).get? r := by
-  let gprs : List ((k : Register) × RegisterType k) := List.ofFn fun i : Fin 31 =>
-    let j := BitVec.ofNat 5 (i.val + 1)
-    ⟨reg_idx_to_Register j, bitVecToRegidxVal j o.gprs[i]⟩
-  have absent : (gprs.map Sigma.fst).contains r = false := by
-    apply Bool.eq_false_of_not_eq_true
-    intro h
-    obtain ⟨entry, member, eq⟩ := List.mem_map.mp (List.contains_iff_mem.mp h)
-    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp member
-    exact other (BitVec.ofNat 5 (i.val + 1)) eq.symm
-  let updates : List ((k : Register) × RegisterType k) :=
-    ⟨.PC, o.pc⟩ :: ⟨.nextPC, o.nextPC⟩ :: ⟨.minstret, o.retired⟩ :: ⟨.minstret_increment, o.increment⟩ :: gprs
-  change ((c.boot []).sail.registers.insertMany updates).get? r = _
-  unfold updates
-  rw [Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons,
-    Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons]
-  exact Std.ExtDHashMap.get?_insertMany_list_of_contains_eq_false absent
-
 private theorem preserved (o : BootRegisters) (c : BootClaim) (r : Register)
     (pc : r ≠ .PC) (next : r ≠ .nextPC) (counter : r ≠ .minstret)
     (flag : r ≠ .minstret_increment) (other : ∀ i : BitVec 5, r ≠ reg_idx_to_Register i) :
     (o.restore c).get? r = (c.boot []).sail.registers.get? r := by
-  rw [read_control o c r other,
+  rw [BootRegisters.read_control o c r other,
     Std.ExtDHashMap.get?_insert, dite_eq_right (fun h => flag (beq_iff_eq.mp h).symm),
     Std.ExtDHashMap.get?_insert, dite_eq_right (fun h => counter (beq_iff_eq.mp h).symm),
     Std.ExtDHashMap.get?_insert, dite_eq_right (fun h => next (beq_iff_eq.mp h).symm),
@@ -66,12 +42,12 @@ private theorem controls (o : BootRegisters) (c : BootClaim) :
     (o.restore c).get? .mip = (c.boot []).sail.registers.get? .mip ∧
     (o.restore c).get? .written_event_index = (c.boot []).sail.registers.get? .written_event_index := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · rw [read_control o c .minstret_increment (separate .minstret_increment (by decide)),
+  · rw [BootRegisters.read_control o c .minstret_increment (separate .minstret_increment (by decide)),
       Std.ExtDHashMap.get?_insert_self]
-  · rw [read_control o c .nextPC (separate .nextPC (by decide)),
+  · rw [BootRegisters.read_control o c .nextPC (separate .nextPC (by decide)),
       Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
       Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), Std.ExtDHashMap.get?_insert_self]
-  · rw [read_control o c .minstret (separate .minstret (by decide)),
+  · rw [BootRegisters.read_control o c .minstret (separate .minstret (by decide)),
       Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), Std.ExtDHashMap.get?_insert_self]
   · exact preserved o c .mip (by decide) (by decide) (by decide) (by decide) (separate .mip (by decide))
   · exact preserved o c .written_event_index (by decide) (by decide) (by decide) (by decide)
@@ -105,9 +81,7 @@ theorem boot_frame :
   refine ⟨?_, ?_, rfl, rfl⟩
   · intro r
     change r ∈ (d.opening pc clock es).registers.restore c
-    rw [BootRegisters.restore]
-    apply Std.ExtDHashMap.mem_insertMany_of_mem
-    exact cfgState_init c.image.entry r
+    exact BootRegisters.mem_restore _ _ (cfgState_init c.image.entry r)
   · intro r fixed
     obtain ⟨a, b, f, g, _, _, h⟩ := SailSnapshot.fixed_register fixed
     exact (preserved (d.opening pc clock es).registers c r a b f g h).symm
