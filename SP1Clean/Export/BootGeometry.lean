@@ -38,16 +38,6 @@ private theorem widths_eq {F : Type} [FiniteField F] {a b : List (Component F)}
     funext fun c => GeneralFormalCircuit.size_eq c.circuit
   rw [width, ← List.map_map, ← List.map_map, eq_of_beq same]
 
-open FixedProgramProvider.Preprocessed in
-private theorem program_width (image : ProgramImage) :
-    (FixedProgramProvider.Preprocessed.component (p := SP1Prime) image).width = ProvableType.size Input := by
-  rw [Component.width, GeneralFormalCircuit.size_eq]
-  -- Empty ROMs constrain the count to zero. Neither branch allocates a local witness.
-  change ProvableType.size Input +
-    (if rows (p := SP1Prime) image = [] then _ else _ : GeneralFormalCircuit (ZMod SP1Prime) Input unit).localLength
-      (varFromOffset Input 0) = _
-  split <;> rfl
-
 -- The replace function selects a fixed receipt for each instruction slot.
 private theorem replace_widths {a b : List (Component (ZMod SP1Prime))}
     (same : a.map Component.width = b.map Component.width) :
@@ -79,7 +69,7 @@ private theorem supervisor_widths (ctx other : InstalledAssembly.Context) :
   all_goals first
     | with_reducible rfl
     | apply widths_eq; rfl
-    | simp only [List.map_cons, List.map_nil, program_width]
+    | simp only [List.map_cons, List.map_nil, FixedProgramProvider.Preprocessed.component_width]
 
 private theorem native_widths (ctx other : InstalledAssembly.Context) :
     (NativeShard.assembly ctx).tables.map Component.width =
@@ -124,18 +114,22 @@ private theorem host_widths (ctx other : InstalledAssembly.Context)
   rw [(CumulativeInstallation.retained _ _).widths, (CumulativeInstallation.retained _ _).widths]
   exact congrArg₂ List.append (counted_widths ctx other events) (widths_eq rfl)
 
+private theorem allocation_widths (ctx : InstalledAssembly.Context) :
+    (HintPeaks.prior ctx).tables.map Component.width =
+      ((HostResources.assembly ctx).tables.map Component.width).set (HostResources.sealSlot ctx).index.val
+        (HostResources.allocationSeal ctx).width := by
+  change ((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val (HostResources.allocationSeal ctx)).map _ = _
+  rw [List.map_set]
+
 private theorem prefix_widths (ctx other : InstalledAssembly.Context)
     (events : ctx.limits.events = other.limits.events) :
     (HintPeaks.prior ctx).tables.map Component.width =
       (HintPeaks.prior other).tables.map Component.width := by
-  change ((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val
-      (HostResources.allocationSeal ctx)).map _ =
-    ((HostResources.assembly other).tables.set (HostResources.sealSlot other).index.val
-      (HostResources.allocationSeal other)).map _
-  rw [List.map_set, List.map_set, host_widths ctx other events]
+  rw [allocation_widths, allocation_widths, host_widths ctx other events]
+  simp only [HostResources.sealSlot, TableSlot.ofGetElem?_index]
   have seals : [HostResources.allocationSeal ctx].map Component.width =
       [HostResources.allocationSeal other].map Component.width := widths_eq rfl
-  exact congrArg (List.set _ (HostResources.sealSlot ctx).index.val) (List.cons.inj seals).1
+  exact congrArg (List.set _ _) (List.cons.inj seals).1
 
 private theorem payload_widths (ctx other : InstalledAssembly.Context) :
     (Payload.extra ctx).map Component.width = (Payload.extra other).map Component.width := by

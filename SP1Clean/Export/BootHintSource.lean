@@ -22,12 +22,12 @@ attribute [local irreducible] Payload.assembly sourceWord
 /-- The actual private-input word publisher in the complete production verifier. -/
 @[expose] def hintSourceSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (sourceWord ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint true) (by decide))
+  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint true) (by simp))
 
 /-- The actual initial node publisher used by the HINT_LEN and HINT_READ handlers. -/
 @[expose] def hintNodeSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (HostHintQueue.source ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint false) (by decide))
+  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint false) (by simp))
 
 /-- The register or RAM membership provider installed at the outgoing boundary. -/
 @[expose] def targetMemorySlot (ctx : InstalledAssembly.Context) (ram : Bool) :

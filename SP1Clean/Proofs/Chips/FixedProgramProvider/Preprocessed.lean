@@ -197,6 +197,16 @@ condition on the enclosing ensemble or on the prover's count. -/
     have member := message_mem image index.toNat nonempty
     exact ⟨image.programRows_rowSpec _ member, member⟩
 
+/-- Both ROM branches use only the input columns. -/
+theorem component_width [Fact (2 ^ 17 < p)] (image : ProgramImage) :
+    (component (p := p) image).width = ProvableType.size Input := by
+  rw [Component.width, GeneralFormalCircuit.size_eq]
+  -- Empty ROMs constrain the count to zero. Neither branch allocates a local witness.
+  change ProvableType.size Input +
+    (if rows (p := p) image = [] then _ else _ : GeneralFormalCircuit (ZMod p) Input unit).localLength
+      (varFromOffset Input 0) = _
+  split <;> rfl
+
 /-- Empty and nonempty images keep one stable component identity. -/
 @[simp, circuit_norm] theorem circuit_name (image : ProgramImage) :
     (circuit (p := p) image).name = "sp1.native.program.fixed" := rfl

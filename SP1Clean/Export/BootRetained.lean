@@ -195,6 +195,7 @@ private theorem counted
       ProgramCounterInstallation.name (SpatialReads.assembly (reference c))) :
     Agree 0 (SpatialReads.withEventCounter (context c hs t)).tables (SpatialReads.withEventCounter (reference c)).tables := by
   rw [counter_layout, counter_layout, pc]
+  simp only [SpatialReads.programSlot, TableSlot.ofGetElem?_index]
   refine Agree.append 120 ?_ ?_ (Agree.update (Or.inl rfl) (spatial c hs t)) Agree.refl
   all_goals rw [List.length_set, SpatialReads.table_count]
 
@@ -203,6 +204,8 @@ private theorem host (same : Agree 0 (SpatialReads.withEventCounter (context c h
     (names : HostResources.names (context c hs t) = HostResources.names (reference c)) :
     Agree 0 (HostResources.assembly (context c hs t)).tables (HostResources.assembly (reference c)).tables := by
   rw [host_layout, host_layout, names]
+  simp only [HostResources.prefixHint, CumulativeInstallation.markedOther, TableSlot.setOther,
+    HostResources.hintSlot, SpatialReads.dispatchSlot, TableSlot.ofGetElem?_index]
   refine Agree.append 121 ?_ ?_ (Agree.update (Or.inl rfl) (Agree.update (Or.inl rfl) same)) Agree.refl
   all_goals rw [List.length_set, List.length_set, SpatialReads.withEventCounter_count]
 
@@ -210,8 +213,9 @@ private theorem peaks (same : Agree 0 (HostResources.assembly (context c hs t)).
     (HostResources.assembly (reference c)).tables) :
     Agree 0 (HintPeaks.assembly (context c hs t)).tables (HintPeaks.assembly (reference c)).tables := by
   rw [hint_layout, hint_layout]
+  simp only [HostResources.sealSlot, HintPeaks.allocator, TableSlot.ofGetElem?_index]
   refine Agree.append 123 ?_ ?_
-    (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by exact of_decide_eq_true rfl)) same)) ?_
+    (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by decide)) same)) ?_
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · unfold HintPeaks.extra
