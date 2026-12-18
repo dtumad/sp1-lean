@@ -199,7 +199,7 @@ theorem scan_terminal {layout : SP1PublicValuesLayout} {config : SP1UntrustedCon
 
 /-- Fill exactly the fields owned by the global tables, the proof nonce and the key
 configuration. The caller chooses the allocation of real events to records. -/
-def write (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat)
+@[expose] def write (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat)
     (r : Rows) (v : SP1PublicValues SP1Field) : SP1PublicValues SP1Field :=
   let endKey := advance start r
   {v with previous_init_addr := Lane.init.encode (start .init), last_init_addr := Lane.init.encode (endKey .init)
