@@ -4,6 +4,7 @@ public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate.Congr
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srl
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Srlw

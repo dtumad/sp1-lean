@@ -730,6 +730,7 @@ public import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Math
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate.Congr
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Row
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sraw
