@@ -34,12 +34,8 @@ testDriver = "SP1LeanTest"
 # Linters: Mathlib's standard syntactic set, on for the whole package.
 #  * `weak.` = ignore where the option is unregistered, i.e. in modules that never import Mathlib
 #    (the generated Sail model). No file-layout constraint follows from a weak option.
-#  * Generated `*Vectors` test batteries carry
-#    `set_option linter.all false`. Lean resolves an unset linter option as
-#    explicit value ⊳ `linter.all` ⊳ linter-set membership ⊳ default, so the set is off inside them
-#    without any per-library flags. An explicit `set_option linter.X` in a file still wins.
 #  * Enforcement is `lake build --wfail --iofail` in CI: a warning or a stray `info:` fails the build.
-# Opt-outs are measurements, not preferences; each names its count and has a docs/roadmap.md entry.
+# The package-wide exceptions below retain their original full-build measurements.
 [leanOptions]
 pp.unicode.fun = true
 # No auto-bound implicits (Mathlib, Clean and PolyFun all set this); every binder is written. The
