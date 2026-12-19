@@ -828,8 +828,7 @@ lemma high_half_eq (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16
 **All five conjuncts are proved here** — `MUL` (low-64, unsigned) via the native `low_half`
 reassembly, and the four high-half / `MULW` variants off further slices of the full 128-bit
 `product_reassembly`. The `U16toU8`/`U16MSB` sub-op `Spec`s are threaded in (they are discharged by
-the composed subcircuits in `soundness`). This theorem is `[propext, Classical.choice, Quot.sound]`;
-it carries no `sorryAx` and no `bv_decide` axiom. -/
+the composed subcircuits in `soundness`). -/
 theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.MulOperation (ZMod p)}
     (hbU : Word.isU64 input.b) (hcU : Word.isU64 input.c)
     (hmul_b : input.is_mul = 0 ∨ input.is_mul = 1) (hmh_b : input.is_mulh = 0 ∨ input.is_mulh = 1)

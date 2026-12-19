@@ -52,8 +52,9 @@ preserve repeated keys, zero-multiplicity occurrences and count bounds.
 - All released proofs must be kernel checked: no sorry, project axioms, proof deferrals or
   kernel-check bypass. Do not raise elaboration budgets to hide structural problems.
 - Production code never uses native_decide. Executable checks using it belong only in
-  SP1CleanTest. Existing Sail extern and bitvector trust exceptions are explicitly scoped in
-  [the trust policy](docs/assurance.md); never widen them as a cleanup shortcut.
+  SP1CleanTest. The compiled trust audit rejects native certificates in production,
+  including those produced by bv_decide. The [trust policy](docs/assurance.md) names
+  the generated Sail externs. Never widen these exceptions as a cleanup shortcut.
 - Specs state semantic meaning, not copies of constraints. Compose bundled Clean subcircuits
   through their circuit interfaces. A reusable proof boundary is a FormalCircuit,
   GeneralFormalCircuit or FormalAssertion; an unbundled Circuit is not a substitute.

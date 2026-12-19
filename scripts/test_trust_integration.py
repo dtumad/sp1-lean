@@ -101,6 +101,9 @@ end TrustFixture
         "Native": """import Lean
 namespace TrustFixture
 theorem computed : 1 = 1 := by native_decide
+-- A proof using a normalized compiler certificate, even through a hidden helper.
+private axiom slice._native.bv_decide.ax_1_1 : True
+theorem viaSlice : True := slice._native.bv_decide.ax_1_1
 end TrustFixture
 """,
         "NativeAgain": """import Lean
@@ -165,6 +168,10 @@ end ModuleTrustFixture
             assert native[0]["axioms"] == [owner + "._native.native_decide"], native
             assert trust.evaluate(native, scope, policy)[1]
             assert not trust.evaluate(native, "test", policy)[1]
+        via_slice = [by_name["TrustFixture.viaSlice"]]
+        assert any(ax.endswith("slice._native.bv_decide") for ax in via_slice[0]["axioms"]), via_slice
+        assert trust.evaluate(via_slice, scope, policy)[1]
+        assert not trust.evaluate(via_slice, "test", policy)[1]
         hidden = [e for e in entries if e["name"].endswith("ModuleTrustFixture.hiddenAxiom")]
         assert len(hidden) == 1
         hidden_name = hidden[0]["name"]

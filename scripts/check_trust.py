@@ -41,26 +41,21 @@ def string_set(value: object, label: str) -> set[str]:
 
 def load_policy(path: Path = POLICY) -> dict:
     policy = json.loads(path.read_text())
-    expected = {"version", "standard", "sail", "bvDecide", "testNativeTactics"}
-    if not isinstance(policy, dict) or set(policy) != expected or policy["version"] != 1:
+    expected = {"version", "standard", "sail", "testNativeTactics"}
+    if not isinstance(policy, dict) or set(policy) != expected or policy["version"] != 2:
         raise ValueError("unsupported trust policy schema")
     if string_set(policy["standard"], "standard") != STANDARD:
         raise ValueError("standard must be exactly Lean's three logical axioms")
-    for key in ("sail", "bvDecide"):
-        group = policy[key]
-        if not isinstance(group, dict) or set(group) != {"reason", "names"}:
-            raise ValueError(f"{key}: expected reason and names")
-        if not isinstance(group["reason"], str) or not group["reason"].strip():
-            raise ValueError(f"{key}: missing explanation")
-        names = string_set(group["names"], key)
-        if names & (STANDARD | {"sorryAx", "Lean.trustCompiler", "Lean.ofReduceBool"}):
-            raise ValueError(f"{key}: forbidden exception")
-        if key == "sail" and any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n) for n in names):
-            raise ValueError("sail: expected exact generated interface names")
-        if key == "bvDecide" and any(
-            not NATIVE.fullmatch(n) or not n.endswith("._native.bv_decide") for n in names
-        ):
-            raise ValueError("bvDecide: expected exact normalized proof owners")
+    sail = policy["sail"]
+    if not isinstance(sail, dict) or set(sail) != {"reason", "names"}:
+        raise ValueError("sail: expected reason and names")
+    if not isinstance(sail["reason"], str) or not sail["reason"].strip():
+        raise ValueError("sail: missing explanation")
+    names = string_set(sail["names"], "sail")
+    if names & (STANDARD | {"sorryAx", "Lean.trustCompiler", "Lean.ofReduceBool"}):
+        raise ValueError("sail: forbidden exception")
+    if any(not re.fullmatch(r"[A-Za-z][A-Za-z0-9_]*", n) for n in names):
+        raise ValueError("sail: expected exact generated interface names")
     if string_set(policy["testNativeTactics"], "testNativeTactics") != {"native_decide", "bv_decide"}:
         raise ValueError("testNativeTactics must be native_decide and bv_decide")
     return policy
@@ -75,8 +70,6 @@ def classify(axiom: str, scope: str, policy: dict) -> str:
         return "forbidden"
     if axiom in policy["sail"]["names"]:
         return "sail"
-    if axiom in policy["bvDecide"]["names"]:
-        return "approved-bv"
     native = NATIVE.fullmatch(axiom)
     if scope == "test" and native and native[2] in policy["testNativeTactics"]:
         return "test-native"

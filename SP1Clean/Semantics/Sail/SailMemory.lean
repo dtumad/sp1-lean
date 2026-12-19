@@ -808,12 +808,9 @@ lemma run_mem_write_ea_of_isInitialized (reg_val offset : BitVec 64) (width : Na
 
 /-! ### The page-split obligation
 
-`split_on_page_boundary` (new in `11d8fa21`) takes an `else` branch that asserts
-`8 - (addr % 8) < width`. For an ALIGNED access that assert is false — so the branch is not merely
-unused, it is unreachable, and the surrounding proof is only sound once `intra_page_access` is known
-to be `true`. These three lemmas establish it arithmetically. They deliberately avoid `bv_decide`:
-this file is upstream of every chip's memory bridge, so introducing `Lean.ofReduceBool` /
-`Lean.trustCompiler` here would change the axiom set of the whole-machine theorems. -/
+`split_on_page_boundary` asserts `8 - (addr % 8) < width` on the fallback branch.
+For an aligned access that assertion would fail. The following arithmetic lemmas
+establish `intra_page_access` and rule out that branch. -/
 
 /-- Dividing past bit `e` cannot see a `c < 2 ^ e` added to a multiple of `2 ^ e`. -/
 private lemma div_add_small (e c k : ℕ) (hc : c < 2 ^ e) (i : ℕ) (hi : e ≤ i) :
@@ -862,8 +859,7 @@ private lemma subInt_addInt_one (addr : BitVec 64) (width : ℕ) (hw : 0 < width
     simp [BitVec.toNat_add, Nat.add_mod]
   simp only [BitVec.addInt, BitVec.subInt, BitVec.ofInt_natCast, BitVec.ofNat_eq_ofNat,
     Nat.add_sub_cancel, hstep]
-  -- NB `BitVec.instAdd` is not `AddSemigroup.toAdd`, so mathlib's `add_assoc` does not apply here;
-  -- `bv_omega` reduces to `omega` on `toNat` and adds no axioms (unlike `bv_decide`)
+  -- `bv_omega` reduces this fixed-width identity to natural-number arithmetic.
   show addr + (BitVec.ofNat 64 w' + 1#64) - 1#64 = addr + BitVec.ofNat 64 w'
   bv_omega
 

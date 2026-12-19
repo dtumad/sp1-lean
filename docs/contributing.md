@@ -44,7 +44,7 @@ the revisions recorded by the pinned VCVio package. On Linux, install Clang for 
 CI and the bounded build put Clang on the build path as `cc` because GCC diagnoses the explicit
 void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machine
 and alignment proofs and both boot backends. The test tree is the only
-home of native_decide. Warnings and stray info diagnostics fail the build.
+home of `native_decide` and `bv_decide`. Warnings and stray info diagnostics fail the build.
 
 ### Retiring lint exceptions
 

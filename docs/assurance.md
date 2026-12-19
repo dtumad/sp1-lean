@@ -5,17 +5,16 @@ comparisons answer different questions. No one check substitutes for the others.
 
 ## Logical trust
 
-[trust_policy.json](../scripts/trust_policy.json) is the reviewed authority. It permits:
+The [trust policy](../scripts/trust_policy.json) permits Lean's three logical axioms
+(`propext`, `Classical.choice` and `Quot.sound`) in each scope. The native SP1 library may
+also depend on the listed external operations in the generated Sail interface. Those are
+model inputs. Their presence in the interpreter does not mean that a supported execution
+invokes them. The standalone ArkLib package gets only the logical baseline.
 
-- Lean's logical baseline: propext, Classical.choice and Quot.sound.
-- Named external operations in the generated Sail interface. These are model inputs; occurrence
-  in the interpreter relation does not imply a supported execution invokes the operation.
-- Named existing bv_decide proof owners, including those inherited from pinned Clean. Their
-  native certificate evaluation adds compiled-computation trust.
-- Test-scope native_decide/bv_decide only; production may not acquire test-native dependencies.
-
-sorryAx and unknown axioms fail in both scopes. There is no automatic policy update.
-Generated axiom counter suffixes are normalized, but a new proof owner requires explicit review.
+The compiled audit follows private proofs and dependencies. It rejects `sorryAx`, unknown
+axioms and all compiler certificates in production, including those from `bv_decide`.
+Only the test scope admits `native_decide` and `bv_decide` certificates. The scanner
+normalizes generated counter suffixes. No part of the policy updates automatically.
 
 ```sh
 python3 scripts/prepare_sail.py
