@@ -299,22 +299,7 @@ the committed limb as its two little-endian bytes; NOT in the chip `Spec`, which
       + Word.toBitVec64 inp.adapter.op_c_imm).toNat + 1]?
       = some (BitVec.ofNat 8 (inp.selected_half.val >>> 8))
 
-/-- **The width/sign pin for the width-2 loads** (LH · LHU) — `advance_of_load_width2`'s `hpin`.
-Stated over loose `isU` so both flag branches of `advance` below cite it instead of re-running the
-`loadOpcode` case split against the whole `advance` context (that inline `simp_all` was the file's
-entire elaboration budget). The `Semantics/ISA/Decode.lean` `storeOpcode_pin_one` analogue. -/
-private lemma loadOpcode_pin_two (isU : Bool) (w' : word_width) (u' : Bool)
-    (h : (loadOpcode w' u').toNat = (loadOpcode 2 isU).toNat) : w' = 2 ∧ u' = isU := by
-  simp only [loadOpcode] at h
-  cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Semantics.Opcode.toNat, beq_iff_eq]
-
-/-- **`LoadHalfChip.advance`** — the per-LoadHalf-row `try_step` lift (SC Phase 4). 2-way LH/LHU
-flag dispatch fixing `isU`; each branch derives the opcode (30/33 = LH/LHU) and the
-`rdWrite ≡ extend_value` identity (`loadHalf_hval`) from the chip `Spec` (its `U16MSBOperation.Spec`
-supplies the sign-bit fact), then feeds `advance_of_load_width2` with the memory binding / bounds /
-alignment / routing carried in `advanceReady`. `hreal` is unused (the loaded-limb bound is carried
-in `advanceReady`, not derived from the `Spec`). -/
+/-- The signedness flag selects LH or LHU. The guarded decoder pins the access width. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (_hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -333,7 +318,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
   · -- LH : isU = false, opcode 30
     refine advance_of_load_width2 false (BitVec.ofNat 8 inp.selected_half.val)
       (BitVec.ofNat 8 (inp.selected_half.val >>> 8))
-      (loadOpcode_pin_two false) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lh * 30 + inp.is_lhu * 33 = _
           rw [hlh, hlhu]; simp only [one_mul, zero_mul, add_zero]
           show (30 : ZMod p) = ((loadOpcode 2 false).toNat : ZMod p)
@@ -345,7 +330,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
   · -- LHU : isU = true, opcode 33
     refine advance_of_load_width2 true (BitVec.ofNat 8 inp.selected_half.val)
       (BitVec.ofNat 8 (inp.selected_half.val >>> 8))
-      (loadOpcode_pin_two true) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lh * 30 + inp.is_lhu * 33 = _
           rw [hlh, hlhu]; simp only [one_mul, zero_mul, zero_add]
           show (33 : ZMod p) = ((loadOpcode 2 true).toNat : ZMod p)

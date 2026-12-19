@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.Decode
 public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # UType instruction grounding -/

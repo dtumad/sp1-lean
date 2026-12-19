@@ -402,6 +402,8 @@ public import SP1Clean.Semantics.Sail.SailRun
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Semantics.Transition.AccessPlan
 public import SP1Clean.Semantics.Transition.AccessSchedule
+public import SP1Clean.Semantics.ISA.ProgramProjection
+public import SP1Clean.Semantics.ISA.MemoryDecode
 public import SP1Clean.Semantics.ISA.Decode
 public import SP1Clean.Semantics.Transition.DurationTime
 public import SP1Clean.Semantics.Transition.EventTime

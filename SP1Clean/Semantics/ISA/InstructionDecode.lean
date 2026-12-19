@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-! # Executable RV64IM instruction decoding
 

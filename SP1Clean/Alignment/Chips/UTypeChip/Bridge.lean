@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.Decode
 import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word

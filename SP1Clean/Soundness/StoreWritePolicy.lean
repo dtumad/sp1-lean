@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.MemoryDecode
 public import SP1Clean.Semantics.Memory.InstructionWrite
 public import SP1Clean.Soundness.RomWriteProtection
 public import SP1Clean.Alignment.Chips.StoreByteChip.Bridge

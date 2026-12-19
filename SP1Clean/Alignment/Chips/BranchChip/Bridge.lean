@@ -6,7 +6,8 @@ public import SP1Clean.Math.Word
 public import SP1Clean.Proofs.Chips.BranchChip.Formal
 import SP1Clean.Alignment.Chips.JalChip.Bridge
 public import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.Decode
 import SP1Clean.Semantics.Sail.SailControlExecute
 
 /-! # Native Sail bridge for BRANCH (+ `ChipKind` registration)

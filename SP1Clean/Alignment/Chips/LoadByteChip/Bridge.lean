@@ -281,20 +281,7 @@ These are *premises here*, not assumptions of the final theorem: their discharge
   s.mem[(Word.toBitVec64 inp.adapter.op_b_memory.prev_value
       + Word.toBitVec64 inp.adapter.op_c_imm).toNat]? = some (BitVec.ofNat 8 inp.selected_byte.val)
 
-/-- **The width/sign pin for the width-1 loads** (LB · LBU) — `advance_of_load_width1`'s `hpin`.
-Stated over loose `isU` so both flag branches of `advance` below cite it instead of re-running the
-`loadOpcode` case split against the whole `advance` context (that inline `simp_all` was the file's
-entire elaboration budget). The `Semantics/ISA/Decode.lean` `storeOpcode_pin_one` analogue. -/
-private lemma loadOpcode_pin_one (isU : Bool) (w' : word_width) (u' : Bool)
-    (h : (loadOpcode w' u').toNat = (loadOpcode 1 isU).toNat) : w' = 1 ∧ u' = isU := by
-  simp only [loadOpcode] at h
-  cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Semantics.Opcode.toNat, beq_iff_eq]
-
-/-- **`LoadByteChip.advance`** — the per-LoadByte-row `try_step` lift (SC Phase 4, the **first chip to
-consume the memory axis**). 2-way LB/LBU flag dispatch fixing `isU`; each branch derives the opcode
-(29/32 = LB/LBU) and the `rdWrite ≡ extend_value` identity (`loadByte_hval`) from the chip `Spec`, then feeds
-`advance_of_load_width1` with the memory binding / bounds / routing carried in `advanceReady`. -/
+/-- The signedness flag selects LB or LBU. The guarded decoder pins the access width. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -313,7 +300,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p))
   rcases hflag with ⟨hlb, hlbu⟩ | ⟨hlbu, hlb⟩
   · -- LB : isU = false, opcode 29
     refine advance_of_load_width1 false (BitVec.ofNat 8 inp.selected_byte.val)
-      (loadOpcode_pin_one false) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lb * 29 + inp.is_lbu * 32 = _
           rw [hlb, hlbu]; simp only [one_mul, zero_mul, add_zero]
           show (29 : ZMod p) = ((loadOpcode 1 false).toNat : ZMod p)
@@ -324,7 +311,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadByteChip.Columns (ZMod p))
       (Or.inl ⟨hlb, hlbu, rfl⟩)
   · -- LBU : isU = true, opcode 32
     refine advance_of_load_width1 true (BitVec.ofNat 8 inp.selected_byte.val)
-      (loadOpcode_pin_one true) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lb * 29 + inp.is_lbu * 32 = _
           rw [hlb, hlbu]; simp only [one_mul, zero_mul, zero_add]
           show (32 : ZMod p) = ((loadOpcode 1 true).toNat : ZMod p)

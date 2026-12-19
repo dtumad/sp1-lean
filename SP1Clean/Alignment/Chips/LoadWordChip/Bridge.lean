@@ -346,22 +346,7 @@ address bounds, and the **four-byte memory-read binding**. -/
       + Word.toBitVec64 inp.adapter.op_c_imm).toNat + 3]?
       = some (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
 
-/-- **The width/sign pin for the width-4 loads** (LW · LWU) — `advance_of_load_width4`'s `hpin`.
-Stated over loose `isU` so both flag branches of `advance` below cite it instead of re-running the
-`loadOpcode` case split against the whole `advance` context (that inline `simp_all` was the file's
-entire elaboration budget). The `Semantics/ISA/Decode.lean` `storeOpcode_pin_one` analogue. -/
-private lemma loadOpcode_pin_four (isU : Bool) (w' : word_width) (u' : Bool)
-    (h : (loadOpcode w' u').toNat = (loadOpcode 4 isU).toNat) : w' = 4 ∧ u' = isU := by
-  simp only [loadOpcode] at h
-  cases isU <;> cases u' <;> split_ifs at h with h1 h2 h4 <;>
-    simp_all [SP1Clean.Semantics.Opcode.toNat, beq_iff_eq]
-
-/-- **`LoadWordChip.advance`** — the per-LoadWord-row `try_step` lift (SC Phase 4). 2-way LW/LWU
-flag dispatch fixing `isU`; each branch derives the opcode (31/34 = LW/LWU) and the
-`rdWrite ≡ extend_value` identity (`loadWord_hval`) from the chip `Spec`, then feeds
-`advance_of_load_width4` with the memory binding / bounds / alignment / routing carried in
-`advanceReady`. The LWU-zero fact is derived from the `Spec`'s `msb·(is_lw−1) = 0` gate at
-`is_lw = 0`. `hreal` unused. -/
+/-- The signedness flag selects LW or LWU. The guarded decoder pins the access width. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (_hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -382,7 +367,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     refine advance_of_load_width4 false (BitVec.ofNat 8 inp.selected_word[0].val)
       (BitVec.ofNat 8 (inp.selected_word[0].val >>> 8)) (BitVec.ofNat 8 inp.selected_word[1].val)
       (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
-      (loadOpcode_pin_four false) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lw * 31 + inp.is_lwu * 34 = _
           rw [hlw, hlwu]; simp only [one_mul, zero_mul, add_zero]
           show (31 : ZMod p) = ((loadOpcode 4 false).toNat : ZMod p)
@@ -395,7 +380,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadWordChip.Columns (ZMod p))
     refine advance_of_load_width4 true (BitVec.ofNat 8 inp.selected_word[0].val)
       (BitVec.ofNat 8 (inp.selected_word[0].val >>> 8)) (BitVec.ofNat 8 inp.selected_word[1].val)
       (BitVec.ofNat 8 (inp.selected_word[1].val >>> 8))
-      (loadOpcode_pin_four true) hcfg hrom hpcread hvalb hdecrom
+      hcfg hrom hpcread hvalb hdecrom
       (by show inp.is_lw * 31 + inp.is_lwu * 34 = _
           rw [hlw, hlwu]; simp only [one_mul, zero_mul, zero_add]
           show (34 : ZMod p) = ((loadOpcode 4 true).toNat : ZMod p)

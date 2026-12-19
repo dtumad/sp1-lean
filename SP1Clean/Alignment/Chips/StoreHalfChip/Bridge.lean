@@ -5,7 +5,8 @@ public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
 public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
 public import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.MemoryDecode
 import SP1Clean.Proofs.Sail.Store
 import SP1Clean.Semantics.Sail.SailMemoryExecute
 
@@ -212,7 +213,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
   have himmc : r.adapter.imm_c = (1 : ZMod p) := rfl
   have himmb : r.adapter.imm_b = 0 := rfl
   obtain ⟨w, imm, rs2, rs1, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesStore 2 hdecrom hop himmc storeOpcode_pin_two
+    decodesStore' 2 (by decide) hdecrom hop himmc
   have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
   have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
   have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by

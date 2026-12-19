@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Soundness.RowView
 public import SP1Clean.Semantics.Sail.GuestProgram
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 public import SP1Clean.Semantics.Sail.SailPlatform
 
 /-! # Refinement at a row boundary

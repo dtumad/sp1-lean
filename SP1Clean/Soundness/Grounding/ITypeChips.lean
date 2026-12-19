@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.Decode
 public import SP1Clean.Soundness.GroundingAdapter
 import SP1Clean.Alignment.Chips.AddiChip.Contracts
 public import SP1Clean.Native.Readers.ITypeReaderImmutable

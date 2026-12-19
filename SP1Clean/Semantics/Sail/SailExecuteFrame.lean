@@ -75,39 +75,71 @@ theorem writeGPR_nextPC (state : SailState) (rd : BitVec 5) (value : BitVec 64) 
   · rfl
   · rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by unfold reg_idx_to_Register; split <;> decide)]
 
-/-- Official retirement commits the staged successor and preserves the execute stage's GPRs,
-memory and Sail output. The execute stage observes the actual source of each of these fields. -/
-theorem retire_of_observed_execute {program : GuestProgram} {source : SailState}
-    {pc : BitVec 64} {word : BitVec 32} {decoded : instruction}
-    (configured : SailConfigured source) (loaded : RomLoaded program source)
-    (atPc : source.regs.get? Register.PC = some pc)
-    (fetched : program.fetchWord pc = some word) (decode : ConfiguredDecode word decoded)
-    (postcondition : SailState → Prop)
+/-- Commit an execute-stage frame across the official retirement tail. Construction
+and inversion use the same preserved registers and counter update. -/
+private theorem frame_of_tail {source post target : SailState} {increment : Bool} {nextPC : BitVec 64}
+    (decision : retirementEnabled source = increment)
+    (held : ExecuteFrame (retirementPrelude source increment nextPC) post)
+    (initialized : post.isInitialized)
+    (registers : ∀ reg : Register, reg ≠ .PC → reg ≠ .minstret → reg ≠ .written_event_index →
+      target.regs.get? reg = post.regs.get? reg)
+    (cycles : target.cycleCount = post.cycleCount) (output : target.sailOutput = post.sailOutput)
+    (counter : target.regs.get? Register.minstret = (post.regs.get? Register.minstret).map (fun value =>
+      if (true && post.regs.get Register.minstret_increment (initialized _)) = true
+      then BitVec.addInt value 1 else value))
+    (cleared : target.regs.get? Register.written_event_index = some none) :
+    OrdinaryBookkeeping source target ∧ ExecutionFrame source target := by
+  refine ⟨OrdinaryBookkeeping.of_tail decision held.retirementRegisters initialized registers counter cleared,
+    fun reg frozen => ?_, cycles.trans held.cycles, output.trans held.output⟩
+  simp only [SailSnapshot.executionRegister, decide_eq_false_iff_not, not_or, not_exists, not_and] at frozen
+  obtain ⟨pc, npc, retired, inc, mip, event, gprs⟩ := frozen
+  rw [registers reg pc retired event, held.registers reg ⟨npc, gprs⟩]
+  simp only [retirementPrelude, Std.ExtDHashMap.get?_insert, beq_iff_eq,
+    Ne.symm npc, Ne.symm inc, Ne.symm mip, ↓reduceDIte]
+
+/-- What the Sail prelude and retirement tail guarantee around a successful execute
+stage. The architecture-specific register frame is only needed for full bookkeeping. -/
+structure RetirementFrame (source staged post target : SailState) : Prop where
+  step : SailStep source target
+  normal : SailRetiresNormally source target
+  configured : SailConfigured target
+  committed : target.regs.get? Register.PC = post.regs.get? Register.nextPC
+  registers : ∀ index, target.get_reg? index = post.get_reg? index
+  memory : target.mem = post.mem
+  output : target.sailOutput = post.sailOutput
+  nextPC : target.regs.get? Register.nextPC = target.regs.get? Register.PC
+  bookkeeping : ExecuteFrame staged post → OrdinaryBookkeeping source target ∧ ExecutionFrame source target
+
+/-- Reduce a single fetch and decode to the effects of the actual execute stage.
+The caller sees exactly the source GPRs, memory, output and staged successor. The
+postcondition can relate the execute-stage input and output without imposing a
+restriction on the registers an instruction may change. -/
+theorem retire_of_fetch {source : SailState} {pc : BitVec 64} {decoded : instruction}
+    {b₀ b₁ b₂ b₃ : BitVec 8} (configured : SailConfigured source)
+    (fetched : FetchReady source pc b₀ b₁ b₂ b₃)
+    (decode : ConfiguredDecode (b₃ ++ b₂ ++ b₁ ++ b₀) decoded)
+    (postcondition : SailState → SailState → Prop)
     (executeFrame : ∀ state, SailConfigured state →
       (∀ index, state.get_reg? index = source.get_reg? index) → state.mem = source.mem →
       state.sailOutput = source.sailOutput → state.regs.get? Register.PC = some pc →
       state.regs.get? Register.nextPC = some (pc + 4#64) → ∃ next,
       (runSail (execute decoded)) state = .ok (.Retire_Success ()) next ∧
-        SailConfigured next ∧ postcondition next) :
-    ∃ target post, SailRetiresNormally source target ∧ SailConfigured target ∧ postcondition post ∧
-      target.regs.get? Register.PC = post.regs.get? Register.nextPC ∧
-      (∀ index, target.get_reg? index = post.get_reg? index) ∧
-      target.mem = post.mem ∧ target.sailOutput = post.sailOutput := by
+        SailConfigured next ∧ postcondition state next) :
+    ∃ target staged post, RetirementFrame source staged post target ∧ postcondition staged post := by
   let pending := refreshedMip source
   have refresh := run_update_mip source configured.init
   let prepared : SailState := {source with regs := source.regs.insert Register.mip pending}
   have preparedCfg : SailConfigured prepared := SailConfigured.writeMip configured pending
   have preparedPc : prepared.regs.get? Register.PC = some pc := by
     simpa only [prepared, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == Register.PC) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using atPc
+      show (Register.mip == Register.PC) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using fetched.pc_eq
   obtain ⟨increment, incrementRun⟩ : ∃ increment,
       (runSail (should_inc_minstret Privilege.Machine)) prepared = .ok increment prepared :=
     ⟨_, run_should_inc_minstret prepared preparedCfg.init _⟩
   let marked : SailState := {prepared with regs := prepared.regs.insert Register.minstret_increment increment}
   have markedCfg : SailConfigured marked := SailConfigured.writeMinstret preparedCfg increment
-  have ready : StraightLineReady marked word := by
-    simpa only [word_reassemble] using SailConfigured.toStraightLineReady preparedCfg increment pc _ _ _ _
-      (fetchReady_of_romLoaded program prepared pc word loaded fetched preparedPc)
+  have ready := SailConfigured.toStraightLineReady preparedCfg increment pc b₀ b₁ b₂ b₃
+    {fetched with pc_eq := preparedPc}
   let nextPc := BitVec.addInt (marked.regs.get Register.PC (ready.init _)) 4
   let staged : SailState := {marked with regs := marked.regs.insert Register.nextPC nextPc}
   have stagedCfg : SailConfigured staged := SailConfigured.writeNextPC markedCfg _
@@ -129,14 +161,44 @@ theorem retire_of_observed_execute {program : GuestProgram} {source : SailState}
     simp only [staged, Std.ExtDHashMap.get?_insert_self, nextPc, pcValue]
     rfl
   obtain ⟨post, executed, postCfg, holds⟩ := executeFrame staged stagedCfg observed rfl rfl stagedPc stagedNext
-  obtain ⟨actual, _, normal, committed, gprs, sameMemory, registerFrame, initialized, _, output, _⟩ :=
-    sailStep_of_ladder_bookkeeping source prepared staged post word decoded increment refresh incrementRun
+  obtain ⟨actual, step, normal, committed, gprs, sameMemory, registers, initialized, cycles, output, counter, cleared⟩ :=
+    sailStep_of_ladder_bookkeeping source prepared staged post (b₃ ++ b₂ ++ b₁ ++ b₀) decoded increment refresh incrementRun
       (by rw [Sail.run_readReg, preparedCfg.priv]) markedCfg.active ready (decode marked markedCfg)
       (by rw [Sail.run_writeReg]) executed postCfg.active postCfg.init
-  refine ⟨actual, post, normal, ?_, holds, committed, gprs, sameMemory, output⟩
-  apply SailConfigured.congr postCfg initialized
-  rintro register (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
-    exact registerFrame _ (by decide) (by decide) (by decide)
+  refine ⟨actual, staged, post, ⟨⟨false, step⟩, normal, ?_, committed, gprs, sameMemory, output,
+    (registers _ (by decide) (by decide) (by decide)).trans committed.symm, ?_⟩, holds⟩
+  · apply SailConfigured.congr postCfg initialized
+    rintro register (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
+      exact registers _ (by decide) (by decide) (by decide)
+  · have decision : retirementEnabled source = increment := by
+      simpa only [retirementEnabled, prepared, Std.ExtDHashMap.get?_insert,
+        beq_iff_eq, reduceCtorEq, ↓reduceDIte] using retirementEnabled_of_run incrementRun
+    exact fun held => frame_of_tail (nextPC := nextPc) decision held postCfg.init
+      registers cycles output counter cleared
+
+/-- Official retirement commits the staged successor and preserves the execute stage's GPRs,
+memory and Sail output. The execute stage observes the actual source of each of these fields. -/
+theorem retire_of_observed_execute {program : GuestProgram} {source : SailState}
+    {pc : BitVec 64} {word : BitVec 32} {decoded : instruction}
+    (configured : SailConfigured source) (loaded : RomLoaded program source)
+    (atPc : source.regs.get? Register.PC = some pc)
+    (fetched : program.fetchWord pc = some word) (decode : ConfiguredDecode word decoded)
+    (postcondition : SailState → Prop)
+    (executeFrame : ∀ state, SailConfigured state →
+      (∀ index, state.get_reg? index = source.get_reg? index) → state.mem = source.mem →
+      state.sailOutput = source.sailOutput → state.regs.get? Register.PC = some pc →
+      state.regs.get? Register.nextPC = some (pc + 4#64) → ∃ next,
+      (runSail (execute decoded)) state = .ok (.Retire_Success ()) next ∧
+        SailConfigured next ∧ postcondition next) :
+    ∃ target post, SailRetiresNormally source target ∧ SailConfigured target ∧ postcondition post ∧
+      target.regs.get? Register.PC = post.regs.get? Register.nextPC ∧
+      (∀ index, target.get_reg? index = post.get_reg? index) ∧
+      target.mem = post.mem ∧ target.sailOutput = post.sailOutput := by
+  obtain ⟨target, _, post, frame, holds⟩ :=
+    retire_of_fetch (decoded := decoded) configured (fetchReady_of_romLoaded program source pc word loaded fetched atPc)
+      (by rw [word_reassemble]; exact decode) (fun _ => postcondition) executeFrame
+  exact ⟨target, post, frame.normal, frame.configured, holds, frame.committed, frame.registers,
+    frame.memory, frame.output⟩
 
 /-- Compose an execute stage observing the actual incoming registers, memory and staged successor
 with official retirement, retaining an arbitrary predicate on its resulting memory. -/
@@ -294,15 +356,7 @@ theorem normal_observed_direct_execute {program : GuestProgram} {source target :
     have same : Semantics.retirementEnabled source = increment := by
       simpa only [Semantics.retirementEnabled, Std.ExtDHashMap.get?_insert,
         beq_iff_eq, reduceCtorEq, ↓reduceDIte] using decision
-    refine ⟨Semantics.OrdinaryBookkeeping.of_tail same held.retirementRegisters afterCfg.init registers counter cleared,
-      fun reg frozen => ?_, cycles.trans held.cycles, output.trans held.output⟩
-    simp only [Semantics.SailSnapshot.executionRegister, decide_eq_false_iff_not, not_or,
-      not_exists, not_and] at frozen
-    obtain ⟨pc, npc, retired, inc, mip, event, gprs⟩ := frozen
-    rw [registers reg pc retired event, held.registers reg ⟨npc, gprs⟩]
-    simp only [staged, marked, prepared, Std.ExtDHashMap.get?_insert, beq_iff_eq,
-      Ne.symm npc, Ne.symm inc, Ne.symm mip, ↓reduceDIte]
-
+    exact frame_of_tail (nextPC := nextPc) same held afterCfg.init registers cycles output counter cleared
   · intro index preserved
     exact (gprs index).trans ((preserved staged stagedCfg observed afterExecute executeRun).trans (observed index))
 

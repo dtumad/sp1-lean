@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.MemoryDecode
 import SP1Clean.Soundness.InstructionOpcode
 public import SP1Clean.Soundness.RowSoundness
 public import SP1Clean.Semantics.Execution.ExecutionEncoding
