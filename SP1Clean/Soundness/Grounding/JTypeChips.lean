@@ -86,24 +86,6 @@ structure JTypeMemoryInteractionShape (chip : SupportedChip p) : Prop where
   imm_c_eq_one : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip → (decoded.toChipRow data).view.adapter.imm_c = 1
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem consumedMessages_jtypeTwo (a w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [a] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem producedMessages_jtypeTwo (a w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- An active J-type row consumes exactly its destination prior record. -/
 theorem consumedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
     (shape : JTypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -117,7 +99,7 @@ theorem consumedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold jtypeMemoryInteractions
   rw [real]
-  exact consumedMessages_jtypeTwo _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active J-type row produces exactly its destination-slot push. -/
 theorem producedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
@@ -129,7 +111,7 @@ theorem producedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold jtypeMemoryInteractions
   rw [real]
-  exact producedMessages_jtypeTwo _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- Wiring for the one-access J-type window, including its honest `rd = x0` push case. -/
 private theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}

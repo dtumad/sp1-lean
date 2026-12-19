@@ -1039,6 +1039,7 @@ public import SP1Clean.Soundness.HostObservedDynamic
 public import SP1Clean.Soundness.FinishedChannels
 public import SP1Clean.Soundness.GenericWalk
 public import SP1Clean.Soundness.GoodnessFilter
+public import SP1Clean.Soundness.Grounding.ALUShape
 public import SP1Clean.Soundness.Grounding.ALUTypeChips
 public import SP1Clean.Soundness.Grounding.ControlFlowChips
 public import SP1Clean.Soundness.Grounding.ITypeChips

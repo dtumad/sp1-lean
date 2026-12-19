@@ -921,34 +921,6 @@ theorem addChip_rtypeMemoryInteractionShape :
 
 /-! ### Consumed/produced lists at an active selector -/
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-/-- An active R-type six-pack consumes exactly its three read-prior messages. -/
-private theorem consumedMessages_rtypeSix (m1 m2 b1 m3 b2 w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 m1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m2,
-       TypedInteraction.pushedIfValue memoryChannel 1 b1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m3,
-       TypedInteraction.pushedIfValue memoryChannel 1 b2,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [m1, m2, m3] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-/-- An active R-type six-pack produces exactly its two read-backs and its write. -/
-private theorem producedMessages_rtypeSix (m1 m2 b1 m3 b2 w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 m1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m2,
-       TypedInteraction.pushedIfValue memoryChannel 1 b1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m3,
-       TypedInteraction.pushedIfValue memoryChannel 1 b2,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [b1, b2, w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- A canonical active R-type six-pack consumes exactly its three prior register records. -/
 theorem consumedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
     (shape : RTypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -968,7 +940,7 @@ theorem consumedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
   rw [shape decoded data hchip]
   unfold rtypeMemoryInteractions
   rw [real]
-  exact consumedMessages_rtypeSix _ _ _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- A canonical active R-type six-pack produces its two source read-backs and destination write. -/
 theorem producedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
@@ -987,7 +959,7 @@ theorem producedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
   rw [shape decoded data hchip]
   unfold rtypeMemoryInteractions
   rw [real]
-  exact producedMessages_rtypeSix _ _ _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- The six-pack itself supplies both exact register-source pull witnesses. -/
 theorem registerOperandPullShape_of_rtypeShape {chip : SupportedChip p}
@@ -1035,7 +1007,7 @@ theorem addChip_consumedMemoryMessages_eq (decoded : DecodedInstructionRow p)
          (decoded.toChipRow data).view.adapter.op_c_memory] := by
   unfold DecodedInstructionRow.consumedMemoryMessages
   rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
-  exact consumedMessages_rtypeSix _ _ _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active decoded Add row's produced Memory messages, in view form. -/
 theorem addChip_producedMemoryMessages_eq (decoded : DecodedInstructionRow p)
@@ -1051,7 +1023,7 @@ theorem addChip_producedMemoryMessages_eq (decoded : DecodedInstructionRow p)
        rtypeWriteMessage (decoded.toChipRow data).view] := by
   unfold DecodedInstructionRow.producedMemoryMessages
   rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
-  exact producedMessages_rtypeSix _ _ _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-! ### The remaining wiring inputs from the audited surfaces -/
 

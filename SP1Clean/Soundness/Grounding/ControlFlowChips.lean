@@ -363,28 +363,6 @@ structure ImmutableITypeMemoryInteractionShape (chip : SupportedChip p) : Prop w
   imm_c_eq_one : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip → (decoded.toChipRow data).view.adapter.imm_c = 1
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem consumedMessages_immutableItypeFour (a ra b rb : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 ra,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb] = [a, b] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem producedMessages_immutableItypeFour (a ra b rb : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 ra,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb] = [ra, rb] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- An active immutable I-type row consumes its two source-register priors. -/
 theorem consumedMemoryMessages_eq_of_immutableItypeShape {chip : SupportedChip p}
     (shape : ImmutableITypeMemoryInteractionShape chip)
@@ -402,7 +380,7 @@ theorem consumedMemoryMessages_eq_of_immutableItypeShape {chip : SupportedChip p
   rw [shape.interactions decoded data hchip]
   unfold immutableItypeMemoryInteractions
   rw [real]
-  exact consumedMessages_immutableItypeFour _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active immutable I-type row produces the two source read-backs. -/
 theorem producedMemoryMessages_eq_of_immutableItypeShape {chip : SupportedChip p}
@@ -421,7 +399,7 @@ theorem producedMemoryMessages_eq_of_immutableItypeShape {chip : SupportedChip p
   rw [shape.interactions decoded data hchip]
   unfold immutableItypeMemoryInteractions
   rw [real]
-  exact producedMessages_immutableItypeFour _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- Both source words of an active immutable I-type row inherit `isU64` from their exact pulls. -/
 theorem immutableItypeOperandWords_isU64_of_shape {chip : SupportedChip p}

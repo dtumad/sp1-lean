@@ -51,28 +51,6 @@ structure ITypeMemoryInteractionShape (chip : SupportedChip p) : Prop where
   imm_c_eq_one : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip → (decoded.toChipRow data).view.adapter.imm_c = 1
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem consumedMessages_itypeFour (a b rb w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [a, b] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem producedMessages_itypeFour (a b rb w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pulledIfValue memoryChannel 1 b,
-       TypedInteraction.pushedIfValue memoryChannel 1 rb,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [rb, w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- An active I-type row consumes exactly its destination and source-B prior records. -/
 theorem consumedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
     (shape : ITypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -89,7 +67,7 @@ theorem consumedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold itypeMemoryInteractions
   rw [real]
-  exact consumedMessages_itypeFour _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active I-type row produces its source read-back and destination write. -/
 theorem producedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
@@ -105,7 +83,7 @@ theorem producedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold itypeMemoryInteractions
   rw [real]
-  exact producedMessages_itypeFour _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- Split a membership hypothesis against an exact two-element pull/push list.  The `rfl` patterns
 are built with `mkIdent`: a quotation-local `rfl` is renamed by hygiene and then binds a *name*
