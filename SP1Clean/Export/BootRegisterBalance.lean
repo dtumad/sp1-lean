@@ -108,7 +108,10 @@ private theorem eval_ports {m : Nat} (env : Environment SP1Field) (x : Var (Inpu
 def circuit (m : Nat) : FormalAssertion SP1Field (Input m) :=
   (PortBalance.circuit Message 32 m).contramap (ports (fun i => .const (i : SP1Field))) (ports (fun i => (i : SP1Field))) eval_ports
 
-instance (m : Nat) (x : Input m SP1Field) : Decidable ((circuit m).Spec x) :=
+/-- Register balance has no preconditions on the submitted ports. -/
+theorem assumptions (m : Nat) (x : Input m SP1Field) : (circuit m).Assumptions x := trivial
+
+@[no_expose] instance (m : Nat) (x : Input m SP1Field) : Decidable ((circuit m).Spec x) :=
   inferInstanceAs (Decidable (LogUpCircuit.Balanced (PortBalance.encode Message (ports (fun i => (i : SP1Field)) x))))
 
 private theorem provider_ledger (t : MemorySnapshot) (physical : Table SP1Field) (rs : PrivateRegisterProvider.Rows SP1Field)

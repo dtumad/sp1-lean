@@ -34,7 +34,7 @@ abbrev Input (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacit
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (registers ram : Nat) (x : Input c hc r registers ram SP1Field) :
     (circuit c hc r registers ram).Assumptions x :=
-  ⟨⟨BootProviders.assumptions c hc r x.1.1,trivial⟩,trivial⟩
+  ⟨⟨BootProviders.assumptions c hc r x.1.1, BootRegisterBalance.assumptions registers _⟩, trivial⟩
 
 /-- Keep all native balances except the two outgoing snapshot membership channels. -/
 @[expose] def remaining (name : String) : Bool :=
