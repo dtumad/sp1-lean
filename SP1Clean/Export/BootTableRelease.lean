@@ -118,10 +118,8 @@ private theorem packed_provider {c : BootClaim} {r : BootProviders.RamCapacity} 
   unfold input? at packed
   split at packed <;> try contradiction
   obtain ⟨y,reader,rfl⟩ := Option.map_eq_some_iff.mp packed
-  unfold BootReaderRelease.input? at reader
-  split at reader <;> try contradiction
-  cases Option.some.inj reader
-  exact ok.1.1.1.1
+  obtain rfl := BootReaderRelease.input?_value reader
+  exact BootReaderRelease.provider_spec ok.1
 
 /-- Compare every decoded arithmetic field with the packed native opening, then
 check the remaining physical predicates and complete occurrence lists. -/
@@ -131,7 +129,7 @@ check the remaining physical predicates and complete occurrence lists. -/
   letI : DecidableEq (Input c (hintCapacity n b k) r regs rows capacity SP1Field) :=
     fun a b => decidable_of_iff (toElements a = toElements b) ProvableType.toElements_inj_iff
   if packed : input? c r regs rows capacity s = some x then
-    BootProviders.checkWith c r s.opening s.bank (packed_provider packed ok) (residualRows c s.opening)
+    BootProviders.checkWith c r s.opening s.bank (by exact packed_provider packed ok) (residualRows c s.opening)
   else false
 
 theorem checkOpening_iff (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (capacity : Family → Nat)

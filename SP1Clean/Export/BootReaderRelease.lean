@@ -48,7 +48,14 @@ def circuit (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity
 theorem assumptions (c : BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
     (r : BootProviders.RamCapacity) (regs rows : Nat) (x : Input c hc r regs rows SP1Field) :
     (circuit c hc r regs rows).Assumptions x :=
-  ⟨BootSnapshotRelease.assumptions c hc r regs rows (channelInput c hc r regs rows x),trivial,trivial⟩
+  ⟨BootSnapshotRelease.assumptions c hc r regs rows (channelInput c hc r regs rows x),
+    BootReaderRows.assumptions c.image.memorySnapshot regs rows x.2⟩
+
+/-- The reader circuit checks the provider assignment used by both outgoing ledgers. -/
+theorem provider_spec {c : BootClaim} {hc : HostHintQueue.PrivateSource.Providers.Capacity}
+    {r : BootProviders.RamCapacity} {regs rows : Nat} {x : Input c hc r regs rows SP1Field}
+    (ok : (circuit c hc r regs rows).Spec x) : (BootProviders.circuit c hc r).Spec x.1 :=
+  ok.1.1.1
 
 variable {n b k : Nat}
 
@@ -66,6 +73,17 @@ private instance (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpen
 def input? (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat) (h : HintOpening n b k)
     (bank : BootProviders.Bank c r) : Option (Input c (hintCapacity n b k) r regs rows SP1Field) :=
   if Fits r regs rows h then some (BootProviders.input c r h bank,readerInput regs rows h) else none
+
+/-- Successful packing retains the submitted provider inputs and both physical readers. -/
+theorem input?_value {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat}
+    {h : HintOpening n b k} {bank : BootProviders.Bank c r}
+    {x : Input c (hintCapacity n b k) r regs rows SP1Field}
+    (made : input? c r regs rows h bank = some x) :
+    x = (BootProviders.input c r h bank, readerInput regs rows h) := by
+  unfold input? at made
+  split at made
+  · exact (Option.some.inj made).symm
+  · contradiction
 
 private theorem channel_input_eq (c : BootClaim) (r : BootProviders.RamCapacity) (regs rows : Nat)
     (h : HintOpening n b k) (bank : BootProviders.Bank c r) :

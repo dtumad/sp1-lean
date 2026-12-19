@@ -133,8 +133,7 @@ theorem slots_of_populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k 
   obtain ⟨slots, opened⟩ := Option.isSome_iff_exists.mp patched
   refine ⟨slots, opened, ?_⟩
   change bank.ram.1.1 = _
-  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate,
-    PrivateRamBatch.populate, PrivateRamInterval.populateInventory] using
+  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate_slots] using
     congrArg (Option.map (fun x : BootProviders.Bank c r => x.ram.1.1)) made.symm
 
 /-- The existing provider encoder fixes the word cells before any native or arithmetic

@@ -3,6 +3,11 @@ module
 public import CleanArkLib.LocalAssertions
 import ToClean.Gadgets.ReadLookups
 public import SP1Clean.Export.BootRamTarget
+-- Locality is a claim about the private gate bodies. Keep these imports inside this proof module.
+import all ToClean.Gadgets.TablePadding
+import all SP1Clean.Export.PrivateRamWindow
+import all SP1Clean.Export.BootRamBytes
+import all SP1Clean.Export.BootRamPartition
 
 /-! # Polynomial checks for RAM interval openings
 
