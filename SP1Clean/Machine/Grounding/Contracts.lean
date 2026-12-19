@@ -42,7 +42,6 @@ open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
 open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
-open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
@@ -197,6 +196,28 @@ projection is both semantically irrelevant and prohibitively expensive. -/
         (decoded.environment proverData) →
       decoded.chip.table.CircuitAssumptions (decoded.environment proverData)
 
+/-- A registered chip's physical constraints and committed decode establish its
+destination guard on each active row. -/
+@[expose] def ChipRoutingLocalContract (chip : SupportedChip p) : Prop :=
+  ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
+    decoded.chip = chip →
+      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
+      (decoded.toChipRow proverData).is_real = 1 →
+      ∀ (program : GuestProgram),
+        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
+          RdGuardFact chip (decoded.toChipRow proverData).view
+
+/-- A local clock or access-time claim obtained solely from the active selector
+and Byte-channel guarantees on this chip's physical operations. -/
+@[expose] def ChipTimeLocalContract (chip : SupportedChip p)
+    (claim : Trace.RowView (ZMod p) → Prop) : Prop :=
+  ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
+    decoded.chip = chip →
+    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
+      (decoded.environment data) →
+    (decoded.toChipRow data).view.is_real = 1 →
+      claim (decoded.toChipRow data).view
+
 /-- **The per-chip grounding-contract bundle.**  Everything the dynamic capstone seam needs from
 one registered chip, quantified over the physical row evidence supplied by any assembly:
 constraints, finished Byte/Program channels, registry membership, the active selector, and
@@ -223,13 +244,7 @@ structure ChipGroundingContracts (chip : SupportedChip p) : Prop where
   /-- The descriptor's `rd` guard follows from its physical assertion system and the canonical
   committed Program decode.  In particular, this field must not appeal to trace-generator routing
   or infer row existence from an unrelated selector. -/
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   /-- The `advanceReady` producer: the reader passthrough (`cols = main inp`), committed Program
   decode facts (for example an immediate selector or decoded-PC bound), and whatever the routing
@@ -269,7 +284,7 @@ structure ChipGroundingContracts (chip : SupportedChip p) : Prop where
               (tc : Touch p).1.1.clk_high.val < 2 ^ 24 →
                 MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2)
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem ChipGroundingContracts.wiring {chip : SupportedChip p}
     (contracts : ChipGroundingContracts chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
     witness.Constraints → witness.BalancedChannels →
@@ -284,14 +299,14 @@ theorem ChipGroundingContracts.wiring {chip : SupportedChip p}
   exact contracts.wiringLocal witness.data decoded hchip
       (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem ChipGroundingContracts.assumptions {chip : SupportedChip p}
     (contracts : ChipGroundingContracts chip) : ChipAssumptionsContract chip := by
   intro witness constraints balanced decoded hchip member
   exact contracts.assumptionsLocal witness.data decoded hchip
       (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem ChipGroundingContracts.routing {chip : SupportedChip p}
     (contracts : ChipGroundingContracts chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
     witness.Constraints →
@@ -305,7 +320,7 @@ theorem ChipGroundingContracts.routing {chip : SupportedChip p}
   exact contracts.routingLocal witness.data decoded hchip
       (decodedInstructionRow_constraints witness constraints decoded member)
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem ChipGroundingContracts.readiness {chip : SupportedChip p}
     (contracts : ChipGroundingContracts chip) : ChipReadinessContract chip := by
   intro witness constraints balanced decoded hchip member
@@ -389,18 +404,8 @@ variable [Fact (2 ^ 25 < p)]
 below owns all shared Memory extraction, range, decode-bound, wiring, and aligned-carrier reasoning. -/
 structure RTypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : RTypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
-  timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      RTypeTimestampBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
+  timestampBounds : ChipTimeLocalContract chip RTypeTimestampBounds
   commit_eq : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       (decoded.toChipRow data).view.commit = Trace.CommitEffect.regWrite
@@ -411,44 +416,9 @@ structure RTypeChipGroundingData (chip : SupportedChip p) : Prop where
     decoded.chip = chip →
       (programAccess (decoded.toChipRow data).view).toRow.imm_c = 0
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem RTypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : RTypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem RTypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : RTypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view
- := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem RTypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : RTypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Turn one R-type residue bundle into the full grounding contract. -/
 theorem RTypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -505,18 +475,8 @@ variable [Fact (2 ^ 25 < p)]
 /-- Chip-specific residue for a canonical register-plus-immediate four-pack. -/
 structure ITypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : ITypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
-  timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ITypeTimestampBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
+  timestampBounds : ChipTimeLocalContract chip ITypeTimestampBounds
   commit_eq : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       (decoded.toChipRow data).view.commit = Trace.CommitEffect.regWrite
@@ -524,43 +484,9 @@ structure ITypeChipGroundingData (chip : SupportedChip p) : Prop where
     decoded.chip = chip →
       (programAccess (decoded.toChipRow data).view).toRow.imm_b = 0
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ITypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : ITypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ITypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : ITypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ITypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : ITypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Turn one I-type residue bundle into the full grounding contract. -/
 theorem ITypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -613,12 +539,7 @@ shift chips.  Decode chooses the register/immediate form; the constructor owns b
 layouts and all timed wiring. -/
 structure ALUTypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : ConstrainedALUTypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
   timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ConstraintsHold (decoded.environment data) →
@@ -633,43 +554,9 @@ structure ALUTypeChipGroundingData (chip : SupportedChip p) : Prop where
     decoded.chip = chip →
       (programAccess (decoded.toChipRow data).view).toRow.imm_b = 0
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ALUTypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : ALUTypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ALUTypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : ALUTypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ALUTypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : ALUTypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Turn one immediate-capable ALU residue bundle into the complete grounding contract. -/
 theorem ALUTypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -726,59 +613,15 @@ variable [Fact (2 ^ 25 < p)]
 form reads back A/B/C; the immediate form reads back only A/B. -/
 structure ImmutableALUTypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : ImmutableALUTypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
-  timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ALUTypeTimestampBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
+  timestampBounds : ChipTimeLocalContract chip ALUTypeTimestampBounds
   commit_eq : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       (decoded.toChipRow data).view.commit = Trace.CommitEffect.noWrite
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableALUTypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : ImmutableALUTypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableALUTypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : ImmutableALUTypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableALUTypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : ImmutableALUTypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Turn an immutable ALU residue bundle into the complete per-chip grounding contract. -/
 theorem ImmutableALUTypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -905,12 +748,7 @@ zero. `specFacts` exposes exactly those two reader facts from the folded whole-c
 active row, where the Program interaction makes the reader's destination selector trusted. -/
 structure JTypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : JTypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
   timestampBound : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
@@ -930,43 +768,9 @@ structure JTypeChipGroundingData (chip : SupportedChip p) : Prop where
       ((decoded.toChipRow data).view.adapter.op_a_0 = 1 →
         Word.toBitVec64 (decoded.toChipRow data).view.rdWrite = 0)
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem JTypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : JTypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem JTypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : JTypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem JTypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : JTypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Turn one destination-only J-type residue bundle into the complete grounding contract. -/
 theorem JTypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -1020,18 +824,8 @@ instance: its physical four-message layout is the ordinary I-type layout, while 
 commit is selected by `op_a_0`. -/
 structure ConditionalITypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : ITypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
-  timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ITypeTimestampBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
+  timestampBounds : ChipTimeLocalContract chip ITypeTimestampBounds
   commit_eq : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       (decoded.toChipRow data).view.commit =
@@ -1048,43 +842,9 @@ structure ConditionalITypeChipGroundingData (chip : SupportedChip p) : Prop wher
       ((decoded.toChipRow data).view.adapter.op_a_0 = 1 →
         Word.toBitVec64 (decoded.toChipRow data).view.rdWrite = 0)
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ConditionalITypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : ConditionalITypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ConditionalITypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : ConditionalITypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ConditionalITypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : ConditionalITypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Assemble the complete grounding contract for a conditional-destination I-type chip. -/
 theorem ConditionalITypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -1139,59 +899,15 @@ variable [Fact (2 ^ 25 < p)]
 /-- Chip-specific residue for a two-source, no-register-write I-type row. -/
 structure ImmutableITypeChipGroundingData (chip : SupportedChip p) : Prop where
   memoryShape : ImmutableITypeMemoryInteractionShape chip
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
-  timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ImmutableITypeTimestampBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
+  timestampBounds : ChipTimeLocalContract chip ImmutableITypeTimestampBounds
   commit_eq : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
       (decoded.toChipRow data).view.commit = Trace.CommitEffect.noWrite
   assumptionsLocal : ChipAssumptionsLocalContract chip
-  routingLocal : ∀ (proverData : ProverData (ZMod p)) (decoded : DecodedInstructionRow p),
-    decoded.chip = chip →
-      decoded.chip.table.operations.ConstraintsHold (decoded.environment proverData) →
-      (decoded.toChipRow proverData).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow proverData).view).toRow →
-          RdGuardFact chip (decoded.toChipRow proverData).view
+  routingLocal : ChipRoutingLocalContract chip
 
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableITypeChipGroundingData.assumptions {chip : SupportedChip p}
-    (contracts : ImmutableITypeChipGroundingData chip) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableITypeChipGroundingData.routing {chip : SupportedChip p}
-    (contracts : ImmutableITypeChipGroundingData chip) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
-    witness.Constraints →
-    ∀ decoded : DecodedInstructionRow p, decoded.chip = chip →
-      decoded ∈ decodedInstructionRows (p := p) witness.tables →
-      (decoded.toChipRow witness.data).is_real = 1 →
-      ∀ (program : GuestProgram),
-        decodedInROM program (programAccess (decoded.toChipRow witness.data).view).toRow →
-          RdGuardFact chip (decoded.toChipRow witness.data).view := by
-  intro witness constraints decoded hchip member
-  exact contracts.routingLocal witness.data decoded hchip
-      (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableITypeChipGroundingData.readiness {chip : SupportedChip p}
-    (contracts : ImmutableITypeChipGroundingData chip) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Assemble the complete grounding contract for a no-write immutable I-type chip. -/
 theorem ImmutableITypeChipGroundingData.toContracts {chip : SupportedChip p}
@@ -1230,12 +946,7 @@ three-message RAM/register pull set, the `+1/+3/+4` push set, exact Memory requi
 ordering, and the aligned carrier. -/
 structure LoadMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : LoadMemoryInteractionShape chip) : Prop where
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
   timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ConstraintsHold (decoded.environment data) →
@@ -1272,15 +983,7 @@ structure LoadMemoryChipGroundingData (chip : SupportedChip p)
 
   readinessLocal : ChipReadinessLocalContract chip
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem LoadMemoryChipGroundingData.assumptions {chip : SupportedChip p}
-    {memoryShape : LoadMemoryInteractionShape chip}
-    (contracts : LoadMemoryChipGroundingData chip memoryShape) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem LoadMemoryChipGroundingData.routingFlag {chip : SupportedChip p}
     {memoryShape : LoadMemoryInteractionShape chip}
     (contracts : LoadMemoryChipGroundingData chip memoryShape) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
@@ -1292,14 +995,6 @@ theorem LoadMemoryChipGroundingData.routingFlag {chip : SupportedChip p}
   intro witness constraints decoded hchip member
   exact contracts.routingFlagLocal witness.data decoded hchip
       (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem LoadMemoryChipGroundingData.readiness {chip : SupportedChip p}
-    {memoryShape : LoadMemoryInteractionShape chip}
-    (contracts : LoadMemoryChipGroundingData chip memoryShape) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Assemble the complete grounding contract for a normal load. -/
 theorem LoadMemoryChipGroundingData.toContracts {chip : SupportedChip p}
@@ -1360,12 +1055,7 @@ variable [Fact (2 ^ 25 < p)]
 unchanged, and the architectural effect commits no register or RAM write. -/
 structure ImmutableLoadMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : ImmutableRamMemoryInteractionShape chip) : Prop where
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
   timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ConstraintsHold (decoded.environment data) →
@@ -1402,15 +1092,7 @@ structure ImmutableLoadMemoryChipGroundingData (chip : SupportedChip p)
 
   readinessLocal : ChipReadinessLocalContract chip
 
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableLoadMemoryChipGroundingData.assumptions {chip : SupportedChip p}
-    {memoryShape : ImmutableRamMemoryInteractionShape chip}
-    (contracts : ImmutableLoadMemoryChipGroundingData chip memoryShape) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
+/-- Specialize the local contract to a row of the instruction ensemble. -/
 theorem ImmutableLoadMemoryChipGroundingData.routingFlag {chip : SupportedChip p}
     {memoryShape : ImmutableRamMemoryInteractionShape chip}
     (contracts : ImmutableLoadMemoryChipGroundingData chip memoryShape) : ∀ (witness : EnsembleWitness (sp1Ensemble (p := p))),
@@ -1422,14 +1104,6 @@ theorem ImmutableLoadMemoryChipGroundingData.routingFlag {chip : SupportedChip p
   intro witness constraints decoded hchip member
   exact contracts.routingFlagLocal witness.data decoded hchip
       (decodedInstructionRow_constraints witness constraints decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem ImmutableLoadMemoryChipGroundingData.readiness {chip : SupportedChip p}
-    {memoryShape : ImmutableRamMemoryInteractionShape chip}
-    (contracts : ImmutableLoadMemoryChipGroundingData chip memoryShape) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Assemble the complete grounding contract for LoadX0. -/
 theorem ImmutableLoadMemoryChipGroundingData.toContracts {chip : SupportedChip p}
@@ -1486,12 +1160,7 @@ shared constructor consumes only the resulting byte-addressed write, its cell-lo
 full-cell update equation needed by the machine memory model. -/
 structure StoreMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : ImmutableRamMemoryInteractionShape chip) : Prop where
-  viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
-    decoded.chip = chip →
-    decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
-      (decoded.environment data) →
-    (decoded.toChipRow data).view.is_real = 1 →
-      ViewClockBounds (decoded.toChipRow data).view
+  viewClockBounds : ChipTimeLocalContract chip ViewClockBounds
   timestampBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ConstraintsHold (decoded.environment data) →
@@ -1525,22 +1194,6 @@ structure StoreMemoryChipGroundingData (chip : SupportedChip p)
   assumptionsLocal : ChipAssumptionsLocalContract chip
   rdGuard_eq : chip.rdGuard = .any
   readinessLocal : ChipReadinessLocalContract chip
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem StoreMemoryChipGroundingData.assumptions {chip : SupportedChip p}
-    {memoryShape : ImmutableRamMemoryInteractionShape chip}
-    (contracts : StoreMemoryChipGroundingData chip memoryShape) : ChipAssumptionsContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.assumptionsLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
-
-/-- Legacy witness-facing specialization of the component-local contract. -/
-theorem StoreMemoryChipGroundingData.readiness {chip : SupportedChip p}
-    {memoryShape : ImmutableRamMemoryInteractionShape chip}
-    (contracts : StoreMemoryChipGroundingData chip memoryShape) : ChipReadinessContract chip := by
-  intro witness constraints balanced decoded hchip member
-  exact contracts.readinessLocal witness.data decoded hchip
-      (decodedRowStaticInputs_of_witness witness constraints balanced decoded member)
 
 /-- Assemble the complete grounding contract for a genuine RAM store. -/
 theorem StoreMemoryChipGroundingData.toContracts {chip : SupportedChip p}
