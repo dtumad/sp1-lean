@@ -29,6 +29,7 @@ theorem support_eq_wordPayload (s : MemorySnapshot) :
   let frame : ExecutionSnapshot := ⟨{ registers := ∅, memory := s.memory }, {}, 0⟩
   have measured := memorySupport_eq_word_sum frame.realize frame.memory_present
   rw [frame.memorySupport_eq] at measured
+  rw [wordPayload_eq_sum]
   refine measured.trans ?_
   apply Finset.sum_congr rfl
   intro i member

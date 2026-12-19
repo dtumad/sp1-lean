@@ -91,7 +91,7 @@ public prefix. In each case the live slots minus the markers count data bytes. -
 
 private theorem queue_iff (limits : ResourceLimits) (fixed : List Bytes)
     {n : Nat} (x : ByteChunks.Input n SP1Field)
-    (ok : (ByteChunks.circuit n (by decide : 2^8 < SP1Prime)).Spec x)
+    (ok : (ByteChunks.circuit n byte_lt).Spec x)
     (small : limits.boundaryBytes < SP1Prime)
     (paid : ByteChunks.cost (fixed ++ ByteChunks.opened x) ≤ limits.boundaryBytes) :
     Queue AddressSum.Spec limits fixed x ↔ QueueFits limits (fixed ++ ByteChunks.opened x) := by

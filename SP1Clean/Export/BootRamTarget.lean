@@ -18,7 +18,8 @@ open Circuit Semantics BootRamEdges BootRamShape
 
 variable {n m : Nat}
 
-private def source (s : MemorySnapshot) : List (MemoryIntervalRow SP1Field) :=
+/-- Public intervals of the initial memory image. -/
+@[expose] def source (s : MemorySnapshot) : List (MemoryIntervalRow SP1Field) :=
   (s.memory.intervals (2^48)).map MemoryInterval.encode
 
 /-- The only interactions beyond the existing edit check are two endpoints
@@ -36,7 +37,7 @@ theorem ports_length (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) SP
   rw [BootRamBytes.rows_length edits]
 
 /-- The public relation, evaluated on the edit and RAM openings. -/
-def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) :=
+@[expose] def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) :=
   (BootRamBytes.circuit n).Spec edits ∧ (BootRamShape.circuit m).Spec bank ∧
   LogUpBalanced (ledger false (source s ++ BootRamBytes.rows edits) ++ ledger true (bank.2.toList.map Prod.snd))
 

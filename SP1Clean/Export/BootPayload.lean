@@ -16,14 +16,12 @@ public section
 
 namespace SP1Clean.Export.BootPayload
 open Circuit Semantics Machine FormalModel BootExecution BootRamSupport BoundaryPayload
-private abbrev Addr := fields 3 SP1Field
-
 /-- The same two measurements occur at the tips of the retirement path. -/
 abbrev Measurements := ProvablePair (fields 3) (fields 3)
 
 /-- The two sums use disjoint host fields and the same public budget. -/
 def Joint (add : AddressSum.Inputs SP1Field → Prop) (limit base : Nat)
-    (ram : Addr → Prop) (host : Addr → Addr → Prop) (z : Measurements SP1Field) : Prop :=
+    (ram : fields 3 SP1Field → Prop) (host : fields 3 SP1Field → fields 3 SP1Field → Prop) (z : Measurements SP1Field) : Prop :=
   ∃ mem lo hi, ram mem ∧ host lo hi ∧
     BootTotals.Charge add limit (Address.ofNat base) lo z.1 ∧
     BootTotals.Charge add limit mem hi z.2
@@ -33,7 +31,7 @@ def Joint (add : AddressSum.Inputs SP1Field → Prop) (limit base : Nat)
   EndpointsFit limit a b ∧ z = (Address.ofNat a, Address.ofNat b)
 
 private theorem joint_iff {limit first last h k : Nat} (small : limit ≤ 2^29+124)
-    {ram : Addr → Prop} {host : Addr → Addr → Prop}
+    {ram : fields 3 SP1Field → Prop} {host : fields 3 SP1Field → fields 3 SP1Field → Prop}
     (r : ∀ a, ram a ↔ first ≤ limit ∧ last ≤ limit ∧ a = Address.ofNat last)
     (io : ∀ a b, host a b ↔ h ≤ limit ∧ k ≤ limit ∧ a = Address.ofNat h ∧ b = Address.ofNat k)
     (z : Measurements SP1Field) :
@@ -59,7 +57,7 @@ variable {c : BootClaim} {l : Layout}
 
 /-- All terminal arithmetic reads fixed-size ranges. In particular the patch is
 never decoded to construct the verifier. -/
-def Checked (test : BootRamLanes.Lane SP1Field → Prop) (coordinate : Addr → Prop)
+def Checked (test : BootRamLanes.Lane SP1Field → Prop) (coordinate : fields 3 SP1Field → Prop)
     (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim)
     (a : Advice l.advice c.publicInputs.replies.length SP1Field)
     (edits : BootRamBytes.Input l.words SP1Field) (z : Measurements SP1Field) : Prop :=

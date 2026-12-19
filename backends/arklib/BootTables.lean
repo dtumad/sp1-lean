@@ -209,7 +209,7 @@ private theorem preserves (b : Option BootClaim) (v : Packed.Assignment layout b
   stmt _ _ := ()
   oStmt _ _ _ := ()
   wit _ _ _ w := w
-  preserves c _ _ := preserves layout c.resolve?
+  preserves c _ _ := by exact preserves layout c.resolve?
 
 /-- Recover the executing private suffix for every accepting ELF assignment. -/
 @[expose] def extract : ConstraintSystem.Hom (system layout) execution :=

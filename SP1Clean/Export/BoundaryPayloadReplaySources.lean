@@ -18,7 +18,6 @@ namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess
 open NativeShard.SpatialReads.Payload (ramBefore)
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 
 /-- Live-byte contribution of a complete record on the physical Memory bus. -/
 @[expose] def recordCost (m : MemoryMsg SP1Field) : ℤ := payloadCost (MemoryMsg.locOf m) m.value.toBitVec64

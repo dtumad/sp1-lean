@@ -65,11 +65,8 @@ private theorem literal_end (n : Nat) :
 
 variable (c : FormalModel.BootClaim) (source target : List Bytes)
 
-private abbrev native := Seal.Allocations.component (p := SP1Prime) target
-  (source.length + c.limits.allocatedHints)
-
 theorem constraints_eq :
-    (native c source target).operations.constraints =
+    (Seal.Allocations.component (p := SP1Prime) target (source.length + c.limits.allocatedHints)).operations.constraints =
       constraints (literals (encode c source target)) := by
   rw [Component.constraints_eq]
   change ((Seal.Allocations.main target (source.length + c.limits.allocatedHints) row).operations
@@ -81,8 +78,8 @@ theorem constraints_eq :
   rfl
 
 theorem ports_eq :
-    (native c source target).operations.interactions = ports (literals (encode c source target)) := by
-  rw [native, Seal.Allocations.interactions, Component.interactions_eq]
+    (Seal.Allocations.component (p := SP1Prime) target (source.length + c.limits.allocatedHints)).operations.interactions = ports (literals (encode c source target)) := by
+  rw [Seal.Allocations.interactions, Component.interactions_eq]
   change ((Seal.main target row).operations (size Seal.Inputs)).interactions = _
   rw [Seal.ledger, ← rebase_eq, literal_state, literal_end]
   rfl

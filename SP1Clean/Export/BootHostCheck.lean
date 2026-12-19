@@ -18,7 +18,6 @@ public section
 namespace SP1Clean.Export.BootHostCheck
 
 open Gadgets Semantics Machine FormalModel BootClaim BootExecution BootHostBudget
-private theorem byte_lt : 2^8 < SP1Prime := by decide
 
 private theorem tape_live (xs : List Bytes) (pad : Nat) :
     ((ByteChunks.tape (p := SP1Prime) xs pad).map Prod.fst).sum = (ByteChunks.cost xs : SP1Field) := by

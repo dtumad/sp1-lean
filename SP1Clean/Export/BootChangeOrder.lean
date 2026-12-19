@@ -189,9 +189,7 @@ private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Wor
   rw [Vector.getElem_toList, Vector.getElem_toList] at adjacent
   exact adjacent
 
-private abbrev Edit := MemLoc × BitVec 64
-
-private theorem canonical_rank (x : Option Edit) :
+private theorem canonical_rank (x : Option (MemLoc × BitVec 64)) :
     Word.isU64 (rank (encodeSlot (p := SP1Prime) x)) := by
   have small (e : Entry SP1Field) (addr : Word.isU64 e.1.2.address)
       (tag : (e.1.1 + e.1.2.ram).val < 2^16) : Word.isU64 (rank e) :=
@@ -211,7 +209,7 @@ private theorem rank_formula (x : Entry SP1Field) (bound : Word.toNat x.1.2.addr
   rw [Word.toNat_def] at bound ⊢
   omega
 
-private theorem rank_live (e : Edit) (bound : e.1.busAddress < 2^48) :
+private theorem rank_live (e : MemLoc × BitVec 64) (bound : e.1.busAddress < 2^48) :
     Word.toNat (rank (live (p := SP1Prime) e)) =
       e.1.busAddress + (match e.1 with | .reg _ => 2^48 | .ram _ => 2 * 2^48) := by
   have address : Word.toNat (live (p := SP1Prime) e).1.2.address = e.1.busAddress :=
@@ -221,7 +219,7 @@ private theorem rank_live (e : Edit) (bound : e.1.busAddress < 2^48) :
   obtain ⟨loc, _⟩ := e
   cases loc <;> simp only [live, encode] <;> decide
 
-private theorem separate_iff (x y : Option Edit)
+private theorem separate_iff (x y : Option (MemLoc × BitVec 64))
     (left : ∀ a, x = some a → a.1.busAddress < 2^48)
     (right : ∀ b, y = some b → b.1.busAddress < 2^48) :
     Separate (encodeSlot x) (encodeSlot y) ↔
@@ -260,7 +258,7 @@ theorem exists_iff (slots : Vector (Option (MemLoc × BitVec 64)) n) (fits : n <
     (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48) :
     (∃ sorted, LogUpBalanced (ledger (slots.map encodeSlot) sorted) ∧ (circuit n).Spec sorted) ↔
       ((slots.toList.filterMap id).map Prod.fst).Nodup := by
-  have bound {x} (mem : x ∈ slots.toList) (a : Edit) (eq : x = some a) :=
+  have bound {x} (mem : x ∈ slots.toList) (a : MemLoc × BitVec 64) (eq : x = some a) :=
     valid a (List.mem_filterMap.mpr ⟨x, mem, eq⟩)
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map, List.pairwise_filterMap]
   constructor

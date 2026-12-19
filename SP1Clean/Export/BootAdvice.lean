@@ -18,7 +18,8 @@ public section
 namespace SP1Clean.Export.BootExecution
 open Circuit Gadgets Semantics Machine FormalModel BootClaim
 
-private theorem byte_lt : 2^8 < SP1Prime := by decide
+/-- Every byte of the boot advice has a canonical representative in the SP1 field. -/
+theorem byte_lt : 2 ^ 8 < SP1Prime := by decide
 
 /-- Each queue has a separate copy of the same public capacity. The two
 output streams also have independent contents at one public byte bound. -/

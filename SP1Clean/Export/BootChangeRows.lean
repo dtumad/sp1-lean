@@ -96,17 +96,22 @@ The source tag may not be changed independently of the slot key. -/
     exact ⟨a, v, l, u, ⟨⟨l, a⟩, lo⟩, ⟨⟨a, u⟩, hi⟩, tag, (aligned_iff _ a _ tag).mpr align,
       (change_iff _ _ _ _ h_env.1 h_env.2).mpr gate⟩
 
-private abbrev Edit := MemLoc × BitVec 64
-
-private def Valid (s : MemorySnapshot) (x : Option Edit) : Prop :=
+private def Valid (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64)) : Prop :=
   ∀ e, x = some e → e.1.busAddress < 2^48 ∧ s.read e.1 ≠ e.2
+
+/-- A checked, funded row recovers the addressed word in the original snapshot. -/
+theorem Spec.read {s : MemorySnapshot} {e : Entry SP1Field} {r : WordIntervalRow SP1Field}
+    (ok : Spec e r) (member : (e.1.2.ram, r) ∈ bank s) :
+    ∃ q : MemLoc, encode q = e.1.2 ∧ q.busAddress < 2^48 ∧ bitVecToWord (s.read q) = r.value := by
+  obtain ⟨addr, _, _, _, inside, _, align, _⟩ := ok
+  exact BootChangeSource.read s member addr align inside
 
 private theorem sound {s : MemorySnapshot} {e : Entry SP1Field} {r : WordIntervalRow SP1Field}
     (member : (e.1.2.ram, r) ∈ bank s) (ok : Spec e r) :
     ∃ x, e = encodeSlot x ∧ Valid s x := by
-  obtain ⟨addr, value, _, _, inside, _, align, empty | ⟨on, diff⟩⟩ := ok
+  obtain ⟨q, key, bound, old⟩ := ok.read member
+  obtain ⟨_, value, _, _, _, _, _, empty | ⟨on, diff⟩⟩ := ok
   · exact ⟨none, empty, fun _ h => by contradiction⟩
-  obtain ⟨q, key, bound, old⟩ := BootChangeSource.read s member addr align inside
   have word : bitVecToWord (Word.toBitVec64 e.2) = e.2 :=
     Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) value (toBitVec64_bitVecToWord _)
   refine ⟨some (q, Word.toBitVec64 e.2), ?_, ?_⟩
@@ -125,7 +130,7 @@ private theorem key_shape (q : MemLoc) (bound : q.busAddress < 2^48) :
   · exact ⟨Or.inl rfl, fun h => (zero_ne_one h).elim⟩
   · exact ⟨Or.inr rfl, fun _ => by simp [MemLoc.busAddress]⟩
 
-private theorem complete (s : MemorySnapshot) (x : Option Edit) (ok : Valid s x) :
+private theorem complete (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64)) (ok : Valid s x) :
     let e := encodeSlot (p := SP1Prime) x
     ∃ r, (e.1.2.ram, r) ∈ bank s ∧ Spec e r := by
   cases x with

@@ -28,10 +28,16 @@ Both physical transfer histories and sparse snapshot edits use this measure. -/
 noncomputable def wordPayload (values : LocationValues) : ℕ :=
   ∑ i ∈ Finset.range cells, liveOctets ((values (key i)).getD 0)
 
+/-- Expand the occupancy measure without unfolding the representation of RAM keys. -/
+theorem wordPayload_eq_sum (values : LocationValues) :
+    wordPayload values =
+      ∑ i ∈ Finset.range (2^45), liveOctets ((values (.ram (BitVec.ofNat 61 i))).getD 0) := by
+  rfl
+
 /-- Only the RAM part of a touched record can change the represented memory payload. -/
-def payloadCost : MemLoc → BitVec 64 → ℕ
+@[expose] def payloadCost : MemLoc → BitVec 64 → ℕ
   | .reg _, _ => 0
-  | .ram cell, word => if cell.toNat < cells then liveOctets word else 0
+  | .ram cell, word => if cell.toNat < 2^45 then liveOctets word else 0
 
 /-- Replacing one known location changes the live byte count by its exact payload delta. -/
 theorem wordPayload_update (values : LocationValues) (loc : MemLoc) (old new : BitVec 64)
@@ -59,12 +65,13 @@ theorem wordPayload_update (values : LocationValues) (loc : MemLoc) (old new : B
       unfold wordPayload
       rw [← Finset.sum_erase_add _ _ inside, ← Finset.sum_erase_add _ (fun i => liveOctets ((values (key i)).getD 0)) inside,
         saved, atKey, Function.update_self, read]
-      simp [payloadCost, show cell.toNat < cells from Finset.mem_range.mp inside, Nat.add_right_comm]
+      simp only [payloadCost, show cell.toNat < 2^45 from Finset.mem_range.mp inside, ite_true]
+      exact Nat.add_right_comm _ _ _
     · have saved : wordPayload (Function.update values (.ram cell) (some new)) = wordPayload values := by
         apply Finset.sum_congr rfl
         intro i member
         rw [Function.update_of_ne (by intro equal; exact inside ((inject member equal) ▸ member))]
-      simp only [saved, payloadCost, show ¬cell.toNat < cells from fun lt => inside (Finset.mem_range.mpr lt), ite_false]
+      simp only [saved, payloadCost, show ¬cell.toNat < 2^45 from fun lt => inside (Finset.mem_range.mpr lt), ite_false]
 
 private theorem total_eq (state : ExecutionState)
     (present : ∀ a < NativeLayout.sailMemory.upper, (state.sail.mem.get? a).isSome) :

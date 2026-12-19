@@ -78,8 +78,7 @@ private theorem reg_low (i : BitVec 5) : (encode (p := SP1Prime) (.reg i)).addre
   · rintro rfl
     rfl
 
-private abbrev Edit := MemLoc × BitVec 64
-private theorem allowed_encode (x : Option Edit) :
+private theorem allowed_encode (x : Option (MemLoc × BitVec 64)) :
     Allowed (encodeSlot x) ↔ ∀ e, x = some e → e.1 ≠ .reg 0 := by
   rcases x with _ | ⟨i,w⟩
   · simp [Allowed, encodeSlot]
@@ -89,7 +88,7 @@ private theorem allowed_encode (x : Option Edit) :
     simp [reg_low]
   | ram i => simp [Allowed, encodeSlot, live, encode]
 
-private theorem encoded_iff (slots : Vector (Option Edit) n) :
+private theorem encoded_iff (slots : Vector (Option (MemLoc × BitVec 64)) n) :
     (circuit n).Spec (slots.map encodeSlot) ↔
       MemLoc.reg 0 ∉ (slots.toList.filterMap id).map Prod.fst := by
   rw [circuit_spec]

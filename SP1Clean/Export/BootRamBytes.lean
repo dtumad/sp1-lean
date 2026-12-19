@@ -106,16 +106,14 @@ private theorem pieces_bounded {x : Row SP1Field} (ok : rowCircuit.Spec x) :
   exact (window_point window i.castSucc).le.trans
     ((Nat.add_le_add_left (Nat.le_succ i.val) _).trans (window_point window i.succ).ge)
 
-private abbrev Edit := MemLoc × BitVec 64
-private def key (e : Option Edit) := (e.getD (.reg 0, 0)).1
-private def word (e : Option Edit) := (e.getD (.reg 0, 0)).2
+private def key (e : Option (MemLoc × BitVec 64)) := (e.getD (.reg 0, 0)).1
+private def word (e : Option (MemLoc × BitVec 64)) := (e.getD (.reg 0, 0)).2
 
-private theorem resolve (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
+private theorem resolve (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
     (paid : ((encodeSlot e).1.2.ram, r) ∈ BootChangeSource.bank s)
     (row : BootChangeRows.Spec (encodeSlot e) r) :
     (key e).busAddress + 8 ≤ 2^48 ∧ bitVecToWord (s.read (key e)) = r.value := by
-  obtain ⟨addr, _, _, _, inside, _, aligned, _⟩ := row
-  obtain ⟨q, eq, bound, old⟩ := BootChangeSource.read s paid addr aligned inside
+  obtain ⟨q, eq, bound, old⟩ := row.read paid
   have slot : (encodeSlot (p := SP1Prime) e).1.2 = encode (key e) := by cases e <;> rfl
   have same := encode_injective (eq.trans slot)
   rw [← same]
@@ -129,10 +127,10 @@ private theorem resolve (s : MemorySnapshot) (e : Option Edit) (r : WordInterval
     simp only [MemLoc.busAddress] at bound ⊢
     omega
 
-private def fill (s : MemorySnapshot) (e : Option Edit) : Witness SP1Field :=
+private def fill (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) : Witness SP1Field :=
   ⟨populateWindow (key e).busAddress, octets (s.read (key e)), octets (word e)⟩
 
-private theorem fill_ok (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
+private theorem fill_ok (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
     (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value) :
     rowCircuit.Spec (encodeSlot e, r, fill s e) := by
   have start : (encodeSlot (p := SP1Prime) e).1.2.address = pointWord (key e).busAddress := by cases e <;> rfl
@@ -148,7 +146,7 @@ private theorem fill_ok (s : MemorySnapshot) (e : Option Edit) (r : WordInterval
     rw [new]
     exact octets_spec _
 
-private theorem row_total (s : MemorySnapshot) (e : Option Edit) (r : WordIntervalRow SP1Field)
+private theorem row_total (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
     (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value)
     (w : Witness SP1Field) (ok : rowCircuit.Spec (encodeSlot e, r, w)) (q : Nat) :
     total (pieces (encodeSlot e, r, w)) q = (e.map (contribution s q)).getD 0 := by
@@ -195,7 +193,7 @@ private theorem eval_item (env : Environment SP1Field) (x : Var (Input n) SP1Fie
 /-- Each original slot supplies eight differences once. -/
 @[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Input n) :=
   FormalAssertion.all (List.ofFn fun i : Fin n =>
-    rowCircuit.contramap (fun x => item x i) (fun x => item x i) (fun env x => eval_item env x i))
+    rowCircuit.contramap (fun x => item x i) (fun x => item x i) (fun env x => by exact eval_item env x i))
 
 theorem assumptions (x : Input n SP1Field) : (circuit n).Assumptions x := by
   simp only [circuit, FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
@@ -286,14 +284,14 @@ private theorem sum_flat {α : Type} (xs : List α) (f : α → List (MemoryInte
   | nil => rfl
   | cons x xs ih => rw [List.flatMap_cons, total_append, ih, List.map_cons, List.sum_cons]
 
-private theorem filter_sum (es : List (Option Edit)) (f : Edit → SP1Field) :
+private theorem filter_sum (es : List (Option (MemLoc × BitVec 64))) (f : MemLoc × BitVec 64 → SP1Field) :
     (es.map fun e => (e.map f).getD 0).sum = ((es.filterMap id).map f).sum := by
   induction es with
   | nil => rfl
   | cons e es ih => cases e <;> simp [ih]
 
 private theorem assembled {α : Type} (pieces : α → List (MemoryIntervalRow SP1Field)) (edits : Fin n → α)
-    (slots : Vector (Option Edit) n) (f : Edit → SP1Field) (q : Nat)
+    (slots : Vector (Option (MemLoc × BitVec 64)) n) (f : MemLoc × BitVec 64 → SP1Field) (q : Nat)
     (boundAt : ∀ i : Fin n, total (pieces (edits i)) q = (slots[i.val].map f).getD 0) :
     total ((List.ofFn edits).flatMap pieces) q = ((slots.toList.filterMap id).map f).sum := by
   rw [sum_flat, List.map_ofFn, ← filter_sum]

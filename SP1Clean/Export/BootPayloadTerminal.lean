@@ -47,10 +47,12 @@ theorem ports_eq {z : Measurements SP1Field} (measured : Measured limit a b z) :
   simp only [endpointsMain, circuit_norm, silent, ports]
 
 theorem eval_ports (env : Environment SP1Field) (z : Var Measurements SP1Field) :
+    let row : Var Endpoints SP1Field := varFromOffset Endpoints 0
     (ports z).map (AbstractInteraction.eval env) =
       [cutChannel.pulledValue ((eval env row).1, (eval env z).2),
        cutChannel.pushedIfValue (eval env row).2 (Address.ofNat 0, (eval env z).1)] := by
+  intro row
   simp only [ports, List.map_cons, List.map_nil, Channel.eval_pulled, Channel.eval_pushedIf]
-  simp only [circuit_norm, Vector.map_id_fun', id_eq]
+  simp only [row, circuit_norm, Vector.map_id_fun', id_eq]
 
 end SP1Clean.Export.BootPayload

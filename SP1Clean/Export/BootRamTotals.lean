@@ -16,8 +16,6 @@ public section
 namespace SP1Clean.Export.BootRamTotals
 open Semantics FinalMemoryChange TraceGen.MemoryHistoryAccess BootRamLanes BootRamSupport
 
-private abbrev Edit := MemLoc × BitVec 64
-
 private def charge (j : Fin 8) : MemLoc → BitVec 64 → Nat
   | .reg _, _ => 0
   | .ram _, v => if v.extractLsb' (8 * j.val) 8 ≠ 0 then 1 else 0
@@ -55,10 +53,10 @@ private theorem weight_eq (loc : MemLoc) (v : BitVec 64) (j : Fin 8) :
       rw [weight, ite_eq_right nz, ite_eq_left zero, Nat.cast_one]
 
 -- The same counting argument applies to the original source and to the replacement.
-private def column (es : List Edit) (read : Edit → BitVec 64) (j : Fin 8) : Nat :=
+private def column (es : List (MemLoc × BitVec 64)) (read : MemLoc × BitVec 64 → BitVec 64) (j : Fin 8) : Nat :=
   (es.map fun e => charge j e.1 (read e)).sum
 
-private theorem column_le (es : List Edit) (read : Edit → BitVec 64) (j : Fin 8) :
+private theorem column_le (es : List (MemLoc × BitVec 64)) (read : MemLoc × BitVec 64 → BitVec 64) (j : Fin 8) :
     column es read j ≤ es.length := by
   unfold column
   induction es with
@@ -67,7 +65,7 @@ private theorem column_le (es : List Edit) (read : Edit → BitVec 64) (j : Fin 
     rw [List.map_cons, List.sum_cons, List.length_cons, Nat.add_comm es.length]
     exact Nat.add_le_add (charge_le _ _ _) ih
 
-private theorem sum_column (es : List Edit) (read : Edit → BitVec 64)
+private theorem sum_column (es : List (MemLoc × BitVec 64)) (read : MemLoc × BitVec 64 → BitVec 64)
     (inside : ∀ e ∈ es, e.1.busAddress < 2^48) :
     (∑ j, column es read j) = (es.map fun e => payloadCost e.1 (read e)).sum := by
   unfold column
@@ -78,10 +76,10 @@ private theorem sum_column (es : List Edit) (read : Edit → BitVec 64)
     simp only [List.map_cons, List.sum_cons]
     rw [Finset.sum_add_distrib, sum_charge _ _ here, ih rest]
 
-private def expected (e : Option Edit) (read : Edit → BitVec 64) (j : Fin 8) : SP1Field :=
+private def expected (e : Option (MemLoc × BitVec 64)) (read : MemLoc × BitVec 64 → BitVec 64) (j : Fin 8) : SP1Field :=
   (e.map fun p => (charge j p.1 (read p) : SP1Field)).getD 0
 
-private theorem expected_sum (es : List (Option Edit)) (read : Edit → BitVec 64) (j : Fin 8) :
+private theorem expected_sum (es : List (Option (MemLoc × BitVec 64))) (read : MemLoc × BitVec 64 → BitVec 64) (j : Fin 8) :
     (es.map fun e => expected e read j).sum = (column (es.filterMap id) read j : SP1Field) := by
   induction es with
   | nil => simp [column]
@@ -91,7 +89,7 @@ private theorem expected_sum (es : List (Option Edit)) (read : Edit → BitVec 6
 
 variable {n : Nat}
 
-private theorem assemble (slots : Vector (Option Edit) n) (read : Edit → BitVec 64) (j : Fin 8)
+private theorem assemble (slots : Vector (Option (MemLoc × BitVec 64)) n) (read : MemLoc × BitVec 64 → BitVec 64) (j : Fin 8)
     (values : Fin n → SP1Field) (atSlot : ∀ i : Fin n, values i = expected slots[i.val] read j) :
     (List.ofFn values).sum = (column (slots.toList.filterMap id) read j : SP1Field) := by
   rw [← expected_sum]
@@ -109,7 +107,7 @@ variable {z : Flags n SP1Field}
 
 private theorem slot_weights (ok : BootChangeCheck.Valid s x counts)
     (bytes : (BootRamBytes.circuit n).Spec (x.1, w)) (checked : Valid lane.Spec (x.1, w) z)
-    (i : Fin n) (j : Fin 8) (e : Option Edit) (same : x.1.1[i.val] = encodeSlot e) :
+    (i : Fin n) (j : Fin 8) (e : Option (MemLoc × BitVec 64)) (same : x.1.1[i.val] = encodeSlot e) :
     z[i.val].1[j.val] = expected e (fun u => s.read u.1) j ∧
       z[i.val].2[j.val] = expected e Prod.snd j := by
   have old : z[i.val].1[j.val] = weight x.1.1[i.val].1.2.ram w[i.val].before[j.val] :=
@@ -139,7 +137,7 @@ theorem exact_counts (ok : BootChangeCheck.Valid s x counts)
   simp only [MemorySnapshot.minimalPatch, Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true] at minimal
   rw [same]
   let es := slots.toList.filterMap id
-  let old (e : Edit) := s.read e.1
+  let old (e : MemLoc × BitVec 64) := s.read e.1
   have inside : ∀ e ∈ es, e.1.busAddress < 2^48 := fun e h => (minimal.2 e h).1
   have room : es.length ≤ n := by
     simpa only [es, Vector.length_toList] using List.length_filterMap_le id slots.toList

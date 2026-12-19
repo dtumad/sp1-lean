@@ -362,7 +362,7 @@ file. This direction needs no capacity preset or auxiliary witness. -/
   stmt _ _ := ()
   oStmt _ _ _ := ()
   wit c _ _ := suffix c.resolve?
-  preserves c _ _ := accepted_execution c _ rfl
+  preserves c _ _ := by exact accepted_execution c _ rfl
 
 /-- The ELF assignment generator succeeds exactly on executing suffixes. -/
 theorem compileAssignment?_isSome_iff (c : ElfBootClaim)
@@ -690,7 +690,7 @@ actual occupied cells. No second assignment or interpreter run is required. -/
   stmt _ _ := ()
   oStmt _ _ _ := ()
   wit c _ _ := project layout c.resolve?
-  preserves c _ _ := preserves layout c.resolve?
+  preserves c _ _ := by exact preserves layout c.resolve?
 
 /-- The extractor is sound for every capacity choice and every submission. -/
 @[expose] def extract : ConstraintSystem.Hom (system layout) execution :=
