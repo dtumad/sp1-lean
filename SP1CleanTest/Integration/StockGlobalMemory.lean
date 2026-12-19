@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Export.ElfBoot
+meta import SP1Clean.Export.ShardCoreRecords
+meta import SP1CleanTest.Integration.StockExecutionChain
 public import SP1Clean.Export.ElfBoot
 public import SP1Clean.Export.ShardCoreRecords
 public import SP1CleanTest.Integration.StockExecutionChain
