@@ -1207,6 +1207,7 @@ public import SP1Clean.Soundness.KeccakDispatch
 public import SP1Clean.Soundness.SyscallWiring
 public import SP1Clean.Soundness.SystemMemoryRows
 public import SP1Clean.Soundness.SystemStateRows
+public import SP1Clean.Soundness.SystemTimestamps
 public import SP1Clean.Soundness.SystemTouches
 public import SP1Clean.Soundness.TimeExtraction
 public import SP1Clean.Soundness.TimedGrounding

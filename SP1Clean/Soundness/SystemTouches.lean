@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.SyscallGrounding
-import SP1Clean.Soundness.TypedTimeContracts
+public import SP1Clean.Soundness.SystemTimestamps
 
 /-! # Shared register-touch alignment for HALT and syscalls
 
@@ -35,16 +35,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   [((prior state a 5, start state), push state 5 4 value),
    ((prior state b 10, start state + 3), push state 10 3 b.prev_value),
    ((prior state c 11, start state + 2), push state 11 2 c.prev_value)]
-
-/-- The three byte-checked timestamp differences, independent of Memory truth. -/
-@[expose] def TimestampBounds (state : Circuits.Types.CPUState (ZMod p))
-    (a b c : Circuits.Types.RegisterAccessCols (ZMod p)) : Prop :=
-  ActiveTimestampBounds a.access_timestamp.prev_low a.access_timestamp.diff_low_limb
-      (state.clk_0_16 + state.clk_16_24 * 65536 + 4) ∧
-    ActiveTimestampBounds b.access_timestamp.prev_low b.access_timestamp.diff_low_limb
-      (state.clk_0_16 + state.clk_16_24 * 65536 + 3) ∧
-    ActiveTimestampBounds c.access_timestamp.prev_low c.access_timestamp.diff_low_limb
-      (state.clk_0_16 + state.clk_16_24 * 65536 + 2)
 
 private theorem push_time (state : Circuits.Types.CPUState (ZMod p))
     (clock : ((state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧ state.clk_16_24.val < 2 ^ 8)
