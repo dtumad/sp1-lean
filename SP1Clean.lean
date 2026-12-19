@@ -948,6 +948,7 @@ public import SP1Clean.Proofs.Sail.InstructionDecode
 public import SP1Clean.Proofs.Sail.InstructionDecode.Families
 public import SP1Clean.Proofs.Sail.InstructionDecode.Tactic
 public import SP1Clean.Proofs.Sail.RV64Bridge
+public import SP1Clean.Proofs.Sail.Store
 public import SP1Clean.Soundness.AlignedCarrier
 public import SP1Clean.Soundness.BumpDecode
 public import SP1Clean.Machine.Grounding.Memory

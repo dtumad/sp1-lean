@@ -6,6 +6,7 @@ public import SP1Clean.Math.Word
 public import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
+import SP1Clean.Proofs.Sail.Store
 import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Native Sail bridge for StoreHalf (SH)
@@ -149,31 +150,6 @@ open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Adva
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-! ### Kernel-depth helper lemmas (SC Phase 4 · Phase 3b.3)
-
-Each is a shallow, separately-checked `bv_decide`/`simp` leaf, so the composed `advance` term stays under
-the kernel's C-stack recursion limit (see the analogous note in `StoreByteChip/Bridge.lean`; `--tstack`
-is the elaborator stack, not the kernel's). `advance` only *applies* these. -/
-
-/-- SH low byte: `ofNat 8 (rs2[15:0]).toNat` = `rs2.extractLsb' 0 8`. -/
-private theorem store_lo_byte16 (v : BitVec 64) :
-    BitVec.ofNat 8 (Sail.BitVec.extractLsb v 15 0).toNat = v.extractLsb' 0 8 := by
-  simp only [Sail.BitVec.extractLsb, BitVec.extractLsb, BitVec.ofNat_toNat]; bv_decide
-
-/-- SH high byte: `ofNat 8 ((rs2[15:0]).toNat >>> 8)` = `rs2.extractLsb' 8 8`. -/
-private theorem store_hi_byte16 (v : BitVec 64) :
-    BitVec.ofNat 8 ((Sail.BitVec.extractLsb v 15 0).toNat >>> 8) = v.extractLsb' 8 8 := by
-  simp only [Sail.BitVec.extractLsb, BitVec.extractLsb, ← BitVec.toNat_ushiftRight, BitVec.ofNat_toNat]
-  bv_decide
-
-private theorem extHashMap_get?_insert_self (m : Std.ExtHashMap Nat (BitVec 8)) (k : Nat) (v : BitVec 8) :
-    (m.insert k v).get? k = some v := by simp [Std.ExtHashMap.get?_eq_getElem?]
-
-private theorem extHashMap_get?_insert_ne (m : Std.ExtHashMap Nat (BitVec 8)) (k a : Nat) (v : BitVec 8)
-    (h : k ≠ a) : (m.insert k v).get? a = m.get? a := by
-  rw [Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.get?_eq_getElem?, Std.ExtHashMap.getElem?_insert,
-    ite_eq_right (by simpa using h)]
-
 /-- **StoreHalf's committed bus view** — opcode `37 = SH`, straight-line `next_pc = pc+4`, I-type adapter,
 `commit = .store ⟨addr, value, 2⟩`: a real 2-byte memory write (`value = rs2` = `op_a_memory.prev_value`;
 `MemWrite.byteAt` takes its two low bytes, matching Sail's `extractLsb rs2 15 0`). `rdWrite = store_value`
@@ -216,12 +192,7 @@ preservation is composed once through `SailCodeMemoryCompatible`. -/
   Word.isU64 inp.op_b_val ∧ Word.isU64 inp.op_c_imm ∧
   inp.state.pc[0].val < 2 ^ 16
 
-/-- **`StoreHalfChip.advance`** — the per-SH-row `try_step` lift (SC Phase 4 · Phase 3b.3). Over
-`advance_of_store` (the width-general memory-write ladder core), whose `execute_STORE_reaches_width2` (via
-`decodesStore 2`) commits the 2-byte write and no register write. The write value is the low half of
-`op_a_memory.prev_value` (`byteAt` at `addr`/`addr+1`); the address reconciles to `(op_b + signExtend
-imm).toNat` via the chip `Spec`'s `AddressOperation.Spec` conjunct. The `hcov`/`hncov` obligations are
-discharged through the shallow kernel-depth helpers. -/
+/-- The 2-byte Sail store installs the bytes of the committed row. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
     (data : ProverData (ZMod p)) (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1) (hspec : Spec inp cols data)
@@ -254,7 +225,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
     have hoc : (inp.op_c_imm : Word (ZMod p)) = bitVecToWord (imm.signExtend 64) := hopc
     rw [hoc, toBitVec64_bitVecToWord, hse]
   set obv := Word.toBitVec64 inp.op_b_val with hobv
-  set opv := Word.toBitVec64 inp.adapter.op_a_memory.prev_value with hopvdef
+  set opv := Word.toBitVec64 inp.adapter.op_a_memory.prev_value
   set addressInput : AddressOperation.Inputs (ZMod p) :=
     ⟨inp.op_b_val, inp.op_c_imm, 0, inp.offset_bit[0], inp.offset_bit[1],
       inp.is_real⟩
@@ -280,27 +251,9 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
        hsum, AddressOperation.addressMod48_eq_effectiveAddress_toNat hb64 hc64 hvalid,
        heffective]
   set mw : Trace.MemWrite (ZMod p) :=
-    ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 2⟩ with hmwdef
+    ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 2⟩
   have hmw : r.commit.memWrite = some mw := rfl
   have hmwaddr : mw.addrNat = (obv + sign_extend (m := 64) imm).toNat := haddr
-  have hcov_iff : ∀ a : ℕ, mw.covers a ↔
-      (a = (obv + sign_extend (m := 64) imm).toNat ∨ a = (obv + sign_extend (m := 64) imm).toNat + 1) := by
-    intro a; have hw2 : mw.width = 2 := rfl
-    unfold Trace.MemWrite.covers; rw [hmwaddr, hw2]; omega
-  have hbyteAt0 : mw.byteAt mw.addrNat
-      = BitVec.ofNat 8 (Sail.BitVec.extractLsb opv 15 0).toNat := by
-    simp only [Trace.MemWrite.byteAt, Nat.sub_self, Nat.mul_zero, hmwdef]
-    rw [hopvdef]; exact (store_lo_byte16 _).symm
-  have hbyteAt1 : mw.byteAt (mw.addrNat + 1)
-      = BitVec.ofNat 8 ((Sail.BitVec.extractLsb opv 15 0).toNat >>> 8) := by
-    simp only [Trace.MemWrite.byteAt, hmwdef, Nat.add_sub_cancel_left, Nat.mul_one]
-    rw [hopvdef]; exact (store_hi_byte16 _).symm
-  have hbA0 : mw.byteAt ((obv + sign_extend (m := 64) imm).toNat)
-      = BitVec.ofNat 8 (Sail.BitVec.extractLsb opv 15 0).toNat := by
-    rw [← hmwaddr]; exact hbyteAt0
-  have hbA1 : mw.byteAt ((obv + sign_extend (m := 64) imm).toNat + 1)
-      = BitVec.ofNat 8 ((Sail.BitVec.extractLsb opv 15 0).toNat >>> 8) := by
-    rw [← hmwaddr]; exact hbyteAt1
   have halignNat : (obv + sign_extend (m := 64) imm).toNat % 2 = 0 := by
     rw [← Nat.mod_mod_of_dvd _
       (by norm_num : (2 : ℕ) ∣ 8), ← haddressFacts.2.2]
@@ -311,44 +264,13 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
       (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true :=
     range_subset_sp1_pma (obv + sign_extend (m := 64) imm) 2 (by norm_num)
       haddressFacts.2.1 (by omega)
-  have hcov : ∀ a : ℕ, mw.covers a →
-      ((fun m : Std.ExtHashMap Nat (BitVec 8) =>
-        (m.insert ((obv + sign_extend (m := 64) imm).toNat)
-            (BitVec.ofNat 8 (Sail.BitVec.extractLsb opv 15 0).toNat)).insert
-          ((obv + sign_extend (m := 64) imm).toNat + 1)
-            (BitVec.ofNat 8 ((Sail.BitVec.extractLsb opv 15 0).toNat >>> 8))) s.mem).get? a
-        = some (mw.byteAt a) := by
-    intro a hcova
-    rcases (hcov_iff a).mp hcova with he | he
-    · rw [he, hbA0]
-      rw [extHashMap_get?_insert_ne _ ((obv + sign_extend (m := 64) imm).toNat + 1)
-          ((obv + sign_extend (m := 64) imm).toNat) _ (by omega), extHashMap_get?_insert_self]
-    · rw [he, hbA1, extHashMap_get?_insert_self]
-  have hncov : ∀ a : ℕ, ¬ mw.covers a →
-      ((fun m : Std.ExtHashMap Nat (BitVec 8) =>
-        (m.insert ((obv + sign_extend (m := 64) imm).toNat)
-            (BitVec.ofNat 8 (Sail.BitVec.extractLsb opv 15 0).toNat)).insert
-          ((obv + sign_extend (m := 64) imm).toNat + 1)
-            (BitVec.ofNat 8 ((Sail.BitVec.extractLsb opv 15 0).toNat >>> 8))) s.mem).get? a
-        = s.mem.get? a := by
-    intro a hncova
-    have h0 : a ≠ (obv + sign_extend (m := 64) imm).toNat :=
-      fun he => hncova ((hcov_iff a).mpr (Or.inl he))
-    have h1 : a ≠ (obv + sign_extend (m := 64) imm).toNat + 1 :=
-      fun he => hncova ((hcov_iff a).mpr (Or.inr he))
-    rw [extHashMap_get?_insert_ne _ ((obv + sign_extend (m := 64) imm).toNat + 1) a _
-        (fun hc => h1 hc.symm),
-      extHashMap_get?_insert_ne _ ((obv + sign_extend (m := 64) imm).toNat) a _ (fun hc => h0 hc.symm)]
-  refine advance_of_store (.STORE (imm, .Regidx rs2, .Regidx rs1, 2)) (rcvPcOf (stateAccess r)) mw
-    (fun m => (m.insert ((obv + sign_extend (m := 64) imm).toNat)
-        (BitVec.ofNat 8 (Sail.BitVec.extractLsb opv 15 0).toNat)).insert
-      ((obv + sign_extend (m := 64) imm).toNat + 1)
-        (BitVec.ofNat 8 ((Sail.BitVec.extractLsb opv 15 0).toNat >>> 8)))
+  refine advance_of_store (.STORE (imm, .Regidx rs2, .Regidx rs1, 2)) (rcvPcOf (stateAccess r)) mw mw.writeTo
     (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
     hcfg hpcread rfl hfetchReady
     (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
     (fun t hframe _ hinit hcfgt => ?_)
-    hcov hncov rfl hpc0 rfl hmw
+    (mw.read_writeTo _) (mw.read_writeTo_outside _) rfl hpc0 rfl hmw
+  rw [mw.writeTo_half t.mem hmwaddr rfl (v := opv) rfl]
   exact execute_STORE_reaches_width2 imm rs1 rs2 obv opv t hinit hcfgt.toValidMemConfig
     ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2) haligned2 hinr
 
