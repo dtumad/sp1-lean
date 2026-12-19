@@ -50,62 +50,50 @@ lemma toBitVec64_msb_eq_b3_ge {p : ℕ} [NeZero p]
   rw [e16, e32, e48, e63] at *
   congr 1; apply propext; omega
 
-/-- Generic bound for the lr_j limb form: given the byte decomposition `hl < M`,
-`ll < N` with `M*N = 65536` and `v0123.val = M`, conclude `(hl + ll*v0123).val < 65536`.
-This is the poly analog of `limb_16_of_cancel` (Common.lean:81) but as a generic
-parameterized bound rather than a 16-way case split — callers supply (M, N) per
-sub-case. -/
-private lemma limb_16_lt_aux {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (M N : ℕ) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    {hl ll v0123 : ZMod p}
-    (h_v0123_eq : v0123.val = M)
-    (lt_hl : hl.val < M) (lt_ll : ll.val < N) :
-    (hl + ll * v0123).val < 65536 := by
-  have : NeZero p := ⟨(Fact.out (p := Nat.Prime p)).pos.ne'⟩
-  have hp : 2 ^ 17 < p := Fact.out
-  have h_N_pos : 0 < N := by nlinarith [h_MN, h_M_pos]
-  have h_ll_v_lt_p : ll.val * v0123.val < p := by
-    rw [h_v0123_eq]; nlinarith [h_MN, lt_ll, h_M_pos]
-  have h_ll_v_val : (ll * v0123).val = ll.val * v0123.val :=
-    ZMod.val_mul_of_lt h_ll_v_lt_p
-  have h_add_lt_p : hl.val + (ll * v0123).val < p := by
-    rw [h_ll_v_val, h_v0123_eq]; nlinarith [lt_hl, lt_ll, h_MN, h_M_pos]
-  have h_add_val : (hl + ll * v0123).val = hl.val + (ll * v0123).val :=
-    ZMod.val_add_of_lt h_add_lt_p
-  rw [h_add_val, h_ll_v_val, h_v0123_eq]
-  nlinarith [lt_hl, lt_ll, h_MN, h_M_pos]
+/-- The factors multiply to one limb radix and the complementary power fits
+in the field. These bounds suffice for every window and sign case. -/
+theorem rightFactors {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
+    {cb0 cb1 cb2 cb3 v01 v012 v0123 : ZMod p}
+    (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
+    (b_cb2 : cb2 = 0 ∨ cb2 = 1) (b_cb3 : cb3 = 0 ∨ cb3 = 1)
+    (eq_v01 : v01 = (1 + -cb0 + 1) * 2 * ((1 + -cb1) * 3 + 1))
+    (eq_v012 : v012 = v01 * ((1 + -cb2) * 15 + 1))
+    (eq_v0123 : v0123 = v012 * ((1 + -cb3) * 255 + 1)) :
+    ∃ s m n : ℕ, s ≤ 15 ∧ m * n = 65536 ∧ 0 < m ∧
+      m = 2 ^ (16 - s) ∧ n = 2 ^ s ∧ m < p ∧
+      cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = (s : ZMod p) ∧
+      v0123 = (m : ZMod p) := by
+  obtain ⟨s, bound, inner, -, power⟩ := ShiftBounds.withinLimbPowers b_cb0 b_cb1 b_cb2 b_cb3
+  refine ⟨s, 2 ^ (16 - s), 2 ^ s, bound, ?_, Nat.two_pow_pos _, rfl, rfl, ?_, inner, ?_⟩
+  · rw [← pow_add, Nat.sub_add_cancel (by omega : s ≤ 16)]
+    rfl
+  · exact lt_trans (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : 16 - s < 17))
+      (Fact.out (p := 2 ^ 17 < p))
+  · rw [eq_v0123, eq_v012, eq_v01]
+    exact power
 
-/-- Per-pattern bound for the lr_j limb form expressed in cb-shape. Used by
-`ops_U64_a_local`'s `lr_blast` helper to discharge each of 16 cb-patterns
-without re-deriving bound-form conversions inside each leaf. Callers supply
-(S, M, N) plus the substituted `h_inner_eq` and `h_v0123_explicit` from the
-`cb0..cb3` case split; the lemma converts the cb-shape bounds to (M, N) form and
-delegates to `limb_16_lt_aux`. -/
-lemma lr_blast_per_pattern {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (S M N : ℕ) (h_S_le : S ≤ 16) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    (h_M_eq : M = 2 ^ (16 - S)) (h_N_eq : N = 2 ^ S)
-    {cb0 cb1 cb2 cb3 v0123 hl ll : ZMod p}
+/-- Sign extension adds the high one bits above the shifted limb.
+The low part is strictly below the complementary power. -/
+private lemma sign_fill_limb_val {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
+    (S : ℕ) (h_S_le : S ≤ 15) (M : ℕ) (h_M_eq : M = 2 ^ (16 - S))
+    {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
+    (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
     (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
                   = ((S : ℕ) : ZMod p))
-    (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
     (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                                  + cb3 * 8) : ZMod p).val)
-    (lt_ll : ll.val < 2 ^ (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                            + cb3 * 8 : ZMod p).val) :
-    (hl + ll * v0123).val < 65536 := by
-  have : NeZero p := ⟨(Fact.out (p := Nat.Prime p)).pos.ne'⟩
+                                  + cb3 * 8) : ZMod p).val) :
+    (hl + (((65536 : ℕ) : ZMod p) - v0123)).val = hl.val + (65536 - M) := by
   have hp : 2 ^ 17 < p := Fact.out
-  have h_N_pos : 0 < N := by nlinarith [h_MN, h_M_pos]
-  have h_M_lt_p : M < p := by nlinarith [h_MN, h_N_pos, hp]
-  have h_v_val : v0123.val = M := by
-    rw [h_v0123_explicit]; exact ZMod.val_natCast_of_lt h_M_lt_p
-  rw [inner_val h_S_le h_inner_eq, ← h_N_eq] at lt_ll
-  rw [inner_hi_val h_S_le h_inner_eq, ← h_M_eq] at lt_hl
-  exact limb_16_lt_aux M N h_MN h_M_pos h_v_val lt_hl lt_ll
+  have bound : M ≤ 65536 := by
+    rw [h_M_eq, show (65536 : ℕ) = 2 ^ 16 from rfl]
+    exact Nat.pow_le_pow_right (by decide) (Nat.sub_le ..)
+  rw [inner_hi_val (by omega) h_inner_eq, ← h_M_eq] at lt_hl
+  have cast : hl + (((65536 : ℕ) : ZMod p) - v0123) =
+      ((hl.val + (65536 - M) : ℕ) : ZMod p) := by
+    rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_sub bound, h_v0123_explicit]
+  rw [cast, ZMod.val_natCast_of_lt (by omega)]
 
-/-- **Limb-result bound (16-way).** Each `limb_result` limb `hl + ll * v0123` — the within-byte shifted
-reassembly — is `< 65536`, dispatching the 16 `c_bits` patterns to `lr_blast_per_pattern`. Used by the
-SRLW/SRAW output-limb range obligations (`a[0]`, `a[1] < 2^16`) the sign-extension keystone needs. -/
+/-- Two complementary portions of adjacent limbs fit in one shifted limb. -/
 lemma limb_result_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     {cb0 cb1 cb2 cb3 v01 v012 v0123 hl ll : ZMod p}
     (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
@@ -118,82 +106,15 @@ lemma limb_result_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (lt_ll : ll.val < 2 ^ (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
                             + cb3 * 8 : ZMod p).val) :
     (hl + ll * v0123).val < 65536 := by
-  -- `rcases … with rfl` substitutes the `cb`s, so every side-condition block below is uniform;
-  -- `key` fixes the two range hypotheses once, and the 16 cases are ordered bullets rather than a
-  -- `first` ladder (which would re-elaborate every earlier alternative's `ring1` per goal).
-  have key : ∀ (S M N : ℕ), S ≤ 16 → M * N = 65536 → 0 < M → M = 2 ^ (16 - S) → N = 2 ^ S →
-      cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = ((S : ℕ) : ZMod p) →
-      v0123 = ((M : ℕ) : ZMod p) → (hl + ll * v0123).val < 65536 :=
-    fun S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_inner h_v =>
-      lr_blast_per_pattern S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_inner h_v lt_hl lt_ll
-  -- `cb0` splits outermost, so the goals arrive in bit-reversed shift order.
-  rcases b_cb0 with rfl | rfl <;> rcases b_cb1 with rfl | rfl <;>
-    rcases b_cb2 with rfl | rfl <;> rcases b_cb3 with rfl | rfl
-  · exact key 0 65536 1 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 8 256 256 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 4 4096 16 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 12 16 4096 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 2 16384 4 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 10 64 1024 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 6 1024 64 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 14 4 16384 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 1 32768 2 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 9 128 512 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 5 2048 32 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 13 8 8192 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 3 8192 8 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 11 32 2048 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 7 512 128 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 15 2 32768 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
+  obtain ⟨s, m, n, bound, radix, -, left, right, fits, inner, power⟩ :=
+    rightFactors b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123
+  rw [inner_hi_val (by omega) inner, ← left] at lt_hl
+  rw [inner_val (by omega) inner, ← right] at lt_ll
+  have factor : v0123.val = m := by rw [power, ZMod.val_natCast_of_lt fits]
+  rw [lo_hi_val radix factor lt_hl lt_ll]
+  exact lo_hi_lt radix lt_hl lt_ll
 
-/-- **Sign-fill per-pattern bound.** For the SRAW negative arm, the sign-extended limb
-`hl + (65536 - v0123)` (with `v0123 = M = 2^(16-S)`, `hl < M`) is `< 65536`. Converts the
-cb-shape high-limb bound to `(M, N)` form and bounds the complemented sum. -/
-lemma sf_blast_per_pattern {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (S M N : ℕ) (h_S_le : S ≤ 16) (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    (h_M_eq : M = 2 ^ (16 - S))
-    {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
-    (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
-                  = ((S : ℕ) : ZMod p))
-    (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
-    (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                                  + cb3 * 8) : ZMod p).val) :
-    (hl + (((65536 : ℕ) : ZMod p) - v0123)).val < 65536 := by
-  have : NeZero p := ⟨(Fact.out (p := Nat.Prime p)).pos.ne'⟩
-  have hp : 2 ^ 17 < p := Fact.out
-  have h_N_pos : 0 < N := by nlinarith [h_MN, h_M_pos]
-  have h_M_lt_p : M < p := by nlinarith [h_MN, h_N_pos, hp]
-  have hMle : M ≤ 65536 := Nat.le_of_dvd (by norm_num) ⟨N, h_MN.symm⟩
-  rw [inner_hi_val h_S_le h_inner_eq, ← h_M_eq] at lt_hl
-  have hsub_cast : (((65536 : ℕ) : ZMod p) - v0123) = ((65536 - M : ℕ) : ZMod p) := by
-    rw [h_v0123_explicit, Nat.cast_sub hMle]
-  rw [hsub_cast]
-  have hc_val : ((65536 - M : ℕ) : ZMod p).val = 65536 - M :=
-    ZMod.val_natCast_of_lt (by omega)
-  have h_add_lt_p : hl.val + ((65536 - M : ℕ) : ZMod p).val < p := by rw [hc_val]; omega
-  have h_add_val : (hl + ((65536 - M : ℕ) : ZMod p)).val
-      = hl.val + ((65536 - M : ℕ) : ZMod p).val := ZMod.val_add_of_lt h_add_lt_p
-  rw [h_add_val, hc_val]; omega
-
-/-- **Sign-fill bound (16-way).** The SRAW sign-extended output limb `hl + (65536 - v0123)` is
-`< 65536`, dispatching the 16 `c_bits` patterns to `sf_blast_per_pattern`. The `hr0`/`hr1`
-obligations of `sraw_div_to_bitvec_true`'s `signExtend` keystone on the negative arm. -/
+/-- Filling in the high bits of a shifted negative limb preserves its range. -/
 lemma sign_fill_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     {cb0 cb1 cb2 cb3 v01 v012 v0123 hl : ZMod p}
     (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
@@ -204,52 +125,15 @@ lemma sign_fill_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
                                   + cb3 * 8) : ZMod p).val) :
     (hl + (((65536 : ℕ) : ZMod p) - v0123)).val < 65536 := by
-  -- Same shape as `limb_result_lt`: substitute the `cb`s, share the range hypothesis through
-  -- `key`, and dispatch the 16 cases as ordered bullets instead of a re-searched `first` ladder.
-  have key : ∀ (S M N : ℕ), S ≤ 16 → M * N = 65536 → 0 < M → M = 2 ^ (16 - S) → N = 2 ^ S →
-      cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = ((S : ℕ) : ZMod p) →
-      v0123 = ((M : ℕ) : ZMod p) → (hl + (((65536 : ℕ) : ZMod p) - v0123)).val < 65536 :=
-    fun S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_inner h_v =>
-      sf_blast_per_pattern S M N h_S_le h_MN h_M_pos h_M_eq h_inner h_v lt_hl
-  rcases b_cb0 with rfl | rfl <;> rcases b_cb1 with rfl | rfl <;>
-    rcases b_cb2 with rfl | rfl <;> rcases b_cb3 with rfl | rfl
-  · exact key 0 65536 1 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 8 256 256 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 4 4096 16 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 12 16 4096 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 2 16384 4 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 10 64 1024 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 6 1024 64 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 14 4 16384 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 1 32768 2 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 9 128 512 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 5 2048 32 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 13 8 8192 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 3 8192 8 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 11 32 2048 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 7 512 128 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
-  · exact key 15 2 32768 (by omega) (by decide) (by omega) rfl rfl (by push_cast; ring1)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1)
+  obtain ⟨s, m, n, bound, radix, -, left, -, -, inner, power⟩ :=
+    rightFactors b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123
+  rw [sign_fill_limb_val s bound m left power inner lt_hl]
+  rw [inner_hi_val (by omega) inner, ← left] at lt_hl
+  have le : m ≤ 65536 := Nat.le_of_dvd (by decide) ⟨n, radix.symm⟩
+  omega
 
-/-- **De-gated split forces zero (16-way).** When the limb-2 (or limb-3) split `hl * 65536 + ll * v0123`
-is constrained to `0` — which happens on the W path, where the high-limb split asserts carry the `e14 = 0`
-factor — both halves are zero (`v0123 = 2^(16-S) ≠ 0` and both in byte range). Used to drop the spurious
-`ll2·v0123` term from `limb_result[1]` on SRLW/SRAW rows. -/
+/-- A disabled high-limb split has no carry into the word result.
+The split first cancels in the field, then lifts without wrap. -/
 lemma higher_lower_zero {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     {cb0 cb1 cb2 cb3 v01 v012 v0123 hl ll : ZMod p}
     (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
@@ -263,95 +147,18 @@ lemma higher_lower_zero {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
                             + cb3 * 8 : ZMod p).val)
     (h_dec : hl * 65536 + ll * v0123 = 0) :
     hl = 0 ∧ ll = 0 := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have zero_aux : ∀ (M N : ℕ), M * N = 65536 → 0 < M →
-      v0123 = ((M : ℕ) : ZMod p) → hl.val < M → ll.val < N →
-      hl * 65536 + ll * v0123 = 0 → hl = 0 ∧ ll = 0 := by
-    intro M N h_MN h_M_pos h_v0123_eq h_hl_lt h_ll_lt h_eq
-    have h_N_pos : 0 < N := by nlinarith [h_MN, h_M_pos]
-    have h_M_dvd : M ∣ 65536 := ⟨N, h_MN.symm⟩
-    have h_M_le : M ≤ 65536 := Nat.le_of_dvd (by omega) h_M_dvd
-    have h_N_le : N ≤ 65536 := by nlinarith [h_MN, h_M_pos]
-    have h_N_lt_p : N < p := by omega
-    have h_v0123_val : v0123.val = M := by
-      rw [h_v0123_eq]; exact ZMod.val_natCast_of_lt (by omega)
-    have h_v0123_dvd : v0123.val ∣ 65536 := by rw [h_v0123_val]; exact h_M_dvd
-    have h_v0123_pos : 0 < v0123.val := by rw [h_v0123_val]; exact h_M_pos
-    have h_cancel := cancel_mul_65536_zero h_v0123_dvd h_v0123_pos h_eq
-    rw [h_v0123_val] at h_cancel
-    have h_quot_eq : 65536 / M = N := by
-      rw [← h_MN]; exact Nat.mul_div_cancel_left N h_M_pos
-    rw [h_quot_eq] at h_cancel
-    have h_hl_N_lt : hl.val * N < 65536 := by nlinarith [h_hl_lt, h_MN, h_M_pos, h_N_pos]
-    have h_hl_N_val : (hl * ((N : ℕ) : ZMod p)).val = hl.val * N := by
-      rw [ZMod.val_mul_of_lt]
-      · rw [ZMod.val_natCast_of_lt h_N_lt_p]
-      · rw [ZMod.val_natCast_of_lt h_N_lt_p]; omega
-    have h_sum_val : (hl * ((N : ℕ) : ZMod p) + ll).val = hl.val * N + ll.val := by
-      rw [ZMod.val_add_of_lt]
-      · rw [h_hl_N_val]
-      · rw [h_hl_N_val]; omega
-    have h_zero_val : (hl * ((N : ℕ) : ZMod p) + ll).val = 0 := by
-      rw [h_cancel]; exact ZMod.val_zero
-    rw [h_sum_val] at h_zero_val
-    have h_hl_val_zero : hl.val = 0 := by
-      have h_prod_zero : hl.val * N = 0 := by omega
-      exact (Nat.mul_eq_zero.mp h_prod_zero).resolve_right (by omega)
-    have h_ll_val_zero : ll.val = 0 := by omega
-    exact ⟨(ZMod.val_eq_zero hl).mp h_hl_val_zero, (ZMod.val_eq_zero ll).mp h_ll_val_zero⟩
-  have cb_aux : ∀ (_lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p)
-                  + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8) : ZMod p).val)
-      (_lt_ll : ll.val < 2 ^ (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                              + cb3 * 8 : ZMod p).val)
-      (S M N : ℕ), S ≤ 15 → M * N = 65536 → 0 < M →
-      (2 : ℕ) ^ (16 - S) = M → (2 : ℕ) ^ S = N →
-      v0123 = ((M : ℕ) : ZMod p) →
-      (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 : ZMod p)
-        = ((S : ℕ) : ZMod p) →
-      hl = 0 ∧ ll = 0 := by
-    intro lt_hl' lt_ll' S M N h_S_le h_MN h_M_pos h_M_eq h_N_eq h_v0123_eq h_cb_sum_eq
-    have h_S_le_16 : S ≤ 16 := by omega
-    rw [inner_hi_val h_S_le_16 h_cb_sum_eq, h_M_eq] at lt_hl'
-    rw [inner_val h_S_le_16 h_cb_sum_eq, h_N_eq] at lt_ll'
-    exact zero_aux M N h_MN h_M_pos h_v0123_eq lt_hl' lt_ll' h_dec
-  -- As in `limb_result_lt`/`sign_fill_lt`: substituting the `cb`s makes the two side conditions
-  -- uniform, `key` pins the range hypotheses once, and the 16 cases become ordered bullets.
-  have key := cb_aux lt_hl lt_ll
-  rcases b_cb0 with rfl | rfl <;> rcases b_cb1 with rfl | rfl <;>
-    rcases b_cb2 with rfl | rfl <;> rcases b_cb3 with rfl | rfl
-  · exact key 0 65536 1 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 8 256 256 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 4 4096 16 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 12 16 4096 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 2 16384 4 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 10 64 1024 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 6 1024 64 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 14 4 16384 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 1 32768 2 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 9 128 512 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 5 2048 32 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 13 8 8192 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 3 8192 8 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 11 32 2048 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 7 512 128 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
-  · exact key 15 2 32768 (by omega) (by decide) (by omega) (by decide) (by decide)
-      (by rw [eq_v0123, eq_v012, eq_v01]; push_cast; ring1) (by push_cast; ring1)
+  obtain ⟨s, m, n, bound, radix, pos, left, right, fits, inner, power⟩ :=
+    rightFactors b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123
+  rw [inner_hi_val (by omega) inner, ← left] at lt_hl
+  rw [inner_val (by omega) inner, ← right] at lt_ll
+  have factor : v0123.val = m := by rw [power, ZMod.val_natCast_of_lt fits]
+  have split : (0 : ZMod p) = hl * (n : ZMod p) + ll :=
+    splitLimb radix pos factor (by simpa using h_dec.symm)
+  have zero := congrArg ZMod.val split
+  rw [ZMod.val_zero, hi_lo_val radix lt_hl lt_ll] at zero
+  have parts := Nat.add_eq_zero_iff.mp zero.symm
+  exact ⟨(ZMod.val_eq_zero hl).mp ((Nat.mul_eq_zero.mp parts.1).resolve_right
+    (N_pos radix).ne'), (ZMod.val_eq_zero ll).mp parts.2⟩
 
 /-- For `X < 2^W` and `K ∣ 2^W`, `X / K + 2^W - 2^W/K = 2^W - 1 - (2^W - 1 - X) / K`.
 Used by `sra_close_su16_*_case` (W=64) and `sraw_close_su16_*_case_msb1` (W=32) to
@@ -414,39 +221,6 @@ lemma sra_div_identity_32 (X K : ℕ) (h_X : X < 2 ^ 32) (h_K_pos : 0 < K)
     X / K + 2 ^ 32 - 2 ^ 32 / K = 2 ^ 32 - 1 - (2 ^ 32 - 1 - X) / K :=
   sra_div_identity_w 32 X K h_X h_K_pos h_K_dvd
 
-/-- **Sign-fill high-limb `val`.** The SRA/SRAW sign-extended high limb `hl + (65536 - v0123)`
-(with `v0123 = M = 2 ^ (16 - S)` and `hl < M`) has `val = hl.val + (65536 - M)`.
-
-This was a byte-identical `have` block in each `sra_close_su16_*_case` /
-`sraw_close_su16_*_case_msb1`; it is pure `ZMod.val`/`Nat` arithmetic (no `2 ^ 64` / `BitVec`
-reduction), so hoisting it is kernel-neutral. Its conclusion is a downstream `rw` target — keep the
-statement form exactly as written. -/
-private lemma sign_fill_limb_val {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (S : ℕ) (h_S_le : S ≤ 15) (M : ℕ) (h_M_eq : M = 2 ^ (16 - S)) (h_M_lt_p : M < p)
-    {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
-    (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
-    (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
-                  = ((S : ℕ) : ZMod p))
-    (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                                  + cb3 * 8) : ZMod p).val) :
-    (hl + (((65536 : ℕ) : ZMod p) - v0123)).val = hl.val + (65536 - M) := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have h_v_val : v0123.val = M := by
-    rw [h_v0123_explicit]; exact ZMod.val_natCast_of_lt h_M_lt_p
-  have h_M_le : M ≤ 65536 := by
-    rw [h_M_eq, show (65536 : ℕ) = 2 ^ 16 from by decide]
-    exact Nat.pow_le_pow_right (by omega) (by omega)
-  have h_65536_val : ((65536 : ℕ) : ZMod p).val = 65536 := ZMod.val_natCast_of_lt (by omega)
-  have h_sub_val : (((65536 : ℕ) : ZMod p) - v0123).val = 65536 - M := by
-    rw [ZMod.val_sub]
-    · rw [h_v_val, h_65536_val]
-    · rw [h_v_val, h_65536_val]; exact h_M_le
-  rw [inner_hi_val (by omega) h_inner_eq, ← h_M_eq] at lt_hl
-  rw [ZMod.val_add_of_lt]
-  · rw [h_sub_val]
-  · rw [h_sub_val]; omega
-
 /-- SRA byte_shift=0 (su160=1) close wrapper for the msb_b=1 arm.
 Mirrors `srl_close_su16_0_case` but with the sign-extending output: the chip's
 a3 = hl3 + (65536 - v0123) (correction baked in), and the conclusion is in the
@@ -495,7 +269,7 @@ lemma sra_close_su16_0_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   -- The limb-3 sign-fill `val`, shared with the other byte-shift cases.
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh3
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
   -- cb-total val = S
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val = S := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -584,7 +358,7 @@ lemma sra_close_su16_1_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh3
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 16 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -675,7 +449,7 @@ lemma sra_close_su16_2_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh3
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 32 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -768,7 +542,7 @@ lemma sra_close_su16_3_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh3
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 48 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -1060,7 +834,7 @@ lemma sraw_close_su16_0_case_msb1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 <
     h_M_lt_p h_v0123_explicit h_inner_eq h_total_eq
     lt_ll0 lt_lh0 lt_ll1 lt_lh1 h_b0_dec h_b1_dec
   have h_add1_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh1
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val = S := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
   -- Limb-1 bridge: SRAW.toNat ≡ SRLW.toNat + (65536 - M) * 2^16 (mod 2^32).
@@ -1129,7 +903,7 @@ lemma sraw_close_su16_1_case_msb1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 <
     lt_ll0 lt_lh0 lt_ll1 lt_lh1 h_b0_dec h_b1_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add1_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_M_lt_p h_v0123_explicit h_inner_eq lt_lh1
+    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val = S + 16 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
   -- SRLW output: #v[hl1, 0]. SRAW output: #v[hl1 + (65536-v0123), 65535].

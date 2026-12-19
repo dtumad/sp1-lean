@@ -2,8 +2,6 @@ module
 
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Core
 
-import SP1Clean.Math.ShiftAmount
-
 /-! # Right shifts by a symbolic number of bits
 
 The low four bits determine how to split each 16-bit limb. The remaining
@@ -16,27 +14,6 @@ public section
 namespace SP1Clean.ShiftRightMath
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The factors multiply to one limb radix and the complementary power fits
-in the field. These bounds suffice for every window and sign case. -/
-private theorem rightFactors {cb0 cb1 cb2 cb3 v01 v012 v0123 : ZMod p}
-    (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
-    (b_cb2 : cb2 = 0 ∨ cb2 = 1) (b_cb3 : cb3 = 0 ∨ cb3 = 1)
-    (eq_v01 : v01 = (1 + -cb0 + 1) * 2 * ((1 + -cb1) * 3 + 1))
-    (eq_v012 : v012 = v01 * ((1 + -cb2) * 15 + 1))
-    (eq_v0123 : v0123 = v012 * ((1 + -cb3) * 255 + 1)) :
-    ∃ s m n : ℕ, s ≤ 15 ∧ m * n = 65536 ∧ 0 < m ∧
-      m = 2 ^ (16 - s) ∧ n = 2 ^ s ∧ m < p ∧
-      cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = (s : ZMod p) ∧
-      v0123 = (m : ZMod p) := by
-  obtain ⟨s, bound, inner, -, power⟩ := ShiftBounds.withinLimbPowers b_cb0 b_cb1 b_cb2 b_cb3
-  refine ⟨s, 2 ^ (16 - s), 2 ^ s, bound, ?_, Nat.two_pow_pos _, rfl, rfl, ?_, inner, ?_⟩
-  · rw [← pow_add, Nat.sub_add_cancel (by omega : s ≤ 16)]
-    rfl
-  · exact lt_trans (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : 16 - s < 17))
-      (Fact.out (p := 2 ^ 17 < p))
-  · rw [eq_v0123, eq_v012, eq_v01]
-    exact power
 
 /-- SRL (logical, 64-bit) limb offset 0. -/
 lemma srl_dispatch_0

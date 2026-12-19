@@ -31,16 +31,6 @@ open SP1Clean.ShiftBounds
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-variable {p : ℕ} [Fact (Nat.Prime p)]
-
-/-- Cancellation when the input limb is zero. -/
-lemma cancel_mul_65536_zero {b c x : ZMod p}
-    (h_x_dvd : x.val ∣ 65536) (h_x_pos : 0 < x.val) :
-    b * 65536 + c * x = 0 → b * (((65536 / x.val : ℕ) : ZMod p)) + c = 0 := by
-  intro h_eq
-  have := cancel_mul_65536 h_x_dvd h_x_pos (a := 0) (b := b) (c := c)
-  rw [zero_mul] at this; symm; exact this h_eq.symm
-
 /-- Right shift within each limb, before selecting the output window. Given the cancellation
 decomposition `b_j = hl_j * N + ll_j` (with `hl_j < M`, `ll_j < N`, `M*N=65536`,
 and `v0123.val = M`), the 4-limb output vector `[hl_j + ll_{j+1}·v0123, ..., hl_3]`
