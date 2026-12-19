@@ -24,12 +24,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem word_bytes (r : WordRow (ZMod p)) (valid : r.Valid) :
-    (r.octets.bytes.map fun b => BitVec.ofNat 8 b.val) = wordBytes r.read.value.toBitVec64 := by
+    (r.octets.bytes.map fun b => BitVec.ofNat 8 b.val) = Word.toBytes r.read.value.toBitVec64 := by
   apply Vector.ext
   intro i hi
-  have nth := (valid ⟨i, hi⟩).2
   simp only [Vector.getElem_map]
-  rcases (show i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 by omega) with h|h|h|h|h|h|h|h <;> subst i <;> exact nth
+  exact (valid ⟨i, hi⟩).2.trans (Word.getElem_toBytes _ ⟨i, hi⟩).symm
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Word order is preserved and every active word contributes all its checked lanes before trimming. -/
@@ -38,7 +37,7 @@ theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (chec
       WriteObservations.payload (rows.map fun r => r.read.value.toBitVec64) address length := by
   have packed :
       (rows.map WordRow.octets).flatMap (fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList) =
-      (rows.map fun r => r.read.value.toBitVec64).flatMap (fun w => (wordBytes w).toList) := by
+      (rows.map fun r => r.read.value.toBitVec64).flatMap (fun w => (Word.toBytes w).toList) := by
     induction rows with
     | nil => rfl
     | cons first tail ih =>

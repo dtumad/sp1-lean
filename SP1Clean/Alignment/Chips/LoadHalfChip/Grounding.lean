@@ -156,9 +156,9 @@ theorem loadHalf_selectedBytes
         ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0],
           input.offset_bit[1], LoadHalfChip.isReal input⟩ + 1 ∧
       input.selected_half.val < 65536 ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
         BitVec.ofNat 8 input.selected_half.val ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
         BitVec.ofNat 8 (input.selected_half.val >>> 8) := by
   obtain ⟨address, _memory, _msb, _reader, limbSelect, _route, _unsigned,
     _lhBinary, _lhuBinary, _realBinary⟩ := spec
@@ -204,10 +204,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo]
       · rw [selectedZero bitOne bitTwo]
         exact limbBounds.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[0] = _
         rw [wordBytes_zero _ priorBound, selectedZero bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[1] = _
         rw [wordBytes_one _ priorBound, selectedZero bitOne bitTwo]
     · refine ⟨⟨2, by omega⟩, ⟨3, by omega⟩, ?_, ?_, ?_, ?_, ?_⟩
@@ -215,10 +215,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedOne bitOne bitTwo]
         exact limbBounds.2.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[2] = _
         rw [wordBytes_two _ priorBound, selectedOne bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[3] = _
         rw [wordBytes_three _ priorBound, selectedOne bitOne bitTwo]
   · rcases bitOneBinary with bitOne | bitOne
@@ -227,10 +227,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedTwo bitOne bitTwo]
         exact limbBounds.2.2.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[4] = _
         rw [wordBytes_four _ priorBound, selectedTwo bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[5] = _
         rw [wordBytes_five _ priorBound, selectedTwo bitOne bitTwo]
     · refine ⟨⟨6, by omega⟩, ⟨7, by omega⟩, ?_, ?_, ?_, ?_, ?_⟩
@@ -238,10 +238,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedThree bitOne bitTwo]
         exact limbBounds.2.2.2
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[6] = _
         rw [wordBytes_six _ priorBound, selectedThree bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[7] = _
         rw [wordBytes_seven _ priorBound, selectedThree bitOne bitTwo]
 
@@ -565,12 +565,12 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
       rfl real isRam pulls i₁
     have stateByte₀ :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i₀] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := by
       simpa only [loadHalfChip_loadMemoryInteractionShape,
         loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₀Raw
     have stateByte₁ :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₁.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i₁] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := by
       simpa only [loadHalfChip_loadMemoryInteractionShape,
         loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₁Raw
     have accessAddress :
@@ -594,7 +594,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
         state.mem.get? (AddressOperation.effectiveAddress addressInput).toNat =
             state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) := by
               rw [effectiveAddress, i₀Eq]
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i₀] := stateByte₀
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := stateByte₀
         _ = some (BitVec.ofNat 8 input.selected_half.val) := by
           rw [priorValueEq, byte₀Eq]
     have memoryByte₁Get :
@@ -607,7 +607,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
               rw [effectiveAddress, i₁Eq]
               simp only [addressInput]
               omega
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i₁] := stateByte₁
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := stateByte₁
         _ = some (BitVec.ofNat 8 (input.selected_half.val >>> 8)) := by
           rw [priorValueEq, byte₁Eq]
     have memoryByte₀ :

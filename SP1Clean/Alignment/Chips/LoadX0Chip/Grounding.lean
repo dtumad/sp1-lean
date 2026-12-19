@@ -896,7 +896,7 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
         access accessAddress (spec.1.2.2.2 realInput) baseBound immediateBound
     have stateBytes (i : Fin 8) :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
       have raw := ramPriorByte_of_immutableRamShape
         loadX0Chip_immutableRamMemoryInteractionShape
         (DecodedInstructionRow.mk loadX0ChipDescriptor physical) proverData
@@ -908,10 +908,10 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
           state.mem[(AddressOperation.effectiveAddress addressInput).toNat + k]? =
             some byte := by
       let i : Fin 8 := ⟨addressOffset addressInput + k, bound⟩
-      refine ⟨(wordBytes (Word.toBitVec64 access.priorValue))[i], ?_⟩
+      refine ⟨(Word.toBytes (Word.toBitVec64 access.priorValue))[i], ?_⟩
       have get :
           state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + k) =
-            some (wordBytes (Word.toBitVec64 access.priorValue))[i] := by
+            some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
         calc
           state.mem.get? ((AddressOperation.effectiveAddress addressInput).toNat + k) =
               state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) := by
@@ -919,7 +919,7 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
                 rw [effectiveAddress]
                 simp only [i]
                 omega
-          _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
+          _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
       exact get
     refine loadX0AdvanceReady_of_decoded proverData physical program state ?_
     change LoadX0Chip.advanceReady input cols program state

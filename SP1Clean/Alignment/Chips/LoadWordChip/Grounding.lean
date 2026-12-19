@@ -162,13 +162,13 @@ theorem loadWord_selectedBytes
         ⟨input.op_b_val, input.op_c_imm, 0, 0, input.offset_bit,
           LoadWordChip.isReal input⟩ + 3 ∧
       input.selected_word[0].val < 65536 ∧ input.selected_word[1].val < 65536 ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
         BitVec.ofNat 8 input.selected_word[0].val ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
         BitVec.ofNat 8 (input.selected_word[0].val >>> 8) ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₂] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₂] =
         BitVec.ofNat 8 input.selected_word[1].val ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₃] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₃] =
         BitVec.ofNat 8 (input.selected_word[1].val >>> 8) := by
   obtain ⟨address, _memory, _msb, _reader, limbSelect, _route, _unsigned,
     _lwBinary, _lwuBinary, _realBinary⟩ := spec
@@ -211,16 +211,16 @@ theorem loadWord_selectedBytes
       exact limbBounds.1
     · rw [selected₁]
       exact limbBounds.2.1
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[0] = _
       rw [wordBytes_zero _ priorBound, selected₀]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[1] = _
       rw [wordBytes_one _ priorBound, selected₀]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[2] = _
       rw [wordBytes_two _ priorBound, selected₁]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[3] = _
       rw [wordBytes_three _ priorBound, selected₁]
   · obtain ⟨selected₂, selected₃⟩ := selectedHigh bit
@@ -234,16 +234,16 @@ theorem loadWord_selectedBytes
       exact limbBounds.2.2.1
     · rw [selected₃]
       exact limbBounds.2.2.2
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[4] = _
       rw [wordBytes_four _ priorBound, selected₂]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[5] = _
       rw [wordBytes_five _ priorBound, selected₂]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[6] = _
       rw [wordBytes_six _ priorBound, selected₃]
-    · change (wordBytes
+    · change (Word.toBytes
         (Word.toBitVec64 input.memory_access.prev_value))[7] = _
       rw [wordBytes_seven _ priorBound, selected₃]
 
@@ -555,7 +555,7 @@ private theorem loadWordChip_loadMemoryGroundingData_of_eq
       loadWord_selectedBytes input cols proverData spec priorBound
     have stateBytes (i : Fin 8) :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
       have raw := ramPriorByte_of_loadShape loadWordChip_loadMemoryInteractionShape
         (DecodedInstructionRow.mk loadWordChipDescriptor physical) proverData
         rfl real isRam pulls i
@@ -577,7 +577,7 @@ private theorem loadWordChip_loadMemoryGroundingData_of_eq
       rfl
     have memoryAt (i : Fin 8) (k : ℕ)
         (indexEq : i.val = addressOffset addressInput + k)
-        (byteEq : (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
+        (byteEq : (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
           BitVec.ofNat 8
             (if k = 0 then input.selected_word[0].val
              else if k = 1 then input.selected_word[0].val >>> 8
@@ -595,7 +595,7 @@ private theorem loadWordChip_loadMemoryGroundingData_of_eq
               apply congrArg state.mem.get?
               rw [effectiveAddress, indexEq]
               omega
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
         _ = _ := by rw [priorValueEq, byteEq]
     have memoryByte₀Get := memoryAt i₀ 0
       (by simpa only [addressInput, Nat.add_zero] using i₀Eq)

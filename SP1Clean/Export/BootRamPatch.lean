@@ -107,7 +107,7 @@ theorem total_patch (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
     | reg _ => exact (zero_add _).trans (ih tail)
     | ram c =>
       let a := c.toNat * 8
-      let bytes := (MemorySnapshot.wordBytes v).toList
+      let bytes := (Word.toBytes v).toList
       change contribution (p := p) s q (.ram c, v) + _ =
         ((((s.applyPatch es).memory.writeBytes a bytes).read q).toNat : ZMod p) - _
       by_cases h : a ≤ q ∧ q < a + 8
@@ -115,7 +115,7 @@ theorem total_patch (s : MemorySnapshot) (es : List (MemLoc × BitVec 64))
           (by simp only [bytes, Vector.length_toList]; omega)
         rw [Nat.add_sub_of_le h.1] at found
         rw [others s es c fresh q h, add_zero, found]
-        simp only [contribution, bytes, MemorySnapshot.wordBytes, Vector.getElem_toList, Vector.getElem_ofFn]
+        simp only [contribution, bytes, Word.toBytes, Vector.getElem_toList, Vector.getElem_ofFn]
         rw [ite_eq_left h]
       · simp only [contribution]
         rw [ite_eq_right h, zero_add, ih tail,

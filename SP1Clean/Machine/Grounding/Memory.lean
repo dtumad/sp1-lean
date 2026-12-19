@@ -849,7 +849,7 @@ theorem ramPriorByte_of_loadShape {chip : SupportedChip p}
     (pulls : MemoryPullsBound (decoded.ordinaryRowFacts data) state) (i : Fin 8) :
     state.mem.get?
         ((ramCellOfAccess (shape.access decoded data)).baseAddr.toNat + i.val) =
-      some (wordBytes (Word.toBitVec64 (shape.access decoded data).priorValue))[i] :=
+      some (Word.toBytes (Word.toBitVec64 (shape.access decoded data).priorValue))[i] :=
   byte_of_ramWord64?_eq_some
     (ramPriorContent_of_loadShape shape decoded data hchip real isRam pulls) i
 
@@ -864,7 +864,7 @@ theorem ramPriorByte_of_immutableRamShape {chip : SupportedChip p}
     (pulls : MemoryPullsBound (decoded.ordinaryRowFacts data) state) (i : Fin 8) :
     state.mem.get?
         ((ramCellOfAccess (shape.access decoded data)).baseAddr.toNat + i.val) =
-      some (wordBytes (Word.toBitVec64 (shape.access decoded data).priorValue))[i] :=
+      some (Word.toBytes (Word.toBitVec64 (shape.access decoded data).priorValue))[i] :=
   byte_of_ramWord64?_eq_some
     (ramPriorContent_of_immutableRamShape shape decoded data hchip real isRam pulls) i
 

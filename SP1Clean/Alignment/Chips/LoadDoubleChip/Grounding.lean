@@ -423,7 +423,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
     have limbBounds := Word.lt_cases_of_isU64 priorBound
     have stateBytes (i : Fin 8) :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
       have raw := ramPriorByte_of_loadShape loadDoubleChip_loadMemoryInteractionShape
         (DecodedInstructionRow.mk loadDoubleChipDescriptor physical) proverData
         rfl real isRam pulls i
@@ -444,7 +444,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
       rw [circuitRamAccessOf_eq_typed]
       rfl
     have memoryAt (i : Fin 8) (k : ℕ) (indexEq : i.val = k)
-        (byteEq : (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
+        (byteEq : (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
           BitVec.ofNat 8
             (if k = 0 then input.memory_access.prev_value[0].val
              else if k = 1 then input.memory_access.prev_value[0].val >>> 8
@@ -471,7 +471,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
               rw [effectiveAddress, indexEq]
               simp only [addressInput, addressOffset, ZMod.val_zero]
               omega
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
         _ = _ := by rw [priorValueEq, byteEq]
     have memoryByte₀Get := memoryAt ⟨0, by omega⟩ 0 rfl
       (by simpa using wordBytes_zero input.memory_access.prev_value priorBound)

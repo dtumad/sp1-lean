@@ -68,8 +68,7 @@ private theorem sail_byte {paths : MemoryPaths} {time : Nat} {s : SailState}
   have value : ramWord64? s cell.baseAddr = some word := eq.symm.trans found
   let index : Fin 8 := ⟨address % 8,Nat.mod_lt _ (by decide)⟩
   have actual := byte_of_ramWord64?_eq_some value index
-  have packed (v : BitVec 64) (i : Fin 8) : (wordBytes v)[i] = v.extractLsb' (8 * i.val) 8 := by fin_cases i <;> rfl
-  rw [packed,RamCell.baseAddr_toNat,key,show address / 8 * 8 + index.val = address by dsimp [index]; omega] at actual
+  rw [Word.getElem_toBytes,RamCell.baseAddr_toNat,key,show address / 8 * 8 + index.val = address by dsimp [index]; omega] at actual
   exact actual
 
 /-- At an actual WRITE, successful prefix grounding gives the interpreter's literal x12 and

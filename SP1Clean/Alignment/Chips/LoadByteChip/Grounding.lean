@@ -209,7 +209,7 @@ theorem loadByte_selectedMemoryByte
       i.val = addressOffset
         ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0],
           input.offset_bit[1], input.offset_bit[2], LoadByteChip.isReal input⟩ ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
         BitVec.ofNat 8 input.selected_byte.val := by
   obtain ⟨address, _memory, _reader, byteBounds, _msb, limbSelect, mux,
     _route, _unsigned, _lbBinary, _lbuBinary, _realBinary⟩ := spec
@@ -265,26 +265,26 @@ theorem loadByte_selectedMemoryByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨0, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[0] = _
           rw [wordBytes_zero _ priorBound, ← selectedZero bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨1, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[1] = _
           rw [wordBytes_one _ priorBound, ← selectedZero bitOne bitTwo, highMux bitZero]
           exact highByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨2, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[2] = _
           rw [wordBytes_two _ priorBound, ← selectedOne bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨3, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[3] = _
           rw [wordBytes_three _ priorBound, ← selectedOne bitOne bitTwo, highMux bitZero]
           exact highByte
@@ -292,26 +292,26 @@ theorem loadByte_selectedMemoryByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨4, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[4] = _
           rw [wordBytes_four _ priorBound, ← selectedTwo bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨5, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[5] = _
           rw [wordBytes_five _ priorBound, ← selectedTwo bitOne bitTwo, highMux bitZero]
           exact highByte
     · rcases bitZeroBinary with bitZero | bitZero
       · refine ⟨⟨6, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[6] = _
           rw [wordBytes_six _ priorBound, ← selectedThree bitOne bitTwo, lowMux bitZero]
           exact lowByte
       · refine ⟨⟨7, by omega⟩, ?_, ?_⟩
         · simp [addressOffset, bitZero, bitOne, bitTwo, valOne]
-        · change (wordBytes
+        · change (Word.toBytes
             (Word.toBitVec64 input.memory_access.prev_value))[7] = _
           rw [wordBytes_seven _ priorBound, ← selectedThree bitOne bitTwo, highMux bitZero]
           exact highByte
@@ -675,7 +675,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
     have stateByte :
         state.mem.get?
           ((ramCellOfAccess (loadByteRamAccessOf env)).baseAddr.toNat + index.val) =
-            some (wordBytes
+            some (Word.toBytes
               (Word.toBitVec64 (loadByteRamAccessOf env).priorValue))[index] := by
       simpa only [loadByteChip_loadMemoryInteractionShape,
         loadByteRamAccessOf_decoded, env] using stateByteRaw
@@ -697,7 +697,7 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
               (ramCellOfAccess (loadByteRamAccessOf env)).baseAddr.toNat +
                 index.val) := by rw [effectiveAddress, indexEq]
         _ = some
-            (wordBytes (Word.toBitVec64
+            (Word.toBytes (Word.toBitVec64
               (loadByteRamAccessOf env).priorValue))[index] := stateByte
         _ = some (BitVec.ofNat 8 input.selected_byte.val) := by
           rw [show (loadByteRamAccessOf env).priorValue =

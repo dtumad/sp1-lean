@@ -63,17 +63,17 @@ private theorem unpack_byte (v : BitVec 64) {bs : fields 8 SP1Field}
     Nat.mod_eq_of_lt (show bs[i.val].val < 256 from ok.1 i), ZMod.natCast_zmod_val]
 
 private def octets (v : BitVec 64) : fields 8 SP1Field :=
-  (MemorySnapshot.wordBytes v).map fun b => (b.toNat : SP1Field)
+  (Word.toBytes v).map fun b => (b.toNat : SP1Field)
 
 private theorem octets_spec (v : BitVec 64) : Octets (bitVecToWord v) (octets v) := by
   constructor
   · intro i
-    have bound := (MemorySnapshot.wordBytes v)[i.val].isLt
+    have bound := (Word.toBytes v)[i.val].isLt
     simp only [octets, Vector.getElem_map, ZMod.val_natCast_of_lt
       (lt_of_lt_of_le bound (by decide : 2^8 ≤ SP1Prime))]
     exact bound
   · apply Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) (Word.ofBytes_isU64 _)
-    rw [toBitVec64_bitVecToWord, Word.toBitVec64_ofBytes, MemorySnapshot.wordBytes_roundtrip]
+    rw [toBitVec64_bitVecToWord, Word.toBitVec64_ofBytes, Word.bytesValue_toBytes]
 
 /-- The word and source interval are the physical inputs to the edit checker. -/
 abbrev Row := ProvablePair Entry (ProvablePair WordIntervalRow Witness)

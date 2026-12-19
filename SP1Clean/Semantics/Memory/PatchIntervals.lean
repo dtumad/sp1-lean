@@ -62,7 +62,7 @@ theorem patch_change_mem (s : MemorySnapshot) (limit : Nat) (es : List (MemLoc �
       · obtain ⟨pos, bound, diff⟩ := (ByteMemory.mem_changePoints ..).mp changed
         let m := (s.applyPatch es).memory
         let base := cell.toNat * 8
-        let bytes := (wordBytes word).toList
+        let bytes := (Word.toBytes word).toList
         have before : a - 1 < base ∨ base + bytes.length ≤ a - 1 := by
           dsimp [base, bytes]; simp only [Vector.length_toList]; omega
         have after : a < base ∨ base + bytes.length ≤ a := by

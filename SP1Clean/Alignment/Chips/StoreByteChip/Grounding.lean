@@ -246,12 +246,12 @@ theorem StoreByteChip.mergeFacts
         selected.val ∧
       Word.isU64 input.store_value ∧
       ∀ i : Fin 8,
-        (wordBytes (Word.toBitVec64 input.store_value))[i] =
+        (Word.toBytes (Word.toBitVec64 input.store_value))[i] =
           if i = selected then
-            (wordBytes
+            (Word.toBytes
               (Word.toBitVec64 input.adapter.op_a_memory.prev_value))[0]
           else
-            (wordBytes
+            (Word.toBytes
               (Word.toBitVec64 input.memory_access.prev_value))[i] := by
   obtain ⟨limb, offsetEq, memSelected, merged⟩ :=
     StoreByteChip.limbFacts input selection rmw bit1 bit2

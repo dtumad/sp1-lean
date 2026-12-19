@@ -29,7 +29,7 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
   row.octets
 
 private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) :
-    (observedOctets (p := p) clock word w).bytes[lane] = ((Soundness.wordBytes w)[lane].toNat : ZMod p) := by
+    (observedOctets (p := p) clock word w).bytes[lane] = ((Word.toBytes w)[lane].toNat : ZMod p) := by
   let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
   let row := WordRow.populate read
   have valid : row.Valid := WordRow.valid_of_bounded _ (isU64_bitVecToWord w)
@@ -41,10 +41,9 @@ private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) 
   rw [decode] at exactByte
   apply ZMod.val_injective p
   have hp : 2^17 < p := Fact.out
-  rw [ZMod.val_natCast_of_lt (by have := (Soundness.wordBytes w)[lane].isLt; omega)]
+  rw [ZMod.val_natCast_of_lt (by have := (Word.toBytes w)[lane].isLt; omega)]
   change row.octets.bytes[lane].val = _
-  rw [exactByte]
-  fin_cases lane <;> rfl
+  rw [exactByte, Word.getElem_toBytes]
 
 /-- Place the exact physical group inputs at their starting position in a destination stream. The list order is the real
 aligned read order; all full words are retained, even when a word contributes no selected bytes. -/
@@ -106,7 +105,7 @@ theorem packetGroups_honest (clk address length : Nat) (sink : ZMod p) (owner : 
       rw [Nat.add_assoc, List.append_assoc, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left,
         List.getElem?_append_left inCall]
     rw [select, actual, Option.getD_some, atWord]
-    change (observedOctets (p := p) clk word w).bytes[(first+slot.val)%8] = ((Soundness.wordBytes w)[first+slot.val].toNat : ZMod p)
+    change (observedOctets (p := p) clk word w).bytes[(first+slot.val)%8] = ((Word.toBytes w)[first+slot.val].toNat : ZMod p)
     simpa only [Fin.getElem_fin,Nat.mod_eq_of_lt small] using observed_lane (p := p) clk word w ⟨first+slot.val,small⟩
 
 /-- The real admitted host event determines the group data, byte contents, route and complete

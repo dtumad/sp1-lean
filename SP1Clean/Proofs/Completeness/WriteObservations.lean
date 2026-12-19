@@ -27,7 +27,7 @@ open Semantics Machine FormalModel.Shard
 @[expose] def cell (address index : ℕ) : RamCell := BitVec.ofNat 61 (address / 8 + index)
 
 /-- The released `u64::to_le_bytes` stream for a single observed word. -/
-@[expose] def bytesOf (word : BitVec 64) : Bytes := (Soundness.wordBytes word).toList
+@[expose] def bytesOf (word : BitVec 64) : Bytes := (Word.toBytes word).toList
 
 /-- Observe every aligned word in order in the complete source state. All reads are proved
 present at an actual WRITE, including bytes beyond the selected payload in its boundary words. -/
@@ -70,7 +70,7 @@ private theorem stream_length (buffer : List (BitVec 64)) :
     omega
 
 private theorem stream_byte (buffer : List (BitVec 64)) {i : ℕ} (inside : i < buffer.length) (slot : Fin 8) :
-    (buffer.flatMap bytesOf)[i * 8 + slot.val]? = some (Soundness.wordBytes buffer[i])[slot.val] := by
+    (buffer.flatMap bytesOf)[i * 8 + slot.val]? = some (Word.toBytes buffer[i])[slot.val] := by
   induction buffer generalizing i with
   | nil => simp at inside
   | cons word tail ih =>
@@ -96,7 +96,7 @@ theorem payload_length {buffer : List (BitVec 64)} {address length : Nat} (count
 theorem payload_byte {buffer : List (BitVec 64)} {address length index lane pos : Nat}
     (word : index < buffer.length) (byte : lane < 8) (used : pos < length)
     (coord : address%8+pos = index*8+lane) :
-    (payload buffer address length)[pos]? = some (Soundness.wordBytes buffer[index])[lane] := by
+    (payload buffer address length)[pos]? = some (Word.toBytes buffer[index])[lane] := by
   unfold payload
   rw [List.getElem?_take_of_lt used,List.getElem?_drop,coord]
   exact stream_byte buffer word ⟨lane,byte⟩

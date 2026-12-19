@@ -18,7 +18,7 @@ open Semantics Soundness
 
 /-- Number of nonzero little-endian bytes in a Memory-bus word. -/
 @[expose] def liveOctets (word : BitVec 64) : ℕ :=
-  (Finset.univ.filter fun i : Fin 8 => (wordBytes word)[i] ≠ 0).card
+  (Finset.univ.filter fun i : Fin 8 => (Word.toBytes word)[i] ≠ 0).card
 
 private abbrev cells : Nat := 2 ^ 45
 private abbrev key (i : Nat) : MemLoc := .ram (BitVec.ofNat 61 i)
@@ -90,13 +90,13 @@ private theorem total_eq (state : ExecutionState)
   obtain ⟨word, got⟩ := Option.isSome_iff_exists.mp (ramWord64?_isSome_of_present state.sail cell.baseAddr (fun i hi => by
     rw [base]
     exact present _ (show n * 8 + i < 2^48 by omega)))
-  have read (i : Fin 8) : state.sail.mem.get? (n * 8 + i.val) = some (wordBytes word)[i] := by
+  have read (i : Fin 8) : state.sail.mem.get? (n * 8 + i.val) = some (Word.toBytes word)[i] := by
     simpa only [base] using byte_of_ramWord64?_eq_some got i
   change _ = liveOctets ((ramWord64? state.sail cell.baseAddr).getD 0)
   rw [got, Option.getD_some]
   let offset (a : ℕ) : Fin 8 := ⟨a % 8, Nat.mod_lt _ (by decide)⟩
   let address (i : Fin 8) := n * 8 + i.val
-  have here (i : Fin 8) : address i ∈ state.memorySupport ↔ (wordBytes word)[i] ≠ 0 := by
+  have here (i : Fin 8) : address i ∈ state.memorySupport ↔ (Word.toBytes word)[i] ≠ 0 := by
     have upper : address i < NativeLayout.sailMemory.upper := by change n * 8 + i.val < 2^48; have := i.isLt; omega
     simp only [ExecutionState.memorySupport, Finset.mem_filter, Finset.mem_range, upper, true_and]
     rw [show state.sail.mem.get? (address i) = _ from read i]

@@ -140,7 +140,7 @@ theorem storeDoubleChip_storeFacts
     simpa only [offsetZero] using address
   refine ⟨write, rfl, Trace.MemWrite.inCell_of_address_width addressZero rfl (by norm_num), ?_⟩
   apply ramCellUpdate_of_patchedCell addressZero rfl
-  rw [patchedCellBytes_zero_eight, cellBytesToWord_wordBytes]
+  rw [patchedCellBytes_zero_eight, Word.bytesValue_toBytes]
   rfl
 
 omit [Fact (2 ^ 25 < p)] in
