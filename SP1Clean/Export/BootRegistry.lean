@@ -213,6 +213,13 @@ private theorem host_channels :
     entry (CumulativeBudget.chargeChannel n).toRaw :: xs)
     (host_names ctx other image) (counted_channels ctx other image)
 
+/-- Assertion channels retain their names at the common registry shared by the
+execution, host, stream and public statement checks. -/
+theorem cumulative_channel_names :
+    (NativeShard.SpatialReads.withCumulativeResources ctx).channels.map RawChannel.name =
+      (NativeShard.SpatialReads.withCumulativeResources other).channels.map RawChannel.name :=
+  names_of (host_channels ctx other image)
+
 attribute [local irreducible] NativeShard.SpatialReads.HostResources.assembly
 
 private theorem seal_tables :

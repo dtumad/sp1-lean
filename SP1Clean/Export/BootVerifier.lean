@@ -3,8 +3,11 @@ module
 public import SP1Clean.Export.BootQueueTerminal
 public import SP1Clean.Export.BootRegistry
 import SP1Clean.Export.BootWriteTerminal
-import SP1Clean.Export.SpatialExecutionBoundaryChecks
-import SP1Clean.Export.SpatialStreamCheck
+-- The equivalence below expands the implementations of the four installed checks.
+import all SP1Clean.Export.SpatialExecutionBoundaryChecks
+import all SP1Clean.Export.SpatialClosedBoundaryChecks
+import all SP1Clean.Export.SpatialStreamCheck
+import all SP1Clean.Export.SpatialPublicChecks
 
 /-! # The boot verifier with variable endpoints
 
@@ -44,13 +47,13 @@ private def names (ctx : InstalledAssembly.Context) : Names where
 
 private theorem names_eq (x y : InstalledAssembly.Context) (image : x.image = y.image) :
     names x = names y := by
-  have atSlot (i : Nat) {a b : RawChannel SP1Field}
-      (ha : (NativeShard.assembly x).channels[i]? = some a)
-      (hb : (NativeShard.assembly y).channels[i]? = some b) : a.name = b.name := by
+  have atSlot {i : Nat} {a b : RawChannel SP1Field}
+      (ha : (withCumulativeResources x).channels[i]? = some a)
+      (hb : (withCumulativeResources y).channels[i]? = some b) : a.name = b.name := by
     have same := congrArg (fun ns : List String => ns[i]?)
-      (BootExecution.Registry.native_channel_names x y image)
+      (BootExecution.Registry.cumulative_channel_names x y image)
     simpa only [List.getElem?_map, ha, hb, Option.map_some, Option.some.injEq] using same
-  -- The memory check at 52 has no zero assertions.
+  -- The memory check has no zero assertions.
   have mk (a b : Names) (src : a.source = b.source) (bank : a.host = b.host)
       (pc : a.sail = b.sail) (out : a.streams = b.streams)
       (pub : a.declarations = b.declarations) (res : a.limits = b.limits) : a = b := by
@@ -58,12 +61,12 @@ private theorem names_eq (x y : InstalledAssembly.Context) (image : x.image = y.
     cases b
     exact Names.mk.injEq .. |>.mpr ⟨src, bank, pc, out, pub, res⟩
   refine mk _ _ ?_ ?_ ?_ ?_ ?_ ?_
-  · exact atSlot 50 rfl rfl
-  · exact atSlot 51 rfl rfl
-  · exact atSlot 53 rfl rfl
-  · exact atSlot 54 rfl rfl
-  · exact atSlot 55 rfl rfl
-  · exact atSlot 56 rfl rfl
+  · exact atSlot (ExecutionBoundaryCheck.source.registry x) (ExecutionBoundaryCheck.source.registry y)
+  · exact atSlot (ClosedBoundaryCheck.host.registry x) (ClosedBoundaryCheck.host.registry y)
+  · exact atSlot (ExecutionBoundaryCheck.sail.registry x) (ExecutionBoundaryCheck.sail.registry y)
+  · exact atSlot (streamCheck_registered x) (streamCheck_registered y)
+  · exact atSlot (StatementCheck.commitment.registry x) (StatementCheck.commitment.registry y)
+  · exact atSlot (StatementCheck.resources.registry x) (StatementCheck.resources.registry y)
 
 /-! ## Variable payloads -/
 
