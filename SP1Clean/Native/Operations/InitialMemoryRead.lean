@@ -27,7 +27,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Byte offset from the word address for each of the seven continuation lookups. -/
 @[expose] def offset (index : Fin 7) : Word (ZMod p) :=
-  bitVecToWord (BitVec.ofNat 64 (index.val + 1))
+  Word.ofBitVec64 (BitVec.ofNat 64 (index.val + 1))
 
 /-- The semantic domain of a complete word read. -/
 @[expose] def ProverAssumptions (address : Word (ZMod p)) : Prop :=
@@ -35,7 +35,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Encode a semantic address exactly when its full word lies within native memory. -/
 @[expose] def populate? (address : ℕ) : Option (Word (ZMod p)) :=
-  if address + 8 ≤ 2 ^ 48 then some (bitVecToWord (BitVec.ofNat 64 address)) else none
+  if address + 8 ≤ 2 ^ 48 then some (Word.ofBitVec64 (BitVec.ofNat 64 address)) else none
 
 /-- Successful encoding preserves the address and supplies the semantic completeness condition. -/
 theorem populate?_sound (address : ℕ) (input : Word (ZMod p))
@@ -45,13 +45,13 @@ theorem populate?_sound (address : ℕ) (input : Word (ZMod p))
   split at found
   next footprint =>
     cases Option.some.inj found
-    have encoded : Word.toNat (bitVecToWord (BitVec.ofNat 64 address) : Word (ZMod p)) = address := by
-      rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord,
+    have encoded : Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 address) : Word (ZMod p)) = address := by
+      rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
         BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
-    exact ⟨⟨isU64_bitVecToWord _, by rw [encoded]; exact footprint⟩, encoded⟩
+    exact ⟨⟨Word.isU64_ofBitVec64 _, by rw [encoded]; exact footprint⟩, encoded⟩
   next invalid => contradiction
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Encoding accepts exactly the semantic eight-byte footprint bound. -/
 theorem populate?_isSome_iff (address : ℕ) :
     (populate? (p := p) address).isSome = true ↔ address + 8 ≤ 2 ^ 48 := by
@@ -146,8 +146,8 @@ instance elaborated (memory : ByteMemory) (tableName : String) :
       | zero => simp
       | succ i =>
         have addition := (h_holds.2 i).1
-          ⟨fun _ => ⟨h_holds.1.1, isU64_bitVecToWord _⟩, Or.inr rfl⟩
-        simpa only [Fin.cases_succ, Fin.val_succ, offset, toBitVec64_bitVecToWord]
+          ⟨fun _ => ⟨h_holds.1.1, Word.isU64_ofBitVec64 _⟩, Or.inr rfl⟩
+        simpa only [Fin.cases_succ, Fin.val_succ, offset, Word.toBitVec64_ofBitVec64]
           using (addition rfl).2
   completeness := by
     circuit_proof_start [InitialMemoryLookup.circuitNamed, AddOperation.circuit]
@@ -160,17 +160,17 @@ instance elaborated (memory : ByteMemory) (tableName : String) :
         input (offset index)
         ((vec4_eval env.toEnvironment input_var).trans h_input)
         ((vec4_eval env.toEnvironment _).trans (by simp only [circuit_norm, Vector.map_id']))
-        h_assumptions.1 (isU64_bitVecToWord _)
+        h_assumptions.1 (Word.isU64_ofBitVec64 _)
       ext limb bound
       simpa only [circuit_norm, generated] using (h_env.2 index).1 ⟨limb, bound⟩
     rw [sumEq]
     have addition := AddOperation.spec_populate (b := offset index) h_assumptions.1
-      (isU64_bitVecToWord _) 1
-    refine ⟨⟨⟨fun _ => ⟨h_assumptions.1, isU64_bitVecToWord _⟩, Or.inr rfl⟩,
+      (Word.isU64_ofBitVec64 _) 1
+    refine ⟨⟨⟨fun _ => ⟨h_assumptions.1, Word.isU64_ofBitVec64 _⟩, Or.inr rfl⟩,
       addition⟩, (addition rfl).1, ?_⟩
     have position := address_offset index.succ h_assumptions.1 (by omega)
       (addition rfl).1 (by
-        simpa only [Fin.val_succ, offset, toBitVec64_bitVecToWord] using (addition rfl).2)
+        simpa only [Fin.val_succ, offset, Word.toBitVec64_ofBitVec64] using (addition rfl).2)
     rw [position]
     have := index.isLt
     omega

@@ -27,7 +27,7 @@ def memory : ByteMemory := ⟨[(7, 42), (0, 13), (65535, 255), (65536, 17)]⟩
 #assert_exportable (circuit (p := SP1Clean.SP1Prime) memory)
 
 def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × BitVec 64 :=
-  let input : Word SP1Field := SP1Clean.Semantics.bitVecToWord (BitVec.ofNat 64 address)
+  let input : Word SP1Field := SP1Clean.Word.ofBitVec64 (BitVec.ofNat 64 address)
   let vars := varFromOffset Word 0
   let program := main memory vars
   let honest := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment

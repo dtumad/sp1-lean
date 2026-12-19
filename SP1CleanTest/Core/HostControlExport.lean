@@ -58,7 +58,7 @@ def rustExports : List (String × Except String String) :=
    ("host_hint_length.rs", exportRust (HostHintLengthChip.guardedCircuit false)),
    ("host_hint_read.rs", exportRust HostHintReadChip.guardedCircuit)]
 
-private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 private def call (code arg1 arg2 result : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, 265, word code, word arg1, word arg2, word result⟩

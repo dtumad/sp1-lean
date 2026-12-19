@@ -42,12 +42,12 @@ private theorem aligned_fields {input : AddressOperation.Inputs SP1Field} {cols 
 private theorem ramPrior_of_spec (e : MemoryEvent) (fits : e.addr < 2 ^ 48)
     (access : Trace.RamAccessView SP1Field) {input : AddressOperation.Inputs SP1Field} {cols : Circuits.Types.AddressOperation SP1Field}
     (spec : AddressOperation.Spec input cols) (aligned : access.address = AddressOperation.alignedValue input cols)
-    (base : input.b = wordOfNat e.b) (imm : input.cc = wordOfNat e.imm)
+    (base : input.b = Word.ofNat e.b) (imm : input.cc = Word.ofNat e.imm)
     (high : access.prevHigh = ((e.prevTsMem >>> 24 : ℕ) : SP1Field))
-    (low : access.prevLow = ((e.prevTsMem % 2 ^ 24 : ℕ) : SP1Field)) (word : access.priorValue = wordOfNat e.prevMem) :
+    (low : access.prevLow = ((e.prevTsMem % 2 ^ 24 : ℕ) : SP1Field)) (word : access.priorValue = Word.ofNat e.prevMem) :
     ramPriorMessage access = (ramEntry e).toMemoryMsg := by
   have addr : (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 = e.addr := by
-    rw [base, imm, wordOfNat_toNat, wordOfNat_toNat]
+    rw [base, imm, Word.toNat_ofNat, Word.toNat_ofNat]
     unfold MemoryEvent.addr at fits ⊢
     omega
   have exactAddress := aligned.trans (aligned_fields spec addr)

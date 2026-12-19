@@ -37,7 +37,7 @@ private theorem address_lt (i : Fin 32) : (location i).busAddress < 2^48 := by
 /-- Open the final value of one physical register against the common edit vector. -/
 @[expose] def rowCircuit (s : MemorySnapshot) (n : Nat) (i : Fin 32) : FormalAssertion (ZMod p) (Input n) :=
   let key : ReadKey (ZMod p) := (1,encode (location i))
-  let initial : Word (ZMod p) := bitVecToWord (s.read (location i))
+  let initial : Word (ZMod p) := Word.ofBitVec64 (s.read (location i))
   ((Gadgets.AssocRead.check ReadKey 4 n).contramap (J := Input n)
     (fun x => ((x.1,(const (M := ReadKey) key,const (M := Word) initial)),(x.2[i.val].1,1)))
     (fun x => ((x.1,(key,initial)),(x.2[i.val].1,1)))
@@ -72,14 +72,14 @@ theorem circuit_spec (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) :
 /-- At every physical index, acceptance binds the full canonical word to the native
 register file interpreted from arbitrary private field cells. -/
 theorem sound (s : MemorySnapshot) {n : Nat} {x : Input n (ZMod p)} (ok : (circuit s n).Spec x) (i : Fin 32) :
-    x.2[i.val].1 = bitVecToWord ((s.applyPatch (x.1.toList.filterMap decodeSlot)).read (location i)) := by
+    x.2[i.val].1 = Word.ofBitVec64 ((s.applyPatch (x.1.toList.filterMap decodeSlot)).read (location i)) := by
   obtain ⟨same,range⟩ := (circuit_spec s x).mp ok i
-  apply Word.eq_of_toBitVec64_eq range (isU64_bitVecToWord _)
-  rw [← same,read_decodes s _ _ (address_lt i),toBitVec64_bitVecToWord]
+  apply Word.eq_of_toBitVec64_eq range (Word.isU64_ofBitVec64 _)
+  rw [← same,read_decodes s _ _ (address_lt i),Word.toBitVec64_ofBitVec64]
 
 /-- All four canonical limbs at the 32 final register addresses. -/
 @[expose] def values (t : MemorySnapshot) : ProvableVector Word 32 (ZMod p) :=
-  Vector.ofFn fun i => bitVecToWord (t.read (location i))
+  Vector.ofFn fun i => Word.ofBitVec64 (t.read (location i))
 
 /-- Attach the original signed multiplicity to each word in its physical position. -/
 @[expose] def withCounts {R : Type} (words : ProvableVector Word 32 R) (counts : Vector R 32) : Rows R :=
@@ -104,7 +104,7 @@ theorem complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch?
   apply (circuit_spec s _).mpr
   intro i
   simp only [rows,withCounts,values,Vector.getElem_zip,Vector.getElem_ofFn]
-  exact ⟨read_encoded s t opened _ (address_lt i),isU64_bitVecToWord _⟩
+  exact ⟨read_encoded s t opened _ (address_lt i),Word.isU64_ofBitVec64 _⟩
 
 /-- Physical arrays in the order expected by the native target-register table. -/
 @[expose] def cells (rs : Rows (ZMod p)) : List (Array (ZMod p)) :=
@@ -131,7 +131,7 @@ theorem cells_constrained (t : MemorySnapshot) (rs : Rows (ZMod p)) (physical : 
 
 private theorem fixed (t : MemorySnapshot) (i : Fin 32) :
     (FinalRegisterValue.membership (p := p) t).fixedEntry i.val =
-      ⟨⟨i.val,bitVecToWord (t.read (location i))⟩,1⟩ := by
+      ⟨⟨i.val,Word.ofBitVec64 (t.read (location i))⟩,1⟩ := by
   let tab := FinalRegisterValue.membership (p := p) t
   have length : tab.length = 32 := t.registerTable_length
   have inside := i.isLt.trans_eq length.symm

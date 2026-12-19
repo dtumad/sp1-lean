@@ -55,25 +55,25 @@ private def unpack : FormalAssertion SP1Field Packed where
     exact h_spec
 
 private theorem unpack_byte (v : BitVec 64) {bs : fields 8 SP1Field}
-    (ok : Octets (bitVecToWord v) bs) (i : Fin 8) :
+    (ok : Octets (Word.ofBitVec64 v) bs) (i : Fin 8) :
     bs[i.val] = ((v.extractLsb' (8 * i.val) 8).toNat : SP1Field) := by
   have w := congrArg Word.toBitVec64 ok.2
-  rw [Word.toBitVec64_ofByteFields _ ok.1, toBitVec64_bitVecToWord] at w
+  rw [Word.toBitVec64_ofByteFields _ ok.1, Word.toBitVec64_ofBitVec64] at w
   rw [w, Word.bytesValue_extract _ i, Fin.getElem_fin, Vector.getElem_map, BitVec.toNat_ofNat,
     Nat.mod_eq_of_lt (show bs[i.val].val < 256 from ok.1 i), ZMod.natCast_zmod_val]
 
 private def octets (v : BitVec 64) : fields 8 SP1Field :=
   (Word.toBytes v).map fun b => (b.toNat : SP1Field)
 
-private theorem octets_spec (v : BitVec 64) : Octets (bitVecToWord v) (octets v) := by
+private theorem octets_spec (v : BitVec 64) : Octets (Word.ofBitVec64 v) (octets v) := by
   constructor
   · intro i
     have bound := (Word.toBytes v)[i.val].isLt
     simp only [octets, Vector.getElem_map, ZMod.val_natCast_of_lt
       (lt_of_lt_of_le bound (by decide : 2^8 ≤ SP1Prime))]
     exact bound
-  · apply Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) (Word.ofBytes_isU64 _)
-    rw [toBitVec64_bitVecToWord, Word.toBitVec64_ofBytes, Word.bytesValue_toBytes]
+  · apply Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (Word.ofBytes_isU64 _)
+    rw [Word.toBitVec64_ofBitVec64, Word.toBitVec64_ofBytes, Word.bytesValue_toBytes]
 
 /-- The word and source interval are the physical inputs to the edit checker. -/
 abbrev Row := ProvablePair Entry (ProvablePair WordIntervalRow Witness)
@@ -112,7 +112,7 @@ private def word (e : Option (MemLoc × BitVec 64)) := (e.getD (.reg 0, 0)).2
 private theorem resolve (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
     (paid : ((encodeSlot e).1.2.ram, r) ∈ BootChangeSource.bank s)
     (row : BootChangeRows.Spec (encodeSlot e) r) :
-    (key e).busAddress + 8 ≤ 2^48 ∧ bitVecToWord (s.read (key e)) = r.value := by
+    (key e).busAddress + 8 ≤ 2^48 ∧ Word.ofBitVec64 (s.read (key e)) = r.value := by
   obtain ⟨q, eq, bound, old⟩ := row.read paid
   have slot : (encodeSlot (p := SP1Prime) e).1.2 = encode (key e) := by cases e <;> rfl
   have same := encode_injective (eq.trans slot)
@@ -131,10 +131,10 @@ private def fill (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) : Witne
   ⟨populateWindow (key e).busAddress, octets (s.read (key e)), octets (word e)⟩
 
 private theorem fill_ok (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
-    (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value) :
+    (room : (key e).busAddress + 8 ≤ 2^48) (old : Word.ofBitVec64 (s.read (key e)) = r.value) :
     rowCircuit.Spec (encodeSlot e, r, fill s e) := by
   have start : (encodeSlot (p := SP1Prime) e).1.2.address = pointWord (key e).busAddress := by cases e <;> rfl
-  have new : (encodeSlot (p := SP1Prime) e).2 = bitVecToWord (word e) := by cases e <;> rfl
+  have new : (encodeSlot (p := SP1Prime) e).2 = Word.ofBitVec64 (word e) := by cases e <;> rfl
   refine ⟨?_, ?_, ?_⟩
   · change windowCircuit.Spec ((encodeSlot e).1.2.address, populateWindow (key e).busAddress)
     rw [start]
@@ -147,7 +147,7 @@ private theorem fill_ok (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) 
     exact octets_spec _
 
 private theorem row_total (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)) (r : WordIntervalRow SP1Field)
-    (room : (key e).busAddress + 8 ≤ 2^48) (old : bitVecToWord (s.read (key e)) = r.value)
+    (room : (key e).busAddress + 8 ≤ 2^48) (old : Word.ofBitVec64 (s.read (key e)) = r.value)
     (w : Witness SP1Field) (ok : rowCircuit.Spec (encodeSlot e, r, w)) (q : Nat) :
     total (pieces (encodeSlot e, r, w)) q = (e.map (contribution s q)).getD 0 := by
   have start : (encodeSlot (p := SP1Prime) e).1.2.address = pointWord (key e).busAddress := by cases e <;> rfl
@@ -163,11 +163,11 @@ private theorem row_total (s : MemorySnapshot) (e : Option (MemLoc × BitVec 64)
   cases loc with
   | reg i => simp [encodeSlot, live, encode, contribution]
   | ram c =>
-    have before : Octets (bitVecToWord (s.memory.readWord (c.toNat * 8))) w.before := by
-      change Octets (bitVecToWord (s.read (key (some (.ram c, v))))) w.before
+    have before : Octets (Word.ofBitVec64 (s.memory.readWord (c.toNat * 8))) w.before := by
+      change Octets (Word.ofBitVec64 (s.read (key (some (.ram c, v))))) w.before
       rw [old]
       exact ok.2.1
-    have after : Octets (bitVecToWord v) w.after := ok.2.2
+    have after : Octets (Word.ofBitVec64 v) w.after := ok.2.2
     simp only [Option.map_some, Option.getD_some, contribution, key, encodeSlot, live,
       encode, MemLoc.busAddress, one_mul]
     by_cases inside : c.toNat * 8 ≤ q ∧ q < c.toNat * 8 + 8
@@ -260,9 +260,9 @@ theorem live_bytes {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
   have paidAt := paid ok i
   have checked := (circuit_spec _).mp valid i
   simp only [item, live] at paidAt checked
-  have old : bitVecToWord (s.read loc) = x.1.2[i.val].value :=
+  have old : Word.ofBitVec64 (s.read loc) = x.1.2[i.val].value :=
     (resolve s (some (loc, v)) _ paidAt.1 paidAt.2).2
-  have before : Octets (bitVecToWord (s.read loc)) w[i.val].before := by
+  have before : Octets (Word.ofBitVec64 (s.read loc)) w[i.val].before := by
     rw [old]
     exact checked.2.1
   exact ⟨unpack_byte _ before j, unpack_byte v checked.2.2 j⟩

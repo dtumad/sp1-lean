@@ -57,8 +57,8 @@ private theorem packet_eq {fd address len : BitVec 64} {clk prev : Nat} {earlier
         buf (destinationOffset route earlier) (destinationBytes route earlier full (WriteObservations.payload buf address.toNat len.toNat)) := by
   let d := dispatchRow fd address len clk prev earlier host store
   let route := WriteRoute.ofDescriptor fd
-  have addressDecoded : d.request.header.address.toBitVec64 = address := toBitVec64_bitVecToWord _
-  have fdDecoded : d.request.header.descriptor.toBitVec64 = fd := toBitVec64_bitVecToWord _
+  have addressDecoded : d.request.header.address.toBitVec64 = address := Word.toBitVec64_ofBitVec64 _
+  have fdDecoded : d.request.header.descriptor.toBitVec64 = fd := Word.toBitVec64_ofBitVec64 _
   have clockDecoded : Address.toNat d.request.header.clock = clk := Address.toNat_ofNat _ time
   have hooks := count_hooks_le earlier.hooks
   unfold streamCost at fits
@@ -173,7 +173,7 @@ private theorem placementGroups_of_dispatch {fd address len : BitVec 64} {clk pr
     change packetGroups (Address.toNat d.request.header.clock) d.request.header.address.toBitVec64.toNat len.toNat 14
       d.pointer buf 0 (WriteObservations.payload buf d.request.header.address.toBitVec64.toNat len.toNat) = _
     have clkEq : Address.toNat d.request.header.clock = clk := Address.toNat_ofNat _ time
-    have addrEq : d.request.header.address.toBitVec64 = address := toBitVec64_bitVecToWord _
+    have addrEq : d.request.header.address.toBitVec64 = address := Word.toBitVec64_ofBitVec64 _
     rw [clkEq,addrEq,hint]
     rfl
   · rw [ite_eq_right direct,ite_eq_right direct,List.nil_append]

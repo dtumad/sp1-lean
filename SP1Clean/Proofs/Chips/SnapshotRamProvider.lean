@@ -191,7 +191,7 @@ theorem populate?_sound (address : ℕ) (input : Word (ZMod p))
     · exact valid.2.symm
   next invalid => contradiction
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Row construction is total on exactly the semantic domain of aligned guest RAM cells. -/
 theorem populate?_isSome_iff (address : ℕ) :
     (populate? (p := p) address).isSome = true ↔

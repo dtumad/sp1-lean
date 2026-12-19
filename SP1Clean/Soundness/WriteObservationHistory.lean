@@ -49,7 +49,7 @@ variable [Fact p.Prime]
 
 /-- Observe the prefix ending strictly before `cut`, seeded by the complete incoming snapshot. -/
 @[expose] def wordAt (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ) (loc : MemLoc) : Word (ZMod p) :=
-  (rows.take cut).foldl (carry loc) (bitVecToWord (snapshot.read loc))
+  (rows.take cut).foldl (carry loc) (Word.ofBitVec64 (snapshot.read loc))
 
 private theorem carry_truth {program : GuestProgram} {traj : Trajectory} {initial : SailState} {tl : Timeline}
     {row physical : RowFacts p} {clock n : ℕ} {loc : MemLoc} {prior : Word (ZMod p)}
@@ -122,8 +122,8 @@ theorem wordAt_prefix {snapshot : MemorySnapshot} {rows : List (RowFacts p)}
       LocalValueAt traj initial tl loc (tl.start cut) (wordAt snapshot rows cut loc) := by
   induction cut with
   | zero =>
-    refine ⟨isU64_bitVecToWord _, (localValueAt_stepStart_iff zero).mpr ?_⟩
-    simpa only [wordAt, List.take_zero, List.foldl_nil, toBitVec64_bitVecToWord] using seed
+    refine ⟨Word.isU64_ofBitVec64 _, (localValueAt_stepStart_iff zero).mpr ?_⟩
+    simpa only [wordAt, List.take_zero, List.foldl_nil, Word.toBitVec64_ofBitVec64] using seed
   | succ n ih =>
     have inside : n < rows.length := by omega
     obtain ⟨bounded, current⟩ := ih (by omega) (fun j hj => beforeCut j (by omega))

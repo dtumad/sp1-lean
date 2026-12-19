@@ -27,7 +27,7 @@ private theorem operandSpan {view : Trace.RowView (ZMod p)} {source : SailState}
     (operands : ValueOperandsBound view source) (baseReg : view.adapter.imm_b = 0)
     (rs1 : regidx) (offset : BitVec 12) (width : word_width)
     (baseIndex : view.adapter.op_b = #v[regidxVal rs1, 0, 0, 0])
-    (offsetWord : view.adapter.op_c = bitVecToWord (offset.signExtend 64))
+    (offsetWord : view.adapter.op_c = Word.ofBitVec64 (offset.signExtend 64))
     (access : Access view width.toNat) :
     ∃ base, source.get_reg? (regidxBits rs1) = some base ∧
       NativeLayout.guestMemory.ContainsSpan (memoryEffectiveAddress base offset).toNat width.toNat ∧
@@ -35,7 +35,7 @@ private theorem operandSpan {view : Trace.RowView (ZMod p)} {source : SailState}
   obtain ⟨rs1⟩ := rs1
   refine ⟨_, operands.1 rs1 baseReg (by rw [baseIndex]; rfl), ?_⟩
   unfold Access at access
-  rw [offsetWord, toBitVec64_bitVecToWord] at access
+  rw [offsetWord, Word.toBitVec64_ofBitVec64] at access
   exact access
 
 private theorem encodedLoad {view : Trace.RowView (ZMod p)} {source : SailState}

@@ -19,7 +19,7 @@ open Semantics LeanRV64D
 /-- Retaining the three physical PC limbs agrees with the fixed ROM encoding. -/
 theorem packed_pc (clock : ℕ) (pc : BitVec 64) :
     (cpuStateCols (p := SP1Prime) clock pc.toNat).pc = ProgramTable.pcLimbs pc := by
-  simp only [cpuStateCols,ProgramTable.pcLimbs,bitVecToWord,BitVec.extractLsb'_toNat]
+  simp only [cpuStateCols,ProgramTable.pcLimbs,Word.ofBitVec64_eq_limbs,BitVec.extractLsb'_toNat]
   rfl
 
 /-- The natural register index used by the reader is the Sail register field. -/
@@ -36,15 +36,11 @@ theorem packed_zero (r : regidx) : (regidxBits r).toNat = 0 ↔ regidxVal (p := 
 
 /-- A register in an ALU word operand has three zero high limbs. -/
 theorem packed_register_word (r : regidx) :
-    wordOfNat (p := SP1Prime) (regidxBits r).toNat = #v[regidxVal r,0,0,0] := by
+    Word.ofNat (p := SP1Prime) (regidxBits r).toNat = #v[regidxVal r,0,0,0] := by
   obtain ⟨bits⟩ := r
   have small : bits.toNat < 32 := bits.isLt
-  simp only [regidxBits,wordOfNat,regidxVal,Nat.mod_eq_of_lt (show bits.toNat < 2^16 by omega),
+  simp only [regidxBits,Word.ofNat,regidxVal,Nat.mod_eq_of_lt (show bits.toNat < 2^16 by omega),
     Nat.div_eq_of_lt (show bits.toNat < 2^16 by omega),Nat.div_eq_of_lt (show bits.toNat < 2^32 by omega),
     Nat.div_eq_of_lt (show bits.toNat < 2^48 by omega),Nat.zero_mod,Nat.cast_zero]
-
-/-- Packed immediates use the low-to-high word limbs of the complete architectural value. -/
-theorem packed_word (value : BitVec 64) : wordOfNat (p := SP1Prime) value.toNat = bitVecToWord value := by
-  simp only [wordOfNat,bitVecToWord,BitVec.extractLsb'_toNat,Nat.shiftRight_eq_div_pow,pow_zero,Nat.div_one]
 
 end SP1Clean.TraceGen.InstructionEvent

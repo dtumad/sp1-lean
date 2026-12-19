@@ -57,8 +57,8 @@ private theorem all_words (source target : MemorySnapshot) (tape : List MemoryHi
     have same := MemLoc.busAddress_injective_of_canonical address.1 (canonical_of_mem_touched guest.canonical present)
       (address.2.2.symm.trans valid.1)
     rw [same]
-    change some (Word.toBitVec64 (wordOfNat h.last.pushed.toNat)) = _
-    rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    change some (Word.toBitVec64 (Word.ofNat h.last.pushed.toNat)) = _
+    rw [Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact transfers.final_word atHistory
   · obtain ⟨extra,atExtra,rfl⟩ := List.mem_map.mp spare
     obtain ⟨fresh,word⟩ := sparse_word source tape keys data hint atExtra

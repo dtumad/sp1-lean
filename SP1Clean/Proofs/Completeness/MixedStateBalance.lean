@@ -55,13 +55,13 @@ theorem boundary {limits : ResourceLimits} {image : ProgramImage} {source target
   · unfold initialBoundaryStateMessage StateRecord.toMessage
     rw [StateMsg.mk.injEq]
     refine ⟨a,b,?_,?_,?_⟩
-    all_goals first | rw [← InstructionEvent.packed_word] at c; exact c |
-      rw [← InstructionEvent.packed_word] at d; exact d | rw [← InstructionEvent.packed_word] at e; exact e
+    all_goals first | rw [← Word.ofNat_toNat] at c; exact c |
+      rw [← Word.ofNat_toNat] at d; exact d | rw [← Word.ofNat_toNat] at e; exact e
   · unfold finalBoundaryStateMessage StateRecord.toMessage
     rw [StateMsg.mk.injEq]
     refine ⟨f,g,?_,?_,?_⟩
-    all_goals first | rw [← InstructionEvent.packed_word] at j; exact j |
-      rw [← InstructionEvent.packed_word] at k; exact k | rw [← InstructionEvent.packed_word] at l; exact l
+    all_goals first | rw [← Word.ofNat_toNat] at j; exact j |
+      rw [← Word.ofNat_toNat] at k; exact k | rw [← Word.ofNat_toNat] at l; exact l
 
 /-- The canonical verifier pair cancels the mixed ordinary, ECALL and normalization
 chain at every five-field payload. -/

@@ -47,7 +47,7 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
             (path.map (fun e => MemoryMsg.timeNat e.2)).Pairwise (· < ·) ∧
             ∀ event ∈ cpu, ValidKey loc.busAddress →
               let time := StateMsg.timeNat (event.edge boundary.data).1
-              let word := Semantics.bitVecToWord (heldAt first.value.toBitVec64 time (path.map ofRecords))
+              let word := Word.ofBitVec64 (heldAt first.value.toBitVec64 time (path.map ofRecords))
               ∃ r ∈ Counted.live (records (raw witness)), Counted.Covers r ⟨Address.ofNat loc.busAddress, Address.ofNat time, word⟩ := by
   intro core boundary cpu words extra
   obtain ⟨aligned, paired, histories⟩ := physical_coverage_at_cuts valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program boundaries
@@ -73,8 +73,8 @@ theorem routable_physical_cuts (valid : image.Valid) (witness : EnsembleWitness 
     change time ≤ clkNat r.currentHigh r.currentLow at horizon
     unfold clkNat at horizon
     omega
-  have value : Semantics.bitVecToWord (heldAt first.value.toBitVec64 time (path.map ofRecords)) = r.value :=
-    Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) canonical ((Semantics.toBitVec64_bitVecToWord _).trans (values time _ query))
+  have value : Word.ofBitVec64 (heldAt first.value.toBitVec64 time (path.map ofRecords)) = r.value :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) canonical ((Word.toBitVec64_ofBitVec64 _).trans (values time _ query))
   refine ⟨r, live, ?_⟩
   rw [← address, Address.ofNat_toNat key.1, value]
   exact Counted.covers_record r bounded key.1 (address ▸ legal) canonical time clockBound receipt.2.2

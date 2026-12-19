@@ -32,7 +32,7 @@ abbrev Row := Bool × HintReadWordChip.RowInput SP1Field
 @[expose] def bytes (length : ℕ) : Bytes := (List.range length).map fun i => BitVec.ofNat 8 (19 * i + 3)
 
 /-- Initial RAM contents, chosen to expose missing writes and incorrect zero padding. -/
-@[expose] def oldWord : Word SP1Field := Semantics.bitVecToWord (BitVec.allOnes 64)
+@[expose] def oldWord : Word SP1Field := Word.ofBitVec64 (BitVec.allOnes 64)
 
 /-- Construct the indexed hint word and its actual RAM update at the destination address. -/
 @[expose] def row (address : ℕ) (actual : Bytes) (index : ℕ) : Row :=
@@ -86,7 +86,7 @@ abbrev Row := Bool × HintReadWordChip.RowInput SP1Field
       let key := Address.ofNat (p := SP1Prime) (address + 8 * index)
       Channels.memoryChannel.push (const ⟨0, 0, key[0], key[1], key[2], oldWord⟩)
       Channels.memoryChannel.pull (const ⟨0, 2, key[0], key[1], key[2],
-        Semantics.bitVecToWord (after.readWord (address + 8 * index))⟩)) []).2
+        Word.ofBitVec64 (after.readWord (address + 8 * index))⟩)) []).2
 
 /-- Check all supplied transfer rows against source membership, byte permissions and semantic
 endpoints. Omitting one requested permission exercises the unbalanced-demand rejection. -/

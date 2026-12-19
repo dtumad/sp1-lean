@@ -186,15 +186,15 @@ theorem advance (inp : Inputs (ZMod p)) (cols : JalrChip.Columns (ZMod p)) (data
   have halign : (sndPcOf (stateAccess r)).toNat % 4 = 0 := by
     rw [hsnd_eq, Word.toBitVec64_toNat_mod_four]
     exact hspec.2.2.2.2.1 hreal'
-  have hsnd : ∀ imm : BitVec 12, r.adapter.op_c = bitVecToWord (imm.signExtend 64) →
+  have hsnd : ∀ imm : BitVec 12, r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) →
       sndPcOf (stateAccess r) =
         BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
           + sign_extend (m := 64) imm) 0 0#1 := by
     intro imm hopc
     have h_dec : Word.toBitVec64 cols.adapter.op_c_imm = sign_extend (m := 64) imm := by
-      have hh : cols.adapter.op_c_imm = bitVecToWord (imm.signExtend 64) := vopc.symm.trans hopc
+      have hh : cols.adapter.op_c_imm = Word.ofBitVec64 (imm.signExtend 64) := vopc.symm.trans hopc
       rw [hh]
-      exact toBitVec64_bitVecToWord _
+      exact Word.toBitVec64_ofBitVec64 _
     have h_jump : Word.toBitVec64 cols.add_operation.value
         = Word.toBitVec64 cols.adapter.op_b_memory.prev_value + sign_extend (m := 64) imm := by
       rw [hspec.2.2.1 hreal', hr1, h_dec]

@@ -104,7 +104,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedX0) (hload
     split
     · exact Or.inr rfl
     · exact Or.inl rfl
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, wordOfNat_isU64 _,
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, Word.isU64_ofNat _,
     hbin 29, hbin 32, hbin 30, hbin 33, hbin 31, hbin 34, hbin 35, Or.inr hbranch.1,
     hbranch.2.1, hbranch.2.2.1, hbranch.2.2.2, ?_, ?_,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,

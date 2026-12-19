@@ -158,7 +158,7 @@ private theorem required_boundary {pt sentinel : Word (ZMod p)} {C : Prop} [Deci
 
 private theorem encode_point {a : Word (ZMod p)} (bounded : Word.isU64 a) :
     pointWord (Word.toNat a) = a :=
-  Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) bounded (toBitVec64_bitVecToWord _)
+  Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) bounded (Word.toBitVec64_ofBitVec64 _)
 
 /-- Once the arithmetic endpoint assertion passes, the sole remaining requirement for
 membership in the native provider is the absence of an interior change. -/
@@ -232,7 +232,7 @@ theorem ends_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openP
   apply (endsCircuit_spec ..).mpr
   refine ⟨?_,boundary_complete s t opened (by omega) (by decide) (by simp) start,
     boundary_complete s t opened inside le_rfl (by simp) finish,Address.bounded_ofNat _,?_,?_⟩
-  · have byte := complete s t opened r.encode.lower (isU64_bitVecToWord _) (by omega)
+  · have byte := complete s t opened r.encode.lower (Word.isU64_ofBitVec64 _) (by omega)
     change Valid s (slots.map encodeSlot,⟨r.encode.lower,(r.value.toNat : ZMod p),_⟩)
     rw [value,← lo]
     exact byte

@@ -59,7 +59,7 @@ theorem compiledOpening_valid (snapshot : MemorySnapshot) (stream : List MemoryH
   have last : Address.toNat input.lastKey = (s.pastLastCell - 1)*8 := Address.toNat_ofNat _ (by omega)
   have lo : input.source.lower.toNat = original.lower*8 := endpoint_toNat _ (by omega)
   have hi : input.source.upper.toNat = original.upper*8 := endpoint_toNat _ (by omega)
-  refine ⟨(snapshot.memory.wordTable_spec ..).mpr ⟨original,member,rfl⟩,?_,isU64_bitVecToWord _,isU64_bitVecToWord _,?_⟩
+  refine ⟨(snapshot.memory.wordTable_spec ..).mpr ⟨original,member,rfl⟩,?_,Word.isU64_ofBitVec64 _,Word.isU64_ofBitVec64 _,?_⟩
   · refine ⟨Address.bounded_ofNat _,Address.bounded_ofNat _,?_,?_,?_,?_,?_,?_⟩
     · rw [first]; omega
     · rw [first,last]; omega

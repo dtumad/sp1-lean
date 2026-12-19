@@ -26,18 +26,18 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   let node := (node? store head).getD default
   ⟨HostControl.message clock executed, HostHintQueue.State.encode previousClock head store.size,
     NodeRecord.encode head node,
-    HintReadSpan.populate (Address.ofNat executed.arg1.toNat) (bitVecToWord executed.arg2),
-    Address.ofNat (node.bytes.length / 8), bitVecToWord (wordValue node.bytes (node.bytes.length / 8))⟩
+    HintReadSpan.populate (Address.ofNat executed.arg1.toNat) (Word.ofBitVec64 executed.arg2),
+    Address.ofNat (node.bytes.length / 8), Word.ofBitVec64 (wordValue node.bytes (node.bytes.length / 8))⟩
 
-private theorem natural_word (word : BitVec 64) : Word.toNat (bitVecToWord (p := p) word) = word.toNat := by
-  rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+private theorem natural_word (word : BitVec 64) : Word.toNat (Word.ofBitVec64 (p := p) word) = word.toNat := by
+  rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem address_word (word : BitVec 64) (fits : word.toNat < 2 ^ 48) :
-    bitVecToWord (p := p) word = Address.asWord (Address.ofNat word.toNat) := by
+    Word.ofBitVec64 (p := p) word = Address.asWord (Address.ofNat word.toNat) := by
   apply Vector.ext
   intro index bound
-  interval_cases index <;> simp [bitVecToWord, Address.asWord, Address.ofNat, Nat.shiftRight_eq_div_pow]
+  interval_cases index <;> simp [Word.ofBitVec64_eq_limbs, Address.asWord, Address.ofNat, Nat.shiftRight_eq_div_pow]
   rw [Nat.div_eq_of_lt (show word.toNat < 281474976710656 from fits)]
   simp
 
@@ -67,15 +67,15 @@ private theorem populate_at_node (store : Store) (head previousClock clock : ℕ
   have startBound := domain.bounds.1
   have nodeBound := domain.bounds.2.1
   have indexBound : bytes.length / 8 < 2 ^ 48 := by omega
-  have valueLength : Word.toNat (bitVecToWord (p := p) executed.arg2) = bytes.length := by
+  have valueLength : Word.toNat (Word.ofBitVec64 (p := p) executed.arg2) = bytes.length := by
     rw [natural_word, length]
   have spanDomain : HintReadSpan.Domain
       (Address.toNat (Address.ofNat (p := p) executed.arg1.toNat))
-      (Word.toNat (bitVecToWord (p := p) executed.arg2)) := by
+      (Word.toNat (Word.ofBitVec64 (p := p) executed.arg2)) := by
     rwa [Address.toNat_ofNat _ startBound, valueLength]
-  have span := HintReadSpan.populate_spec _ _ (Address.bounded_ofNat _) (isU64_bitVecToWord _) spanDomain
+  have span := HintReadSpan.populate_spec _ _ (Address.bounded_ofNat _) (Word.isU64_ofBitVec64 _) spanDomain
   have spanAssumptions := HintReadSpan.populate_assumptions _ _
-    (Address.bounded_ofNat _) (isU64_bitVecToWord _) spanDomain
+    (Address.bounded_ofNat _) (Word.isU64_ofBitVec64 _) spanDomain
   have exactArg : executed.arg2 = BitVec.ofNat 64 bytes.length := by
     apply BitVec.eq_of_toNat_eq
     simp only [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : bytes.length < 2 ^ 64)]

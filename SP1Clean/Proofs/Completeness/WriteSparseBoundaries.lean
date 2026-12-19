@@ -140,8 +140,8 @@ private theorem registerSource (snapshot : MemorySnapshot) (previous : ℕ) (ord
   have result := sound.2 rfl
   apply snapshotKey result.1
   have same := result.2.2
-  change Word.toNat (Semantics.bitVecToWord (BitVec.ofNat 64 (12 + 1))) = _ at same
-  simpa only [← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
+  change Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (12 + 1))) = _ at same
+  simpa only [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
     BitVec.toNat_ofNat] using same
 
 private theorem ramSource (snapshot : MemorySnapshot) (previous key : ℕ) (ordered : previous < key + 1)
@@ -179,8 +179,8 @@ private theorem ramSource (snapshot : MemorySnapshot) (previous key : ℕ) (orde
   apply snapshotKey result.1
   have bound : key + 1 < 2 ^ 64 := by omega
   have same := result.2.2
-  change Word.toNat (Semantics.bitVecToWord (BitVec.ofNat 64 (key + 1))) = _ at same
-  simpa only [← Word.toBitVec64_toNat (Semantics.isU64_bitVecToWord _), Semantics.toBitVec64_bitVecToWord,
+  change Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (key + 1))) = _ at same
+  simpa only [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt bound] using same
 
 omit [Fact (2 ^ 17 < p)] in

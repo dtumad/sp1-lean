@@ -42,10 +42,10 @@ private theorem contribution {image : ProgramImage} {s t : ExecutionState} {call
   have gate : r.is_halt = (if call.syscallId = haltSyscallId then 1 else 0) := rfl
   by_cases zero : call.rawCode = 0
   · have small := (step.halt_bounds zero).2
-    have word : r.op_b_memory.prev_value = wordOfNat call.arg1.toNat := rfl
+    have word : r.op_b_memory.prev_value = Word.ofNat call.arg1.toNat := rfl
     have value : SyscallInstrsChip.exitMessage r = ⟨((call.arg1.setWidth 32).toNat : SP1Field)⟩ := by
       unfold SyscallInstrsChip.exitMessage
-      rw [word,Word.reduce_eq_toBitVec64 _ (wordOfNat_isU64 _),toBitVec64_wordOfNat,BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.toNat_setWidth,
+      rw [word,Word.reduce_eq_toBitVec64 _ (Word.isU64_ofNat _),Word.toBitVec64_ofNat,BitVec.ofNat_toNat,BitVec.setWidth_eq,BitVec.toNat_setWidth,
         Nat.mod_eq_of_lt small]
     change balanceOf [exitChannel.pushedIfValue r.is_halt (SyscallInstrsChip.exitMessage r)] msg = _
     rw [gate,ite_eq_left (selector.mpr zero),value]

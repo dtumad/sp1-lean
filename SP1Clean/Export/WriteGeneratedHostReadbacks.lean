@@ -44,9 +44,9 @@ private theorem hint_eq {request : HintReadTransfers.Request} {j : ℕ} {f g : A
   let a := MixedMemoryHistory.hint r
   have key : a.loc.busAddress = dest := fields.2.1
   have time : a.previous = f (.ram (request.cell j)) := stamp
-  have value : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := by
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Semantics.isU64_bitVecToWord _)
-    rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have value : Word.ofNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := by
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     rfl
   have recordEq : a.pulledEntry.toMemoryMsg (p := SP1Prime) = r.1.ram.prior := by
     simp only [MemoryHistoryAccess.pulledEntry, MemoryHistoryAccess.busAddress, MemRecordEntry.toMemoryMsg, time, key, value]

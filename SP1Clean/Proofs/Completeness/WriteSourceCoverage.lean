@@ -54,7 +54,7 @@ the physical receipt's closing clock. This applies to original accesses and to f
 theorem covers_compiled_entry (entry : MemRecordEntry) (last time : ℕ) (legal : ValidKey entry.addr)
     (lo : entry.clk ≤ time) (hi : time ≤ last) (fits : last < 2 ^ 48) :
     let receipt := AccessSupply.atClock (F := ZMod p) ((last / 2 ^ 24 : ℕ), (last % 2 ^ 24 : ℕ)) entry.toMemoryMsg
-    Covers receipt ⟨Address.ofNat entry.addr, Address.ofNat time, Semantics.bitVecToWord (BitVec.ofNat 64 entry.value)⟩ := by
+    Covers receipt ⟨Address.ofNat entry.addr, Address.ofNat time, Word.ofBitVec64 (BitVec.ofNat 64 entry.value)⟩ := by
   intro receipt
   have characteristic := Fact.out (p := 2 ^ 24 < p)
   have bounded := bounded_compiled_entry (p := p) entry last (lo.trans_lt (hi.trans_lt fits)) fits
@@ -68,16 +68,16 @@ theorem covers_compiled_entry (entry : MemRecordEntry) (last time : ℕ) (legal 
     unfold clkNat
     repeat' rw [ZMod.val_natCast_of_lt (by omega)]
     omega
-  have value : receipt.value = Semantics.bitVecToWord (BitVec.ofNat 64 entry.value) :=
-    Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Semantics.isU64_bitVecToWord _)
-      ((toBitVec64_wordOfNat _).trans (Semantics.toBitVec64_bitVecToWord _).symm)
+  have value : receipt.value = Word.ofBitVec64 (BitVec.ofNat 64 entry.value) :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+      ((Word.toBitVec64_ofNat _).trans (Word.toBitVec64_ofBitVec64 _).symm)
   have within : clkNat receipt.previousHigh receipt.previousLow ≤ time ∧ time ≤ clkNat receipt.currentHigh receipt.currentLow := by
     change clkNat ((entry.clk / 2 ^ 24 : ℕ) : ZMod p) ((entry.clk % 2 ^ 24 : ℕ) : ZMod p) ≤ _ ∧
       _ ≤ clkNat ((last / 2 ^ 24 : ℕ) : ZMod p) ((last % 2 ^ 24 : ℕ) : ZMod p)
     rw [decode _ (by omega), decode last fits]
     exact ⟨lo, hi⟩
   have result := covers_record receipt bounded (key ▸ Address.bounded_ofNat _) (by rwa [key, Address.toNat_ofNat _ addressFits])
-    (wordOfNat_isU64 _) time (hi.trans_lt fits) within
+    (Word.isU64_ofNat _) time (hi.trans_lt fits) within
   rwa [key, value] at result
 
 /-- Each extra key requested from the real snapshot has a concrete original finalizer row
@@ -93,7 +93,7 @@ theorem sparse_covers (snapshot : MemorySnapshot) (stream : List MemoryHistoryAc
           (Environment.fromArray rows.final data) = [readbackChannel.pushedValue (finalReadback record)] ∧
         (MemoryMsg.locOf record).busAddress = key ∧
         Covers (finalReadback record) ⟨Address.ofNat key, Address.ofNat time,
-          Semantics.bitVecToWord (snapshot.read (MemoryMsg.locOf record))⟩ := by
+          Word.ofBitVec64 (snapshot.read (MemoryMsg.locOf record))⟩ := by
   let touched := (memoryInitialEntries stream).map MemRecordEntry.addr
   have member := SparseBoundary.mem_keys.mpr (Or.inr ⟨wanted, legal⟩ : key ∈ touched ∨ _)
   obtain ⟨i, inside, eq⟩ := List.mem_iff_getElem.mp member
@@ -117,9 +117,9 @@ theorem sparse_covers (snapshot : MemorySnapshot) (stream : List MemoryHistoryAc
       time ≤ clkNat (finalReadback r).currentHigh (finalReadback r).currentLow := by omega
   have covers := covers_record (finalReadback r) bounded keyBound (asNat ▸ legal) atKey.1.1 time timeBound window
   have keyFields : Address.ofNat key = (finalReadback r).key := asNat ▸ Address.ofNat_toNat keyBound
-  have wordFields : Semantics.bitVecToWord (snapshot.read (MemoryMsg.locOf r)) = r.value :=
-    Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) atKey.1.1
-      ((Semantics.toBitVec64_bitVecToWord _).trans atKey.1.2.2.2.2.1)
+  have wordFields : Word.ofBitVec64 (snapshot.read (MemoryMsg.locOf r)) = r.value :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) atKey.1.1
+      ((Word.toBitVec64_ofBitVec64 _).trans atKey.1.2.2.2.2.1)
   exact ⟨rows, live, used, checked, r, checked.2.2.2.2.2, address, by rw [keyFields, wordFields]; exact covers⟩
 
 end SP1Clean.WriteProbe.Counted

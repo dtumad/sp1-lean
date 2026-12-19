@@ -64,7 +64,7 @@ def balance (ledger : Ledger) : Bool :=
 
 def calls (deferred : Bool) (slot : Fin 8) : List (Inputs SP1Field) := Id.run do
   let make (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
-    ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
+    ⟨0, clock, codeWord deferred, slotWord slot, Word.ofBitVec64 (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let first := make 1 65537 HostCommitBoundary.initial
   let second := make 265 131075 (first.next slot)
   return [first, second]
@@ -138,7 +138,7 @@ theorem boundaryTampering : [false, true].all (fun deferred =>
 
 def interleaved (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
   let make (slot : Fin 8) (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
-    ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
+    ⟨0, clock, codeWord deferred, slotWord slot, Word.ofBitVec64 (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let first := make 7 1 11 HostCommitBoundary.initial
   let second := make 0 265 22 (first.next 7)
   let third := make 7 529 33 (second.next 0)
@@ -192,7 +192,7 @@ def continuationSource : Semantics.HostState :=
 
 def continuation (deferred : Bool) : List (Fin 8 × Inputs SP1Field) × State SP1Field := Id.run do
   let make (slot : Fin 8) (clock value : ℕ) (previous : State SP1Field) := HostCommitChip.populate deferred
-    ⟨0, clock, codeWord deferred, slotWord slot, Semantics.bitVecToWord (BitVec.ofNat 64 value), codeWord deferred⟩ previous
+    ⟨0, clock, codeWord deferred, slotWord slot, Word.ofBitVec64 (BitVec.ofNat 64 value), codeWord deferred⟩ previous
   let seed := HostCommitBoundary.start (HostCommitEnsemble.sourceValues deferred continuationSource)
   let first := make 7 1048577 11 seed
   let second := make 0 1048841 22 (first.next 7)

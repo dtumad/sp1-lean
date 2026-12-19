@@ -28,7 +28,7 @@ theorem message_eq (execution : HostExecution) (clock : ℕ) (pc : BitVec 64) (f
   unfold message
   rw [syscallInstruction_hostMessage, syscallInstruction_hostMessage]
 
-private theorem slot_word (slot : Fin 8) : bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 slot.val) = slotWord slot := by
+private theorem slot_word (slot : Fin 8) : Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 slot.val) = slotWord slot := by
   fin_cases slot <;> rfl
 
 private theorem call_of_run (deferred : Bool) (clock : ℕ) (pc : BitVec 64) (execution : HostExecution)
@@ -57,15 +57,15 @@ private theorem call_of_run (deferred : Bool) (clock : ℕ) (pc : BitVec 64) (ex
   refine ⟨slot, rfl, ?_⟩
   unfold message
   rw [syscallInstruction_hostMessage]
-  have code : bitVecToWord (p := SP1Prime) execution.kind.code = codeWord deferred := by
+  have code : Word.ofBitVec64 (p := SP1Prime) execution.kind.code = codeWord deferred := by
     rw [kind]; cases deferred <;> rfl
-  have returns : bitVecToWord (p := SP1Prime) execution.result = codeWord deferred := by
-    rw [result]; cases deferred <;> simp [bankKind, HostState.result, codeWord, bitVecToWord, SyscallKind.code]
-  have reg : bitVecToWord (p := SP1Prime) execution.arg1 = slotWord slot := by
+  have returns : Word.ofBitVec64 (p := SP1Prime) execution.result = codeWord deferred := by
+    rw [result]; cases deferred <;> simp [bankKind, HostState.result, codeWord, Word.ofBitVec64_eq_limbs, SyscallKind.code]
+  have reg : Word.ofBitVec64 (p := SP1Prime) execution.arg1 = slotWord slot := by
     simpa only [slot, BitVec.ofNat_toNat, BitVec.setWidth_eq] using slot_word slot
-  refine ⟨code, reg, returns, isU64_bitVecToWord _, ?_⟩
-  change Word.toNat (bitVecToWord (p := SP1Prime) execution.arg2) < _
-  rwa [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+  refine ⟨code, reg, returns, Word.isU64_ofBitVec64 _, ?_⟩
+  change Word.toNat (Word.ofBitVec64 (p := SP1Prime) execution.arg2) < _
+  rwa [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
 
 /-- Every committed event supplies its genuine lane and native message at its original CPU clock. -/
 theorem call_at {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}

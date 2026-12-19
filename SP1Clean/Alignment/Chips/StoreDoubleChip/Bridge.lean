@@ -247,8 +247,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreDoubleChip.Columns (ZMod p)
     hopa_bind rs2 hopa.symm
   have hse : (sign_extend (m := 64) imm : BitVec 64) = BitVec.signExtend 64 imm := by simp [sign_extend]
   have h_imm : Word.toBitVec64 inp.op_c_imm = sign_extend (m := 64) imm := by
-    have hoc : (inp.op_c_imm : Word (ZMod p)) = bitVecToWord (imm.signExtend 64) := hopc
-    rw [hoc, toBitVec64_bitVecToWord, hse]
+    have hoc : (inp.op_c_imm : Word (ZMod p)) = Word.ofBitVec64 (imm.signExtend 64) := hopc
+    rw [hoc, Word.toBitVec64_ofBitVec64, hse]
   set obv := Word.toBitVec64 inp.op_b_val with hobv
   set opv := Word.toBitVec64 inp.adapter.op_a_memory.prev_value
   set addressInput : AddressOperation.Inputs (ZMod p) :=

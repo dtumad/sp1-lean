@@ -19,12 +19,12 @@ private abbrev row (frontier : AccessFrontier) (call : CoreSyscallEvent) :=
   syscallInstruction (p := SP1Prime) frontier call
 
 private theorem row_a (f : AccessFrontier) (c : CoreSyscallEvent) :
-    (row f c).op_a_memory.prev_value = wordOfNat c.rawCode.toNat := rfl
+    (row f c).op_a_memory.prev_value = Word.ofNat c.rawCode.toNat := rfl
 
 private theorem row_id (f : AccessFrontier) (c : CoreSyscallEvent) :
     syscallId (row f c) = (c.syscallId : ZMod SP1Prime) := by
-  change (((wordOfNat (p := SP1Prime) c.rawCode.toNat)[0].val % 256 : ℕ) : ZMod SP1Prime) = _
-  rw [wordOfNat_zero_val, Nat.mod_mod_of_dvd _ (by decide : 256 ∣ 2 ^ 16)]
+  change (((Word.ofNat (p := SP1Prime) c.rawCode.toNat)[0].val % 256 : ℕ) : ZMod SP1Prime) = _
+  rw [Word.val_ofNat_limb0, Nat.mod_mod_of_dvd _ (by decide : 256 ∣ 2 ^ 16)]
   rfl
 
 private theorem selector_result (id code : ZMod SP1Prime) :
@@ -60,7 +60,7 @@ theorem syscallInstruction_selectors (f : AccessFrontier) (c : CoreSyscallEvent)
   change SelectorsValid (row f c)
   refine ⟨?_, ?_, ?_, ?_, by simp [row, syscallInstruction]⟩
   · rw [row_a]
-    have h := wordOfNat_isU64 (p := SP1Prime) c.rawCode.toNat
+    have h := Word.isU64_ofNat (p := SP1Prime) c.rawCode.toNat
     exact U16toU8OperationSafe.spec_populate (h 0) (h 1) (h 2) (h 3) 1
   · intro _
     rw [row_id]
@@ -74,14 +74,14 @@ theorem syscallInstruction_selectors (f : AccessFrontier) (c : CoreSyscallEvent)
     rfl
 
 private theorem word_fieldBound {n : ℕ} (bounded : n < SP1Prime) :
-    ExitCodeValid (wordOfNat (p := SP1Prime) n) := by
+    ExitCodeValid (Word.ofNat (p := SP1Prime) n) := by
   have small : n < 2 ^ 32 := bounded.trans (by decide : SP1Prime < 2 ^ 32)
   have small' : n < 2 ^ 48 := by omega
   have limb : n / 2 ^ 16 < 2 ^ 16 := by omega
-  refine ⟨?_, wordOfNat_three_eq_zero small', ?_⟩
-  · rw [wordOfNat_two, Nat.div_eq_of_lt small]
+  refine ⟨?_, Word.ofNat_limb3_eq_zero small', ?_⟩
+  · rw [Word.ofNat_limb2, Nat.div_eq_of_lt small]
     rfl
-  · rw [wordOfNat_one, Nat.mod_eq_of_lt limb, ZMod.val_natCast_of_lt (limb.trans (by decide)), wordOfNat_zero]
+  · rw [Word.ofNat_limb1, Nat.mod_eq_of_lt limb, ZMod.val_natCast_of_lt (limb.trans (by decide)), Word.ofNat_limb0]
     change _ < 32512 ∨ _ = 32512 ∧ _ = 0
     rw [show SP1Prime = fieldLimbBound * 2 ^ 16 + 1 from rfl] at bounded
     unfold fieldLimbBound at bounded
@@ -93,34 +93,34 @@ private theorem word_fieldBound {n : ℕ} (bounded : n < SP1Prime) :
 
 private theorem field_arm (n : ℕ) (selected : Prop) [Decidable selected]
     (active : selected → n < SP1Prime) :
-    let w := wordOfNat (p := SP1Prime) n
+    let w := Word.ofNat (p := SP1Prime) n
     let input : FieldBoundArm.Inputs (ZMod SP1Prime) := ⟨w,
       if selected then U16CompareOperation.populate_bit w[1] fieldLimbBound else 0, if selected then 1 else 0⟩
     FieldBoundArm.Assumptions input ∧ FieldBoundArm.Spec input := by
   by_cases live : selected
   · simp only [ite_eq_left live]
-    exact ⟨⟨Or.inr rfl, fun _ => wordOfNat_isU64 n 1⟩, U16CompareOperation.populate_bit_bool ..,
+    exact ⟨⟨Or.inr rfl, fun _ => Word.isU64_ofNat n 1⟩, U16CompareOperation.populate_bit_bool ..,
       fun _ => ⟨rfl, word_fieldBound (active live)⟩⟩
   · simp only [ite_eq_right live]
     exact ⟨⟨Or.inl rfl, fun h => (zero_ne_one h).elim⟩, Or.inl rfl, fun h => (zero_ne_one h).elim⟩
 
 private theorem small_index {i : ℕ} (bound : i < 8) :
-    (wordOfNat (p := SP1Prime) i)[0] = (i : ZMod SP1Prime) ∧
-    (wordOfNat (p := SP1Prime) i)[1] + (wordOfNat (p := SP1Prime) i)[2] +
-      (wordOfNat (p := SP1Prime) i)[3] = 0 := by
-  rw [wordOfNat_zero, Nat.mod_eq_of_lt (by omega), wordOfNat_one, wordOfNat_two, wordOfNat_three,
+    (Word.ofNat (p := SP1Prime) i)[0] = (i : ZMod SP1Prime) ∧
+    (Word.ofNat (p := SP1Prime) i)[1] + (Word.ofNat (p := SP1Prime) i)[2] +
+      (Word.ofNat (p := SP1Prime) i)[3] = 0 := by
+  rw [Word.ofNat_limb0, Nat.mod_eq_of_lt (by omega), Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3,
     Nat.div_eq_of_lt (show i < 2 ^ 16 by omega), Nat.div_eq_of_lt (show i < 2 ^ 32 by omega),
     Nat.div_eq_of_lt (show i < 2 ^ 48 by omega)]
   simp
 
 private theorem packed_commit_word {n : ℕ} (bound : n < 2 ^ 32) :
     let byte (i : ℕ) := ((n / 256 ^ i % 256 : ℕ) : ZMod SP1Prime)
-    (wordOfNat (p := SP1Prime) n)[0] = byte 0 + byte 1 * 256 ∧
-    (wordOfNat (p := SP1Prime) n)[1] = byte 2 + byte 3 * 256 ∧
-    (wordOfNat (p := SP1Prime) n)[2] = 0 ∧ (wordOfNat (p := SP1Prime) n)[3] = 0 := by
+    (Word.ofNat (p := SP1Prime) n)[0] = byte 0 + byte 1 * 256 ∧
+    (Word.ofNat (p := SP1Prime) n)[1] = byte 2 + byte 3 * 256 ∧
+    (Word.ofNat (p := SP1Prime) n)[2] = 0 ∧ (Word.ofNat (p := SP1Prime) n)[3] = 0 := by
   dsimp only
-  rw [wordOfNat_zero, wordOfNat_one, wordOfNat_two, Nat.div_eq_of_lt bound]
-  refine ⟨?_, ?_, rfl, wordOfNat_three_eq_zero (by omega)⟩
+  rw [Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Nat.div_eq_of_lt bound]
+  refine ⟨?_, ?_, rfl, Word.ofNat_limb3_eq_zero (by omega)⟩
   · have eq : n % 2 ^ 16 = n / 256 ^ 0 % 256 + n / 256 ^ 1 % 256 * 256 := by omega
     simpa only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat] using congrArg (fun x : ℕ => (x : ZMod SP1Prime)) eq
   · have eq : n / 2 ^ 16 % 2 ^ 16 = n / 256 ^ 2 % 256 + n / 256 ^ 3 % 256 * 256 := by omega
@@ -211,7 +211,7 @@ private theorem commit_arm (f : AccessFrontier) (c : CoreSyscallEvent)
 private theorem zero_table (f : AccessFrontier) (c : CoreSyscallEvent) (short : c.rawCode.toNat < 256) :
     tableByte (row f c) = 0 := by
   change ((row f c).op_a_memory.prev_value[0] - syscallId (row f c)) * _ = _
-  rw [row_a, wordOfNat_zero, row_id, show c.syscallId = c.rawCode.toNat from Nat.mod_eq_of_lt short,
+  rw [row_a, Word.ofNat_limb0, row_id, show c.syscallId = c.rawCode.toNat from Nat.mod_eq_of_lt short,
     Nat.mod_eq_of_lt (show c.rawCode.toNat < 2 ^ 16 by omega), sub_self, zero_mul]
 
 private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent)
@@ -249,7 +249,7 @@ private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent)
     split at selected
     · rename_i yes
       have zero : c.result = 0 := by simpa only [ite_eq_left yes] using result
-      change (wordOfNat (p := SP1Prime) c.result.toNat)[i] = 0
+      change (Word.ofNat (p := SP1Prime) c.result.toNat)[i] = 0
       rw [zero]
       fin_cases i <;> rfl
     · contradiction
@@ -262,7 +262,7 @@ private theorem register_arms (f : AccessFrontier) (c : CoreSyscallEvent)
       have same : c.result = c.rawCode := by
         simpa only [ite_eq_right (fun h => neither (Or.inl h)),
           ite_eq_right (fun h => neither (Or.inr h))] using result
-      change (wordOfNat (p := SP1Prime) c.result.toNat)[i] = (wordOfNat c.rawCode.toNat)[i]
+      change (Word.ofNat (p := SP1Prime) c.result.toNat)[i] = (Word.ofNat c.rawCode.toNat)[i]
       rw [same]
 
 private theorem host_limits {host : HostState} {context : HostReadContext} {execution : HostExecution}

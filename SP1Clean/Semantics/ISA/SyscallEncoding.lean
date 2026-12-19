@@ -19,7 +19,7 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Encode the full register as four little-endian 16-bit limbs. -/
-def encode (kind : SyscallKind) : Word (ZMod p) := bitVecToWord kind.code
+def encode (kind : SyscallKind) : Word (ZMod p) := Word.ofBitVec64 kind.code
 
 /-- Enumerating the encoded inventory is exactly the semantic full-word profile. -/
 theorem mem_encoded_iff (word : Word (ZMod p)) :
@@ -27,9 +27,9 @@ theorem mem_encoded_iff (word : Word (ZMod p)) :
   rw [List.mem_map]
   constructor
   · rintro ⟨kind, _, rfl⟩
-    exact ⟨isU64_bitVecToWord _, kind, (toBitVec64_bitVecToWord _).symm⟩
+    exact ⟨Word.isU64_ofBitVec64 _, kind, (Word.toBitVec64_ofBitVec64 _).symm⟩
   · rintro ⟨bound, kind, equal⟩
-    refine ⟨kind, mem_all kind, Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) bound ?_⟩
-    exact (toBitVec64_bitVecToWord _).trans equal
+    refine ⟨kind, mem_all kind, Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) bound ?_⟩
+    exact (Word.toBitVec64_ofBitVec64 _).trans equal
 
 end SP1Clean.Semantics.SyscallKind

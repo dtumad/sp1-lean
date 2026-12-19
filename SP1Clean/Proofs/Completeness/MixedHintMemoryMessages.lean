@@ -15,9 +15,9 @@ namespace SP1Clean.TraceGen.MixedMemoryHistory
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 
 private theorem packed_value (v : Word SP1Field) (bound : Word.isU64 v) :
-    wordOfNat (p := SP1Prime) v.toBitVec64.toNat = v := by
-  apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) bound
-  rw [toBitVec64_wordOfNat,BitVec.ofNat_toNat,BitVec.setWidth_eq]
+    Word.ofNat (p := SP1Prime) v.toBitVec64.toNat = v := by
+  apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) bound
+  rw [Word.toBitVec64_ofNat,BitVec.ofNat_toNat,BitVec.setWidth_eq]
 
 /-- Both complete canonical Memory payloads on a generated HINT_READ physical row. -/
 theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : AccessFrontier}
@@ -37,8 +37,8 @@ theorem word_entries {request : HintReadTransfers.Request} {j : ℕ} {f g : Acce
   have key : a.loc.busAddress = dest := fields.2.1
   have prev : a.previous = f (.ram (request.cell j)) := stamp
   have curr : a.current = request.clock + 1 := fields.2.2.2.2.2.2
-  have pv : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := packed_value _ (Semantics.isU64_bitVecToWord _)
-  have nv : wordOfNat (p := SP1Prime) a.pushed.toNat = r.1.ram.pushed.value := packed_value _ (Semantics.isU64_bitVecToWord _)
+  have pv : Word.ofNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := packed_value _ (Word.isU64_ofBitVec64 _)
+  have nv : Word.ofNat (p := SP1Prime) a.pushed.toNat = r.1.ram.pushed.value := packed_value _ (Word.isU64_ofBitVec64 _)
   have win := phase.window
   change request.clock % 2^24 + 4 < 2^24 at win
   have hi : (request.clock+1)/2^24 = request.clock/2^24 := by omega

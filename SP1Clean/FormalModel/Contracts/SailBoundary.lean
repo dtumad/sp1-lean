@@ -57,9 +57,9 @@ theorem checkStatic_of_realize_eq {source target : ExecutionSnapshot}
 /-- The outgoing public State token is the canonical clock and PC of the supplied target. -/
 @[expose] def TargetFor {p : ℕ} [Fact p.Prime] (target : ExecutionSnapshot) (input : SP1PublicIO (ZMod p)) : Prop :=
   ResourceBoundary.ClockFor target input ∧
-    input.final_pc0 = (bitVecToWord target.pc)[0] ∧
-    input.final_pc1 = (bitVecToWord target.pc)[1] ∧
-    input.final_pc2 = (bitVecToWord target.pc)[2]
+    input.final_pc0 = (Word.ofBitVec64 target.pc)[0] ∧
+    input.final_pc1 = (Word.ofBitVec64 target.pc)[1] ∧
+    input.final_pc2 = (Word.ofBitVec64 target.pc)[2]
 
 /-- SP1's execution flag records a change of the authenticated timestamp. -/
 @[expose] def executionShardFlag {F : Type} [Zero F] [One F] (source target : ExecutionSnapshot) : F :=

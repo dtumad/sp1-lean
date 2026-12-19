@@ -111,7 +111,7 @@ The private terminal uses the last such clock, or zero for an untouched queue. -
 /-- One complete register/RAM message, with canonical address and value limbs. -/
 @[expose] def memoryRecord (address clock : ℕ) (value : BitVec 64) : Channels.MemoryMsg SP1Field :=
   let key := Address.ofNat (p := SP1Prime) address
-  ⟨0, clock, key[0], key[1], key[2], Semantics.bitVecToWord value⟩
+  ⟨0, clock, key[0], key[1], key[2], Word.ofBitVec64 value⟩
 
 /-- Ordered source/final register records and exact target checks shared by host fixtures. -/
 @[expose] def registerSeeds (context : Context) (registers : List (ℕ × ℕ)) : List Seed :=

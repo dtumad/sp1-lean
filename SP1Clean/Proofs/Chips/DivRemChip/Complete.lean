@@ -123,9 +123,9 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
   refine ⟨?_, ?_, ?_, ?_, hf0, hf1, hf2, hf3, hf4, hf5, hf6, hf7, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- the two source operands, and the value the `op_a` write displaces: committed limb-wise, so
   -- `isU64` regardless of the event
-  · exact wordOfNat_isU64 _
-  · exact wordOfNat_isU64 _
-  · exact fun _ => wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
+  · exact Word.isU64_ofNat _
+  · exact fun _ => Word.isU64_ofNat _
   -- the row is real
   · exact Or.inr rfl
   -- the padding pin is a statement about `is_real = 0` rows only

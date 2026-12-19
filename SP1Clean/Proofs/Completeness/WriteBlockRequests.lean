@@ -91,9 +91,9 @@ theorem native_direct_groups_valid {image : ProgramImage} {source target : Execu
     split at group
     next =>
       rw [packet,dispatch] at group
-      change g ∈ packetGroups _ (Semantics.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
-        14 _ buf 0 (WriteObservations.payload buf (Semantics.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
-      simp only [Semantics.toBitVec64_bitVecToWord] at group
+      change g ∈ packetGroups _ (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
+        14 _ buf 0 (WriteObservations.payload buf (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
+      simp only [Word.toBitVec64_ofBitVec64] at group
       apply packetGroups_honest _ _ _ _ _ buf [] [] (by dsimp; omega) lower upper count
       simpa only [List.length_nil,List.nil_append,List.append_nil] using group
     next => contradiction

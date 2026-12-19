@@ -261,7 +261,7 @@ include hWB hWC hUB hUC in
 theorem remMsbFE_eval :
     (remMsbFE selectors B C).eval { env := env } = remMsbCell vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨w0, w1, w2, w3⟩ :=
-    Word.lt_cases_of_isU64 (wordOfBits_isU64 (p := p) (remBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
+    Word.lt_cases_of_isU64 (Word.isU64_ofBitVec64 (p := p) (remBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
   have hr1 := remFE_eval selectors env B C vB vC hWB hWC hUB hUC 1 (by omega)
   have hr3 := remFE_eval selectors env B C vB vC hWB hWC hUB hUC 3 (by omega)
   have hm1 := U16MSBOperation.populate_msbF_eval { env := env } (remFE selectors B C)[1]
@@ -280,7 +280,7 @@ include hWB hWC hUB hUC in
 theorem quotMsbFE_eval :
     (quotMsbFE selectors B C).eval { env := env } = quotMsbCell vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨w0, w1, w2, w3⟩ :=
-    Word.lt_cases_of_isU64 (wordOfBits_isU64 (p := p) (quotBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
+    Word.lt_cases_of_isU64 (Word.isU64_ofBitVec64 (p := p) (quotBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
   have hq1 := quotFE_eval selectors env B C vB vC hWB hWC hUB hUC 1 (by omega)
   have hm1 := U16MSBOperation.populate_msbF_eval { env := env } (quotFE selectors B C)[1]
     (by rw [hq1]; exact w1)
@@ -391,11 +391,11 @@ theorem absCU_toNat :
     ((absCU selectors C).eval { env := env }).toNat = Word.toNat (populateAbsC vC (selectorFlags (Eval.eval env.toEnvironment selectors))) := by
   have hcomp := compU_toNat selectors env (wordU C) (hx := wordU_toNat env C vC hWC hUC) hUC
   have habs := absU_toNat env (compU selectors (wordU C)) hcomp
-  have htn : ∀ x : BitVec 64, (Word.toBitVec64 (wordOfBits (p := p) x)).toNat = x.toNat :=
-    fun x => by rw [wordOfBits_toBitVec64]
+  have htn : ∀ x : BitVec 64, (Word.toBitVec64 (Word.ofBitVec64 (p := p) x)).toNat = x.toNat :=
+    fun x => by rw [Word.toBitVec64_ofBitVec64]
   simp only [absCU, populateAbsC, circuit_norm, signedSumF_eval selectors env]
   split_ifs
-  · rw [habs, ← Word.toBitVec64_toNat (wordOfBits_isU64 _), wordOfBits_toBitVec64]
+  · rw [habs, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
   · rw [hcomp, Word.toBitVec64_toNat (cComp_isU64 hUC _)]
 
 include hWC hUC in
@@ -676,7 +676,7 @@ theorem ctqProgram_eval (k : ℕ) (hk : k < 8) :
       (quotCompBitsU selectors (wordU B) (wordU C))).toNat)
       = (Word.toBitVec64 (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat := by
     rw [quotCompBitsU_toNat selectors env B C vB vC hWB hWC hUB hUC, populateQuotComp,
-      wordOfBits_toBitVec64]
+      Word.toBitVec64_ofBitVec64]
   have hc : ((Witgen.U64Expr.eval { env := env } (compU selectors (wordU C))).toNat)
       = (Word.toBitVec64 (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat :=
     compU_toNat selectors env (wordU C) (wordU_toNat env C vC hWC hUC) hUC
@@ -1501,7 +1501,7 @@ private theorem carryChainU_toNat
       (quotCompBitsU selectors (wordU B) (wordU C))).toNat)
       = (Word.toBitVec64 (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat := by
     rw [quotCompBitsU_toNat selectors env B C vB vC hWB hWC hUB hUC, populateQuotComp,
-      wordOfBits_toBitVec64]
+      Word.toBitVec64_ofBitVec64]
   have hc : ((Witgen.U64Expr.eval { env := env } (compU selectors (wordU C))).toNat)
       = (Word.toBitVec64 (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat :=
     compU_toNat selectors env (wordU C) (wordU_toNat env C vC hWC hUC) hUC

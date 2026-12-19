@@ -97,7 +97,7 @@ private theorem buffer_reads [Fact (2 ^ 17 < p)] (store : Store) (start : ℕ) (
   have backHead := congrArg Cursor.head back
   simp only [position, ite_true] at backHead
   have metadata := (auth first (List.getElem_mem positive)).1 (by simp [first, entry 0 positive, shape])
-  have firstRecord : first.1.node links = (⟨links.head, links.tail, bitVecToWord (BitVec.ofNat 64 bytes.length)⟩ : NodeRecord (ZMod p)) := by
+  have firstRecord : first.1.node links = (⟨links.head, links.tail, Word.ofBitVec64 (BitVec.ofNat 64 bytes.length)⟩ : NodeRecord (ZMod p)) := by
     unfold Shape.node
     simp [first, entry 0 positive, shape]
   change links.head = init.head at frontHead

@@ -22,7 +22,7 @@ open WriteProbe.OrdinarySources
 
 /-- The physical representation of a previous register at its CPU-relative offset. -/
 @[expose] def packedRegister (base offset : ℕ) (r : MemRecordEntry) : MemoryMsg SP1Field :=
-  ⟨((base / 2 ^ 24 : ℕ) : SP1Field), (prevLowOf r.clk (base + offset) : SP1Field), (r.addr : SP1Field), 0, 0, wordOfNat r.value⟩
+  ⟨((base / 2 ^ 24 : ℕ) : SP1Field), (prevLowOf r.clk (base + offset) : SP1Field), (r.addr : SP1Field), 0, 0, Word.ofNat r.value⟩
 
 /-- A scheduled register's compressed previous clock encodes its exact complete record. -/
 theorem packedRegister_canonical {base offset : ℕ} (r : MemRecordEntry)
@@ -98,7 +98,7 @@ private theorem alu_packed (e : ALUTypeEvent) (v : Trace.RowView SP1Field) (bit 
     (state : v.state = cpuStateCols e.clk e.pc) (adapter : v.adapter = (aluTypeReaderCols e).toAdapterView) :
     registerPriors v = packedPriors e.clk e.predecessors := by
   rcases bit with reg | imm
-  · have idx : (wordOfNat (p := SP1Prime) e.opC)[0] = (e.opC : SP1Field) := by
+  · have idx : (Word.ofNat (p := SP1Prime) e.opC)[0] = (e.opC : SP1Field) := by
       have bound := small reg
       change ((e.opC % 2 ^ 16 : ℕ) : SP1Field) = _
       rw [Nat.mod_eq_of_lt (by omega)]

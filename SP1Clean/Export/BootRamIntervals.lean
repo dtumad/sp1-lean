@@ -25,7 +25,7 @@ theorem encoded_bounded (part : MemoryInterval.Partition (2^48) lo prev rs) :
     obtain ⟨lower, lt, _, tail⟩ := part
     have le := MemoryInterval.Partition.le tail
     simp only [List.map_cons, List.forall_mem_cons]
-    refine ⟨⟨isU64_bitVecToWord _, isU64_bitVecToWord _, ?_⟩, ih tail⟩
+    refine ⟨⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, ?_⟩, ih tail⟩
     obtain ⟨l, u⟩ := x.encode_endpoints (p := p) (by omega) (by omega)
     rw [l, u, lower]
     exact lt.le

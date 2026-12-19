@@ -60,8 +60,8 @@ private theorem hook_encoding (r : Dispatch SP1Field) {n size count : Nat} {fd :
 private theorem dispatch_tag (fd address len : BitVec 64) (clock previous : Nat) (earlier : WriteStreams)
     (current : HostState) (store : Store) :
     (dispatchRow fd address len clock previous earlier current store).request.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field) := by
-  change ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : SP1Field) = _
-  rw [toBitVec64_bitVecToWord]
+  change ((WriteRoute.ofDescriptor (Word.ofBitVec64 (p := SP1Prime) fd).toBitVec64).tag : SP1Field) = _
+  rw [Word.toBitVec64_ofBitVec64]
 
 private theorem dispatch_available {source target current next : HostState} (fd address len : BitVec 64)
     (clock previous : Nat) (earlier later : WriteStreams) (store : Store) (bytes : Bytes) (size : bytes.length = len.toNat)

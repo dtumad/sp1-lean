@@ -221,13 +221,8 @@ lemma toBitVec64_setWidth32_msb_iff {w : Word (ZMod p)} (hw : w.isU64) :
 /-- Limb 1 of the populated remainder, at the `remBits` value. -/
 lemma populateRemainder_limb1_val (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     ((populateRemainder B C f)[1]).val = (remBits B C f).toNat / 2 ^ 16 % 2 ^ 16 := by
-  unfold populateRemainder wordOfBits
-  rw [wordOfNat_val _ 1 (by norm_num)]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- `wordOfBits 0` is the zero word. -/
-lemma wordOfBits_zero : wordOfBits (p := p) 0 = #v[0, 0, 0, 0] := by
-  simp [wordOfBits, wordOfNat]
+  unfold populateRemainder Word.ofBitVec64
+  rw [Word.val_ofNat _ 1 (by norm_num)]
 
 /-- The sign-extended word-overflow operand `#v[0, 32768, 65535, 65535]` is `isU64`. -/
 private lemma negWord_isU64 :
@@ -305,14 +300,14 @@ lemma overflow_quotient_64 {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     rw [hbComp]
     unfold populateQuotient
     rw [hquot]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (by rw [wordOfBits_toBitVec64, hb])
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) hB (by rw [Word.toBitVec64_ofBitVec64, hb])
   · have hrem : remBits B C f = 0 := by
       simp only [remBits]
       rw [ite_eq_right h45, ite_eq_right h67, ite_eq_left hsig64, ite_eq_right hcne, hb, hc,
         intMin_srem_allOnes (by norm_num)]
     unfold populateRemainder
     rw [hrem]
-    exact wordOfBits_zero
+    exact Word.ofBitVec64_zero
 
 omit [Fact (2 ^ 24 < p)] in
 /-- `is_overflow = 1` on the signed-word class pins the low raw-read limbs to the 32-bit
@@ -379,8 +374,8 @@ lemma overflow_quotient_word {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       exact populate_msb_32768
     unfold populateQuotient
     rw [hquot, hbc, hmsb1, one_mul, hb0, hb1]
-    apply Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) negWord_isU64
-    rw [wordOfBits_toBitVec64, ← BitVec.toNat_inj, toNat_signExtend_intMin32,
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) negWord_isU64
+    rw [Word.toBitVec64_ofBitVec64, ← BitVec.toNat_inj, toNat_signExtend_intMin32,
       Word.toBitVec64_toNat negWord_isU64, Word.toNat_def]
     simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
       List.getElem_cons_succ, ZMod.val_zero, val_32768_zmod_p, val_65535_zmod_p]
@@ -391,7 +386,7 @@ lemma overflow_quotient_word {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
         signExtend_zero32]
     unfold populateRemainder
     rw [hrem]
-    exact wordOfBits_zero
+    exact Word.ofBitVec64_zero
 
 /-! ## §3 Remainder-sign conditions (E225/E228) -/
 
@@ -538,7 +533,7 @@ lemma remNeg_imp_bNeg {B C : Word (ZMod p)} (hB : B.isU64) {f : Vector (ZMod p) 
     rw [hbneg]
     have hTB : Word.toBitVec64 (populateRemainder B C f) = remBits B C f := by
       unfold populateRemainder
-      exact wordOfBits_toBitVec64 _
+      exact Word.toBitVec64_ofBitVec64 _
     have hrmsb : (remBits B C f).msb = true := by
       rw [← hTB]
       exact (toBitVec64_msb_iff (populateRemainder_isU64 B C f)).mpr
@@ -623,7 +618,7 @@ lemma rem_nonzero_nonneg_imp_bNonneg {B C : Word (ZMod p)} (hB : B.isU64)
         (toBitVec64_msb_iff hB).mpr ((populate_msb_eq_one_iff hB3).mp hb)
       have hTB : Word.toBitVec64 (populateRemainder B C f) = remBits B C f := by
         unfold populateRemainder
-        exact wordOfBits_toBitVec64 _
+        exact Word.toBitVec64_ofBitVec64 _
       have hrmsb : (remBits B C f).msb = false := by
         rcases Bool.eq_false_or_eq_true (remBits B C f).msb with hm | hm
         · exfalso
@@ -651,7 +646,7 @@ lemma rem_nonzero_nonneg_imp_bNonneg {B C : Word (ZMod p)} (hB : B.isU64)
       have hword : populateRemainder B C f = #v[0, 0, 0, 0] := by
         unfold populateRemainder
         rw [hzero]
-        exact wordOfBits_zero
+        exact Word.ofBitVec64_zero
       rw [hword]
       simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
         List.getElem_cons_succ, add_zero, zero_mul]
@@ -687,7 +682,7 @@ lemma rem_nonzero_nonneg_imp_bNonneg {B C : Word (ZMod p)} (hB : B.isU64)
         have hword : populateRemainder B C f = #v[0, 0, 0, 0] := by
           unfold populateRemainder
           rw [hbr, hinner, signExtend_zero32]
-          exact wordOfBits_zero
+          exact Word.ofBitVec64_zero
         rw [hword]
         simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
           List.getElem_cons_succ, add_zero, zero_mul]

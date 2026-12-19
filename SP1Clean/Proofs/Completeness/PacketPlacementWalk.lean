@@ -35,7 +35,7 @@ theorem packetGroups_walk (clk address length : Nat) (sink : F) (owner : fields 
   let make := fun (x : BitVec 64 × Nat) =>
     let w := address/8+x.2
     let (first,size) := window address length w
-    let octets := (WordRow.populate (p := p) ⟨Address.ofNat (8*w), Address.ofNat clk, Semantics.bitVecToWord x.1⟩).octets
+    let octets := (WordRow.populate (p := p) ⟨Address.ofNat (8*w), Address.ofNat clk, Word.ofBitVec64 x.1⟩).octets
     Group.populate octets sink owner first size (start+(8*w+first-address)) dest
   let select := fun x => if (make x).plan.nonempty = 1 then some (make x) else none
   have first : consumed address length 0 = 0 := by dsimp only [consumed]; omega

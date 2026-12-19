@@ -224,7 +224,7 @@ instance scanDecidable (s : State n b SP1Field) : Decidable ((scan n b).Spec s) 
 
 /-- The arithmetic scan reproduces every original provider row in the same order. -/
 theorem inventory_eq (s : State n b SP1Field) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
-    inventory s = sourceRows (hints s.1) := by
+    inventory s = HintNodeOccupancy.sourceRows (hints s.1) := by
   obtain ⟨valid,packed⟩ := (scan_iff s fits).mp ok
   have bound := (flags valid).1
   have count := PrefixMask.count_eq _ bound (flags valid).2
@@ -244,7 +244,7 @@ theorem inventory_eq (s : State n b SP1Field) (fits : SourceEncodable (hints s.1
 
 /-- Installing the checked receipts preserves the native static table exactly. -/
 theorem table_eq (s : State n b SP1Field) (fits : SourceEncodable (hints s.1)) (ok : (scan n b).Spec s) :
-    table s = sourceTable (hints s.1) := by
+    table s = HintNodeOccupancy.sourceTable (hints s.1) := by
   unfold table HintNodeOccupancy.sourceTable
   rw [inventory_eq s fits ok]
 
@@ -295,7 +295,7 @@ private theorem contains_iff {s : State n b SP1Field} (valid : Valid s.1) (r : R
 /-- A passing batch authenticates every funded receipt against the native source on the decoded queue. -/
 theorem publications_iff {count : Nat} (s : State n b SP1Field) (ports : Vector (Receipt SP1Field × SP1Field) count)
     (fits : SourceEncodable (hints s.1)) : (publications n b count).Spec (s,ports) ↔
-    (scan n b).Spec s ∧ ∀ e ∈ ports.toList, e.2 ≠ 0 → (sourceTable (hints s.1)).Spec e.1 := by
+    (scan n b).Spec s ∧ ∀ e ∈ ports.toList, e.2 ≠ 0 → (HintNodeOccupancy.sourceTable (hints s.1)).Spec e.1 := by
   apply and_congr_right
   intro checked
   rw [(rows n b).publications_spec, ← table_eq s fits checked]

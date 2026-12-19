@@ -28,7 +28,7 @@ private theorem call_arguments_bounded {limits : ResourceLimits} {image : Progra
   obtain ⟨_,code⟩ := (select_iff d e c).mp sel
   obtain ⟨_,_,spec,_⟩ := call_valid run d mem
   have fits := spec.2.2.2.2
-  rw [arg2_field, ← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord] at fits
+  rw [arg2_field, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64] at fits
   exact ⟨code,by cases d <;> first | exact fits | exact fits.trans_le (Nat.min_le_right SP1Prime (2^32))⟩
 
 private def messages (d : Bool) (r : Entry) := publicMessages d r.1 r.2

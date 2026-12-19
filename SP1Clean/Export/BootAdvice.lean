@@ -68,7 +68,7 @@ instance (hs : List Bytes) (d : EndpointData c) : Decidable (Fits cap hs d) := b
   ⟨ByteChunks.pack cap.queue hs, ByteChunks.pack cap.queue d.remainingHints,
     ByteBuffer.pack cap.output d.stdout, ByteBuffer.pack cap.output d.stderr,
     Vector.ofFn fun i => if i.val < d.consumed.val then 1 else 0,
-    bitVecToWord d.nextPC, bitVecToWord d.retired, if d.increment then 1 else 0⟩
+    Word.ofBitVec64 d.nextPC, Word.ofBitVec64 d.retired, if d.increment then 1 else 0⟩
 
 /-- Decode the endpoint once. The cursor controls both requests and replies. -/
 @[expose] def endpoint (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : EndpointData c :=
@@ -86,8 +86,8 @@ theorem unpack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d) :
   unfold endpoint
   conv => rhs; change EndpointData.mk d.nextPC d.retired d.increment d.remainingHints d.consumed d.stdout d.stderr
   congr 1
-  · exact toBitVec64_bitVecToWord _
-  · exact toBitVec64_bitVecToWord _
+  · exact Word.toBitVec64_ofBitVec64 _
+  · exact Word.toBitVec64_ofBitVec64 _
   · change decide ((if d.increment then (1 : SP1Field) else 0) = 1) = d.increment
     cases d.increment <;> simp
   · exact ByteChunks.opened_pack byte_lt room.2.1
@@ -131,7 +131,7 @@ theorem valid_pack {hs : List Bytes} {d : EndpointData c} (room : Fits cap hs d)
     Valid (pack cap hs d) := by
   refine ⟨⟨hs, room.1, rfl⟩, ⟨_, room.2.1, rfl⟩, ⟨_, room.2.2.1, rfl⟩, ⟨_, room.2.2.2, rfl⟩,
     ⟨d.consumed.val, Nat.le_of_lt_succ d.consumed.isLt, fun i => by simp [pack]⟩,
-    isU64_bitVecToWord _, isU64_bitVecToWord _, ?_⟩
+    Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, ?_⟩
   cases flag : d.increment <;> simp [pack, flag]
 
 /-- Every accepted field vector is the unique encoding of its decoded streams,
@@ -152,8 +152,8 @@ theorem valid_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length 
       rw [Vector.getElem_ofFn]
       exact mask ⟨i, hi⟩
     have word (w : Word SP1Field) (good : Word.isU64 w) :
-        w = bitVecToWord w.toBitVec64 := Word.eq_of_toBitVec64_eq good
-          (isU64_bitVecToWord _) (toBitVec64_bitVecToWord _).symm
+        w = Word.ofBitVec64 w.toBitVec64 := Word.eq_of_toBitVec64_eq good
+          (Word.isU64_ofBitVec64 _) (Word.toBitVec64_ofBitVec64 _).symm
     have inc : x.increment = if decide (x.increment = 1) then 1 else 0 := by
       rcases IsBool.iff_mul_sub_one.mpr flag with h | h <;> simp [h]
     simp only [eq, endpoint, used, teq, oeq, eeq, ByteChunks.opened_pack byte_lt tcap,

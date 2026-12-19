@@ -78,8 +78,8 @@ private theorem good_step {limits : ResourceLimits} (native : limits.LE (.native
     omega
   have encoded := WriteAllocation.length_bits valid
   rw [enc] at encoded
-  change Word.toBitVec64 (Semantics.bitVecToWord (BitVec.ofNat 64 node.bytes.length)) = _ at encoded
-  rw [Semantics.toBitVec64_bitVecToWord] at encoded
+  change Word.toBitVec64 (Word.ofBitVec64 (BitVec.ofNat 64 node.bytes.length)) = _ at encoded
+  rw [Word.toBitVec64_ofBitVec64] at encoded
   have eq := congrArg BitVec.toNat encoded
   have lenSmall := Address.toNat_lt (step_length_bounded valid)
   have lenWidth' : Address.toNat r.length < 2^64 := by omega

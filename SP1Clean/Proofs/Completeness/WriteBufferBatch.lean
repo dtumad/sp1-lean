@@ -94,7 +94,7 @@ private theorem label_located (start : Nat) {events : List ExecutionEvent} {loca
 /-- Physical rows for an original WRITE label and its actual semantic packet. -/
 @[expose] def makePacketRows (location : ℕ × CoreSyscallEvent) (packet : WriteObservations.Packet) : PacketRows (ZMod p) :=
   let h := headerOfCall (p := p) location.2.clock location.2 packet.1
-  ⟨location.1, Span.populate h, wordSteps h.clock (location.2.arg2.toNat / 8) (packet.2.map bitVecToWord)⟩
+  ⟨location.1, Span.populate h, wordSteps h.clock (location.2.arg2.toNat / 8) (packet.2.map Word.ofBitVec64)⟩
 
 /-- Pair the original WRITE labels and the existing semantic collector's ordered result. -/
 def packetRows (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List (PacketRows (ZMod p)) :=
@@ -313,11 +313,11 @@ theorem readDemand_at [Fact (2 ^ 17 < p)] {limits : ResourceLimits} {image : Pro
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj same
   obtain ⟨_, x12, lower, upper, count, atWord⟩ := WriteObservations.read?_eq_some_iff.mp read
   let h := headerOfCall (p := p) call.clock call len
-  let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+  let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
   change actual ∈ WriteProbe.Read.mk (Address.ofNat 12) h.clock h.length :: words.map Step.read at actualRead
   rcases List.mem_cons.mp actualRead with rfl | memory
   · exact ⟨call, current, frontier, .reg 12, present, write, clock, prefixAt, Or.inl rfl, rfl, congrArg Address.ofNat clock,
-      isU64_bitVecToWord _, by simpa [h, headerOfCall, locContent, toBitVec64_bitVecToWord] using x12⟩
+      Word.isU64_ofBitVec64 _, by simpa [h, headerOfCall, locContent, Word.toBitVec64_ofBitVec64] using x12⟩
   · obtain ⟨j, inWords, keyAt⟩ := List.mem_iff_getElem.mp memory
     have bj : j < buffer.length := by simpa [words, wordSteps] using inWords
     have wordAt := (rows_of_read (p := p) read call.clock).2.2.2 j
@@ -334,11 +334,11 @@ theorem readDemand_at [Fact (2 ^ 17 < p)] {limits : ResourceLimits} {image : Pro
       simp only [loc, MemLoc.busAddress, WriteObservations.cell, BitVec.toNat_ofNat,
         Nat.mod_eq_of_lt (show call.arg2.toNat / 8 + j < 2 ^ 61 by omega), Nat.mul_comm]
     refine ⟨call, current, frontier, loc, present, write, clock, prefixAt, Or.inr ⟨?_, ?_, ?_⟩, by rw [key], congrArg Address.ofNat clock,
-      isU64_bitVecToWord _, ?_⟩
+      Word.isU64_ofBitVec64 _, ?_⟩
     · rw [key]; omega
     · rw [key]; omega
     · simp [key]
-    · simpa [loc, locContent, List.getElem?_eq_getElem bj, toBitVec64_bitVecToWord] using atWord j bj
+    · simpa [loc, locContent, List.getElem?_eq_getElem bj, Word.toBitVec64_ofBitVec64] using atWord j bj
 
 /-- A complete admissible tape supplies the located read demand for every WRITE.
 The same batch serves every cut and its cardinality excludes extra packets. -/

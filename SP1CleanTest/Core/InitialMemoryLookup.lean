@@ -46,7 +46,7 @@ def memory : ByteMemory := ⟨[(7, 42), (0, 13), (7, 9), (15, 255)]⟩
 containment failures remain distinct from forged fixed-row payloads. -/
 def check (image : ByteMemory) (limit address : ℕ)
     (replacement : Option MemoryInterval := none) : Bool × SP1Field :=
-  let input : Word SP1Field := bitVecToWord (BitVec.ofNat 64 address)
+  let input : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 address)
   let vars : Var Word SP1Field := varFromOffset Word 0
   let program := main image limit vars
   let start := size Word

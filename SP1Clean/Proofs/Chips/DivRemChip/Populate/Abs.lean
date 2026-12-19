@@ -22,7 +22,7 @@ Value-level facts about the populate functions feeding four own-assert groups:
   cell is off (`absC_eq_of_not_neg`/`absRem_eq_of_not_neg`), and when a negation event fires the
   populated `AddOperation` value word is zero (`wCneg_value_zero`/`wRneg_value_zero`), via the
   base-2^16 characterization `addPopulate_eq_wordOfNat`
-  (`AddOperation.populate x y = wordOfNat ((x + y) mod 2^64)`).
+  (`AddOperation.populate x y = Word.ofNat ((x + y) mod 2^64)`).
 * **E299–E305** (the `max(1, |c|)` formula): the committed `max_abs_c_or_1` limbs in the
   constraint's `is_c_0`-selected form (`maxAbs_limb0`/`maxAbs_limbk`), keyed on the
   `|c| = 0 ↔ cComp = 0` bridge `absC_toNat_zero_iff`.
@@ -282,17 +282,6 @@ private lemma toNat_eq_zero_iff {w : Word (ZMod p)} (hw : w.isU64) :
     rw [e0, e1, e2, e3, ZMod.val_zero]
     norm_num
 
-omit [Fact (2 ^ 24 < p)] in
-/-- `wordOfNat 0` is the zero word. -/
-private lemma wordOfNat_zero : wordOfNat (p := p) 0 = #v[0, 0, 0, 0] := by
-  simp [wordOfNat]
-
-/-- `wordOfBits` round-trips through `Word.toNat`. -/
-lemma wordOfBits_toNat (z : BitVec 64) : Word.toNat (wordOfBits (p := p) z) = z.toNat := by
-  have h := Word.toBitVec64_toNat (wordOfBits_isU64 (p := p) z)
-  rw [wordOfBits_toBitVec64] at h
-  exact h.symm
-
 /-- The low-32 truncation of an `isU64` word vanishes exactly when its low two limbs do. -/
 private lemma toBitVec64_setWidth32_eq_zero_iff {C : Word (ZMod p)} (hC : C.isU64) :
     (Word.toBitVec64 C).setWidth 32 = 0 ↔ C[0] = 0 ∧ C[1] = 0 := by
@@ -393,16 +382,16 @@ lemma cComp_toBitVec64_unsignedW {C : Word (ZMod p)} (hC : C.isU64) {f : Vector 
   exact zeroFill_toBitVec64 hC
 
 /-- **The `AddOperation.populate` characterization**: the carry recursion is exactly the base-2^16
-digit algorithm, so the populated word is `wordOfNat` of the wrapped `ℕ`-sum.  Carried no measured
+digit algorithm, so the populated word is `Word.ofNat` of the wrapped `ℕ`-sum.  Carried no measured
 cost: the former 1M ceiling here was ≥25× over; floor ≤ 40000. -/
 lemma addPopulate_eq_wordOfNat {x y : Word (ZMod p)} (hx : x.isU64) (hy : y.isU64) :
-    AddOperation.populate x y = wordOfNat ((Word.toNat x + Word.toNat y) % 2 ^ 64) := by
+    AddOperation.populate x y = Word.ofNat ((Word.toNat x + Word.toNat y) % 2 ^ 64) := by
   obtain ⟨hx0, hx1, hx2, hx3⟩ := Word.lt_cases_of_isU64 hx
   obtain ⟨hy0, hy1, hy2, hy3⟩ := Word.lt_cases_of_isU64 hy
   apply Vector.ext
   intro i hi
   interval_cases i <;>
-    · simp only [AddOperation.populate, wordOfNat, Vector.getElem_mk, List.getElem_toArray,
+    · simp only [AddOperation.populate, Word.ofNat, Vector.getElem_mk, List.getElem_toArray,
         List.getElem_cons_zero, List.getElem_cons_succ]
       congr 1
       rw [Word.toNat_def, Word.toNat_def]
@@ -413,7 +402,7 @@ the zero word. -/
 private lemma addPopulate_eq_zero_of_sum {x y : Word (ZMod p)} (hx : x.isU64) (hy : y.isU64)
     (h : (Word.toNat x + Word.toNat y) % 2 ^ 64 = 0) :
     AddOperation.populate x y = #v[0, 0, 0, 0] := by
-  rw [addPopulate_eq_wordOfNat hx hy, h, wordOfNat_zero]
+  rw [addPopulate_eq_wordOfNat hx hy, h, Word.ofNat_zero]
 
 /-! ## §1 The `is_c_0` characterization and the divide-by-zero block (E230–E244) -/
 
@@ -550,8 +539,8 @@ lemma isC0_one_quotient {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p
   intro k hk
   apply ZMod.val_injective
   rw [val_65535_zmod_p]
-  unfold populateQuotient wordOfBits
-  rw [hquot, wordOfNat_val _ k hk, BitVec.toNat_allOnes]
+  unfold populateQuotient Word.ofBitVec64
+  rw [hquot, Word.val_ofNat _ k hk, BitVec.toNat_allOnes]
   interval_cases k <;> omega
 
 /-- The one-hot flags split into the three operand-width shapes the comp links case on:
@@ -599,7 +588,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       rw [ite_eq_right h45, ite_eq_right h67]
     unfold populateRemComp
     rw [hrc, hrb, hbc]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hB (wordOfBits_toBitVec64 _)
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) hB (Word.toBitVec64_ofBitVec64 _)
   · -- signed word class
     have hc32 : (Word.toBitVec64 C).setWidth 32 = 0 := (cComp_zero_iff_signedW hC h45).mp hz
     have hrb : remBits B C f = ((Word.toBitVec64 B).setWidth 32).signExtend 64 := by
@@ -608,8 +597,8 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
     have hrc : remCompBits B C f = remBits B C f := remCompBits_eq_remBits h67
     unfold populateRemComp
     rw [hrc, hrb]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
-      (by rw [wordOfBits_toBitVec64, bComp_toBitVec64_signedW hB h45])
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (bComp_isU64 hB f)
+      (by rw [Word.toBitVec64_ofBitVec64, bComp_toBitVec64_signedW hB h45])
   · -- unsigned word class (the divisor-zero remainder is still the sign extension, but the
     -- computational form truncates it back to the zero extension = `bComp`)
     have hc32 : (Word.toBitVec64 C).setWidth 32 = 0 :=
@@ -622,8 +611,8 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       rw [ite_eq_left h67, hrb, BitVec.setWidth_signExtend_eq_self (by decide : 32 ≤ 64)]
     unfold populateRemComp
     rw [hrc]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
-      (by rw [wordOfBits_toBitVec64, bComp_toBitVec64_unsignedW hB h45 h67])
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (bComp_isU64 hB f)
+      (by rw [Word.toBitVec64_ofBitVec64, bComp_toBitVec64_unsignedW hB h45 h67])
 
 /-! ## §2 Abs ties (E247–E268) and the gated `AddOperation` zero-values (E270–E284) -/
 
@@ -654,7 +643,7 @@ lemma absC_eq_of_not_neg {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p)
     rw [ite_eq_left hsig, hcc]
     unfold bvAbs
     rw [ite_eq_right (by rw [hmsb]; exact Bool.false_ne_true)]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) hC (wordOfBits_toBitVec64 _)
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) hC (Word.toBitVec64_ofBitVec64 _)
   · -- signed word class
     have hsig : f[0] + f[2] + f[4] + f[5] = 1 := sum4_eq_one_of_tail h0 h2 hcl
     have hW : f[4] + f[5] + f[6] + f[7] = 1 := sum4_eq_one_of_head h6 h7 hcl
@@ -682,8 +671,8 @@ lemma absC_eq_of_not_neg {C : Word (ZMod p)} (hC : C.isU64) {f : Vector (ZMod p)
     rw [ite_eq_left hsig]
     unfold bvAbs
     rw [ite_eq_right (by rw [hmsb]; exact Bool.false_ne_true)]
-    exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (cComp_isU64 hC f)
-      (wordOfBits_toBitVec64 _)
+    exact Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (cComp_isU64 hC f)
+      (Word.toBitVec64_ofBitVec64 _)
   · -- unsigned classes: definitional
     have hsig : ¬(f[0] + f[2] + f[4] + f[5] = 1) := by rw [hcl]; exact zero_ne_one
     unfold populateAbsC
@@ -710,7 +699,7 @@ lemma absRem_eq_of_not_neg {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
       rcases Bool.eq_false_or_eq_true (remBits B C f).msb with hb | hb
       · exfalso
         have hTB : Word.toBitVec64 (populateRemainder B C f) = remBits B C f :=
-          wordOfBits_toBitVec64 _
+          Word.toBitVec64_ofBitVec64 _
         have hge := (toBitVec64_msb_iff (populateRemainder_isU64 B C f)).mp
           (by rw [hTB]; exact hb)
         have hlt := (populate_msb_eq_zero_iff hR3).mp hm
@@ -817,13 +806,13 @@ lemma wCneg_value_zero {C : Word (ZMod p)} (hC : C.isU64) {ir : ZMod p}
       exfalso
       rw [populateCNeg_zero_of_unsigned C hcl] at hcn1
       exact zero_ne_one hcn1
-  have habs : populateAbsC C f = wordOfBits (-(Word.toBitVec64 (cComp C f))) := by
+  have habs : populateAbsC C f = Word.ofBitVec64 (-(Word.toBitVec64 (cComp C f))) := by
     unfold populateAbsC
     rw [ite_eq_left hsig]
     unfold bvAbs
     rw [ite_eq_left hmsb]
   apply addPopulate_eq_zero_of_sum (cComp_isU64 hC f) (populateAbsC_isU64 hC f)
-  rw [habs, wordOfBits_toNat, BitVec.toNat_neg,
+  rw [habs, Word.toNat_ofBitVec64, BitVec.toNat_neg,
     ← Word.toBitVec64_toNat (cComp_isU64 hC f)]
   have hlt := (Word.toBitVec64 (cComp C f)).isLt
   omega
@@ -857,7 +846,7 @@ lemma wRneg_value_zero {B C : Word (ZMod p)} {ir : ZMod p} {f : Vector (ZMod p) 
         rw [hsig, one_mul, ite_eq_right hW] at hrn1
         exact hrn1
       have hTB : Word.toBitVec64 (populateRemainder B C f) = remBits B C f :=
-        wordOfBits_toBitVec64 _
+        Word.toBitVec64_ofBitVec64 _
       rw [← hTB]
       exact (toBitVec64_msb_iff (populateRemainder_isU64 B C f)).mpr
         ((populate_msb_eq_one_iff hR3).mp hm1)
@@ -888,14 +877,14 @@ lemma wRneg_value_zero {B C : Word (ZMod p)} {ir : ZMod p} {f : Vector (ZMod p) 
       exfalso
       rw [hcl] at hsig
       exact zero_ne_one hsig
-  have habs : populateAbsRem B C f = wordOfBits (-(remBits B C f)) := by
+  have habs : populateAbsRem B C f = Word.ofBitVec64 (-(remBits B C f)) := by
     unfold populateAbsRem
     rw [ite_eq_left hsig]
     unfold bvAbs
     rw [ite_eq_left hmsb]
   apply addPopulate_eq_zero_of_sum (populateRemainder_isU64 B C f) (populateAbsRem_isU64 B C f)
-  have hpr : Word.toNat (populateRemainder B C f) = (remBits B C f).toNat := wordOfBits_toNat _
-  rw [habs, wordOfBits_toNat, BitVec.toNat_neg, hpr]
+  have hpr : Word.toNat (populateRemainder B C f) = (remBits B C f).toNat := Word.toNat_ofBitVec64 _
+  rw [habs, Word.toNat_ofBitVec64, BitVec.toNat_neg, hpr]
   have hlt := (remBits B C f).isLt
   omega
 
@@ -907,7 +896,7 @@ private lemma absC_toNat_zero_iff {C : Word (ZMod p)} (hC : C.isU64) (f : Vector
     Word.toNat (populateAbsC C f) = 0 ↔ Word.toNat (cComp C f) = 0 := by
   unfold populateAbsC
   split
-  · rw [wordOfBits_toNat, bv_toNat_eq_zero_iff, bvAbs_eq_zero_iff, ← bv_toNat_eq_zero_iff,
+  · rw [Word.toNat_ofBitVec64, bv_toNat_eq_zero_iff, bvAbs_eq_zero_iff, ← bv_toNat_eq_zero_iff,
       Word.toBitVec64_toNat (cComp_isU64 hC f)]
   · exact Iff.rfl
 
@@ -985,14 +974,14 @@ private lemma absRem_lt_absC_u64 {B C : Word (ZMod p)} (hC : C.isU64) {f : Vecto
     rw [ite_eq_right h45, ite_eq_right h67, ite_eq_right h02, ite_eq_right hcz]
   have hrc : remCompBits B C f = remBits B C f := remCompBits_eq_remBits h67
   have habsR : populateAbsRem B C f
-      = wordOfBits ((Word.toBitVec64 B).umod (Word.toBitVec64 C)) := by
+      = Word.ofBitVec64 ((Word.toBitVec64 B).umod (Word.toBitVec64 C)) := by
     unfold populateAbsRem
     rw [ite_eq_right hsig]
     unfold populateRemComp
     rw [hrc, hrb]
   have hcn : (Word.toBitVec64 C).toNat ≠ 0 :=
     fun hh => hcz ((bv_toNat_eq_zero_iff _).mp hh)
-  rw [habsR, habsC, wordOfBits_toNat, toNat_umod', ← Word.toBitVec64_toNat hC]
+  rw [habsR, habsC, Word.toNat_ofBitVec64, toNat_umod', ← Word.toBitVec64_toNat hC]
   exact Nat.mod_lt _ (by omega)
 
 /-- Signed 64-bit core: `|b.srem c| < |c|` via `bvAbs_srem_lt`. -/
@@ -1004,17 +993,17 @@ private lemma absRem_lt_absC_s64 {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
   have h67 : ¬(f[6] + f[7] = 1) := sum2_ne_one h6 h7
   have hsig : f[0] + f[2] + f[4] + f[5] = 1 := sum4_eq_one_of_head h4 h5 hcl
   have hcc : cComp C f = C := cComp_eq_self h45 h67
-  have habsC : populateAbsC C f = wordOfBits (bvAbs (Word.toBitVec64 C)) := by
+  have habsC : populateAbsC C f = Word.ofBitVec64 (bvAbs (Word.toBitVec64 C)) := by
     unfold populateAbsC
     rw [ite_eq_left hsig, hcc]
   have hrb : remBits B C f = (Word.toBitVec64 B).srem (Word.toBitVec64 C) := by
     simp only [remBits]
     rw [ite_eq_right h45, ite_eq_right h67, ite_eq_left hcl, ite_eq_right hcz]
   have habsR : populateAbsRem B C f
-      = wordOfBits (bvAbs ((Word.toBitVec64 B).srem (Word.toBitVec64 C))) := by
+      = Word.ofBitVec64 (bvAbs ((Word.toBitVec64 B).srem (Word.toBitVec64 C))) := by
     unfold populateAbsRem
     rw [ite_eq_left hsig, hrb]
-  rw [habsR, habsC, wordOfBits_toNat, wordOfBits_toNat]
+  rw [habsR, habsC, Word.toNat_ofBitVec64, Word.toNat_ofBitVec64]
   exact bvAbs_srem_lt (by norm_num) hcz
 
 /-- Signed-word core: both abs words are sign extensions of 32-bit magnitudes, so the comparison
@@ -1025,7 +1014,7 @@ private lemma absRem_lt_absC_sW {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector
     Word.toNat (populateAbsRem B C f) < Word.toNat (populateAbsC C f) := by
   have hsig : f[0] + f[2] + f[4] + f[5] = 1 := sum4_eq_one_of_tail h0 h2 hcl
   have habsC : populateAbsC C f
-      = wordOfBits (bvAbs (((Word.toBitVec64 C).setWidth 32).signExtend 64)) := by
+      = Word.ofBitVec64 (bvAbs (((Word.toBitVec64 C).setWidth 32).signExtend 64)) := by
     unfold populateAbsC
     rw [ite_eq_left hsig, cComp_toBitVec64_signedW hC hcl]
   have hrb : remBits B C f = (((Word.toBitVec64 B).setWidth 32).srem
@@ -1033,11 +1022,11 @@ private lemma absRem_lt_absC_sW {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector
     simp only [remBits]
     rw [ite_eq_left hcl, ite_eq_right hcz]
   have habsR : populateAbsRem B C f
-      = wordOfBits (bvAbs ((((Word.toBitVec64 B).setWidth 32).srem
+      = Word.ofBitVec64 (bvAbs ((((Word.toBitVec64 B).setWidth 32).srem
           ((Word.toBitVec64 C).setWidth 32)).signExtend 64)) := by
     unfold populateAbsRem
     rw [ite_eq_left hsig, hrb]
-  rw [habsR, habsC, wordOfBits_toNat, wordOfBits_toNat, bvAbs_signExtend_toNat,
+  rw [habsR, habsC, Word.toNat_ofBitVec64, Word.toNat_ofBitVec64, bvAbs_signExtend_toNat,
     bvAbs_signExtend_toNat]
   exact bvAbs_srem_lt (by norm_num) hcz
 
@@ -1060,7 +1049,7 @@ private lemma absRem_lt_absC_uW {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector
       ((Word.toBitVec64 C).setWidth 32)).setWidth 64 := by
     simp only [remCompBits]
     rw [ite_eq_left hcl, hrb, BitVec.setWidth_signExtend_eq_self (by decide : 32 ≤ 64)]
-  have habsR : populateAbsRem B C f = wordOfBits ((((Word.toBitVec64 B).setWidth 32).umod
+  have habsR : populateAbsRem B C f = Word.ofBitVec64 ((((Word.toBitVec64 B).setWidth 32).umod
       ((Word.toBitVec64 C).setWidth 32)).setWidth 64) := by
     unfold populateAbsRem
     rw [ite_eq_right hsig]
@@ -1071,7 +1060,7 @@ private lemma absRem_lt_absC_uW {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector
       BitVec.toNat_setWidth_of_le (by norm_num : (32 : ℕ) ≤ 64)]
   have hcn : ((Word.toBitVec64 C).setWidth 32).toNat ≠ 0 :=
     fun hh => hcz ((bv_toNat_eq_zero_iff _).mp hh)
-  rw [habsR, habsC, wordOfBits_toNat,
+  rw [habsR, habsC, Word.toNat_ofBitVec64,
     BitVec.toNat_setWidth_of_le (by norm_num : (32 : ℕ) ≤ 64), toNat_umod', htc]
   exact Nat.mod_lt _ (by omega)
 

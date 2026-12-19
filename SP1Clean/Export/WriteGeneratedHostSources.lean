@@ -29,7 +29,7 @@ interval. Both fields of the requested value and address are the original encode
 theorem compiledReadback_covers {base cut : ℕ} {access : MemoryHistoryAccess}
     (legal : ValidKey access.loc.busAddress) (lower : access.previous ≤ cut) (upper : cut ≤ base) (fits : base < 2 ^ 48) :
     Counted.Covers (compiledReadback base access)
-      ⟨Address.ofNat access.loc.busAddress, Address.ofNat cut, Semantics.bitVecToWord access.pulled⟩ := by
+      ⟨Address.ofNat access.loc.busAddress, Address.ofNat cut, Word.ofBitVec64 access.pulled⟩ := by
   simpa only [compiledReadback, MemoryHistoryAccess.pulledEntry, MemoryHistoryAccess.busAddress,
     BitVec.ofNat_toNat, BitVec.setWidth_eq] using
     Counted.covers_compiled_entry (p := SP1Prime) access.pulledEntry base cut legal lower upper fits

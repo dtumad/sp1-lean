@@ -22,7 +22,7 @@ theorem syscallInstruction_programMessage (incoming : AccessFrontier) (call : Co
     SyscallInstrsChip.programMessage (syscallInstruction (p := SP1Prime) incoming call) =
       ProgramTable.message (ecallProgramRow (ProgramTable.pcLimbs call.pc)) := by
   simp only [SyscallInstrsChip.programMessage,syscallInstruction,cpuStateCols,ProgramTable.message,ecallProgramRow,
-    ProgramTable.pcLimbs,bitVecToWord,BitVec.extractLsb'_toNat]
+    ProgramTable.pcLimbs,Word.ofBitVec64_eq_limbs,BitVec.extractLsb'_toNat]
   rfl
 
 namespace MixedProgramFetches

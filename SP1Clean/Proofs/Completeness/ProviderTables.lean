@@ -394,8 +394,8 @@ theorem program_traceTable_actualAccesses (entries : List TraceGen.RomEntry)
   rw [program_buildRow_cleanAccesses]
   obtain ⟨hop, hopa, hopa0, himmb, himmc⟩ := hfit e he
   simp only [actualProviderAccess, withFieldMultiplicity, programRowAccess, programEntryAccess,
-    ProgramProviderChip.ofEntry, TraceGen.wordOfNat_zero, TraceGen.wordOfNat_one,
-    TraceGen.wordOfNat_two, TraceGen.wordOfNat_three,
+    ProgramProviderChip.ofEntry, Word.ofNat_limb0, Word.ofNat_limb1,
+    Word.ofNat_limb2, Word.ofNat_limb3,
     val_natCast_eq (p := p) (by omega : e.pc % 2 ^ 16 < 2 ^ 24),
     val_natCast_eq (p := p) (by omega : e.pc / 2 ^ 16 % 2 ^ 16 < 2 ^ 24),
     val_natCast_eq (p := p) (by omega : e.pc / 2 ^ 32 % 2 ^ 16 < 2 ^ 24),

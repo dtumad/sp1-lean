@@ -36,13 +36,13 @@ checked advice, terminal values and header. -/
   queueError := .const 0
   bank d := const (M := ProvableVector Word 8)
     ((if d then c.commitments.deferred else c.commitments.committed).map fun v =>
-      Semantics.bitVecToWord (p := SP1Prime) (v.setWidth 64))
+      Word.ofBitVec64 (p := SP1Prime) (v.setWidth 64))
   exited := .const 1
   exitCode := const (HostExitBoundary.encode c.exitCode)
   sailError := .const 0
   clockHigh := high
   clockLow := low
-  pc := Vector.ofFn fun i : Fin 3 => .const ((Semantics.bitVecToWord (p := SP1Prime) haltPc)[i.val])
+  pc := Vector.ofFn fun i : Fin 3 => .const ((Word.ofBitVec64 (p := SP1Prime) haltPc)[i.val])
   execution := .const 1
   retirement := last
   cursor := stop

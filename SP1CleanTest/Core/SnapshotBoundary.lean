@@ -119,9 +119,9 @@ theorem emptyAndDuplicateFixedRows :
 theorem constructedRam : [65536, 131064, 131072, 2 ^ 48 - 8].all (fun address =>
     ((OrderedSnapshotProvider.populateRam? 32 address).map fun input =>
       let result := evaluate (OrderedSnapshotProvider.ramCircuit name snapshot).main input
-      let word := bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
+      let word := Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 address)
       result == (true, [(0 : SP1Field), 0, word[0], word[1], word[2]] ++
-        (bitVecToWord (p := SP1Prime) (snapshot.memory.readWord address)).toList)).getD false) = true := by
+        (Word.ofBitVec64 (p := SP1Prime) (snapshot.memory.readWord address)).toList)).getD false) = true := by
   native_decide
 
 /-- A row built from different source memory cannot authenticate under this snapshot's fixed membership. -/

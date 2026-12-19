@@ -245,8 +245,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) (da
     have hidxa : (rs1.toNat : ZMod p) = cols.adapter.op_a := hopa.symm
     have hrs1 := hopa_bind rs1 hidxa
     have himm_dec : Word.toBitVec64 cols.adapter.op_c_imm = sign_extend (m := 64) imm := by
-      have h : cols.adapter.op_c_imm = bitVecToWord (imm.signExtend 64) := hopc
-      rw [h]; exact toBitVec64_bitVecToWord _
+      have h : cols.adapter.op_c_imm = Word.ofBitVec64 (imm.signExtend 64) := hopc
+      rw [h]; exact Word.toBitVec64_ofBitVec64 _
     have halign : (Word.toBitVec64 (BranchChip.nextPcWord cols)).toNat % 4 = 0 := by
       rw [Word.toBitVec64_toNat_mod_four]
       simpa only [BranchChip.nextPcWord, Vector.getElem_mk, List.getElem_toArray,

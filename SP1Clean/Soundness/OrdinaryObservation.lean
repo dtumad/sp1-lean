@@ -171,7 +171,8 @@ theorem terminalInput_pcLimbs {previous : State (ZMod p)} {mode : Mode} {pc : Bi
   simp only [pcBits, BitVec.toNat_ofNat] at total
   obtain ⟨d0, d1, d2⟩ := natural_digits previous.pc[0].val previous.pc[1].val previous.pc[2].val pc.toNat
     low middle high bounded total
-  unfold pcLimbs bitVecToWord
+  unfold pcLimbs
+  rw [Word.ofBitVec64_eq_limbs]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ,
     BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.pow_zero, Nat.div_one]
   change #v[((previous.pc[0].val % 65536 : ℕ) : ZMod p),
@@ -189,7 +190,7 @@ theorem pcLimbs_bits (pc : BitVec 64) (bounded : pc.toNat < 2 ^ 48) :
   have fits (shift : ℕ) : (BitVec.extractLsb' shift 16 pc).toNat < p :=
     lt_trans (BitVec.extractLsb' shift 16 pc).isLt (by omega)
   apply BitVec.toNat_inj.mp
-  dsimp only [pcLimbs, bitVecToWord, pcBits, Vector.getElem_mk, List.getElem_toArray,
+  simp only [pcLimbs, Word.ofBitVec64_eq_limbs, pcBits, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ, BitVec.toNat_ofNat]
   rw [ZMod.val_natCast_of_lt (fits 0), ZMod.val_natCast_of_lt (fits 16), ZMod.val_natCast_of_lt (fits 32)]
   simp only [BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
@@ -201,7 +202,7 @@ theorem terminal_nextPC {input : TerminalInputs (ZMod p)} {mode : Mode} {pc : Bi
     (middle : input.previous.pc[1].val < 65536) (high : input.previous.pc[2].val < 65536)
     (bounded : pc.toNat < 2 ^ 48) (outgoing : input.pc = pcLimbs pc) :
     pcBits input.previous.pc[0] input.previous.pc[1] input.previous.pc[2] = pc := by
-  have limbs := isU64_bitVecToWord (p := p) pc
+  have limbs := Word.isU64_ofBitVec64 (p := p) pc
   have same := terminal_pc valid middle high (by rw [outgoing]; exact limbs 0) (by rw [outgoing]; exact limbs 1)
   rw [outgoing] at same
   exact same.trans (pcLimbs_bits pc bounded)

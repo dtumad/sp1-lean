@@ -443,7 +443,7 @@ private theorem final_bank (deferred : Bool) (host target : HostState) :
       target.bank deferred := by
   cases deferred <;> simp [HostCommitBoundary.final, HostCommitEnsemble.sourceValues,
     HostCommitChip.State.apply, HostCommitChip.State.decode, HostState.bank,
-    Vector.map_map, Function.comp_def, Semantics.toBitVec64_bitVecToWord]
+    Vector.map_map, Function.comp_def, Word.toBitVec64_ofBitVec64]
 
 /-- A bank's chronological executed calls fix its value along the genuine mixed CPU replay. -/
 theorem bank_of_replay (deferred : Bool)

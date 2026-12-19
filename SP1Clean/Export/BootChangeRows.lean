@@ -102,7 +102,7 @@ private def Valid (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64)) : Prop
 /-- A checked, funded row recovers the addressed word in the original snapshot. -/
 theorem Spec.read {s : MemorySnapshot} {e : Entry SP1Field} {r : WordIntervalRow SP1Field}
     (ok : Spec e r) (member : (e.1.2.ram, r) ∈ bank s) :
-    ∃ q : MemLoc, encode q = e.1.2 ∧ q.busAddress < 2^48 ∧ bitVecToWord (s.read q) = r.value := by
+    ∃ q : MemLoc, encode q = e.1.2 ∧ q.busAddress < 2^48 ∧ Word.ofBitVec64 (s.read q) = r.value := by
   obtain ⟨addr, _, _, _, inside, _, align, _⟩ := ok
   exact BootChangeSource.read s member addr align inside
 
@@ -112,19 +112,19 @@ private theorem sound {s : MemorySnapshot} {e : Entry SP1Field} {r : WordInterva
   obtain ⟨q, key, bound, old⟩ := ok.read member
   obtain ⟨_, value, _, _, _, _, _, empty | ⟨on, diff⟩⟩ := ok
   · exact ⟨none, empty, fun _ h => by contradiction⟩
-  have word : bitVecToWord (Word.toBitVec64 e.2) = e.2 :=
-    Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) value (toBitVec64_bitVecToWord _)
+  have word : Word.ofBitVec64 (Word.toBitVec64 e.2) = e.2 :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) value (Word.toBitVec64_ofBitVec64 _)
   refine ⟨some (q, Word.toBitVec64 e.2), ?_, ?_⟩
   · simp only [encodeSlot, live, key, word, ← on]
   · rintro _ h
     obtain rfl := Option.some.inj h
     refine ⟨bound, fun eq => diff (word.symm.trans ?_)⟩
-    exact (congrArg bitVecToWord eq.symm).trans old
+    exact (congrArg Word.ofBitVec64 eq.symm).trans old
 
 private theorem key_shape (q : MemLoc) (bound : q.busAddress < 2^48) :
     let k := encode (p := SP1Prime) q
     Word.isU64 k.address ∧ IsBool k.ram ∧ (k.ram = 1 → Word.toNat k.address % 8 = 0) := by
-  refine ⟨isU64_bitVecToWord _, ?_⟩
+  refine ⟨Word.isU64_ofBitVec64 _, ?_⟩
   simp only [encode, endpoint_toNat q.busAddress (by omega)]
   cases q
   · exact ⟨Or.inl rfl, fun h => (zero_ne_one h).elim⟩
@@ -139,7 +139,7 @@ private theorem complete (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64))
     obtain ⟨r, mem, inside⟩ := lookup s (.reg 0) bound
     obtain ⟨l, u⟩ := bounds s mem
     obtain ⟨addr, tag, align⟩ := key_shape _ bound
-    exact ⟨r, mem, addr, isU64_bitVecToWord _, l, u, inside, tag, align, Or.inl rfl⟩
+    exact ⟨r, mem, addr, Word.isU64_ofBitVec64 _, l, u, inside, tag, align, Or.inl rfl⟩
   | some e =>
     obtain ⟨bound, diff⟩ := ok e rfl
     obtain ⟨r, mem, inside⟩ := lookup s e.1 bound
@@ -147,11 +147,11 @@ private theorem complete (s : MemorySnapshot) (x : Option (MemLoc × BitVec 64))
     obtain ⟨addr, tag, align⟩ := key_shape _ bound
     obtain ⟨q, eq, _, old⟩ := BootChangeSource.read s mem addr align inside
     obtain rfl := encode_injective eq
-    refine ⟨r, mem, addr, isU64_bitVecToWord _, l, u, inside, tag, align, Or.inr ⟨rfl, ?_⟩⟩
+    refine ⟨r, mem, addr, Word.isU64_ofBitVec64 _, l, u, inside, tag, align, Or.inr ⟨rfl, ?_⟩⟩
     intro same
-    have out : bitVecToWord e.2 = r.value := same
+    have out : Word.ofBitVec64 e.2 = r.value := same
     apply diff
-    simpa only [toBitVec64_bitVecToWord] using congrArg Word.toBitVec64 (old.trans out.symm)
+    simpa only [Word.toBitVec64_ofBitVec64] using congrArg Word.toBitVec64 (old.trans out.symm)
 
 /-- One borrowed interval per original slot. The RAM tags are already in the opening. -/
 abbrev Advice (n : Nat) := ProvableVector WordIntervalRow n

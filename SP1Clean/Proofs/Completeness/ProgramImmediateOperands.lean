@@ -14,7 +14,7 @@ public section
 namespace SP1Clean.TraceGen.InstructionEvent
 open Circuit Semantics LeanRV64D InstructionProgram
 
-attribute [local simp] packed_pc packed_register packed_zero packed_word
+attribute [local simp] packed_pc packed_register packed_zero Word.ofNat_toNat
   Fields.message InstructionProgram.itype InstructionProgram.jtype ProgramTable.message
   iTypeReaderCols jTypeReaderCols Circuits.Types.ITypeReader.toAdapterView Circuits.Types.JTypeReader.toAdapterView
 
@@ -34,10 +34,10 @@ theorem itype_program {decoded : instruction} {stamped : List StampedTouch} {clo
     all_goals simp_all [sextNat]
 
 private theorem packed_utype (imm : BitVec 20) :
-    wordOfNat (p := SP1Prime) (utypeImmediateNat imm) = bitVecToWord ((imm.signExtend 64) <<< 12) :=
-  packed_word _
+    Word.ofNat (p := SP1Prime) (utypeImmediateNat imm) = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) :=
+  Word.ofNat_toNat _
 
-private theorem packed_null : wordOfNat (p := SP1Prime) 0 = #v[0,0,0,0] := by rfl
+private theorem packed_null : Word.ofNat (p := SP1Prime) 0 = #v[0,0,0,0] := by rfl
 
 /-- JAL keeps its signed displacement in B. Both U-type operands carry the full shifted immediate. -/
 theorem jtype_program {decoded : instruction} {stamped : List StampedTouch} {clock opcode : ℕ}

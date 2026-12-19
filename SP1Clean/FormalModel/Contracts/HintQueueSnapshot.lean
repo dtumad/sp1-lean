@@ -104,8 +104,8 @@ theorem arrayWord_toArray (bytes : Bytes) (i : ℕ) : arrayWord bytes.toArray i 
 /-- Encode an active public target word with its exact position and boundary flags. -/
 def shape {p : ℕ} [Fact p.Prime] (serial i length : ℕ) (word : BitVec 64) : Shape (ZMod p) :=
   ⟨1, if i = 0 then 1 else 0, if i = length / 8 then 1 else 0,
-    Address.ofNat serial, Address.ofNat (serial+1), Address.ofNat i, bitVecToWord (BitVec.ofNat 64 length),
-    bitVecToWord word⟩
+    Address.ofNat serial, Address.ofNat (serial+1), Address.ofNat i, Word.ofBitVec64 (BitVec.ofNat 64 length),
+    Word.ofBitVec64 word⟩
 
 /-- Fixed words of one buffer, beginning at its first global ordinal. -/
 def bufferShapes {p : ℕ} [Fact p.Prime] (start : ℕ) (bytes : Bytes) : List (Shape (ZMod p)) :=

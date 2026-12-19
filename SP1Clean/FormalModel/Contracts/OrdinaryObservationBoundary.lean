@@ -93,7 +93,7 @@ provable_struct_eval_lemmas TerminalInputs
 
 /-- The three State-bus PC limbs of a 64-bit PC. -/
 @[expose] def pcLimbs (pc : BitVec 64) : Vector (ZMod p) 3 :=
-  #v[(bitVecToWord pc)[0], (bitVecToWord pc)[1], (bitVecToWord pc)[2]]
+  #v[(Word.ofBitVec64 pc)[0], (Word.ofBitVec64 pc)[1], (Word.ofBitVec64 pc)[2]]
 
 /-- The source's retirement flag, as the chain carries it. -/
 @[expose] def flagFor (source : SailSnapshot) : ZMod p :=
@@ -101,7 +101,7 @@ provable_struct_eval_lemmas TerminalInputs
 
 /-- The supplied source's retirement counter, nextPC and retirement flag seed the chain. -/
 @[expose] def startFor (source : SailSnapshot) : State (ZMod p) :=
-  start (bitVecToWord ((source.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
+  start (Word.ofBitVec64 ((source.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
     (pcLimbs ((source.registers.get? Register.nextPC : Option (BitVec 64)).getD 0)) (flagFor source)
 
 /-- With no ordinary retirement the entire nextPC, including its high bits and presence, and
@@ -177,7 +177,7 @@ theorem Mode.of_acceptsCount {source target : SailSnapshot} {n : ℕ}
 the target fixes, with the source's flag unchanged. -/
 @[expose] def finalFor (source target : SailSnapshot) : State (ZMod p) :=
   final (Mode.of source target)
-    (bitVecToWord ((target.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
+    (Word.ofBitVec64 ((target.registers.get? Register.minstret : Option (BitVec 64)).getD 0))
     (pcLimbs ((target.registers.get? Register.nextPC : Option (BitVec 64)).getD 0)) (flagFor source)
 
 /-- The number of unit increments in an ordinary observation history matches the realized

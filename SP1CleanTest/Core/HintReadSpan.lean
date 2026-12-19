@@ -25,7 +25,7 @@ namespace SP1CleanTest.Core.HintReadSpan
 
 open Circuit Air.Flat SP1Clean Semantics HostChecks
 
-def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs SP1Field :=
   SP1Clean.HintReadSpan.populate (Address.ofNat address) (word length)

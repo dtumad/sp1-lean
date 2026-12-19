@@ -40,7 +40,7 @@ def WordRecord.Binds (store : Store) (record : WordRecord (ZMod p)) : Prop :=
     record.isLast = if Address.toNat record.index + 1 = wordCount node.bytes then 1 else 0
 
 def WordRecord.encode (pointer : ℕ) (bytes : Bytes) (index : ℕ) : WordRecord (ZMod p) :=
-  ⟨Address.ofNat pointer, Address.ofNat index, bitVecToWord (wordValue bytes index),
+  ⟨Address.ofNat pointer, Address.ofNat index, Word.ofBitVec64 (wordValue bytes index),
     if index + 1 = wordCount bytes then 1 else 0⟩
 
 variable [Fact (2 ^ 17 < p)]
@@ -48,7 +48,7 @@ variable [Fact (2 ^ 17 < p)]
 theorem WordRecord.encode_valid (pointer : ℕ) (bytes : Bytes) (index : ℕ)
     (positive : 0 < pointer) (bound : pointer < 2 ^ 48) :
     (encode (p := p) pointer bytes index).Valid := by
-  refine ⟨Address.bounded_ofNat _, ?_, Address.bounded_ofNat _, isU64_bitVecToWord _, ?_⟩
+  refine ⟨Address.bounded_ofNat _, ?_, Address.bounded_ofNat _, Word.isU64_ofBitVec64 _, ?_⟩
   · simpa only [encode, Address.toNat_ofNat _ bound] using positive
   · simp only [encode]
     split_ifs <;> simp
@@ -60,7 +60,7 @@ theorem WordRecord.encode_binds {store : Store} {pointer : ℕ} {node : Node}
   refine ⟨node, ?_, ?_, ?_, ?_⟩
   · simpa only [encode, Address.toNat_ofNat _ bound] using read
   · simpa only [encode, Address.toNat_ofNat _ fits] using position
-  · simp only [encode, Address.toNat_ofNat _ fits, toBitVec64_bitVecToWord]
+  · simp only [encode, Address.toNat_ofNat _ fits, Word.toBitVec64_ofBitVec64]
   · simp only [encode, Address.toNat_ofNat _ fits]
 
 omit [Fact (2 ^ 17 < p)] in

@@ -107,7 +107,7 @@ theorem rows_of_packet (h : WritePacket.Header (ZMod p))
 
 /-- Actual released ECALL operands embedded in the header and the native source words. -/
 @[expose] def headerOfCall (clock : ℕ) (call : CoreSyscallEvent) (length : BitVec 64) : WritePacket.Header (ZMod p) :=
-  ⟨Address.ofNat clock, bitVecToWord call.arg1, bitVecToWord call.arg2, bitVecToWord length⟩
+  ⟨Address.ofNat clock, Word.ofBitVec64 call.arg1, Word.ofBitVec64 call.arg2, Word.ofBitVec64 length⟩
 
 /-- From a successful `read?`, construct honest span/word rows and an exhaustive physical
 walk without any premise about compiler readiness or the values of the reads. -/
@@ -115,17 +115,17 @@ theorem rows_of_read {before : SailState} {call : CoreSyscallEvent} {length : Bi
     (observed : WriteObservations.read? before call = some (length, buffer)) (clock : ℕ) :
     let h := headerOfCall (p := p) clock call length
     let span := Span.populate h
-    let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+    let words := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
     span.Honest ∧ (∀ row ∈ words, row.Honest) ∧
       Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
       ∀ i, (words[i]?).map Step.read = (buffer[i]?).map (fun value =>
-        ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), h.clock, bitVecToWord value⟩) := by
+        ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), h.clock, Word.ofBitVec64 value⟩) := by
   obtain ⟨_, _, lo, hi, n, _⟩ := WriteObservations.read?_eq_some_iff.mp observed
-  have vals (word : BitVec 64) : (bitVecToWord (p := p) word).toNat = word.toNat := by
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+  have vals (word : BitVec 64) : (Word.ofBitVec64 (p := p) word).toNat = word.toNat := by
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
   have rows := rows_of_packet (headerOfCall (p := p) clock call length)
-    (isU64_bitVecToWord _) (isU64_bitVecToWord _) (by simpa [headerOfCall, vals] using lo)
-    (by simpa [headerOfCall, vals] using hi) (buffer.map bitVecToWord)
+    (Word.isU64_ofBitVec64 _) (Word.isU64_ofBitVec64 _) (by simpa [headerOfCall, vals] using lo)
+    (by simpa [headerOfCall, vals] using hi) (buffer.map Word.ofBitVec64)
     (by simpa [headerOfCall, vals] using n)
   simpa only [headerOfCall, vals, List.getElem?_map, Option.map_map, Function.comp_def] using rows
 
@@ -141,11 +141,11 @@ theorem rows_of_admissibleExecution {limits : ResourceLimits} {image : ProgramIm
       WriteObservations.read? current.sail call = some (len, buffer) ∧
       let header := headerOfCall (p := p) current.clock call len
       let span := Span.populate header
-      let words := wordSteps header.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+      let words := wordSteps header.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
       span.Honest ∧ (∀ row ∈ words, row.Honest) ∧
         Multiset.Walk.IsWalk (fun r : Step (ZMod p) => (r.source, r.target)) span.source span.target words ∧
         ∀ i, (words[i]?).map Step.read = (buffer[i]?).map (fun value =>
-          ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), header.clock, bitVecToWord value⟩) := by
+          ⟨Address.ofNat (8 * (call.arg2.toNat / 8 + i)), header.clock, Word.ofBitVec64 value⟩) := by
   obtain ⟨current, _, frontier, len, buffer, reached, _, _, observed, _⟩ :=
     WriteObservations.of_admissibleExecution run atEvent write
   exact ⟨current, frontier, len, buffer, reached, observed, rows_of_read observed current.clock⟩

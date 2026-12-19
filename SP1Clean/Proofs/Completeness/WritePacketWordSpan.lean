@@ -36,11 +36,11 @@ theorem footprint_of_read [Fact (2^17 < p)] {before : SailState} {call : CoreSys
   have valid : packet.span.Valid := (WriteBuffer.rows_of_read (p := p) read call.clock).1.1
   obtain ⟨_,_,_,_,_,_,_,_,first,stop⟩ := valid
   have addr : packet.span.header.address.toNat = call.arg2.toNat := by
-    change (bitVecToWord (p := p) call.arg2).toNat = _
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
+    change (Word.ofBitVec64 (p := p) call.arg2).toNat = _
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _),Word.toBitVec64_ofBitVec64]
   have size : packet.span.header.length.toNat = len.toNat := by
-    change (bitVecToWord (p := p) len).toNat = _
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
+    change (Word.ofBitVec64 (p := p) len).toNat = _
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _),Word.toBitVec64_ofBitVec64]
   rw [addr,size] at stop
   rw [addr] at first
   obtain ⟨_,_,_,_,count,_⟩ := WriteObservations.read?_eq_some_iff.mp read
@@ -104,7 +104,7 @@ theorem footprint_keys [Fact (2^17 < p)] {limits : ResourceLimits} {image : Prog
   change words.length = (call.arg2.toNat % 8 + len.toNat + 7) / 8 at count
   rw [footprint_of_read read]
   let first := call.arg2.toNat / 8
-  change (WriteBuffer.wordSteps _ first (words.map bitVecToWord)).map _ = _
+  change (WriteBuffer.wordSteps _ first (words.map Word.ofBitVec64)).map _ = _
   rw [WriteBuffer.wordSteps_keys _ _ _ (by rw [List.length_map]; dsimp only [first]; omega),List.length_map]
   apply congrArg (List.map (8 * ·))
   change List.range' first words.length = (MemorySpan.mk (first*8) (words.length*8)).cells

@@ -29,7 +29,7 @@ namespace SP1CleanTest.Core.HostControl
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
 def word (value : ℕ) : Word SP1Field :=
-  Semantics.bitVecToWord (BitVec.ofNat 64 value)
+  Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def call (halt : Bool) (arg1 arg2 : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, 1, word (if halt then 0 else 3), word arg1, word arg2, 0⟩
@@ -105,7 +105,7 @@ def joint (halt : Bool) (arg1 arg2 : ℕ) : Bool :=
     selected "SP1HostExit" target.2 ==
       (if halt then [("SP1HostExit", (toElements (word arg1)).toList, 1)] else []) &&
     selected "SP1HostExit" source.2 == [] &&
-    selected "SP1Exit" source.2 == (if halt then [("SP1Exit", [arg1], 1)] else []) &&
+    selected "SP1Exit" source.2 == (if halt then [("SP1Exit", [(arg1 : SP1Field)], 1)] else []) &&
     (selected "SP1Memory" source.2).length == 6 && selected "SP1Memory" target.2 == []
 
 /-- Actual instruction/handler rows cancel their handoff; only the HALT instruction sends Exit. -/

@@ -28,7 +28,7 @@ namespace SP1CleanTest.Core.HostHintLength
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics HostChecks
 
-def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def host (hints : List Bytes) : HostState :=
   { io := ⟨hints, [4, 5]⟩, committed := Vector.replicate 8 17, deferred := Vector.replicate 8 19,

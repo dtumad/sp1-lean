@@ -34,7 +34,7 @@ def evaluate (deferred : Bool) (slot : Fin 8) (input : Inputs SP1Field)
     (toElements input).toList corrupt
 
 def word (value : ℕ) : Word SP1Field :=
-  Semantics.bitVecToWord (BitVec.ofNat 64 value)
+  Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def call (deferred : Bool) (slot : Fin 8) (clock value : ℕ) : HostCallChip.Message SP1Field :=
   ⟨0, clock, codeWord deferred, slotWord slot, word value, codeWord deferred⟩

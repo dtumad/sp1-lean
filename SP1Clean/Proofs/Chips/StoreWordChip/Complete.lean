@@ -71,10 +71,10 @@ private lemma MemoryEvent.toStoreWordInputs_store_value (e : MemoryEvent) :
       = storeWordValue e.prevMem e.prevA e.addr := rfl
 
 private lemma MemoryEvent.toStoreWordInputs_prev_value (e : MemoryEvent) :
-    (e.toStoreWordInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+    (e.toStoreWordInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 private lemma MemoryEvent.toStoreWordInputs_op_a_value (e : MemoryEvent) :
-    (e.toStoreWordInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
+    (e.toStoreWordInputs (p := p)).adapter.op_a_memory.prev_value = Word.ofNat e.prevA := rfl
 
 end SP1Clean.TraceGen
 
@@ -115,30 +115,30 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
     rw [ZMod.val_natCast_of_lt (by rw [storeWordOffsetBit]; omega)]
   -- the two address branches, as one disjunction over the offset bit and the four merged limbs
   have hsel : (((storeWordOffsetBit e.addr : ℕ) : ZMod p) = 0
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[0] = (wordOfNat (p := p) e.prevA)[0]
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[1] = (wordOfNat (p := p) e.prevA)[1]
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[2] = (wordOfNat (p := p) e.prevMem)[2]
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[3] = (wordOfNat (p := p) e.prevMem)[3])
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[0] = (Word.ofNat (p := p) e.prevA)[0]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[1] = (Word.ofNat (p := p) e.prevA)[1]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[2] = (Word.ofNat (p := p) e.prevMem)[2]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[3] = (Word.ofNat (p := p) e.prevMem)[3])
       ∨ (((storeWordOffsetBit e.addr : ℕ) : ZMod p) = 1
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[0] = (wordOfNat (p := p) e.prevMem)[0]
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[1] = (wordOfNat (p := p) e.prevMem)[1]
-        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[2] = (wordOfNat (p := p) e.prevA)[0]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[0] = (Word.ofNat (p := p) e.prevMem)[0]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[1] = (Word.ofNat (p := p) e.prevMem)[1]
+        ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[2] = (Word.ofNat (p := p) e.prevA)[0]
         ∧ (storeWordValue (p := p) e.prevMem e.prevA e.addr)[3]
-            = (wordOfNat (p := p) e.prevA)[1]) := by
+            = (Word.ofNat (p := p) e.prevA)[1]) := by
     by_cases hlow : e.addr % 8 < 4
     · refine Or.inl ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [storeWordOffsetBit, Nat.div_eq_of_lt hlow, Nat.cast_zero]
-      · rw [storeWordValue, ite_eq_left hlow, wordOfNat_zero]; simp
-      · rw [storeWordValue, ite_eq_left hlow, wordOfNat_one]; simp
-      · rw [storeWordValue, ite_eq_left hlow, wordOfNat_two]; simp
-      · rw [storeWordValue, ite_eq_left hlow, wordOfNat_three]; simp
+      · rw [storeWordValue, ite_eq_left hlow, Word.ofNat_limb0]; simp
+      · rw [storeWordValue, ite_eq_left hlow, Word.ofNat_limb1]; simp
+      · rw [storeWordValue, ite_eq_left hlow, Word.ofNat_limb2]; simp
+      · rw [storeWordValue, ite_eq_left hlow, Word.ofNat_limb3]; simp
     · refine Or.inr ⟨?_, ?_, ?_, ?_, ?_⟩
       · rw [storeWordOffsetBit, show e.addr % 8 / 4 = 1 from by omega, Nat.cast_one]
-      · rw [storeWordValue, ite_eq_right hlow, wordOfNat_zero]; simp
-      · rw [storeWordValue, ite_eq_right hlow, wordOfNat_one]; simp
-      · rw [storeWordValue, ite_eq_right hlow, wordOfNat_zero]; simp
-      · rw [storeWordValue, ite_eq_right hlow, wordOfNat_one]; simp
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, Or.inr rfl, ⟨?_, ?_, ?_, ?_⟩,
+      · rw [storeWordValue, ite_eq_right hlow, Word.ofNat_limb0]; simp
+      · rw [storeWordValue, ite_eq_right hlow, Word.ofNat_limb1]; simp
+      · rw [storeWordValue, ite_eq_right hlow, Word.ofNat_limb0]; simp
+      · rw [storeWordValue, ite_eq_right hlow, Word.ofNat_limb1]; simp
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, Or.inr rfl, ⟨?_, ?_, ?_, ?_⟩,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     memoryAccess_spec h.clk_mod h.clk_lt h.prevTsMem_lt,
     iTypeReaderImmutable_spec h.clk_mod h.opA_lt h.prevA_x0 h.prevTsA_lt h.prevTsB_lt _ _ _ _,

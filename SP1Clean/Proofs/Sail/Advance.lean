@@ -406,7 +406,7 @@ theorem advance_of_rtypew {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s 
 /-- **The I-type chip `advance` — RowView-generic, one call per chip and immediate ALU op** (`AddiChip`,
 and the immediate forms of Bitwise/Lt). The I-type twin of `advance_of_rtype`: straight-line, one register
 read (`rs1` → `op_b`), and the `op_c` column is the sign-extended immediate (`imm_c = 1`), whose 64-bit
-value the round-trip `toBitVec64_bitVecToWord` recovers. Feeds the shared `advance_write_core` with
+value the round-trip `Word.toBitVec64_ofBitVec64` recovers. Feeds the shared `advance_write_core` with
 `itype_execute_reaches op`; the only per-chip inputs are `op` and the `Spec`-derived write identity `hval`
 (`rdWrite = execute_ITYPE_pure op_b op_c op`). -/
 theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : iop)
@@ -434,8 +434,8 @@ theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = imm.signExtend 64 := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_ITYPE_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64) op := by
     rw [hval, himmbind]
@@ -453,7 +453,7 @@ theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
 
 /-- The 64-bit shift-immediate `advance`.  Unlike ordinary I-type ALU instructions, Sail represents
 these with `.SHIFTIOP` and a six-bit immediate.  The committed Program operand is still a 64-bit word;
-decode and the `bitVecToWord` round trip recover its low six bits exactly. -/
+decode and the `Word.ofBitVec64` round trip recover its low six bits exactly. -/
 theorem advance_of_shiftitype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (op : sop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -487,8 +487,8 @@ theorem advance_of_shiftitype {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
     rw [hopa', h0]
     simp
   have himmbind : (Word.toBitVec64 r.adapter.op_c).setWidth 6 = shamt := by
-    rw [show r.adapter.op_c = bitVecToWord (shamt.setWidth 64) from hopc,
-      toBitVec64_bitVecToWord]
+    rw [show r.adapter.op_c = Word.ofBitVec64 (shamt.setWidth 64) from hopc,
+      Word.toBitVec64_ofBitVec64]
     simp
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_SHIFTIOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op := by
@@ -540,8 +540,8 @@ theorem advance_of_shiftiwtype {prog : GuestProgram} {r : Trace.RowView (ZMod p)
     rw [hopa', h0]
     simp
   have himmbind : (Word.toBitVec64 r.adapter.op_c).setWidth 5 = shamt := by
-    rw [show r.adapter.op_c = bitVecToWord (shamt.setWidth 64) from hopc,
-      toBitVec64_bitVecToWord]
+    rw [show r.adapter.op_c = Word.ofBitVec64 (shamt.setWidth 64) from hopc,
+      Word.toBitVec64_ofBitVec64]
     simp
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_SHIFTIWOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op := by
@@ -588,8 +588,8 @@ theorem advance_of_addiw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = imm.signExtend 64 := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_ADDIW_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64) := by
     rw [hval, himmbind]
@@ -608,7 +608,7 @@ theorem advance_of_addiw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
 /-- **The U-type chip `advance` — RowView-generic** (`UTypeChip`, LUI/AUIPC). No register reads (`imm_b =
 imm_c = 1`); the write value is the immediate (LUI) or pc-relative (AUIPC), the latter reading the pc through
 the shared core's **pc-frame** `hexec`. The chip supplies `hval` as a function of *the immediate its `op_b`
-column encodes* — the decode (`decodesUType`) hands back that immediate (`op_b = bitVecToWord
+column encodes* — the decode (`decodesUType`) hands back that immediate (`op_b = Word.ofBitVec64
 ((imm.signExtend 64) <<< 12)`), and the chip's `immOf`/`RV64.lui`/`RV64.auipc` facts discharge it. -/
 theorem advance_of_utype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : uop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -619,7 +619,7 @@ theorem advance_of_utype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
     (hnonX0 : r.adapter.op_a ≠ 0)
     (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
     (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hval : ∀ imm : BitVec 20, r.adapter.op_b = bitVecToWord ((imm.signExtend 64) <<< 12) →
+    (hval : ∀ imm : BitVec 20, r.adapter.op_b = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) →
       Word.toBitVec64 r.rdWrite = execute_UTYPE_pure op (rcvPcOf (stateAccess r)) imm)
     (hwrites : r.commit.writesReg = true := by rfl)
     (hnomem : r.commit.memWrite = none := by rfl) :
@@ -833,7 +833,7 @@ theorem advance_of_jal {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : S
     (himmc : r.adapter.imm_c = 1)
     (hnonX0 : r.adapter.op_a ≠ 0)
     (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = bitVecToWord (imm.signExtend 64) →
+    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = Word.ofBitVec64 (imm.signExtend 64) →
        sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
     (hlink : Word.toBitVec64 r.rdWrite = rcvPcOf (stateAccess r) + 4#64)
     (hwrites : r.commit.writesReg = true := by rfl)
@@ -872,7 +872,7 @@ theorem advance_of_jalr {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : 
     (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
     (hnonX0 : r.adapter.op_a ≠ 0)
     (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = bitVecToWord (imm.signExtend 64) →
+    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) →
        sndPcOf (stateAccess r)
          = BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
              + sign_extend (m := 64) imm) 0 0#1)
@@ -1306,7 +1306,7 @@ theorem advance_of_jal_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s 
     (himmc : r.adapter.imm_c = 1)
     (hopa0 : r.adapter.op_a = 0)
     (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = bitVecToWord (imm.signExtend 64) →
+    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = Word.ofBitVec64 (imm.signExtend 64) →
       sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
     (hnowrite : r.commit.writesReg = false := by rfl)
     (hnomem : r.commit.memWrite = none := by rfl) :
@@ -1350,7 +1350,7 @@ theorem advance_of_jalr_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s
     (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
     (hopa0 : r.adapter.op_a = 0)
     (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = bitVecToWord (imm.signExtend 64) →
+    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) →
       sndPcOf (stateAccess r) =
         BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
           + sign_extend (m := 64) imm) 0 0#1)
@@ -1606,8 +1606,8 @@ theorem advance_of_load_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod p)
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat + 1 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
   have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -1832,8 +1832,8 @@ theorem advance_of_load_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod p)
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 2 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -1899,8 +1899,8 @@ theorem advance_of_load_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod p)
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 4 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -1982,8 +1982,8 @@ theorem advance_of_load_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod p)
   have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
   have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 8 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -2202,8 +2202,8 @@ theorem advance_of_load_x0_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod
     exact regidx_bv_inj hh
   subst hrd0
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat + 1 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
   have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -2261,8 +2261,8 @@ theorem advance_of_load_x0_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod
     exact regidx_bv_inj hh
   subst hrd0
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 2 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -2329,8 +2329,8 @@ theorem advance_of_load_x0_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod
     exact regidx_bv_inj hh
   subst hrd0
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 4 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
@@ -2411,8 +2411,8 @@ theorem advance_of_load_x0_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod
     exact regidx_bv_inj hh
   subst hrd0
   have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
       + BitVec.signExtend 64 imm).toNat % 8 = 0 := by rw [← himmbind]; exact h_aligned
   have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value

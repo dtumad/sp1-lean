@@ -29,7 +29,7 @@ open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat
 #guard_msgs in
 #assert_exportable (wordComponent (p := SP1Prime)).circuit
 
-def natWord (n : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 n)
+def natWord (n : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 n)
 
 def header (clock address length : ℕ) : WritePacket.Header SP1Field :=
   ⟨Address.ofNat clock, natWord 13, natWord address, natWord length⟩

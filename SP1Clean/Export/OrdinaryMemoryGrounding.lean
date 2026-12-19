@@ -66,8 +66,8 @@ theorem pulls_source {program : GuestProgram} {located : LocatedTransition} {vie
   have member : t.touch ∈ result.plan := (compileInstructionEvent?_stamped_touches made) ▸ List.mem_map_of_mem used
   have source := (runs.ordinary_words (instructionAccessPlan_wellFormed plan) member).1
   change locContent located.source (MemoryMsg.locOf (operandPredecessor t).toMemoryMsg) =
-    some (Word.toBitVec64 (wordOfNat t.touch.pulled.toNat : Word SP1Field))
-  rw [entry_location _ t.touch.loc rfl (canonical _ used), toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    some (Word.toBitVec64 (Word.ofNat t.touch.pulled.toNat : Word SP1Field))
+  rw [entry_location _ t.touch.loc rfl (canonical _ used), Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
   exact source
 
 end SP1Clean.Export.OrdinaryMemoryTransfers

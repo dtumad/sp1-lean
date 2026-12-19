@@ -88,7 +88,7 @@ theorem language_iff (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
     rw [fields] at member
     let m := s.applyPatch ((slots.map (encodeSlot (p := p))).toList.filterMap decodeSlot)
     have same : m.Equivalent t := MemorySnapshot.equivalent_of_reads fun q h => by
-      rw [← read_decodes (p := p) s _ q h, read_encoded s t opened q h, Semantics.toBitVec64_bitVecToWord]
+      rw [← read_decodes (p := p) s _ q h, read_encoded s t opened q h, Word.toBitVec64_ofBitVec64]
     rw [ByteMemory.fixedTable_spec] at member ⊢
     exact (ByteMemory.intervals_congr ((ByteMemory.agreesBelow_iff ..).mpr same.2)) ▸ member
   · intro member

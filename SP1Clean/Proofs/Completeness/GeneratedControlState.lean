@@ -17,7 +17,7 @@ namespace SP1Clean.TraceGen.GeneratedInstructionView
 open Circuit Air.Flat Channels Soundness Machine Semantics
 
 private abbrev targetLimbs (n : ℕ) : Vector SP1Field 3 :=
-  #v[(wordOfNat n)[0],(wordOfNat n)[1],(wordOfNat n)[2]]
+  #v[(Word.ofNat n)[0],(Word.ofNat n)[1],(Word.ofNat n)[2]]
 
 private theorem active_post (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
     (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) :
@@ -37,8 +37,8 @@ private theorem jal_next (e : JTypeEvent) (valid : InstructionChipId.jal.Valid e
   exact congrArg (fun w : Word SP1Field => #v[w[0],w[1],w[2]]) word
 
 private theorem cleared_limbs (n : ℕ) :
-    #v[(wordOfNat (p := SP1Prime) n)[0] - ((n % 2 : ℕ) : SP1Field),
-       (wordOfNat n)[1],(wordOfNat n)[2]] = targetLimbs (n - n % 2) := by
+    #v[(Word.ofNat (p := SP1Prime) n)[0] - ((n % 2 : ℕ) : SP1Field),
+       (Word.ofNat n)[1],(Word.ofNat n)[2]] = targetLimbs (n - n % 2) := by
   have low : n % 2 ≤ n % 65536 := by omega
   have zero : n % 65536 - n % 2 = (n - n % 2) % 65536 := by omega
   have one : n / 65536 = (n - n % 2) / 65536 := by omega
@@ -88,7 +88,7 @@ private theorem selected_push (clock pc target : ℕ) (view : Trace.RowView SP1F
   unfold statePushOfView stateAccess StateRecord.toMessage
   rw [StateMsg.mk.injEq]
   simp [next,same,targetLimbs,cpuStateCols_clk_high,Nat.shiftRight_eq_div_pow,clkLow_eq,
-    StateRecord.canonical,StateRecord.selected,wordOfNat_zero,wordOfNat_one,wordOfNat_two]
+    StateRecord.canonical,StateRecord.selected,Word.ofNat_limb0,Word.ofNat_limb1,Word.ofNat_limb2]
 
 /-- The State push of an installed, generated receipt row contains the exact raw clock
 and selected PC of its routed event, for every ordinary instruction chip. -/

@@ -295,7 +295,7 @@ theorem memoryBump_spec {e : MemoryBumpEvent} (h : e.WellFormed) :
         = ((e.currTs % 2 ^ 24 % 2 ^ 16 + e.currTs % 2 ^ 24 / 2 ^ 16 * 65536 : ℕ) : ZMod p) := by
           push_cast; ring
       _ = ((e.currTs % 2 ^ 24 : ℕ) : ZMod p) := by rw [hnat]
-  refine ⟨wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega
   · rw [ZMod.val_natCast_of_lt (by omega)]; omega

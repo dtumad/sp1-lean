@@ -139,8 +139,8 @@ theorem at_complete {image : ProgramImage} {source target : ExecutionSnapshot} {
         simp only [ite_eq_left read, Option.toList_some, List.mem_cons, List.not_mem_nil, or_false,
           List.flatMap_cons, List.flatMap_nil, List.append_nil, Row.nodes, Row.words, List.cons_append, List.nil_append]
         have arg : call.arg2 = exec.arg2 := by rw [eventEq]; rfl
-        have sameLength : Word.toNat (bitVecToWord (p := SP1Prime) exec.arg2) = exec.arg2.toNat := by
-          rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _),toBitVec64_bitVecToWord]
+        have sameLength : Word.toNat (Word.ofBitVec64 (p := SP1Prime) exec.arg2) = exec.arg2.toNat := by
+          rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _),Word.toBitVec64_ofBitVec64]
         refine ⟨fun _ eq => eq ▸ valid.1, ?_, ?_, ?_⟩
         · apply congrArg some
           refine demand_eq nodes ?_

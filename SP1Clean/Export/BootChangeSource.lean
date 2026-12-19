@@ -21,8 +21,8 @@ open Air.Flat Circuit Semantics FinalMemoryChange
 abbrev Origin := ProvablePair field WordIntervalRow
 
 private def register (s : MemorySnapshot) (i : Fin 32) : Origin SP1Field :=
-  (0, ⟨bitVecToWord (BitVec.ofNat 64 i.val), bitVecToWord (BitVec.ofNat 64 (i.val + 1)),
-    bitVecToWord s.registers[i]⟩)
+  (0, ⟨Word.ofBitVec64 (BitVec.ofNat 64 i.val), Word.ofBitVec64 (BitVec.ofNat 64 (i.val + 1)),
+    Word.ofBitVec64 s.registers[i]⟩)
 
 /-- The entire 48-bit address window, including addresses below the register cutoff. -/
 def bank (s : MemorySnapshot) : List (Origin SP1Field) :=
@@ -128,27 +128,27 @@ theorem bounds (s : MemorySnapshot) {tag : SP1Field} {r : WordIntervalRow SP1Fie
   rcases List.mem_append.mp mem with left | right
   · obtain ⟨i, eq⟩ := List.mem_ofFn.mp left
     obtain ⟨_, rfl⟩ := Prod.mk.inj eq
-    exact ⟨isU64_bitVecToWord _, isU64_bitVecToWord _⟩
+    exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _⟩
   · obtain ⟨a, _, eq⟩ := List.mem_map.mp right
     obtain ⟨_, rfl⟩ := Prod.mk.inj eq
-    exact ⟨isU64_bitVecToWord _, isU64_bitVecToWord _⟩
+    exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _⟩
 
 private theorem reg_read (s : MemorySnapshot) (i : Fin 32) (a : Word SP1Field) (addr : Word.isU64 a)
     (inside : Inside a (register s i).2) :
     ∃ q : MemLoc, encode q = Key.mk (register s i).1 a ∧ q.busAddress < 2^48 ∧
-      bitVecToWord (s.read q) = (register s i).2.value := by
+      Word.ofBitVec64 (s.read q) = (register s i).2.value := by
   simp only [register, Inside, endpoint_toNat i.val (by omega),
     endpoint_toNat (i.val + 1) (by omega)] at inside
   have idx : (BitVec.ofNat 5 i.val).toNat = i.val := Nat.mod_eq_of_lt i.isLt
   refine ⟨.reg (BitVec.ofNat 5 i.val), ?_, ?_, ?_⟩
   · simp only [register, encode, MemLoc.busAddress, idx, Key.mk.injEq, true_and]
-    exact Word.eq_of_toNat_eq (isU64_bitVecToWord _) addr ((endpoint_toNat _ (by omega)).trans (by omega))
+    exact Word.eq_of_toNat_eq (Word.isU64_ofBitVec64 _) addr ((endpoint_toNat _ (by omega)).trans (by omega))
   · rw [MemLoc.busAddress, idx]; omega
   · simp only [MemorySnapshot.read, idx, register, Fin.getElem_fin]
 
 private theorem word_of_read (w : Word SP1Field) (b : BitVec 64) (canonical : Word.isU64 w)
-    (eq : Word.toBitVec64 w = b) : bitVecToWord b = w :=
-  Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) canonical ((toBitVec64_bitVecToWord b).trans eq.symm)
+    (eq : Word.toBitVec64 w = b) : Word.ofBitVec64 b = w :=
+  Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) canonical ((Word.toBitVec64_ofBitVec64 b).trans eq.symm)
 
 private theorem address_cell (a : Nat) (bound : a + 8 ≤ 2^45 * 8) (aligned : a % 8 = 0) :
     ∃ cell : RamCell, cell.toNat * 8 = a := by
@@ -159,13 +159,13 @@ private theorem address_cell (a : Nat) (bound : a + 8 ≤ 2^45 * 8) (aligned : a
 private theorem ram_read (s : MemorySnapshot) (r : WordIntervalRow SP1Field) (a : Word SP1Field)
     (member : (sourceTable s).Spec r) (addr : Word.isU64 a) (aligned : Word.toNat a % 8 = 0)
     (inside : Inside a r) :
-    ∃ q : MemLoc, encode q = Key.mk 1 a ∧ q.busAddress < 2^48 ∧ bitVecToWord (s.read q) = r.value := by
+    ∃ q : MemLoc, encode q = Key.mk 1 a ∧ q.busAddress < 2^48 ∧ Word.ofBitVec64 (s.read q) = r.value := by
   obtain ⟨bound, canonical, eq⟩ := s.memory.wordTable_read (2^45) "sp1.boot.change_source"
     (by decide) r member (Word.toNat a) aligned inside
   obtain ⟨cell, address⟩ := address_cell _ bound aligned
   refine ⟨.ram cell, ?_, ?_, ?_⟩
   · simp only [encode, MemLoc.busAddress, address, Key.mk.injEq, true_and]
-    exact Word.eq_of_toNat_eq (isU64_bitVecToWord _) addr (endpoint_toNat _ (by omega))
+    exact Word.eq_of_toNat_eq (Word.isU64_ofBitVec64 _) addr (endpoint_toNat _ (by omega))
   · rw [MemLoc.busAddress, address]; omega
   · rw [MemorySnapshot.read, address]
     exact word_of_read _ _ canonical eq
@@ -175,7 +175,7 @@ including the distinction between register zero and the aligned word at RAM zero
 theorem read (s : MemorySnapshot) {k : Key SP1Field} {r : WordIntervalRow SP1Field}
     (mem : (k.ram, r) ∈ bank s) (addr : Word.isU64 k.address)
     (aligned : k.ram = 1 → Word.toNat k.address % 8 = 0) (inside : Inside k.address r) :
-    ∃ q : MemLoc, encode q = k ∧ q.busAddress < 2^48 ∧ bitVecToWord (s.read q) = r.value := by
+    ∃ q : MemLoc, encode q = k ∧ q.busAddress < 2^48 ∧ Word.ofBitVec64 (s.read q) = r.value := by
   rcases k with ⟨tag, a⟩
   rcases List.mem_append.mp mem with left | right
   · obtain ⟨i, eq⟩ := List.mem_ofFn.mp left

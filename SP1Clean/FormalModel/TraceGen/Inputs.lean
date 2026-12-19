@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.FormalModel.TraceGen.Events
 public import SP1Clean.FormalModel.Contracts.Chips
 public import SP1Clean.Circuits.Types.MemoryAccess
@@ -52,31 +53,6 @@ variable {p : ℕ}
 
 /-! ## Column blocks -/
 
-/-- The four little-endian u16 limbs of a natural number, as field elements — the committed form
-of every 64-bit value in a row.
-
-(A duplicate of `SP1Clean.DivRemChip.wordOfNat`, which is chip-scoped and sits three layers above
-this one. The shared home for both is `Math/Word.lean`; hoisting it there is a follow-up, since
-that file is imported by essentially the whole project.) -/
-@[expose] def wordOfNat (n : ℕ) : Word (ZMod p) :=
-  #v[((n % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
-     ((n / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p)]
-
--- The four limb projections, as `rfl`-lemmas. Deliberately not `@[simp]`, for the same reason the
--- block projections below are not: the memory chips read individual RAM limbs out of a built word
--- (the sub-word selection gates), and they should do so by citing one of these rather than by
--- normalizing the word.
-lemma wordOfNat_zero (n : ℕ) : (wordOfNat (p := p) n)[0] = ((n % 2 ^ 16 : ℕ) : ZMod p) := rfl
-
-lemma wordOfNat_one (n : ℕ) :
-    (wordOfNat (p := p) n)[1] = ((n / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p) := rfl
-
-lemma wordOfNat_two (n : ℕ) :
-    (wordOfNat (p := p) n)[2] = ((n / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p) := rfl
-
-lemma wordOfNat_three (n : ℕ) :
-    (wordOfNat (p := p) n)[3] = ((n / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p) := rfl
-
 /-- SP1's `CPUState::populate`: the clock as `clk_high`/`clk_16_24`/`clk_0_16` and the program
 counter as three u16 limbs. -/
 @[expose] def cpuStateCols (clk pc : ℕ) : Circuits.Types.CPUState (ZMod p) where
@@ -123,13 +99,13 @@ the strictly-positive gap between the previous access and this one. -/
 plus the previous-access timestamp block. `currTs` is the clock of *this* row's access to the
 register (`clk + 4` for the `op_a` write, `clk + 3` / `clk + 2` for the `op_b` / `op_c` reads). -/
 @[expose] def registerAccessCols (value prevTs currTs : ℕ) : Circuits.Types.RegisterAccessCols (ZMod p) where
-  prev_value := wordOfNat value
+  prev_value := Word.ofNat value
   access_timestamp :=
     { prev_low := ((prevLowOf prevTs currTs : ℕ) : ZMod p)
       diff_low_limb := ((diffLowOf prevTs currTs : ℕ) : ZMod p) }
 
 lemma registerAccessCols_prev_value (value prevTs currTs : ℕ) :
-    (registerAccessCols (p := p) value prevTs currTs).prev_value = wordOfNat value := rfl
+    (registerAccessCols (p := p) value prevTs currTs).prev_value = Word.ofNat value := rfl
 
 lemma registerAccessCols_prev_low (value prevTs currTs : ℕ) :
     (registerAccessCols (p := p) value prevTs currTs).access_timestamp.prev_low
@@ -165,7 +141,7 @@ two comparison halves `memCompareLow` selects. Committed as the limb pair
 access's two clock halves, the comparison selector, and the gap's two limbs. `currTs` is this row's
 RAM access clock (`clk + 1`, `MemoryAccessPosition::Memory = 1`). -/
 @[expose] def memoryAccessCols (value prevTs currTs : ℕ) : Circuits.Types.MemoryAccessCols (ZMod p) where
-  prev_value := wordOfNat value
+  prev_value := Word.ofNat value
   access_timestamp :=
     { prev_high := ((prevTs >>> 24 : ℕ) : ZMod p)
       prev_low := ((prevTs % 2 ^ 24 : ℕ) : ZMod p)
@@ -174,7 +150,7 @@ RAM access clock (`clk + 1`, `MemoryAccessPosition::Memory = 1`). -/
       diff_high_limb := ((memDiffOf prevTs currTs / 2 ^ 16 : ℕ) : ZMod p) }
 
 lemma memoryAccessCols_prev_value (value prevTs currTs : ℕ) :
-    (memoryAccessCols (p := p) value prevTs currTs).prev_value = wordOfNat value := rfl
+    (memoryAccessCols (p := p) value prevTs currTs).prev_value = Word.ofNat value := rfl
 
 lemma memoryAccessCols_prev_high (value prevTs currTs : ℕ) :
     (memoryAccessCols (p := p) value prevTs currTs).access_timestamp.prev_high
@@ -240,7 +216,7 @@ a committed word (`self.op_c_imm = Word::from(record.op_c)`) — no `op_c` regis
   op_a_0 := if e.opA = 0 then 1 else 0
   op_b := ((e.opB : ℕ) : ZMod p)
   op_b_memory := registerAccessCols e.b e.prevTsB (e.clk + 3)
-  op_c_imm := wordOfNat e.imm
+  op_c_imm := Word.ofNat e.imm
 
 lemma iTypeReaderCols_op_a (e : ITypeEvent) :
     (iTypeReaderCols (p := p) e).op_a = ((e.opA : ℕ) : ZMod p) := rfl
@@ -256,7 +232,7 @@ lemma iTypeReaderCols_op_b_memory (e : ITypeEvent) :
     (iTypeReaderCols (p := p) e).op_b_memory = registerAccessCols e.b e.prevTsB (e.clk + 3) := rfl
 
 lemma iTypeReaderCols_op_c_imm (e : ITypeEvent) :
-    (iTypeReaderCols (p := p) e).op_c_imm = wordOfNat e.imm := rfl
+    (iTypeReaderCols (p := p) e).op_c_imm = Word.ofNat e.imm := rfl
 
 /-! ## The `ALUTypeReader` block -/
 
@@ -266,7 +242,7 @@ file. On an immediate row (`imm_c = 1`) the populate copies the committed `op_c`
 `rs2` read record at `MemoryAccessPosition::C = 2`, exactly as the R-type adapter does. -/
 @[expose] def aluTypeOpCCols (e : ALUTypeEvent) : Circuits.Types.RegisterAccessCols (ZMod p) :=
   if e.immC = 1 then
-    { prev_value := wordOfNat e.opC, access_timestamp := { prev_low := 0, diff_low_limb := 0 } }
+    { prev_value := Word.ofNat e.opC, access_timestamp := { prev_low := 0, diff_low_limb := 0 } }
   else registerAccessCols e.c e.prevTsC (e.clk + 2)
 
 /-- On a register row the `op_c` block is the ordinary `rs2` read block, so every R-type lemma
@@ -284,7 +260,7 @@ word `Word::from(record.op_c)` plus the row-dependent access block above, and th
   op_a_0 := if e.opA = 0 then 1 else 0
   op_b := ((e.opB : ℕ) : ZMod p)
   op_b_memory := registerAccessCols e.b e.prevTsB (e.clk + 3)
-  op_c := wordOfNat e.opC
+  op_c := Word.ofNat e.opC
   op_c_memory := aluTypeOpCCols e
   imm_c := ((e.immC : ℕ) : ZMod p)
 
@@ -303,7 +279,7 @@ lemma aluTypeReaderCols_op_b_memory (e : ALUTypeEvent) :
       = registerAccessCols e.b e.prevTsB (e.clk + 3) := rfl
 
 lemma aluTypeReaderCols_op_c (e : ALUTypeEvent) :
-    (aluTypeReaderCols (p := p) e).op_c = wordOfNat e.opC := rfl
+    (aluTypeReaderCols (p := p) e).op_c = Word.ofNat e.opC := rfl
 
 lemma aluTypeReaderCols_op_c_memory (e : ALUTypeEvent) :
     (aluTypeReaderCols (p := p) e).op_c_memory = aluTypeOpCCols e := rfl
@@ -320,8 +296,8 @@ words — a J-type row makes no other register access. -/
   op_a := ((e.opA : ℕ) : ZMod p)
   op_a_memory := registerAccessCols e.prevA e.prevTsA (e.clk + 4)
   op_a_0 := if e.opA = 0 then 1 else 0
-  op_b_imm := wordOfNat e.immB
-  op_c_imm := wordOfNat e.immC
+  op_b_imm := Word.ofNat e.immB
+  op_c_imm := Word.ofNat e.immC
 
 lemma jTypeReaderCols_op_a (e : JTypeEvent) :
     (jTypeReaderCols (p := p) e).op_a = ((e.opA : ℕ) : ZMod p) := rfl
@@ -334,7 +310,7 @@ lemma jTypeReaderCols_op_a_memory (e : JTypeEvent) :
       = registerAccessCols e.prevA e.prevTsA (e.clk + 4) := rfl
 
 lemma jTypeReaderCols_op_b_imm (e : JTypeEvent) :
-    (jTypeReaderCols (p := p) e).op_b_imm = wordOfNat e.immB := rfl
+    (jTypeReaderCols (p := p) e).op_b_imm = Word.ofNat e.immB := rfl
 
 /-! ## Per-chip assembly
 

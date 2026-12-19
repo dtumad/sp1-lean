@@ -40,10 +40,6 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 
 /-! ## §0 Shared helpers -/
 
-/-- `wordOfBits` round-trips through `Word.toNat`. -/
-private lemma toNat_wordOfBits (x : BitVec 64) : Word.toNat (wordOfBits (p := p) x) = x.toNat := by
-  rw [← Word.toBitVec64_toNat (wordOfBits_isU64 x), wordOfBits_toBitVec64]
-
 omit [Fact (2 ^ 24 < p)] in
 /-- `populate_msb` as an indicator of the high bit of a u16 cell. -/
 private lemma populate_msb_eq_ite {a : ZMod p} (ha : a.val < 2 ^ 16) :
@@ -55,9 +51,9 @@ private lemma populate_msb_eq_ite {a : ZMod p} (ha : a.val < 2 ^ 16) :
 
 /-- The msb cell read off limb 3 of a committed 64-bit word is the word's sign bit. -/
 private lemma populate_msb_limb3 (x : BitVec 64) :
-    U16MSBOperation.populate_msb ((wordOfBits (p := p) x)[3]) = if x.msb then 1 else 0 := by
-  have h3 : ((wordOfBits (p := p) x)[3]).val = x.toNat / 2 ^ 48 % 2 ^ 16 :=
-    wordOfNat_val x.toNat 3 (by norm_num)
+    U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) x)[3]) = if x.msb then 1 else 0 := by
+  have h3 : ((Word.ofBitVec64 (p := p) x)[3]).val = x.toNat / 2 ^ 48 % 2 ^ 16 :=
+    Word.val_ofNat x.toNat 3 (by norm_num)
   have hxlt := x.isLt
   rw [populate_msb_eq_ite (by rw [h3]; exact Nat.mod_lt _ (by norm_num)), h3,
     BitVec.msb_eq_decide]
@@ -67,10 +63,10 @@ private lemma populate_msb_limb3 (x : BitVec 64) :
 
 /-- The msb cell read off limb 1 of a committed 64-bit word is bit 31 of its low half. -/
 private lemma populate_msb_limb1 (x : BitVec 64) :
-    U16MSBOperation.populate_msb ((wordOfBits (p := p) x)[1])
+    U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) x)[1])
       = if 2 ^ 31 ≤ x.toNat % 2 ^ 32 then 1 else 0 := by
-  have h1 : ((wordOfBits (p := p) x)[1]).val = x.toNat / 2 ^ 16 % 2 ^ 16 :=
-    wordOfNat_val x.toNat 1 (by norm_num)
+  have h1 : ((Word.ofBitVec64 (p := p) x)[1]).val = x.toNat / 2 ^ 16 % 2 ^ 16 :=
+    Word.val_ofNat x.toNat 1 (by norm_num)
   rw [populate_msb_eq_ite (by rw [h1]; exact Nat.mod_lt _ (by norm_num)), h1]
   rcases Nat.lt_or_ge (x.toNat % 2 ^ 32) (2 ^ 31) with h | h
   · rw [ite_eq_right (by omega), ite_eq_right (by omega)]
@@ -321,7 +317,7 @@ private lemma remExtNat_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     remExtNat B C f
       = (remCompBits B C f).toNat + (populateRemNeg B C f).val * (2 ^ 128 - 2 ^ 64) := by
   have hrcv : Word.toNat (populateRemComp B C f) = (remCompBits B C f).toNat :=
-    toNat_wordOfBits _
+    Word.toNat_ofBitVec64 _
   simp only [remExtNat, hrcv]
 
 /-- The extended remainder fits in 128 bits: a u64 `remainder_comp` under a boolean sign fill. -/
@@ -669,7 +665,7 @@ private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
         * (Word.toBitVec64 (cComp C f)).signExtend 128 := by
     simp only [ctqProd]; rw [ite_eq_left hsig]
   have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-    wordOfBits_toBitVec64 _
+    Word.toBitVec64_ofBitVec64 _
   -- sign cells: `b_neg = msb b`, `rem_neg = msb remBits`
   have hbn : populateBNeg B f = if (Word.toBitVec64 B).msb then 1 else 0 := by
     rw [populateBNeg_def, hsig, one_mul]
@@ -791,7 +787,7 @@ private lemma euclid_limbs_u64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
         (show (Word.toBitVec64 C).toNat ≤ 2 ^ 64 - 1 by omega)
       omega
     have h1 : Word.toBitVec64 (populateQuotComp B C f) = quotBits B C f :=
-      (wordOfBits_toBitVec64 _).trans hqcb
+      (Word.toBitVec64_ofBitVec64 _).trans hqcb
     rw [hprod, h1, hcc, BitVec.toNat_mul, BitVec.toNat_setWidth, BitVec.toNat_setWidth,
         Nat.mod_eq_of_lt (show (quotBits B C f).toNat < 2 ^ 128 by omega),
         Nat.mod_eq_of_lt (show (Word.toBitVec64 C).toNat < 2 ^ 128 by omega),
@@ -851,7 +847,7 @@ private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         * (Word.toBitVec64 (cComp C f)).signExtend 128 := by
     simp only [ctqProd]; rw [ite_eq_left hsig]
   have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-    wordOfBits_toBitVec64 _
+    Word.toBitVec64_ofBitVec64 _
   -- low-32 values of the raw reads
   have hb32 := setWidth32_toNat hB
   have hc32 := setWidth32_toNat hC
@@ -1025,7 +1021,7 @@ private lemma euclid_limbs_uW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
   have hqcn : (Word.toBitVec64 (populateQuotComp B C f)).toNat
       = (quotBits B C f).toNat % 2 ^ 32 := by
     have hqcv : Word.toBitVec64 (populateQuotComp B C f) = quotCompBits B C f :=
-      wordOfBits_toBitVec64 _
+      Word.toBitVec64_ofBitVec64 _
     rw [hqcv, hqcb, BitVec.toNat_setWidth_of_le (by norm_num), BitVec.toNat_setWidth]
   have hXn : (ctqProd B C f).toNat
       = (quotBits B C f).toNat % 2 ^ 32 * ((Word.toBitVec64 C).setWidth 32).toNat := by

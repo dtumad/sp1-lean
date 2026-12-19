@@ -216,10 +216,10 @@ theorem ordinaryBookkeeping (inhibit : Bool) :
     Audit.AnchorShard.jalView_decodedInROM rfl rfl rfl
     (by rw [Audit.AnchorShard.jalView_sndPc]; decide)
     (fun imm bound => by
-      have bytes : bitVecToWord (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
-          bitVecToWord (imm.signExtend 64) := bound
+      have bytes : Word.ofBitVec64 (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
+          Word.ofBitVec64 (imm.signExtend 64) := bound
       have value := congrArg Word.toBitVec64 bytes
-      rw [toBitVec64_bitVecToWord, toBitVec64_bitVecToWord] at value
+      rw [Word.toBitVec64_ofBitVec64, Word.toBitVec64_ofBitVec64] at value
       rw [Audit.AnchorShard.jalView_rcvPc, Audit.AnchorShard.jalView_sndPc,
         show LeanRV64D.Functions.sign_extend (m := 64) imm = imm.signExtend 64 from rfl, ← value]
       decide)

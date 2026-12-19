@@ -48,7 +48,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
       + Word.toNat (e.toLoadDoubleInputs (p := p)).op_c_imm) % 2 ^ 48 = e.addr := by
     rw [← Nat.mod_mod_of_dvd _ (show (2 : ℕ) ^ 48 ∣ 2 ^ 64 from by norm_num), haddr64,
       Nat.mod_eq_of_lt h.addr_lt]
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, wordOfNat_isU64 _, Or.inr rfl,
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, Word.isU64_ofNat _, Or.inr rfl,
     iTypeReaderCols_op_a_0_eq_zero hi.opA_ne_zero,
     cpuState_spec e.clk e.pc hi.clk_mod _ _ _,
     memoryAccess_spec hi.clk_mod h.clk_lt h.prevTsMem_lt,

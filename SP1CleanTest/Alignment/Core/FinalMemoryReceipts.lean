@@ -29,8 +29,8 @@ open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 private def target : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
 
 def record (address clock : ℕ) : Channels.MemoryMsg SP1Field :=
-  let word := Semantics.bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 address)
-  ⟨0, clock, word[0], word[1], word[2], Semantics.bitVecToWord 0⟩
+  let word := Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 address)
+  ⟨0, clock, word[0], word[1], word[2], Word.ofBitVec64 0⟩
 
 def consumers : List (Component SP1Field) :=
   [SP1CleanTest.Core.ComponentExport.component (FinalRegisterValue.circuit target), SP1CleanTest.Core.ComponentExport.component (FinalRamValue.circuit target)]

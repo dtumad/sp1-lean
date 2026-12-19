@@ -141,7 +141,7 @@ theorem fundedInitial_sum (s : MemorySnapshot) (ram : Bool) (rows : List (Termin
 
 omit [Fact (2^25 < p)] in
 private theorem cursor_end : cursor (p := p) (2^48+1) = OrderedMemoryEnsemble.endKey := by
-  norm_num [cursor,Semantics.bitVecToWord,OrderedMemoryEnsemble.endKey]
+  norm_num [cursor,Word.ofBitVec64_eq_limbs,OrderedMemoryEnsemble.endKey]
 
 /-- The single terminal emits the exact reader tally for the true closing gap. -/
 theorem fundedTerminal_ledger (s : MemorySnapshot) (rows : List (Terminal (ZMod p)))

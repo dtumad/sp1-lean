@@ -56,9 +56,9 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[expose] def codeWord {p : ℕ} [Fact p.Prime] : Word (ZMod p) := bitVecToWord SyscallKind.hintLength.code
+@[expose] def codeWord {p : ℕ} [Fact p.Prime] : Word (ZMod p) := Word.ofBitVec64 SyscallKind.hintLength.code
 
-@[expose] def emptyWord {p : ℕ} [Fact p.Prime] : Word (ZMod p) := bitVecToWord (BitVec.allOnes 64)
+@[expose] def emptyWord {p : ℕ} [Fact p.Prime] : Word (ZMod p) := Word.ofBitVec64 (BitVec.allOnes 64)
 
 @[expose] def Inputs.clock {R : Type} (input : Inputs R) : ClockOrder.Inputs R :=
   ⟨input.previous.clk_high, input.previous.clk_low, input.call.clk_high, input.call.clk_low⟩

@@ -49,7 +49,7 @@ The posted word is the word the corresponding semantic touch writes. -/
 theorem register_push (base pc : ℕ) (phase : activeClockPhase base) (touch : StampedTouch)
     {i : BitVec 5} (loc : touch.touch.loc = .reg i) :
     let state := cpuStateCols (p := SP1Prime) base pc
-    SystemTouches.push state (i.toNat : SP1Field) (touch.touch.slot.recordOffset : SP1Field) (wordOfNat touch.touch.pushed.toNat) =
+    SystemTouches.push state (i.toNat : SP1Field) (touch.touch.slot.recordOffset : SP1Field) (Word.ofNat touch.touch.pushed.toNat) =
       (MemoryHistoryAccess.ofStamped base touch).pushedEntry.toMemoryMsg := by
   have window := phase.window
   change base % 2 ^ 24 + 4 < 2 ^ 24 at window

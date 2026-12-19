@@ -27,8 +27,8 @@ theorem node_canonical {r : NodeRecord SP1Field} {store : Store} (valid : r.Vali
     ∃ node, node? store (Address.toNat r.pointer) = some node ∧ NodeRecord.encode (Address.toNat r.pointer) node = r := by
   obtain ⟨node,found,tail,length⟩ := binds
   refine ⟨node,found,?_⟩
-  have size : bitVecToWord (BitVec.ofNat 64 node.bytes.length) = r.length := Word.eq_of_toBitVec64_eq
-    (isU64_bitVecToWord _) valid.2.2.2 ((toBitVec64_bitVecToWord _).trans length.symm)
+  have size : Word.ofBitVec64 (BitVec.ofNat 64 node.bytes.length) = r.length := Word.eq_of_toBitVec64_eq
+    (Word.isU64_ofBitVec64 _) valid.2.2.2 ((Word.toBitVec64_ofBitVec64 _).trans length.symm)
   cases r
   simp only [NodeRecord.encode,← tail,Address.ofNat_toNat valid.1,Address.ofNat_toNat valid.2.1,size]
 
@@ -38,8 +38,8 @@ theorem word_canonical {r : WordRecord SP1Field} {store : Store} (valid : r.Vali
       WordRecord.encode (Address.toNat r.pointer) node.bytes (Address.toNat r.index) = r := by
   obtain ⟨node,found,inside,value,last⟩ := binds
   refine ⟨node,found,inside,?_⟩
-  have same : bitVecToWord (wordValue node.bytes (Address.toNat r.index)) = r.value :=
-    Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) valid.2.2.2.1 ((toBitVec64_bitVecToWord _).trans value.symm)
+  have same : Word.ofBitVec64 (wordValue node.bytes (Address.toNat r.index)) = r.value :=
+    Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) valid.2.2.2.1 ((Word.toBitVec64_ofBitVec64 _).trans value.symm)
   cases r
   simp only [WordRecord.encode,Address.ofNat_toNat valid.1,Address.ofNat_toNat valid.2.2.1,same,← last]
 

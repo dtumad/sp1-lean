@@ -24,8 +24,8 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Canonical control-call fields; neither control call uses WRITE's length register. -/
 @[expose] def message (clock : ℕ) (execution : HostExecution) : HostCallChip.Message (ZMod p) :=
-  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), bitVecToWord execution.kind.code,
-    bitVecToWord execution.arg1, bitVecToWord execution.arg2, bitVecToWord execution.result⟩
+  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), Word.ofBitVec64 execution.kind.code,
+    Word.ofBitVec64 execution.arg1, Word.ofBitVec64 execution.arg2, Word.ofBitVec64 execution.result⟩
 
 theorem message_clock (clock : ℕ) (execution : HostExecution) (fits : clock < 2 ^ 48) :
     Semantics.clkNat (message (p := p) clock execution).clk_high (message clock execution).clk_low = clock := by
@@ -40,16 +40,16 @@ theorem message_values (clock : ℕ) (execution : HostExecution) :
       Word.toBitVec64 (message (p := p) clock execution).arg1 = execution.arg1 ∧
       Word.toBitVec64 (message (p := p) clock execution).arg2 = execution.arg2 ∧
       Word.toBitVec64 (message (p := p) clock execution).result = execution.result := by
-  simp [message, toBitVec64_bitVecToWord]
+  simp [message, Word.toBitVec64_ofBitVec64]
 
 @[expose] def halt (clock : ℕ) (execution : HostExecution) : HostHaltChip.Inputs (ZMod p) :=
   HostHaltChip.populate (message clock execution)
 
 omit [Fact (2 ^ 25 < p)] in
-private theorem encode_zero : bitVecToWord (p := p) (BitVec.ofNat 64 0) = 0 := by
+private theorem encode_zero : Word.ofBitVec64 (p := p) (BitVec.ofNat 64 0) = 0 := by
   apply Vector.ext
   intro index bounded
-  interval_cases index <;> simp [bitVecToWord]
+  interval_cases index <;> simp [Word.ofBitVec64_eq_limbs]
 
 /-- Successful semantic HALT execution is sufficient to construct the complete circuit witness. -/
 theorem halt_assumptions_of_run (clock : ℕ) (execution : HostExecution) (kind : execution.kind = .halt)
@@ -65,11 +65,11 @@ theorem halt_assumptions_of_run (clock : ℕ) (execution : HostExecution) (kind 
     split_ifs at effect with permitted
     exact permitted
   apply HostHaltChip.populate_assumptions
-  refine ⟨?_, ?_, isU64_bitVecToWord _, ?_⟩
+  refine ⟨?_, ?_, Word.isU64_ofBitVec64 _, ?_⟩
   · simp [message, kind, SyscallKind.code, encode_zero]
   · simp [message, result, encode_zero]
-  · change Word.toNat (bitVecToWord execution.arg1) < HostHaltChip.bound p
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+  · change Word.toNat (Word.ofBitVec64 execution.arg1) < HostHaltChip.bound p
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
     exact lt_min_iff.mpr bounds
 
 omit [Fact (2 ^ 25 < p)] in
@@ -81,7 +81,7 @@ theorem noop_spec_of_run (kind : HostNoopChip.Kind) (clock : ℕ) (execution : H
   have facts := (host.run_eq_some_iff policy context execution).mp success
   have result := facts.2.2.2.2.1
   cases kind <;> simp [message, selected, result, HostNoopChip.Kind.syscall, SyscallKind.code,
-    HostState.result, HostNoopChip.Spec, HostNoopChip.codeWord, HostNoopChip.resultWord, bitVecToWord]
+    HostState.result, HostNoopChip.Spec, HostNoopChip.codeWord, HostNoopChip.resultWord, Word.ofBitVec64_eq_limbs]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Successful replay of either no-effect call constructs one row of the shared physical receiver. -/

@@ -53,7 +53,7 @@ abbrev Ledger := List (String × List SP1Field × SP1Field)
   commitSyscall := 0
   commitDeferredSyscall := 0
 
-@[expose] def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
+@[expose] def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 @[expose] def sourceRegister (previous index : ℕ) : Row :=
   (0, (toElements (OrderedSnapshotProvider.populate

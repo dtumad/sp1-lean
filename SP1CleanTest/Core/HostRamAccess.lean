@@ -60,7 +60,7 @@ def evaluate (input : Inputs SP1Field) : Bool × List (String × List SP1Field �
       (interaction.channel.name, (interaction.msg.map env).toList, (interaction.eval env).signedMult))
 
 def row (address : ℕ) (previousHigh previousLow high low0 low1 : SP1Field) : Inputs SP1Field :=
-  let key : Word SP1Field := bitVecToWord (BitVec.ofNat 64 address)
+  let key : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 address)
   populate ⟨previousHigh, previousLow, key[0], key[1], key[2], #v[1, 2, 3, 4]⟩
     high low0 low1 #v[5, 6, 7, 8]
 

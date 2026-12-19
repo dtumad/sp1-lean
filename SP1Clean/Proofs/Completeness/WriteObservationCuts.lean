@@ -78,7 +78,7 @@ theorem installed_versions (witness : HostHintQueueBoundary.SourceWitness image 
       ∃ current, carrier.pairedTrajectory valid cut = some current ∧
         ∀ (loc : MemLoc), loc.busAddress < 2 ^ 48 →
           ∃ v, (versionIntervals (physicalRows carrier) loc).filter (·.coversClock (carrier.timeline.start cut)) = [v] ∧
-            let word := v.value (Semantics.bitVecToWord (source.sail.memorySnapshot.read loc))
+            let word := v.value (Word.ofBitVec64 (source.sail.memorySnapshot.read loc))
             word.isU64 ∧ locContent current.sail loc = some word.toBitVec64 := by
   obtain ⟨valid, carrier, all⟩ := installed_held witness checked balanced
   refine ⟨valid, carrier, fun cut within => ?_⟩

@@ -88,7 +88,7 @@ theorem accepts_iff (s : MemorySnapshot) (words : Opening n SP1Field) :
 
 private theorem roundTrip (x : Option (MemLoc × BitVec 64)) :
     decodeSlot (encodeSlot (p := SP1Prime) x) = x := by
-  cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Semantics.toBitVec64_bitVecToWord]
+  cases x <;> simp [encodeSlot, live, decodeSlot, decode_encode, Word.toBitVec64_ofBitVec64]
 
 theorem entries_encode (slots : Vector (Option (MemLoc × BitVec 64)) n) :
     entries (slots.map encodeSlot) = slots.toList.filterMap id := by

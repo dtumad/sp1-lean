@@ -7,7 +7,7 @@ import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
 
 The word-level layer between the u64 dispatch calculus (`Populate/IR.lean`) and the per-site
 witness payloads: unpacking a u64-sorted value into the four committed u16 limbs (`wordFOfU64`,
-the `wordOfBits` twin), the computational-operand dispatches (`bCompU`/`cCompU` in the u64 sort,
+the `Word.ofBitVec64` twin), the computational-operand dispatches (`bCompU`/`cCompU` in the u64 sort,
 `bCompF`/`cCompF` as committed words), and the computational quotient/remainder dispatches
 (`quotCompBitsU`/`remCompBitsU`). Each builder carries one eval lemma against its value-layer
 twin; the `toBitVec64` characterisations of `bComp`/`cComp` are proved here as the value-side
@@ -24,20 +24,20 @@ variable (selectors : Vector (Expression (ZMod p)) 7)
 
 section WordUnpack
 
-/-- The four u16 limbs of a u64-sorted value, as field-sorted cells (`wordOfBits`' IR twin). -/
+/-- The four u16 limbs of a u64-sorted value, as field-sorted cells (`Word.ofBitVec64`' IR twin). -/
 @[expose] def wordFOfU64 (x : Witgen.U64Expr (ZMod p)) : Vector (Witgen.FExpr (ZMod p)) 4 :=
   #v[(x % 65536).toField, (x >>> 16 % 65536).toField,
      (x >>> 32 % 65536).toField, (x >>> 48 % 65536).toField]
 
 omit [Fact (2 ^ 24 < p)] in
-/-- Evaluating a limb of the unpack is the corresponding `wordOfBits` limb. -/
+/-- Evaluating a limb of the unpack is the corresponding `Word.ofBitVec64` limb. -/
 theorem wordFOfU64_eval (env : ProverEnvironment (ZMod p)) (x : Witgen.U64Expr (ZMod p))
     {bv : BitVec 64} (hx : ((x.eval { env := env })).toNat = bv.toNat)
     (i : ℕ) (hi : i < 4) :
-    ((wordFOfU64 x)[i]).eval { env := env } = (wordOfBits (p := p) bv)[i] := by
+    ((wordFOfU64 x)[i]).eval { env := env } = (Word.ofBitVec64 (p := p) bv)[i] := by
   have hlt := bv.isLt
   interval_cases i <;>
-  · simp only [wordFOfU64, wordOfBits, wordOfNat, circuit_norm, FiniteField.fromNat, hx,
+  · simp only [wordFOfU64, Word.ofBitVec64, Word.ofNat, circuit_norm, FiniteField.fromNat, hx,
       Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ]
     congr 1
     all_goals simp only [Nat.shiftRight_eq_div_pow]

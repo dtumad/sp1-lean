@@ -28,7 +28,7 @@ private theorem pack (x d : ℕ) : ((x % d : ℕ) : SP1Field) + ((x / d : ℕ) :
 
 private theorem refreshEventReceipt_eq (e : MemoryBumpEvent) :
     refreshEventReceipt e = ⟨#v[(e.addr : SP1Field), 0, 0], (e.prevTs / 2 ^ 24 : ℕ), (e.prevTs % 2 ^ 24 : ℕ),
-      (e.currTs / 2 ^ 24 : ℕ), (e.currTs % 2 ^ 24 : ℕ), wordOfNat e.value⟩ := by
+      (e.currTs / 2 ^ 24 : ℕ), (e.currTs % 2 ^ 24 : ℕ), Word.ofNat e.value⟩ := by
   have high := pack (e.currTs / 2 ^ 24) 256
   have low := pack (e.currTs % 2 ^ 24) 65536
   simp only [Nat.cast_ofNat] at high low
@@ -47,11 +47,11 @@ theorem refresh_transfers (e : MemoryBumpEvent) (valid : e.WellFormed) :
   have mid : e.addr / 2 ^ 16 % 2 ^ 16 = 0 := by omega
   have high : e.addr / 2 ^ 32 % 2 ^ 16 = 0 := by omega
   have small : e.addr % 2 ^ 5 = e.addr := by omega
-  have value : wordOfNat (p := SP1Prime) (BitVec.ofNat 64 e.value).toNat = wordOfNat e.value := by
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (wordOfNat_isU64 _)
-    rw [toBitVec64_wordOfNat, toBitVec64_wordOfNat, BitVec.ofNat_toNat]
+  have value : Word.ofNat (p := SP1Prime) (BitVec.ofNat 64 e.value).toNat = Word.ofNat e.value := by
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofNat _)
+    rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofNat, BitVec.ofNat_toNat]
     rfl
-  change wordOfNat (p := SP1Prime) (e.value % 2 ^ 64) = wordOfNat e.value at value
+  change Word.ofNat (p := SP1Prime) (e.value % 2 ^ 64) = Word.ofNat e.value at value
   have upper := pack (e.currTs / 2 ^ 24) 256
   have lower := pack (e.currTs % 2 ^ 24) 65536
   simp only [Nat.cast_ofNat] at upper lower
@@ -61,7 +61,7 @@ theorem refresh_transfers (e : MemoryBumpEvent) (valid : e.WellFormed) :
     Soundness.MemoryBumpChip.pulledMessage, Soundness.MemoryBumpChip.pushedMessage, memoryBumpCols,
     memoryAccessCols_prev_value, memoryAccessCols_prev_high, memoryAccessCols_prev_low, Nat.shiftRight_eq_div_pow,
     true_and]
-  exact congrArg₂ (fun a b => Channels.MemoryMsg.mk a b (e.addr : SP1Field) 0 0 (wordOfNat e.value)) upper lower
+  exact congrArg₂ (fun a b => Channels.MemoryMsg.mk a b (e.addr : SP1Field) 0 0 (Word.ofNat e.value)) upper lower
 
 private theorem validInput (e : MemoryBumpEvent) (honest : e.WellFormed) (weight : SP1Field) :
     Valid (populate (refreshEventReceipt e) weight) ∧ (populate (refreshEventReceipt e) weight).receipt = refreshEventReceipt e := by
@@ -102,7 +102,7 @@ theorem refreshVersion_heldAt (e : MemoryBumpEvent) (honest : e.WellFormed) (cou
   rw [history.heldAt_memoryBump chain strict member covers]
   change BitVec.ofNat 64 e.value = Word.toBitVec64 (refreshEventReceipt e).value
   rw [refreshEventReceipt_eq]
-  exact (toBitVec64_wordOfNat e.value).symm
+  exact (Word.toBitVec64_ofNat e.value).symm
 
 /-- Gate, output count and both private messages on a disabled supply row. -/
 @[expose] def refreshSupplyPadding : ReadbackSupply.Inputs SP1Field := ⟨#v[0, 0, 0], ⟨0, 0, 0, 0⟩, ⟨0, 0, 0, 0⟩, #v[0, 0, 0, 0], 0, 0⟩

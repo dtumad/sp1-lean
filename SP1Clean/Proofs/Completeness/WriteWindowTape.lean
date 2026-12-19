@@ -25,19 +25,19 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The observed clock, word address and byte lanes of a WRITE source row. -/
 @[expose] def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
-  let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
+  let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,Word.ofBitVec64 w⟩
   row.octets
 
 private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) :
     (observedOctets (p := p) clock word w).bytes[lane] = ((Word.toBytes w)[lane].toNat : ZMod p) := by
-  let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
+  let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,Word.ofBitVec64 w⟩
   let row := WordRow.populate read
-  have valid : row.Valid := WordRow.valid_of_bounded _ (isU64_bitVecToWord w)
+  have valid : row.Valid := WordRow.valid_of_bounded _ (Word.isU64_ofBitVec64 w)
   obtain ⟨bound,value⟩ := valid lane
   have exactByte := congrArg BitVec.toNat value
   change row.octets.bytes[lane].val % 256 = _ at exactByte
   rw [Nat.mod_eq_of_lt bound] at exactByte
-  have decode : row.read.value.toBitVec64 = w := toBitVec64_bitVecToWord _
+  have decode : row.read.value.toBitVec64 = w := Word.toBitVec64_ofBitVec64 _
   rw [decode] at exactByte
   apply ZMod.val_injective p
   have hp : 2^17 < p := Fact.out

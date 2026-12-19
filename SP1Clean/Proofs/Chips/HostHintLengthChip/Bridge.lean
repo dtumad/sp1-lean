@@ -46,7 +46,7 @@ theorem result_of_spec (empty : Bool) (input : Inputs (ZMod p)) (valid : Spec em
       have head := valid.2.2
       change input.previous.head = 0 ∧ input.call.result = emptyWord at head
       rw [head.1, head.2]
-      simp [HintQueue.hintLength?, Address.toNat, emptyWord, toBitVec64_bitVecToWord]
+      simp [HintQueue.hintLength?, Address.toNat, emptyWord, Word.toBitVec64_ofBitVec64]
   exact Option.some.inj (observed.symm.trans (HintQueue.hintLength?_of_represents current))
 
 /-- Register observations and authenticated current-queue data imply the full host transition. -/
@@ -61,7 +61,7 @@ theorem run_of_spec (empty : Bool) (input : Inputs (ZMod p)) (valid : Spec empty
     host.run policy context = some (execution input host) := by
   apply (host.run_eq_some_iff policy context (execution input host)).mpr
   refine ⟨running, ?_, arg1, arg2, ?_, rfl⟩
-  · simpa only [valid.1, codeWord, toBitVec64_bitVecToWord, execution] using code
+  · simpa only [valid.1, codeWord, Word.toBitVec64_ofBitVec64, execution] using code
   · exact result_of_spec empty input valid host store current binding
 
 end SP1Clean.HostHintLengthChip

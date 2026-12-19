@@ -80,18 +80,18 @@ theorem packet_input_at {limits : ResourceLimits} {image : ProgramImage} {source
     admissibleExecution_writePacket run present write
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (reached.symm.trans located))
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (observed.symm.trans got))
-  let i := populate (HostCallChip.message (syscallInstruction (p := SP1Prime) frontier call)) (bitVecToWord len')
+  let i := populate (HostCallChip.message (syscallInstruction (p := SP1Prime) frontier call)) (Word.ofBitVec64 len')
   have checked : i.timestamp.Bounded := honest (.empty _) (.empty _)
   have canonical : Address.Bounded i.header.clock := i.timestamp.address_bounded checked
   have clock : i.header.clock = Address.ofNat call.clock := (Address.ofNat_toNat canonical).symm.trans (congrArg Address.ofNat stamp)
   have header : i.header = WriteBuffer.headerOfCall call.clock call len' := by
     have eq_header {a b : Header (ZMod SP1Prime)} (clock : a.clock = b.clock) (fd : a.descriptor = b.descriptor)
         (addr : a.address = b.address) (len : a.length = b.length) : a = b := by cases a; cases b; simp_all
-    exact eq_header clock fd addr (show i.header.length = bitVecToWord len' from length)
+    exact eq_header clock fd addr (show i.header.length = Word.ofBitVec64 len' from length)
   have original : fromHeader (WriteBuffer.makePacketRows (p := SP1Prime) (cut, call) (len', words)).span.header = i :=
     (congrArg fromHeader header.symm).trans (fromHeader_inverse i checked)
   dsimp only
   rw [original]
-  exact ⟨call, _, _, present, write, reached, callEq, checked, header, by simpa [i, populate, Inputs.read, toBitVec64_bitVecToWord] using x12⟩
+  exact ⟨call, _, _, present, write, reached, callEq, checked, header, by simpa [i, populate, Inputs.read, Word.toBitVec64_ofBitVec64] using x12⟩
 
 end SP1Clean.WritePacket

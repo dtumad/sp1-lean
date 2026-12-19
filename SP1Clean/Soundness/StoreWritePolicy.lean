@@ -53,14 +53,14 @@ theorem store_permittedAt {image : ProgramImage} {program : GuestProgram}
   obtain ⟨word, offset, rs2, rs1, fetch, decode, _, baseIndex, immediateWord⟩ :=
     decodesStore' width validWidth decoded opcode immediate
   change row.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] at baseIndex
-  change row.adapter.op_c = bitVecToWord (offset.signExtend 64) at immediateWord
+  change row.adapter.op_c = Word.ofBitVec64 (offset.signExtend 64) at immediateWord
   have observed := operands.1 rs1 baseReg (by rw [baseIndex]; rfl)
   refine ⟨_, word, .STORE (offset, .Regidx rs2, .Regidx rs1, width), pc, fetch, decode, ?_⟩
   apply (InstructionWrite.check_store_iff _ _ _ _ _ _ validWidth).mpr
   refine ⟨_, observed, ?_⟩
   have effective : write.addrNat =
       (memoryEffectiveAddress (Word.toBitVec64 row.adapter.op_b_memory.prev_value) offset).toNat := by
-    rw [address, immediateWord, toBitVec64_bitVecToWord]
+    rw [address, immediateWord, Word.toBitVec64_ofBitVec64]
     rfl
   intro index bound
   apply permitted write written

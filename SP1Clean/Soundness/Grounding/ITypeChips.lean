@@ -820,7 +820,7 @@ theorem addiChip_immediate_isU64 {program : GuestProgram}
     decodesIType iop.ADDI decode' opcodeEq immediateEq
   have immediateU64 : Word.isU64 (programAccess (addiViewOf env)).toRow.op_c := by
     rw [opC]
-    exact isU64_bitVecToWord _
+    exact Word.isU64_ofBitVec64 _
   change Word.isU64
     ((addiChipDescriptor (p := p)).decodeRow data physical).view.adapter.op_c
   rw [addiViewOf_decodeRow]

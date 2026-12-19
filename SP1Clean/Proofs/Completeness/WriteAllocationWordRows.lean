@@ -48,8 +48,8 @@ record used by persistent-store lookup and all future reads. -/
 theorem populate_word (c : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (br wr : ZMod p)
     (pointer : Address.Bounded c.pointer) (inside : i < wordCount bytes) :
     (populate c bytes i br wr).word = WordRecord.encode (Address.toNat c.pointer) bytes i := by
-  have packed : Word.ofBytes ((wordBytes bytes i).map (fun b => (b.toNat : ZMod p))) = bitVecToWord (wordValue bytes i) :=
-    Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _) ((Word.toBitVec64_ofBytes _).trans (toBitVec64_bitVecToWord _).symm)
+  have packed : Word.ofBytes ((wordBytes bytes i).map (fun b => (b.toNat : ZMod p))) = Word.ofBitVec64 (wordValue bytes i) :=
+    Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _) ((Word.toBitVec64_ofBytes _).trans (Word.toBitVec64_ofBitVec64 _).symm)
   simp only [Row.word,populate,WordRecord.encode,Address.ofNat_toNat pointer,populate_last bytes inside]
   exact congrArg (fun w => WordRecord.mk c.pointer (Address.ofNat i) w _) packed
 

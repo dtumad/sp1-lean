@@ -17,7 +17,7 @@ private theorem populated_octet (deferred : Bool) (c : CoreSyscallEvent) (previo
   let low := (U16toU8OperationSafe.populate word).low_bytes
   let octets := U16toU8OperationSafe.bytes (256 : SP1Field)⁻¹ word low
   let j : Fin 8 := ⟨i.val, Nat.lt_trans i.isLt (by decide)⟩
-  have unsigned : Word.isU64 word := by unfold word; rw [arg2_field]; exact isU64_bitVecToWord _
+  have unsigned : Word.isU64 word := by unfold word; rw [arg2_field]; exact Word.isU64_ofBitVec64 _
   have valid := U16toU8OperationSafe.spec_populate (unsigned 0) (unsigned 1) (unsigned 2) (unsigned 3) (1 : SP1Field) rfl
   obtain ⟨bounded,packed⟩ := valid.bytes
   have fits : octets[j.val].val < 256 := bounded j
@@ -25,7 +25,7 @@ private theorem populated_octet (deferred : Bool) (c : CoreSyscallEvent) (previo
     rw [packed,Word.bytesValue_extract]
     simp only [Fin.getElem_fin,Vector.getElem_map]
     rfl
-  have value : word.toBitVec64 = c.arg2 := (congrArg Word.toBitVec64 (arg2_field c)).trans (toBitVec64_bitVecToWord _)
+  have value : word.toBitVec64 = c.arg2 := (congrArg Word.toBitVec64 (arg2_field c)).trans (Word.toBitVec64_ofBitVec64 _)
   rw [value] at bits
   have natural := congrArg BitVec.toNat bits
   change (c.arg2.extractLsb' (8 * i.val) 8).toNat = (octets[j.val].val % 2^8) at natural
@@ -84,8 +84,8 @@ theorem syscall_public_payloads (f : AccessFrontier) (deferred : Bool) (c : Core
   have real : r.is_real = 1 := rfl
   have word : r.op_c_memory.prev_value = (message c).arg2 := rfl
   have upper : r.op_c_memory.prev_value[2] = 0 ∧ r.op_c_memory.prev_value[3] = 0 := by
-    change (wordOfNat (p := SP1Prime) c.arg2.toNat)[2] = _ ∧ (wordOfNat (p := SP1Prime) c.arg2.toNat)[3] = _
-    rw [wordOfNat_two,wordOfNat_three,Nat.div_eq_of_lt bound,Nat.div_eq_of_lt (by omega : c.arg2.toNat < 2^48)]
+    change (Word.ofNat (p := SP1Prime) c.arg2.toNat)[2] = _ ∧ (Word.ofNat (p := SP1Prime) c.arg2.toNat)[3] = _
+    rw [Word.ofNat_limb2,Word.ofNat_limb3,Nat.div_eq_of_lt bound,Nat.div_eq_of_lt (by omega : c.arg2.toNat < 2^48)]
     simp
   change (MixedSyscallTable.publicPulls r).filter _ = _
   change r.is_commit.result = _ at primary

@@ -152,14 +152,14 @@ theorem ledger_iff (xs ys : List (MemoryIntervalRow (ZMod p)))
   · intro balanced q hq
     induction q with
     | zero =>
-      have eq := balanced (toElements (M := Word) (bitVecToWord (p := p) (BitVec.ofNat 64 0))).toArray
-      rw [balanceOf_append, derivative _ _ left _ (isU64_bitVecToWord _),
-        derivative _ _ right _ (isU64_bitVecToWord _), endpoint_toNat _ hq] at eq
+      have eq := balanced (toElements (M := Word) (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 0))).toArray
+      rw [balanceOf_append, derivative _ _ left _ (Word.isU64_ofBitVec64 _),
+        derivative _ _ right _ (Word.isU64_ofBitVec64 _), endpoint_toNat _ hq] at eq
       simpa [previous, ← sub_eq_add_neg, sub_eq_zero] using eq
     | succ q ih =>
-      have eq := balanced (toElements (M := Word) (bitVecToWord (p := p) (BitVec.ofNat 64 (q+1)))).toArray
-      rw [balanceOf_append, derivative _ _ left _ (isU64_bitVecToWord _),
-        derivative _ _ right _ (isU64_bitVecToWord _), endpoint_toNat _ hq] at eq
+      have eq := balanced (toElements (M := Word) (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (q+1)))).toArray
+      rw [balanceOf_append, derivative _ _ left _ (Word.isU64_ofBitVec64 _),
+        derivative _ _ right _ (Word.isU64_ofBitVec64 _), endpoint_toNat _ hq] at eq
       simpa [previous, ih (by omega), ← sub_eq_add_neg, sub_eq_zero] using eq
   · intro same msg
     rw [balanceOf_append]

@@ -18,7 +18,7 @@ open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Semantics.HintQueue
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Source identities already bound the complete node inventory and its power-of-two padding. -/
 theorem source_height_lt_uint64 (hints : List Bytes) :
     (sourceTable (p := p) hints).height < UInt64.size := by

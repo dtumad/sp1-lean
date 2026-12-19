@@ -270,7 +270,7 @@ current and next pc both `0x10000`, no commit effect. -/
   next_pc := #v[0, 1, 0]
   adapter :=
     { op_a := 0, op_a_memory := zeroAccess, op_a_0 := 1,
-      op_b := bitVecToWord ((0#21 : BitVec 21).signExtend 64), op_b_memory := zeroAccess,
+      op_b := Word.ofBitVec64 ((0#21 : BitVec 21).signExtend 64), op_b_memory := zeroAccess,
       imm_b := 1,
       op_c := #v[0, 0, 0, 0], op_c_memory := zeroAccess, imm_c := 1 }
   is_real := 1
@@ -322,10 +322,10 @@ theorem anchorStep :
     (by rw [jalView_rcvPc]; exact anchorState_pc) jalView_decodedInROM rfl rfl rfl
     (by rw [jalView_sndPc]; decide)
     (fun imm hb => by
-      have hb' : bitVecToWord (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
-          bitVecToWord (imm.signExtend 64) := hb
+      have hb' : Word.ofBitVec64 (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
+          Word.ofBitVec64 (imm.signExtend 64) := hb
       have h64 := congrArg Word.toBitVec64 hb'
-      rw [toBitVec64_bitVecToWord, toBitVec64_bitVecToWord] at h64
+      rw [Word.toBitVec64_ofBitVec64, Word.toBitVec64_ofBitVec64] at h64
       rw [jalView_rcvPc, jalView_sndPc,
         show sign_extend (m := 64) imm = imm.signExtend 64 from rfl, ← h64]
       decide)
@@ -341,10 +341,10 @@ theorem anchorInv_step {s next : SailState} (inv : AnchorInv s) (step : SailStep
       hcfg hrom (by rw [jalView_rcvPc]; exact hpc) jalView_decodedInROM rfl rfl rfl
       (by rw [jalView_sndPc]; decide)
       (fun imm hb => by
-        have hb' : bitVecToWord (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
-            bitVecToWord (imm.signExtend 64) := hb
+        have hb' : Word.ofBitVec64 (p := SP1Prime) ((0#21 : BitVec 21).signExtend 64) =
+            Word.ofBitVec64 (imm.signExtend 64) := hb
         have h64 := congrArg Word.toBitVec64 hb'
-        rw [toBitVec64_bitVecToWord, toBitVec64_bitVecToWord] at h64
+        rw [Word.toBitVec64_ofBitVec64, Word.toBitVec64_ofBitVec64] at h64
         rw [jalView_rcvPc, jalView_sndPc,
           show sign_extend (m := 64) imm = imm.signExtend 64 from rfl, ← h64]
         decide)

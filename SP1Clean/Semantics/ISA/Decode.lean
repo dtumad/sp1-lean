@@ -4,7 +4,7 @@ public import SP1Clean.Semantics.ISA.InstructionRouting
 public import SP1Clean.Machine.Ledger.ProgramChip
 public import SP1Clean.Semantics.Sail.GuestProgram
 public import SP1Clean.Semantics.Sail.SailDecode
-public import SP1Clean.Math.Word
+public import SP1Clean.Math.WordEncoding
 
 /-! # Decode core — LeanRV64D `instruction` → committed Program-bus columns
 
@@ -44,15 +44,6 @@ theorem regidxVal_val_lt (r : regidx) : (regidxVal (p := p) r).val < 32 := by
   have hb : b.toNat < 32 := Nat.lt_of_lt_of_le b.isLt (by decide)
   have hp : b.toNat < p := by have := Fact.out (p := 2 ^ 17 < p); omega
   rwa [regidxVal, ZMod.val_natCast_of_lt hp]
-
-/-- A 64-bit value as the committed `Word` (four little-endian 16-bit limbs as field elements) —
-the inverse of `Word.toBitVec64`, matching SP1's `Word::from_le_bits` for a (sign-extended)
-immediate. -/
-def bitVecToWord (v : BitVec 64) : Word (ZMod p) :=
-  #v[((BitVec.extractLsb' 0 16 v).toNat : ZMod p),
-     ((BitVec.extractLsb' 16 16 v).toNat : ZMod p),
-     ((BitVec.extractLsb' 32 16 v).toNat : ZMod p),
-     ((BitVec.extractLsb' 48 16 v).toNat : ZMod p)]
 
 /-- LeanRV64D R-type op → SP1 `Opcode` (the committed `opcode` discriminant via `Opcode.toNat`). The
 32-bit-word arms (`ADDW`…) are a distinct AST constructor (`RTYPEW`/`ropw`), handled separately. -/
@@ -213,7 +204,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .UTYPE (imm, rd, op) =>
@@ -221,9 +212,9 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
       some { pc0 := pc[0], pc1 := pc[1], pc2 := pc[2],
              opcode := ((uopToOpcode op).toNat : ZMod p),
              op_a := regidxVal rd,
-             op_b := bitVecToWord ((imm.signExtend 64) <<< 12),
+             op_b := Word.ofBitVec64 ((imm.signExtend 64) <<< 12),
              imm_b := 1,
-             op_c := bitVecToWord ((imm.signExtend 64) <<< 12),
+             op_c := Word.ofBitVec64 ((imm.signExtend 64) <<< 12),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .JAL (imm, rd) =>
@@ -231,7 +222,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
       some { pc0 := pc[0], pc1 := pc[1], pc2 := pc[2],
              opcode := ((Opcode.JAL).toNat : ZMod p),
              op_a := regidxVal rd,
-             op_b := bitVecToWord (imm.signExtend 64),
+             op_b := Word.ofBitVec64 (imm.signExtend 64),
              imm_b := 1,
              op_c := #v[0, 0, 0, 0],
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
@@ -243,7 +234,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .BTYPE (imm, rs2, rs1, op) =>
@@ -253,7 +244,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rs1,
              op_b := #v[regidxVal rs2, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rs1 = 0 then 1 else 0,
              imm_c := 1 }
   | .LOAD (imm, rs1, rd, isU, width) =>
@@ -263,7 +254,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .STORE (imm, rs2, rs1, width) =>
@@ -273,7 +264,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rs2,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rs2 = 0 then 1 else 0,
              imm_c := 1 }
   | .SHIFTIOP (shamt, rs1, rd, op) =>
@@ -283,7 +274,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (shamt.setWidth 64),
+             op_c := Word.ofBitVec64 (shamt.setWidth 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .SHIFTIWOP (shamt, rs1, rd, op) =>
@@ -293,7 +284,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (shamt.setWidth 64),
+             op_c := Word.ofBitVec64 (shamt.setWidth 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .ADDIW (imm, rs1, rd) =>
@@ -303,7 +294,7 @@ def instrToProgramRow (pc : Vector (ZMod p) 3) : instruction → Option (Program
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 }
   | .RTYPEW (rs2, rs1, rd, op) =>
@@ -462,17 +453,6 @@ theorem instrToProgramRow_immediate_flags_binary {pc : Vector (ZMod p) 3} {i : i
   all_goals first | contradiction | (rw [Option.some.injEq] at h; subst row)
   all_goals simp
 
-/-- Every word obtained from an actual 64-bit bit-vector has four canonical 16-bit limbs.  This is
-the decode-side range fact used when an immediate operand is not carried by the Memory bus. -/
-theorem isU64_bitVecToWord (v : BitVec 64) : Word.isU64 (bitVecToWord (p := p) v) := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hlt : ∀ i, (BitVec.extractLsb' i 16 v).toNat < 2 ^ 16 :=
-    fun i => (BitVec.extractLsb' i 16 v).isLt
-  have hltp : ∀ i, (BitVec.extractLsb' i 16 v).toNat < p := fun i => by have := hlt i; omega
-  refine Word.isU64_of_cases ?_ ?_ ?_ ?_ <;>
-    (simp only [bitVecToWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-      List.getElem_cons_succ]; rw [ZMod.val_natCast_of_lt (hltp _)]; exact hlt _)
-
 /-- Immediate operands in a successfully projected instruction are canonical 64-bit words.  The
 claim is conditional because register-shaped operand slots carry indices rather than values. -/
 theorem instrToProgramRow_immediate_words_isU64 {pc : Vector (ZMod p) 3} {i : instruction}
@@ -481,7 +461,7 @@ theorem instrToProgramRow_immediate_words_isU64 {pc : Vector (ZMod p) 3} {i : in
       (row.imm_c = 1 → Word.isU64 row.op_c) := by
   cases i <;> rename_i chunk <;> cases chunk <;> simp only [instrToProgramRow] at h
   all_goals first | contradiction | (rw [Option.some.injEq] at h; subst row)
-  all_goals simp [isU64_bitVecToWord]
+  all_goals simp [Word.isU64_ofBitVec64]
   all_goals simp [Word.isU64]
   all_goals intro i; fin_cases i <;> rename_i chunk <;> cases chunk <;> norm_num
 
@@ -513,7 +493,7 @@ theorem instrToProgramRow_itype (pc : Vector (ZMod p) 3) (imm : BitVec 12) (rs1 
              op_a := regidxVal rd,
              op_b := #v[regidxVal rs1, 0, 0, 0],
              imm_b := 0,
-             op_c := bitVecToWord (imm.signExtend 64),
+             op_c := Word.ofBitVec64 (imm.signExtend 64),
              op_a_0 := if regidxVal (p := p) rd = 0 then 1 else 0,
              imm_c := 1 } := rfl
 
@@ -980,7 +960,7 @@ theorem instrToProgramRow_inv_itype {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs1 rd : regidx), i = .ITYPE (imm, rs1, rd, op) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1024,7 +1004,7 @@ theorem instrToProgramRow_inv_shiftitype {pc : Vector (ZMod p) 3} {i : instructi
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (shamt : BitVec 6) (rs1 rd : regidx), i = .SHIFTIOP (shamt, rs1, rd, op) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0] ∧
-      row.op_c = bitVecToWord (shamt.setWidth 64) := by
+      row.op_c = Word.ofBitVec64 (shamt.setWidth 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1068,7 +1048,7 @@ theorem instrToProgramRow_inv_shiftiwtype {pc : Vector (ZMod p) 3} {i : instruct
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (shamt : BitVec 5) (rs1 rd : regidx), i = .SHIFTIWOP (shamt, rs1, rd, op) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0] ∧
-      row.op_c = bitVecToWord (shamt.setWidth 64) := by
+      row.op_c = Word.ofBitVec64 (shamt.setWidth 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1116,7 +1096,7 @@ theorem instrToProgramRow_inv_addiw {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs1 rd : regidx), i = .ADDIW (imm, rs1, rd) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1147,7 +1127,7 @@ theorem instrToProgramRow_inv_addiw {pc : Vector (ZMod p) 3} {i : instruction}
     exact ⟨imm, rs1, rd, rfl, rfl, rfl, rfl⟩
 
 /-- **The U-type decode inversion (W7).** LUI/AUIPC are their own opcodes (`uopToOpcode`, image
-`{48,49}`), committed with `imm_c = 1` and `op_b = op_c = bitVecToWord ((imm.signExtend 64) <<< 12)`
+`{48,49}`), committed with `imm_c = 1` and `op_b = op_c = Word.ofBitVec64 ((imm.signExtend 64) <<< 12)`
 (both immediates). So `(opcode, imm_c = 1)` pins the `.UTYPE` arm: `imm_c = 1` kills the R-shaped
 arms, and opcode `LUI`/`AUIPC` (disjoint from every other immediate-shaped arm's opcode) rules out
 the rest. Returns the shifted-immediate `op_b` encoding (which `immOf`/`decodesUType` invert). -/
@@ -1157,7 +1137,7 @@ theorem instrToProgramRow_inv_utype {pc : Vector (ZMod p) 3} {i : instruction}
     (hop : row.opcode = ((uopToOpcode op).toNat : ZMod p))
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 20) (rd : regidx), i = .UTYPE (imm, rd, op) ∧
-      row.op_a = regidxVal rd ∧ row.op_b = bitVecToWord ((imm.signExtend 64) <<< 12) := by
+      row.op_a = regidxVal rd ∧ row.op_b = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1235,28 +1215,6 @@ theorem decodesRTypew {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op : ro
   obtain ⟨rs2⟩ := rs2r; obtain ⟨rs1⟩ := rs1r; obtain ⟨rd⟩ := rdr
   exact ⟨w, rs2, rs1, rd, hfetch, hrun, ha, hb, hc⟩
 
-/-- **`bitVecToWord` is a right inverse of `toBitVec64`.** Reassembling the four little-endian
-16-bit limb-extracts of a 64-bit value recovers it. Gives both the I-type immediate binding
-(`toBitVec64 op_c = signExtend imm`) and `bitVecToWord` injectivity (the imm-uniqueness
-`decodesIType` rides). -/
-theorem toBitVec64_bitVecToWord (v : BitVec 64) :
-    Word.toBitVec64 (bitVecToWord (p := p) v) = v := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hlt : ∀ i, (BitVec.extractLsb' i 16 v).toNat < 2 ^ 16 :=
-    fun i => (BitVec.extractLsb' i 16 v).isLt
-  have hltp : ∀ i, (BitVec.extractLsb' i 16 v).toNat < p := fun i => by have := hlt i; omega
-  have hRU := isU64_bitVecToWord (p := p) v
-  rw [← BitVec.toNat_inj, Word.toBitVec64_toNat hRU, Word.toNat]
-  simp only [bitVecToWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-    List.getElem_cons_succ]
-  rw [ZMod.val_natCast_of_lt (hltp 0), ZMod.val_natCast_of_lt (hltp 16),
-    ZMod.val_natCast_of_lt (hltp 32), ZMod.val_natCast_of_lt (hltp 48),
-    BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat, BitVec.extractLsb'_toNat,
-    BitVec.extractLsb'_toNat]
-  simp only [Nat.shiftRight_eq_div_pow]
-  have := v.isLt
-  omega
-
 /-- **The ∀-configured-state `ITYPE(op)` decode from a row's `ProgTruth` membership.** The
 I-type twin of `decodesRType`: the register indices and the sign-extended immediate in the `op_c`
 column are recovered by the one-shot `instrToProgramRow_inv_itype` inversion. The Phase-4 I-type
@@ -1270,7 +1228,7 @@ theorem decodesIType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op : iop
         = .ok (instruction.ITYPE (imm, .Regidx rs1, .Regidx rd, op)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_itype op (instrToProgramRow'_some hrow) hop himm
@@ -1287,7 +1245,7 @@ theorem decodesShiftIType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op 
         = .ok (instruction.SHIFTIOP (shamt, .Regidx rs1, .Regidx rd, op)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (shamt.setWidth 64) := by
+      row.op_c = Word.ofBitVec64 (shamt.setWidth 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨shamt, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_shiftitype op (instrToProgramRow'_some hrow) hop himm
@@ -1304,7 +1262,7 @@ theorem decodesShiftIWType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op
         = .ok (instruction.SHIFTIWOP (shamt, .Regidx rs1, .Regidx rd, op)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (shamt.setWidth 64) := by
+      row.op_c = Word.ofBitVec64 (shamt.setWidth 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨shamt, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_shiftiwtype op (instrToProgramRow'_some hrow) hop himm
@@ -1324,49 +1282,46 @@ theorem decodesADDIW {prog : GuestProgram} {row : ProgramRow (ZMod p)}
         = .ok (instruction.ADDIW (imm, .Regidx rs1, .Regidx rd)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_addiw (instrToProgramRow'_some hrow) hop himm
   obtain ⟨rs1⟩ := rs1r; obtain ⟨rd⟩ := rdr
   exact ⟨w, imm, rs1, rd, hfetch, hrun, ha, hb, hc⟩
 
-/-- **The 20-bit U-immediate encoding is injective.** Two U-immediates whose `op_b` limb-encodings
-(`bitVecToWord ((·.signExtend 64) <<< 12)`) agree are equal — the low-4/high-16 limb split
-(`limb.toNat / 4096 + limb.toNat * 16`) recovers the immediate exactly (axiom-clean via `omega`, no
-`bv_decide`). The U-type twin of `sext12_inj`; the uniqueness property for a U-type operand. -/
-theorem sext20shl12_word_inj (a b : BitVec 20)
-    (h : bitVecToWord ((a.signExtend 64) <<< 12)
-      = bitVecToWord ((b.signExtend 64) <<< 12 : BitVec 64) (p := p)) :
-    a = b := by
+/-- A U-type instruction stores the low four bits of its immediate in the high end
+of the first limb and the other sixteen bits in the second limb. -/
+theorem decode_u_immediate (imm : BitVec 20) :
+    let w := Word.ofBitVec64 (p := p) ((imm.signExtend 64) <<< 12)
+    BitVec.ofNat 20 (w[0].val / 4096 + w[1].val * 16) = imm := by
+  dsimp only
+  simp only [Word.ofBitVec64_eq_limbs, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
+    List.getElem_cons_succ]
   have hp : (2:ℕ) ^ 17 < p := Fact.out
-  have hval16 : ∀ w : BitVec 16, ((w.toNat : ZMod p)).val = w.toNat := fun w => by
+  have hlt : ∀ w : BitVec 16, (w.toNat : ZMod p).val = w.toNat := fun w => by
     rw [ZMod.val_natCast_of_lt]; exact lt_trans w.isLt (by omega)
-  have keyf : ∀ x : BitVec 20,
-      (BitVec.extractLsb' 0 16 ((x.signExtend 64) <<< 12)).toNat / 4096 +
-      (BitVec.extractLsb' 16 16 ((x.signExtend 64) <<< 12)).toNat * 16 = x.toNat := fun x => by
-    have hx : x.toNat < 2 ^ 20 := x.isLt
+  rw [hlt, hlt]
+  have himm : imm.toNat < 2 ^ 20 := imm.isLt
+  have key : (BitVec.extractLsb' 0 16 (BitVec.signExtend 64 imm <<< 12)).toNat / 4096 +
+      (BitVec.extractLsb' 16 16 (BitVec.signExtend 64 imm <<< 12)).toNat * 16 = imm.toNat := by
     simp only [BitVec.extractLsb'_toNat, BitVec.toNat_shiftLeft, BitVec.toNat_signExtend,
       BitVec.toNat_setWidth, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
     split <;> omega
-  have h0 : (BitVec.extractLsb' 0 16 ((a.signExtend 64) <<< 12)).toNat
-      = (BitVec.extractLsb' 0 16 ((b.signExtend 64) <<< 12)).toNat := by
-    have e := congrArg (fun w => (w[0]'(by omega)).val) h
-    simp only [bitVecToWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero] at e
-    rwa [hval16, hval16] at e
-  have h1 : (BitVec.extractLsb' 16 16 ((a.signExtend 64) <<< 12)).toNat
-      = (BitVec.extractLsb' 16 16 ((b.signExtend 64) <<< 12)).toNat := by
-    have e := congrArg (fun w => (w[1]'(by omega)).val) h
-    simp only [bitVecToWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_succ,
-      List.getElem_cons_zero] at e
-    rwa [hval16, hval16] at e
-  apply BitVec.eq_of_toNat_eq
-  rw [← keyf a, ← keyf b, h0, h1]
+  rw [key]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+
+/-- A committed U-type operand determines the entire immediate. -/
+theorem sext20shl12_word_inj (a b : BitVec 20)
+    (h : Word.ofBitVec64 ((a.signExtend 64) <<< 12)
+      = Word.ofBitVec64 ((b.signExtend 64) <<< 12 : BitVec 64) (p := p)) :
+    a = b := by
+  have left := decode_u_immediate (p := p) a
+  rw [h] at left
+  exact left.symm.trans (decode_u_immediate b)
 
 /-- **The ∀-configured-state U-type decode producer** — the `.UTYPE` twin of `decodesIType`,
 keyed on the committed `(opcode ∈ {LUI,AUIPC}, imm_c = 1)`. Recovers `w` + `imm/rd` with the decode
 holding in every configured state (via the one-shot `instrToProgramRow_inv_utype` inversion).
-Returns `op_b = bitVecToWord ((imm.signExtend 64) <<<
+Returns `op_b = Word.ofBitVec64 ((imm.signExtend 64) <<<
 12)` — which the chip's `immOf` inverts. What `advance_of_utype` consumes. -/
 theorem decodesUType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op : uop)
     (h : decodedInROM prog row)
@@ -1376,7 +1331,7 @@ theorem decodesUType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op : uop
       (∀ sc, SailConfigured sc → (runSail (ext_decode w)) sc
         = .ok (instruction.UTYPE (imm, .Regidx rd, op)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
-      row.op_b = bitVecToWord ((imm.signExtend 64) <<< 12) := by
+      row.op_b = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rdr, rfl, ha, hb⟩ :=
     instrToProgramRow_inv_utype op (instrToProgramRow'_some hrow) hop himm
@@ -1384,7 +1339,7 @@ theorem decodesUType {prog : GuestProgram} {row : ProgramRow (ZMod p)} (op : uop
   exact ⟨w, imm, rd, hfetch, hrun, ha, hb⟩
 
 /-- **The JAL decode inversion (W7).** JAL is its own opcode (`Opcode.JAL` = 46) committed with
-`imm_c = 1`, `op_a = rd`, `op_b = bitVecToWord (imm.signExtend 64)` (the 21-bit jump offset
+`imm_c = 1`, `op_a = rd`, `op_b = Word.ofBitVec64 (imm.signExtend 64)` (the 21-bit jump offset
 sign-extended), `op_c = 0`. So `(opcode = JAL, imm_c = 1)` pins the `.JAL` arm. The immediate-shaped
 twin of `inv_addiw` (JAL is one of the `imm_c = 1` bullets). -/
 theorem instrToProgramRow_inv_jal {pc : Vector (ZMod p) 3} {i : instruction}
@@ -1393,7 +1348,7 @@ theorem instrToProgramRow_inv_jal {pc : Vector (ZMod p) 3} {i : instruction}
     (hop : row.opcode = ((Opcode.JAL).toNat : ZMod p))
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 21) (rd : regidx), i = .JAL (imm, rd) ∧
-      row.op_a = regidxVal rd ∧ row.op_b = bitVecToWord (imm.signExtend 64)
+      row.op_a = regidxVal rd ∧ row.op_b = Word.ofBitVec64 (imm.signExtend 64)
       ∧ row.op_c = #v[0, 0, 0, 0] := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
@@ -1436,7 +1391,7 @@ theorem decodesJal {prog : GuestProgram} {row : ProgramRow (ZMod p)}
       (∀ sc, SailConfigured sc → (runSail (ext_decode w)) sc
         = .ok (instruction.JAL (imm, .Regidx rd)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
-      row.op_b = bitVecToWord (imm.signExtend 64) ∧
+      row.op_b = Word.ofBitVec64 (imm.signExtend 64) ∧
       row.op_c = #v[0, 0, 0, 0] := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rdr, rfl, ha, hb, hc⟩ :=
@@ -1446,7 +1401,7 @@ theorem decodesJal {prog : GuestProgram} {row : ProgramRow (ZMod p)}
 
 /-- **The JALR decode inversion (W7).** JALR is I-type-shaped (its own opcode `Opcode.JALR` = 47,
 `imm_c = 1`, `op_a = rd`, `op_b = #v[regidxVal rs1, 0, 0, 0]` the rs1 register,
-`op_c = bitVecToWord (imm.signExtend 64)` the 12-bit immediate). The `.JALR` twin of
+`op_c = Word.ofBitVec64 (imm.signExtend 64)` the 12-bit immediate). The `.JALR` twin of
 `instrToProgramRow_inv_addiw` (JALR is one of the `imm_c = 1` bullets). -/
 theorem instrToProgramRow_inv_jalr {pc : Vector (ZMod p) 3} {i : instruction}
     {row : ProgramRow (ZMod p)}
@@ -1455,7 +1410,7 @@ theorem instrToProgramRow_inv_jalr {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs1 rd : regidx), i = .JALR (imm, rs1, rd) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1498,7 +1453,7 @@ theorem decodesJalr {prog : GuestProgram} {row : ProgramRow (ZMod p)}
         = .ok (instruction.JALR (imm, .Regidx rs1, .Regidx rd)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_jalr (instrToProgramRow'_some hrow) hop himm
@@ -1938,7 +1893,7 @@ theorem instrToProgramRow_inv_btype {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 13) (rs2 rs1 : regidx), i = .BTYPE (imm, rs2, rs1, op) ∧
       row.op_a = regidxVal rs1 ∧ row.op_b = #v[regidxVal rs2, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -1985,7 +1940,7 @@ theorem decodesBType {prog : GuestProgram} {row : ProgramChip.ProgramRow (ZMod p
         = .ok (instruction.BTYPE (imm, .Regidx rs2, .Regidx rs1, op)) sc) ∧
       row.op_a = (rs1.toNat : ZMod p) ∧
       row.op_b = #v[(rs2.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs2r, rs1r, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_btype op (instrToProgramRow'_some hrow) hop himm
@@ -2010,7 +1965,7 @@ theorem instrToProgramRow_inv_load {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs1 rd : regidx), i = .LOAD (imm, rs1, rd, isU, width) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -2106,7 +2061,7 @@ theorem decodesLoad {prog : GuestProgram} {row : ProgramRow (ZMod p)}
         = .ok (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, isU, width)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_load width isU hpin (instrToProgramRow'_some hrow) hop himm
@@ -2128,7 +2083,7 @@ theorem instrToProgramRow_inv_load' {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs1 rd : regidx), i = .LOAD (imm, rs1, rd, isU, width) ∧
       row.op_a = regidxVal rd ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   have h0 : instrToProgramRow pc i = some row := instrToProgramRow'_some h
@@ -2183,7 +2138,7 @@ theorem decodesLoad' {prog : GuestProgram} {row : ProgramRow (ZMod p)}
         = .ok (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, isU, width)) sc) ∧
       row.op_a = (rd.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs1r, rdr, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_load' width isU hwidth hrow hop himm
@@ -2269,7 +2224,7 @@ theorem instrToProgramRow_inv_store {pc : Vector (ZMod p) 3} {i : instruction}
       i = .STORE (imm, rs2, rs1, width') ∧
       (storeOpcode width').toNat = (storeOpcode width).toNat ∧
       row.op_a = regidxVal rs2 ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   simp only [instrToProgramRow] at h
@@ -2353,7 +2308,7 @@ theorem decodesStore {prog : GuestProgram} {row : ProgramChip.ProgramRow (ZMod p
         = .ok (instruction.STORE (imm, .Regidx rs2, .Regidx rs1, width)) sc) ∧
       row.op_a = (rs2.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs2r, rs1r, width', rfl, hwop, ha, hb, hc⟩ :=
     instrToProgramRow_inv_store width (instrToProgramRow'_some hrow) hop himm
@@ -2410,7 +2365,7 @@ theorem instrToProgramRow_inv_store' {pc : Vector (ZMod p) 3} {i : instruction}
     (himm : row.imm_c = (1 : ZMod p)) :
     ∃ (imm : BitVec 12) (rs2 rs1 : regidx), i = .STORE (imm, rs2, rs1, width) ∧
       row.op_a = regidxVal rs2 ∧ row.op_b = #v[regidxVal rs1, 0, 0, 0]
-      ∧ row.op_c = bitVecToWord (imm.signExtend 64) := by
+      ∧ row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   have honezero : (1 : ZMod p) ≠ 0 := by
     exact one_ne_zero
   have h0 : instrToProgramRow pc i = some row := instrToProgramRow'_some h
@@ -2464,7 +2419,7 @@ theorem decodesStore' {prog : GuestProgram} {row : ProgramChip.ProgramRow (ZMod 
         = .ok (instruction.STORE (imm, .Regidx rs2, .Regidx rs1, width)) sc) ∧
       row.op_a = (rs2.toNat : ZMod p) ∧
       row.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] ∧
-      row.op_c = bitVecToWord (imm.signExtend 64) := by
+      row.op_c = Word.ofBitVec64 (imm.signExtend 64) := by
   obtain ⟨w, I, hfetch, hrun, hrow⟩ := h
   obtain ⟨imm, rs2r, rs1r, rfl, ha, hb, hc⟩ :=
     instrToProgramRow_inv_store' width hwidth hrow hop himm

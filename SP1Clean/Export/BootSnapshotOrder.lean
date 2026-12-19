@@ -145,9 +145,9 @@ theorem small_rows (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
   have size : bs.length < SP1Prime := by omega
   have index : j < SP1Prime := by omega
   simp only [Small, encode, project, shape]
-  refine ⟨⟨Address.bounded_ofNat _, ?_⟩, isU64_bitVecToWord _, ?_⟩
+  refine ⟨⟨Address.bounded_ofNat _, ?_⟩, Word.isU64_ofBitVec64 _, ?_⟩
   · rwa [Address.toNat_ofNat _ (index.trans (by decide))]
-  · rwa [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord,
+  · rwa [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (size.trans (by decide : SP1Prime < 2^64))]
 
 end SP1Clean.Export.BootSnapshotOrder

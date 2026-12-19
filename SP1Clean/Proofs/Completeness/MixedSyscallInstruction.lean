@@ -35,9 +35,9 @@ open Machine Semantics FormalModel.Shard
 @[expose] def syscallInstruction {p : ℕ} [Fact p.Prime] (frontier : AccessFrontier) (call : CoreSyscallEvent) :
     SyscallInstrsChip.Inputs (ZMod p) :=
   let id : ZMod p := call.syscallId
-  let code := wordOfNat (p := p) call.rawCode.toNat
-  let b := wordOfNat (p := p) call.arg1.toNat
-  let c := wordOfNat (p := p) call.arg2.toNat
+  let code := Word.ofNat (p := p) call.rawCode.toNat
+  let b := Word.ofNat (p := p) call.arg1.toNat
+  let c := Word.ofNat (p := p) call.arg2.toNat
   let next := syscallPushedState call
   { state := cpuStateCols call.clock call.pc.toNat
     op_a := 5, op_a_memory := syscallRegisterCols frontier call 2, op_a_0 := 0
@@ -45,7 +45,7 @@ open Machine Semantics FormalModel.Shard
     op_c := 11, op_c_memory := syscallRegisterCols frontier call 0
     next_pc := #v[(next.pc0 : ZMod p), (next.pc1 : ZMod p), (next.pc2 : ZMod p)]
     is_halt := if call.syscallId = haltSyscallId then 1 else 0
-    op_a_value := wordOfNat call.result.toNat
+    op_a_value := Word.ofNat call.result.toNat
     syscall_id_bytes := U16toU8OperationSafe.populate code
     is_enter_unconstrained := IsZeroOperation.populate (id - SyscallInstrsChip.enterUnconstrainedCode)
     is_hint_len := IsZeroOperation.populate (id - SyscallInstrsChip.hintLenCode)

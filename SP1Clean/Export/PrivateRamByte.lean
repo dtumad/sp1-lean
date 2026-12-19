@@ -58,8 +58,8 @@ must encode the word selected by the opening. -/
 private theorem rounded_key {x : AddressDiv8.Inputs (ZMod p)} {out : AddressDiv8.Output (ZMod p)}
     (h : AddressDiv8.Spec x out) : (⟨1,out.rounded⟩ : Key (ZMod p)) = encode (cell (Word.toNat x.value)) := by
   congr 1
-  apply Word.eq_of_toBitVec64_eq h.2.2.2.2.2.1 (isU64_bitVecToWord _)
-  rw [toBitVec64_bitVecToWord]
+  apply Word.eq_of_toBitVec64_eq h.2.2.2.2.2.1 (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofBitVec64]
   change BitVec.ofNat 64 (Word.toNat out.rounded) = BitVec.ofNat 64 (cell _).busAddress
   rw [cell_address h.2.1, h.2.2.2.2.2.2]
 
@@ -200,8 +200,8 @@ theorem complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch?
     exact b.isLt
   · change read s (slots.map encodeSlot).toList (encode (cell a)) = Word.ofBytes ((t.memory.wordBytes (a / 8 * 8)).map _)
     rw [read_encoded s t opened _ (cell_bound within),cell_read _ within]
-    apply Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) (Word.ofBytes_isU64 _)
-    rw [toBitVec64_bitVecToWord,Word.toBitVec64_ofBytes]
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (Word.ofBytes_isU64 _)
+    rw [Word.toBitVec64_ofBitVec64,Word.toBitVec64_ofBytes]
     rfl
   · change ((t.memory.read a).toNat : ZMod p) = (Vector.map _ (t.memory.wordBytes (a / 8 * 8)))[lane a]
     simp only [Vector.getElem_map, ByteMemory.wordBytes, Fin.getElem_fin, Vector.getElem_ofFn]
@@ -219,7 +219,7 @@ theorem language_iff (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
     refine ⟨canonical,within,?_⟩
     rw [read_encoded s t opened _ (cell_bound within)] at readEq
     exact selected.trans (byte_of_word t within bs bounded
-      ((congrArg Word.toBitVec64 readEq).symm.trans (toBitVec64_bitVecToWord _)))
+      ((congrArg Word.toBitVec64 readEq).symm.trans (Word.toBitVec64_ofBitVec64 _)))
   · rintro ⟨canonical,within,rfl⟩
     exact ⟨_,complete s t opened address canonical within⟩
 

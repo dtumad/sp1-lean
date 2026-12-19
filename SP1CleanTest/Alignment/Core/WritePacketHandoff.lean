@@ -62,7 +62,7 @@ private def packetClock (t : Nat) : ClockParts SP1Field :=
 def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : List Bool := Id.run do
   let row := syscallInstruction (p := SP1Prime) AccessFrontier.initial (event start)
   let call := HostCallChip.message row
-  let packet : WritePacket.Inputs SP1Field := ⟨packetClock packetTime, call.arg1, call.arg2, Semantics.bitVecToWord length⟩
+  let packet : WritePacket.Inputs SP1Field := ⟨packetClock packetTime, call.arg1, call.arg2, Word.ofBitVec64 length⟩
   let src := registers 9
   let dst := registers 17
   let fixed := WriteProbe.registerBoundaries (p := SP1Prime) src dst start (start + 264)

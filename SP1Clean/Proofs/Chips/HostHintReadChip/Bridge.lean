@@ -101,8 +101,8 @@ theorem run_of_head (input : Inputs (ZMod p)) (valid : Spec input)
   refine ⟨node.bytes, rest, hints, next, count, ?_⟩
   apply (host.run_eq_some_iff policy context (execution input host node.bytes rest)).mpr
   refine ⟨running, ?_, arg1, arg2, ?_, ?_⟩
-  · simpa only [hcode, codeWord, toBitVec64_bitVecToWord, execution] using code
-  · simp only [execution, result, codeWord, toBitVec64_bitVecToWord, HostState.result]
+  · simpa only [hcode, codeWord, Word.toBitVec64_ofBitVec64, execution] using code
+  · simp only [execution, result, codeWord, Word.toBitVec64_ofBitVec64, HostState.result]
   · apply (host.execute_hintRead_iff policy context _ _ _).mpr
     exact ⟨node.bytes, rest, hints, lengthNat.symm,
       addressNat ▸ span.2.2.1.2.1, addressNat ▸ permission, by simp only [execution, addressNat]⟩

@@ -21,15 +21,15 @@ open Air.Flat Gadgets.ByteChunks PackedRows
 /-- The shared window interpreted as a four-limb SP1 word. -/
 theorem value_eq (ptr : Nat) (bs : Bytes) (j : Nat) :
     Word.ofBytes (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
-      bitVecToWord (wordValue bs j) := by
+      Word.ofBitVec64 (wordValue bs j) := by
   have bytes : (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
       (wordBytes bs j).map (fun b => (b.toNat : SP1Field)) := by
     apply Vector.ext
     intro i hi
     simp only [ChunkRows.word, wordBytes, Vector.getElem_map, Vector.getElem_ofFn]
   rw [bytes]
-  apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _)
-  rw [Word.toBitVec64_ofBytes, toBitVec64_bitVecToWord]
+  apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofBytes, Word.toBitVec64_ofBitVec64]
   rfl
 
 /-- The two compressed coordinates, all four value limbs and the final flag. -/

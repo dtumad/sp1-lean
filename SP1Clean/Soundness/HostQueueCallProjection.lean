@@ -107,13 +107,13 @@ theorem queue_projection (row : Row (p := p)) (valid : (view row.1).component.Sp
       rw [valid.2.2.2.1]
       exact valid.2.2.2.2.2.2.2.1.2.1
     simp only [safe, project, call, valid.1, HostHintReadChip.codeWord,
-      Semantics.toBitVec64_bitVecToWord, queueCallEvent?, SyscallKind.code,
+      Word.toBitVec64_ofBitVec64, queueCallEvent?, SyscallKind.code,
       BitVec.reduceEq, ↓reduceIte, Word.toBitVec64_toNat length, HostQueueHistory.event]
     decide
   | some empty =>
     have valid := length_active_spec empty env valid active
     simp only [safe, project, call, valid.1, HostHintLengthChip.codeWord,
-      Semantics.toBitVec64_bitVecToWord, queueCallEvent?, SyscallKind.code,
+      Word.toBitVec64_ofBitVec64, queueCallEvent?, SyscallKind.code,
       ↓reduceIte, HostQueueHistory.event]
     decide
 
@@ -326,11 +326,11 @@ theorem calls_code_of_guarantees
     | none =>
       have valid := read_active_spec env valid active
       refine ⟨.hintRead, by decide, (SyscallKind.decode?_eq_some_iff _ _).mpr ?_⟩
-      simp only [call, valid.1, HostHintReadChip.codeWord, Semantics.toBitVec64_bitVecToWord]
+      simp only [call, valid.1, HostHintReadChip.codeWord, Word.toBitVec64_ofBitVec64]
     | some empty =>
       have valid := length_active_spec empty env valid active
       refine ⟨.hintLength, by decide, (SyscallKind.decode?_eq_some_iff _ _).mpr ?_⟩
-      simp only [call, valid.1, HostHintLengthChip.codeWord, Semantics.toBitVec64_bitVecToWord]
+      simp only [call, valid.1, HostHintLengthChip.codeWord, Word.toBitVec64_ofBitVec64]
   · exact (control_calls_of_guarantees witness constraints bytes message control).2.2
 
 /-- Every message received by the selected handler inventory has a unique registered full code. -/

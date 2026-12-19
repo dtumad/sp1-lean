@@ -19,7 +19,7 @@ open PacketRows (footprint)
 
 /-- The complete receipt of an untouched cell in the incoming snapshot. -/
 @[expose] def cellReceipt (memory : ByteMemory) (point : fields 3 SP1Field × ℕ) : WriteProbe.Read SP1Field :=
-  ⟨Address.ofNat (8 * point.2),point.1,bitVecToWord (memory.readWord (8 * point.2))⟩
+  ⟨Address.ofNat (8 * point.2),point.1,Word.ofBitVec64 (memory.readWord (8 * point.2))⟩
 
 /-- A real word read at an untouched RAM address is equal in all columns to its fixed receipt. -/
 private theorem quiet_step {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -53,8 +53,8 @@ private theorem quiet_step {image : ProgramImage} {source target : ExecutionSnap
     have held := QuietWordIntervals.untouched_at_cut run routed atCut cell canonical absent
     have sample := Option.some.inj (observed.symm.trans held)
     rw [Nat.mul_comm cell.toNat 8] at sample
-    have value := Word.eq_of_toBitVec64_eq word (isU64_bitVecToWord _)
-      (sample.trans (toBitVec64_bitVecToWord _).symm)
+    have value := Word.eq_of_toBitVec64_eq word (Word.isU64_ofBitVec64 _)
+      (sample.trans (Word.toBitVec64_ofBitVec64 _).symm)
     have address : s.read.key = Address.ofNat (8 * cell.toNat) := by simpa only [MemLoc.busAddress,Nat.mul_comm cell.toNat 8] using key
     change WriteProbe.Read.mk s.read.key s.read.clock s.read.value = _
     rw [address,step_clock run collected member used,value]

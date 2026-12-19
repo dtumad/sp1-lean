@@ -25,7 +25,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The jump base of a built row is the built word of the `rs1` read. -/
 lemma rs1WordI_toJalrInputs (e : ITypeEvent) :
-    rs1WordI (e.toJalrInputs (p := p)) = wordOfNat e.b := by
+    rs1WordI (e.toJalrInputs (p := p)) = Word.ofNat e.b := by
   rw [rs1WordI]
   simp only [ITypeEvent.toJalrInputs_adapter, iTypeReaderCols_op_b_memory,
     registerAccessCols_prev_value]
@@ -43,14 +43,14 @@ theorem linkGate_iff (e : ITypeEvent) :
 /-- The witnessed jump target of a built row is the built word of `rs1 + imm` — the **uncleared**
 sum the chip's `AddOperation` computes. -/
 lemma jumpTargetWord_toJalrInputs (e : ITypeEvent) :
-    jumpTargetWord (e.toJalrInputs (p := p)) = wordOfNat e.jalrTarget := by
+    jumpTargetWord (e.toJalrInputs (p := p)) = Word.ofNat e.jalrTarget := by
   rw [jumpTargetWord, rs1WordI_toJalrInputs]
   simp only [ITypeEvent.toJalrInputs_adapter, iTypeReaderCols_op_c_imm]
   rw [populate_wordOfNat, ITypeEvent.jalrTarget]
 
 /-- The witnessed link address of a built row is the built word of `pc + 4`. -/
 lemma linkTargetWord_toJalrInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
-    linkTargetWord (e.toJalrInputs (p := p)) = wordOfNat ((e.pc + 4) % 2 ^ 64) := by
+    linkTargetWord (e.toJalrInputs (p := p)) = Word.ofNat ((e.pc + 4) % 2 ^ 64) := by
   rw [linkTargetWord]
   simp only [ITypeEvent.toJalrInputs_state]
   rw [wordOfNat_four, populate_pcWord h]
@@ -58,7 +58,7 @@ lemma linkTargetWord_toJalrInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
 /-- The committed `lsb` witness of a built row is the target's own low bit. -/
 lemma lsbBit_toJalrInputs (e : ITypeEvent) :
     lsbBit (e.toJalrInputs (p := p)) = ((e.jalrTarget % 2 : ℕ) : ZMod p) := by
-  rw [lsbBit, jumpTargetWord_toJalrInputs, wordOfNat_zero_val,
+  rw [lsbBit, jumpTargetWord_toJalrInputs, Word.val_ofNat_limb0,
     Nat.mod_mod_of_dvd _ (by norm_num : (2 : ℕ) ∣ 2 ^ 16)]
 
 /-! ## The chip's honest-prover contract on a built row -/
@@ -76,8 +76,8 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormedJalr) (htgt
     ProverAssumptions (e.toJalrInputs (p := p)) data hint := by
   obtain ⟨htgt48, htgt4, hlink⟩ := htgt
   have hpc : e.pc < 2 ^ 48 := h.pc_lt
-  refine ⟨wordOfNat_isU64 _, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc,
-    fun _ => wordOfNat_isU64 _, Or.inr rfl, ?_,
+  refine ⟨Word.isU64_ofNat _, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc,
+    fun _ => Word.isU64_ofNat _, Or.inr rfl, ?_,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt,
     registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt, ?_, ?_, ?_,
@@ -87,19 +87,19 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormedJalr) (htgt
   -- the `rs1` operand word, spelled limb by limb in the contract
   · show Word.isU64 (rs1WordI (e.toJalrInputs (p := p)))
     rw [rs1WordI_toJalrInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   -- real JALR rows may either write an ordinary destination or discard the link at x0
   · by_cases hzero : e.opA = 0
     · exact Or.inr ⟨rfl, iTypeReaderCols_op_a_0_eq_one hzero⟩
     · exact Or.inl (iTypeReaderCols_op_a_0_eq_zero hzero)
   -- the uncleared jump target is a program counter: 48 bits, so its committed high limb is zero
   · rw [jumpTargetWord_toJalrInputs]
-    exact wordOfNat_three_eq_zero htgt48
+    exact Word.ofNat_limb3_eq_zero htgt48
   -- The physical link addition is enabled only for a nonzero destination register.
   · intro enabled
     have bound := hlink ((linkGate_iff e).mp enabled)
     rw [linkTargetWord_toJalrInputs hpc]
-    exact wordOfNat_three_eq_zero (by omega)
+    exact Word.ofNat_limb3_eq_zero (by omega)
   -- and the **cleared** target is 4-byte aligned — the `Range((value[0] - lsb) / 4, 14)` byte pull
   · intro _
     rw [jumpTargetWord_toJalrInputs, lsbBit_toJalrInputs]

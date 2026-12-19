@@ -30,14 +30,14 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Canonical four-limb encoding of both endpoints and one byte value. -/
 def MemoryInterval.encode (interval : MemoryInterval) : MemoryIntervalRow (ZMod p) where
-  lower := bitVecToWord (BitVec.ofNat 64 interval.lower)
-  upper := bitVecToWord (BitVec.ofNat 64 interval.upper)
+  lower := Word.ofBitVec64 (BitVec.ofNat 64 interval.lower)
+  upper := Word.ofBitVec64 (BitVec.ofNat 64 interval.upper)
   value := interval.value.toNat
 
 /-- Natural-address encoding agrees with the word's unsigned semantic value. -/
 theorem endpoint_toNat (address : ℕ) (bound : address < 2 ^ 64) :
-    Word.toNat (bitVecToWord (p := p) (BitVec.ofNat 64 address)) = address := by
-  rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord,
+    Word.toNat (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 address)) = address := by
+  rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
     BitVec.toNat_ofNat, Nat.mod_eq_of_lt bound]
 
 /-- Endpoint encoding is exact throughout the supported word range. -/
@@ -85,7 +85,7 @@ theorem ByteMemory.fixedTable_sound (memory : ByteMemory) (limit : ℕ) (limitBo
           row.value = (interval.value.toNat : ZMod p) := by
   obtain ⟨interval, intervalMem, rfl⟩ := (memory.fixedTable_spec limit row).mp member
   have bounds := memory.intervals_bounds limit interval intervalMem
-  exact ⟨isU64_bitVecToWord _, isU64_bitVecToWord _, interval, intervalMem,
+  exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, interval, intervalMem,
     endpoint_toNat _ (by omega), endpoint_toNat _ (by omega), rfl⟩
 
 /-- The field-level lookup and integer interval comparisons imply the semantic byte value. -/

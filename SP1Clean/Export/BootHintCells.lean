@@ -64,8 +64,8 @@ private theorem fresh (xs : List Bytes) (fit : xs.length < 2^48) (i j : Fin (tab
   omega
 
 private theorem length_word (k : Nat) (small : k < 2^48) :
-    bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 k) = Address.asWord (Address.ofNat k) := by
-  simp [bitVecToWord, Address.asWord, Address.ofNat, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat,
+    Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 k) = Address.asWord (Address.ofNat k) := by
+  simp [Word.ofBitVec64_eq_limbs, Address.asWord, Address.ofNat, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat,
     Nat.shiftRight_eq_div_pow]
   rw [Nat.div_eq_of_lt (by omega : k < 281474976710656)]
   rfl

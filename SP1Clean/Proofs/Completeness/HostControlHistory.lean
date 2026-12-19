@@ -140,10 +140,10 @@ theorem exit_words {limits : ResourceLimits} {image : ProgramImage} {source targ
   intro c member
   have spec := ((honest run).1 (HostHaltChip.populate (eventHostMessage (p := SP1Prime) c)) (List.mem_map_of_mem member)).1
   have small := (lt_min_iff.mp spec.2.2.2).2
-  change Word.toNat (bitVecToWord (p := SP1Prime) c.arg1) < 2^32 at small
-  rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord] at small
-  change bitVecToWord c.arg1 = bitVecToWord ((c.arg1.setWidth 32).setWidth 64)
-  apply congrArg bitVecToWord
+  change Word.toNat (Word.ofBitVec64 (p := SP1Prime) c.arg1) < 2^32 at small
+  rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64] at small
+  change Word.ofBitVec64 c.arg1 = Word.ofBitVec64 ((c.arg1.setWidth 32).setWidth 64)
+  apply congrArg Word.ofBitVec64
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth]
   omega

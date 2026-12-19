@@ -29,11 +29,11 @@ private theorem ram_soundness_inputs (id : InstructionChipId) (e : id.Event) {ra
     (installedInstruction id).circuit.Assumptions (InstalledInstructionTables.activeInput id e) data := by
   cases id <;> simp only [RoutedEvent.memoryEvent?, reduceCtorEq] at family
   case loadByte | loadHalf | loadWord | loadDouble | loadX0 =>
-    exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, wordOfNat_isU64 _⟩
-  case storeDouble => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _⟩
-  case storeByte => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, fun _ => storeLimb_isU64 _ _ (storeByteLimb_lt _ _ _)⟩
-  case storeHalf => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, fun _ => storeLimb_isU64 _ _ (Nat.mod_lt _ (by decide))⟩
-  case storeWord => exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, fun _ => storeWordValue_isU64 _ _ _⟩
+    exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, Word.isU64_ofNat _⟩
+  case storeDouble => exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _⟩
+  case storeByte => exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => storeLimb_isU64 _ _ (storeByteLimb_lt _ _ _)⟩
+  case storeHalf => exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => storeLimb_isU64 _ _ (Nat.mod_lt _ (by decide))⟩
+  case storeWord => exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => storeWordValue_isU64 _ _ _⟩
 
 /-- The generated active Memory row satisfies its bundled spec in the generation data, with
 its original address and output columns recoverable in any evaluation of those committed cells. -/

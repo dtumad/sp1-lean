@@ -45,7 +45,7 @@ abbrev image := BranchCompilerRoundTrip.image
 /-- Empty generation input; semantic data is derived from the committed physical rows. -/
 @[expose] def data : ProverData SP1Field := BranchCompilerRoundTrip.data
 /-- Evaluate a field word from a natural boundary key. -/
-@[expose] def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+@[expose] def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 /-- The sole active instruction uses the actual compiler payload. -/
 @[expose] def branchSeed : Seed :=
   ⟨18, (toElements (BranchCompilerRoundTrip.event.toBranchInputs (p := SP1Prime))).toList⟩

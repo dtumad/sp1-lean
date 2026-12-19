@@ -156,7 +156,7 @@ private theorem selected_calls (events : List ExecutionEvent) :
     | ordinary => exact ih
     | syscall c =>
       simp only [List.filterMap_cons, MixedSyscallTable.eventCall?,selectCall,List.filter_cons,
-        acceptsCall,eventHostMessage,Semantics.toBitVec64_bitVecToWord]
+        acceptsCall,eventHostMessage,Word.toBitVec64_ofBitVec64]
       split <;> simp_all
 
 /-- The three real HINT tables consume exactly their share of the actual ECALL pushes.

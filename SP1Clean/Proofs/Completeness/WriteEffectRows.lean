@@ -50,9 +50,9 @@ theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (chec
 /-- Generate the two private row families from the actual x12 and observed full words. -/
 @[expose] def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitVec 64)) :
     Request (ZMod p) × List (WordRow (ZMod p)) :=
-  let header : WritePacket.Header (ZMod p) := ⟨Address.ofNat clock, bitVecToWord fd, bitVecToWord address, bitVecToWord length⟩
+  let header : WritePacket.Header (ZMod p) := ⟨Address.ofNat clock, Word.ofBitVec64 fd, Word.ofBitVec64 address, Word.ofBitVec64 length⟩
   (Request.populate header, words.zipIdx.map fun (w, i) =>
-    WordRow.populate ⟨Address.ofNat (8 * (address.toNat / 8 + i)), header.clock, bitVecToWord w⟩)
+    WordRow.populate ⟨Address.ofNat (8 * (address.toNat / 8 + i)), header.clock, Word.ofBitVec64 w⟩)
 
 private theorem pop_valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.isU64) :
     (WordRow.populate read).Valid := by
@@ -61,12 +61,12 @@ private theorem pop_valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.
 private theorem effectRows_honest (clock : Nat) (fd addr len : BitVec 64) (words : List (BitVec 64)) :
     let prepared := effectRows (p := p) clock fd addr len words
     prepared.1.Valid ∧ (∀ r ∈ prepared.2, r.Valid) ∧ (prepared.2.map fun r => r.read.value.toBitVec64) = words := by
-  refine ⟨Request.populate_valid _ (isU64_bitVecToWord _), ?_, ?_⟩
+  refine ⟨Request.populate_valid _ (Word.isU64_ofBitVec64 _), ?_, ?_⟩
   · intro r member
     obtain ⟨⟨_, _⟩, _, rfl⟩ := List.mem_map.mp member
     apply pop_valid
-    exact isU64_bitVecToWord _
-  · simp [effectRows, WordRow.populate, List.map_map, Function.comp_def, toBitVec64_bitVecToWord]
+    exact Word.isU64_ofBitVec64 _
+  · simp [effectRows, WordRow.populate, List.map_map, Function.comp_def, Word.toBitVec64_ofBitVec64]
 
 /-- A successful admitted cut generates both physical inputs and a verifier-bound host transition.
 There is no independent descriptor, payload, witness for the ordered guest reads, or hook reply. -/

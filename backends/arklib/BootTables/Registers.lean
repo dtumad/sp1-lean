@@ -64,7 +64,7 @@ private theorem registers_iff (s t : MemorySnapshot) (words : Opening n SP1Field
       have h := (BitVec.ofNat 5 i.val).isLt
       change (BitVec.ofNat 5 i.val).toNat < 2^48
       omega
-    exact ⟨read_slots s slots _ bound, Semantics.isU64_bitVecToWord _⟩
+    exact ⟨read_slots s slots _ bound, Word.isU64_ofBitVec64 _⟩
 
 open SlotEnsemble
 

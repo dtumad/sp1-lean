@@ -69,7 +69,7 @@ theorem syscallEventOfRow_syscallInstruction (frontier : AccessFrontier) (call :
   · exact pc_decode (p := p) call.clock call.pc pc
   · exact nextPc_decode (p := p) call law pc
   all_goals
-    apply (toBitVec64_wordOfNat (p := p) _).trans
+    apply (Word.toBitVec64_ofNat (p := p) _).trans
     exact (BitVec.ofNat_toNat 64 _).trans (by rfl)
 
 /-- Register values, addresses and bounded limbs required by the native receiver. -/
@@ -80,9 +80,9 @@ theorem syscallInstruction_pulledFacts (frontier : AccessFrontier) (call : CoreS
   obtain ⟨low, middle, high⟩ := cpuStateCols_pc_val_lt (p := p) call.clock call.pc.toNat
   exact ⟨by change (5 : ZMod p).val < 32; rw [show (5 : ZMod p).val = 5 from
                 ZMod.val_natCast_of_lt (by omega : 5 < p)]; decide,
-    low, middle, high, Or.inl rfl, wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt ..,
-    wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt ..,
-    wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt .., wordOfNat_isU64 _⟩
+    low, middle, high, Or.inl rfl, Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt ..,
+    Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt ..,
+    Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt .., Word.isU64_ofNat _⟩
 
 /-- At an actual cut, all three register readers use the preceding timestamp selected by
 the canonical scheduler, including its refresh when the preceding use was in an older window. -/

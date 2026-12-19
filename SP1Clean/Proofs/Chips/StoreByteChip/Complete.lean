@@ -109,11 +109,11 @@ private lemma MemoryEvent.toStoreByteInputs_store_value (e : MemoryEvent) :
 
 omit [Fact (2 ^ 24 < p)] in
 private lemma MemoryEvent.toStoreByteInputs_prev_value (e : MemoryEvent) :
-    (e.toStoreByteInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+    (e.toStoreByteInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 omit [Fact (2 ^ 24 < p)] in
 lemma MemoryEvent.toStoreByteInputs_op_a_value (e : MemoryEvent) :
-    (e.toStoreByteInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
+    (e.toStoreByteInputs (p := p)).adapter.op_a_memory.prev_value = Word.ofNat e.prevA := rfl
 
 end SP1Clean.TraceGen
 
@@ -150,8 +150,8 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
     ring
   -- the four address branches: the offset bits, the old selected limb, and the merged word
   have hcases := storeLimb_cases (p := p) e.prevMem (storeByteLimb e.prevMem e.prevA e.addr) e.addr
-  simp only [wordOfNat_zero, wordOfNat_one, wordOfNat_two, wordOfNat_three] at hcases
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
+  simp only [Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3] at hcases
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
     ?_, ?_, ?_, ?_, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_, ?_, ?_⟩,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     memoryAccess_spec h.clk_mod h.clk_lt h.prevTsMem_lt,
@@ -184,9 +184,9 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   -- the four byte bounds: the two committed low bytes and the two derived high bytes
   · show (((e.prevA % 256 : ℕ) : ZMod p)).val < 256
     rw [ZMod.val_natCast_of_lt (by omega)]; omega
-  · show ((((wordOfNat (p := p) e.prevA)[0] - ((e.prevA % 256 : ℕ) : ZMod p))
+  · show ((((Word.ofNat (p := p) e.prevA)[0] - ((e.prevA % 256 : ℕ) : ZMod p))
       * (256 : ZMod p)⁻¹)).val < 256
-    rw [wordOfNat_zero, show e.prevA % 256 = e.prevA % 2 ^ 16 % 256 from by omega,
+    rw [Word.ofNat_limb0, show e.prevA % 256 = e.prevA % 2 ^ 16 % 256 from by omega,
       highByte_eq, ZMod.val_natCast_of_lt (by omega)]
     omega
   · show (((memLimb e.prevMem e.addr % 256 : ℕ) : ZMod p)).val < 256
@@ -198,7 +198,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   -- the four `mem_limb` selection gates: the committed limb *is* the selected one
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_zero]
+      Word.ofNat_limb0]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -207,7 +207,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_one]
+      Word.ofNat_limb1]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -216,7 +216,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_two]
+      Word.ofNat_limb2]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -225,7 +225,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
         | linear_combination
   · simp only [MemoryEvent.toStoreByteInputs_mem_limb, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_three]
+      Word.ofNat_limb3]
     rcases hcases with ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩
       | ⟨h1, h2, hml, -, -, -, -⟩ | ⟨h1, h2, hml, -, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -250,7 +250,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_zero]
+      Word.ofNat_limb0]
     rcases hcases with ⟨h1, h2, hml, hs, -, -, -⟩ | ⟨h1, h2, hml, hs, -, -, -⟩
       | ⟨h1, h2, hml, hs, -, -, -⟩ | ⟨h1, h2, hml, hs, -, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -259,7 +259,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_one]
+      Word.ofNat_limb1]
     rcases hcases with ⟨h1, h2, hml, -, hs, -, -⟩ | ⟨h1, h2, hml, -, hs, -, -⟩
       | ⟨h1, h2, hml, -, hs, -, -⟩ | ⟨h1, h2, hml, -, hs, -, -⟩ <;> rw [h1, h2] <;>
       first
@@ -268,7 +268,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_two]
+      Word.ofNat_limb2]
     rcases hcases with ⟨h1, h2, hml, -, -, hs, -⟩ | ⟨h1, h2, hml, -, -, hs, -⟩
       | ⟨h1, h2, hml, -, -, hs, -⟩ | ⟨h1, h2, hml, -, -, hs, -⟩ <;> rw [h1, h2] <;>
       first
@@ -277,7 +277,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore)
   · simp only [MemoryEvent.toStoreByteInputs_store_value, MemoryEvent.toStoreByteInputs_prev_value,
       MemoryEvent.toStoreByteInputs_increment,
       MemoryEvent.toStoreByteInputs_offset_bit_one, MemoryEvent.toStoreByteInputs_offset_bit_two,
-      wordOfNat_three]
+      Word.ofNat_limb3]
     rcases hcases with ⟨h1, h2, hml, -, -, -, hs⟩ | ⟨h1, h2, hml, -, -, -, hs⟩
       | ⟨h1, h2, hml, -, -, -, hs⟩ | ⟨h1, h2, hml, -, -, -, hs⟩ <;> rw [h1, h2] <;>
       first

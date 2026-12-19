@@ -17,6 +17,7 @@ open WriteBuffer.PacketRows (footprint)
 
 variable {p : ℕ} [Fact p.Prime]
 
+omit [Fact p.Prime] in
 /-- Expanding the compiler's actual openings gives exactly the untouched cell occurrences,
 tagged with each packet's incoming clock even for repeated buffers. -/
 theorem packetOpenings_cells (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
@@ -77,7 +78,7 @@ theorem packetOpening_reads {image : ProgramImage} {source target : ExecutionSna
     let openings := packetOpenings source.sail.memory (QuietWordIntervals.touchedCells stream) (terminals.map SparseBoundary.Terminal.key).toArray batch
     ∀ o ∈ openings, (∀ q ∈ o.probes, WriteProbe.ProverAssumptions q) ∧
       o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
-        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Semantics.bitVecToWord (source.sail.memory.readWord (8 * i)))) := by
+        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Word.ofBitVec64 (source.sail.memory.readWord (8 * i)))) := by
   intro stream batch terminals openings o used
   obtain ⟨packet,real,selected⟩ := List.mem_flatMap.mp used
   obtain ⟨s,clipped,original⟩ := List.mem_flatMap.mp selected

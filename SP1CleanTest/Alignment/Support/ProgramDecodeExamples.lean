@@ -107,7 +107,7 @@ theorem decodedInROM_addRow : decodedInROM addProgram (addRow (p := p)) := by
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((5#12).signExtend 64),
+    op_c := Word.ofBitVec64 ((5#12).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -142,7 +142,7 @@ theorem decodedInROM_addiRow : decodedInROM addiProgram (addiRow (p := p)) := by
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((3#6).setWidth 64),
+    op_c := Word.ofBitVec64 ((3#6).setWidth 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -177,7 +177,7 @@ theorem decodedInROM_slliRow : decodedInROM slliProgram (slliRow (p := p)) := by
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((5#12).signExtend 64),
+    op_c := Word.ofBitVec64 ((5#12).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -247,7 +247,7 @@ program. -/
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((3#5).setWidth 64),
+    op_c := Word.ofBitVec64 ((3#5).setWidth 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -281,9 +281,9 @@ immediate, both immediate flags set). -/
   { pc0 := 0, pc1 := 1, pc2 := 0,
     opcode := ((uopToOpcode uop.LUI).toNat : ZMod p),
     op_a := regidxVal (regidx.Regidx 1#5),
-    op_b := bitVecToWord (((1#20).signExtend 64) <<< 12),
+    op_b := Word.ofBitVec64 (((1#20).signExtend 64) <<< 12),
     imm_b := 1,
-    op_c := bitVecToWord (((1#20).signExtend 64) <<< 12),
+    op_c := Word.ofBitVec64 (((1#20).signExtend 64) <<< 12),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -316,7 +316,7 @@ theorem decodedInROM_luiRow : decodedInROM luiProgram (luiRow (p := p)) := by
   { pc0 := 0, pc1 := 1, pc2 := 0,
     opcode := ((Opcode.JAL).toNat : ZMod p),
     op_a := regidxVal (regidx.Regidx 1#5),
-    op_b := bitVecToWord ((8#21).signExtend 64),
+    op_b := Word.ofBitVec64 ((8#21).signExtend 64),
     imm_b := 1,
     op_c := #v[0, 0, 0, 0],
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
@@ -352,7 +352,7 @@ theorem decodedInROM_jalRow : decodedInROM jalProgram (jalRow (p := p)) := by
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((4#12).signExtend 64),
+    op_c := Word.ofBitVec64 ((4#12).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -387,7 +387,7 @@ sign-extended offset). -/
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((8#13).signExtend 64),
+    op_c := Word.ofBitVec64 ((8#13).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -423,7 +423,7 @@ theorem decodedInROM_beqRow : decodedInROM beqProgram (beqRow (p := p)) := by
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((0#12).signExtend 64),
+    op_c := Word.ofBitVec64 ((0#12).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 
@@ -459,7 +459,7 @@ source; the `storeWidthOK`-guarded projection accepts it). -/
     op_a := regidxVal (regidx.Regidx 1#5),
     op_b := #v[regidxVal (regidx.Regidx 2#5), 0, 0, 0],
     imm_b := 0,
-    op_c := bitVecToWord ((0#12).signExtend 64),
+    op_c := Word.ofBitVec64 ((0#12).signExtend 64),
     op_a_0 := if regidxVal (p := p) (regidx.Regidx 1#5) = 0 then 1 else 0,
     imm_c := 1 }
 

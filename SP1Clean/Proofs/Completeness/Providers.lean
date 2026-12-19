@@ -585,8 +585,8 @@ limbs, the two operand slots as `Word`s, the decode flags, and its explicit fetc
   pc2 := ((e.pc / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p)
   opcode := (e.opcode : ZMod p)
   op_a := (e.opA : ZMod p)
-  op_b := TraceGen.wordOfNat e.opB
-  op_c := TraceGen.wordOfNat e.opC
+  op_b := Word.ofNat e.opB
+  op_c := Word.ofNat e.opC
   op_a_0 := (e.opA0 : ZMod p)
   imm_b := (e.immB : ZMod p)
   imm_c := (e.immC : ZMod p)
@@ -661,7 +661,7 @@ three 16-bit limbs, and the 64-bit value as a `Word`. -/
   addr0 := ((e.addr % 2 ^ 16 : ℕ) : ZMod p)
   addr1 := ((e.addr / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p)
   addr2 := ((e.addr / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p)
-  value := wordOfNat e.value
+  value := Word.ofNat e.value
 
 /-- The field selector carried by a memory-boundary row. Keeping the semantic source a `Bool`
 makes the honest builder incapable of producing an aggregated memory-global row. -/
@@ -697,7 +697,7 @@ theorem proverAssumptions_of_entry {e : TraceGen.MemRecordEntry} (h : e.WellForm
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint := by
   have hclk : e.clk = 0 := h
-  refine ⟨TraceGen.wordOfNat_isU64 _, ?_, ?_, e.multiplicityField_isBool⟩
+  refine ⟨Word.isU64_ofNat _, ?_, ?_, e.multiplicityField_isBool⟩
   · simp only [ofEntry, TraceGen.MemRecordEntry.toMemoryMsg, hclk]
     norm_num
   · simp only [ofEntry, TraceGen.MemRecordEntry.toMemoryMsg, hclk]
@@ -772,7 +772,7 @@ in `clk_high`, which `ClkBound` does not constrain.) -/
 theorem proverAssumptions_of_entry (e : TraceGen.MemRecordEntry)
     (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     circuit.ProverAssumptions (ofEntry (p := p) e) data hint := by
-  exact ⟨TraceGen.wordOfNat_isU64 _, val_natCast_lt (Nat.mod_lt _ (by norm_num)) le_rfl,
+  exact ⟨Word.isU64_ofNat _, val_natCast_lt (Nat.mod_lt _ (by norm_num)) le_rfl,
     e.multiplicityField_isBool⟩
 
 theorem proverAssumptions_of_mem_traceInputs (entries : List TraceGen.MemRecordEntry)

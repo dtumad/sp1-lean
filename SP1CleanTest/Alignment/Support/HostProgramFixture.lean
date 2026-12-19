@@ -48,7 +48,7 @@ inductive Action
   ⟨actions.zipIdx.map (fun (action, index) =>
     (BitVec.ofNat 64 (131072 + 4 * index), action.encoding)), 131072, []⟩
 
-private def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+private def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 structure Construction where
   current : ExecutionSnapshot

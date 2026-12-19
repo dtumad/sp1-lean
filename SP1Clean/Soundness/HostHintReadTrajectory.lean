@@ -157,7 +157,7 @@ private theorem length_run [Fact (2 ^ 17 < p)]
     host.run policy context = some (HostHintLengthChip.execution input host) := by
   apply (host.run_eq_some_iff policy context (HostHintLengthChip.execution input host)).mpr
   refine ⟨running, ?_, observed.2.1, observed.2.2, result, rfl⟩
-  simpa only [spec.1, HostHintLengthChip.codeWord, Semantics.toBitVec64_bitVecToWord,
+  simpa only [spec.1, HostHintLengthChip.codeWord, Word.toBitVec64_ofBitVec64,
     HostHintLengthChip.execution] using observed.1
 
 /-- The physical HINT_LEN executes against the actual paired prefix. Its code, arguments,

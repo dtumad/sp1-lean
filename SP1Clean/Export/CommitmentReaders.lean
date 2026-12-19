@@ -17,7 +17,7 @@ public section
 namespace SP1Clean.Export.CommitmentReaders
 
 open Circuit Air.Flat Machine Semantics TraceGen FormalModel.Shard
-open Semantics (bitVecToWord)
+open Semantics (Word.ofBitVec64)
 
 variable {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
   {events : List ExecutionEvent} {statement : CommitmentStatement}

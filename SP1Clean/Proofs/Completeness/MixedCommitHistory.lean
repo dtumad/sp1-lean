@@ -21,7 +21,7 @@ abbrev Entry := Fin 8 × Inputs SP1Field
 
 /-- Encode every word of the current local bank at its last update time. -/
 @[expose] def stateAt (clock : ℕ) (values : Vector (BitVec 32) 8) : State SP1Field :=
-  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), values.map (fun value => bitVecToWord (value.setWidth 64))⟩
+  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), values.map (fun value => Word.ofBitVec64 (value.setWidth 64))⟩
 
 /-- Populate a bank in one chronological pass. An out-of-range lane fails at its own call. -/
 @[expose] def rows? (deferred : Bool) (previous : ℕ) (values : Vector (BitVec 32) 8) : List CoreSyscallEvent → Option (List Entry)
@@ -60,10 +60,10 @@ theorem rows_origins {deferred : Bool} {previous : ℕ} {values : Vector (BitVec
       row.1.val = call.arg1.toNat ∧ row.2.call = message call) rows calls :=
   (rows_population built).imp (fun _ _ ⟨idx,_,eq⟩ => ⟨idx,by rw [eq]; rfl⟩)
 
-theorem arg2_field (c : CoreSyscallEvent) : (message c).arg2 = bitVecToWord c.arg2 := by
-  change wordOfNat c.arg2.toNat = _
-  apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
-  rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
+theorem arg2_field (c : CoreSyscallEvent) : (message c).arg2 = Word.ofBitVec64 c.arg2 := by
+  change Word.ofNat c.arg2.toNat = _
+  apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofBitVec64, BitVec.ofNat_toNat]
   rfl
 
 private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (BitVec 32) 8) (c : CoreSyscallEvent)
@@ -72,7 +72,7 @@ private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (Bit
     (populate deferred (message c) (stateAt prior values)).next slot = stateAt c.clock (bankUpdate values (c.arg1,c.arg2)) := by
   have fits : c.arg2.toNat < 2 ^ 32 := by
     have bounded := spec.2.2.2.2
-    rw [arg2_field, ← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord] at bounded
+    rw [arg2_field, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64] at bounded
     cases deferred
     · exact bounded
     · exact lt_of_lt_of_le bounded (Nat.min_le_right SP1Prime (2^32))

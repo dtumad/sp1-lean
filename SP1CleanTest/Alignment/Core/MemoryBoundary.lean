@@ -46,7 +46,7 @@ def evaluate {Input : TypeMap} [ProvableType Input]
   (InitialMemoryLookup.localConstraints image.initialMemory (2 ^ 48) env operations && bytes,
     (toElements (ProvableType.eval env (circuit.output (size Input)))).toList)
 
-private def word (address : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 address)
+private def word (address : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 address)
 
 /-- The image's memory as a local source snapshot, with zero registers. -/
 private def snapshot : MemorySnapshot := ⟨Vector.replicate 32 0, image.initialMemory⟩

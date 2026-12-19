@@ -130,10 +130,10 @@ theorem native_direct_blocks {image : ProgramImage} {source target : ExecutionSn
       cases route : WriteRoute.ofDescriptor call.arg1 <;> simp [dispatchRow,dispatchColumns,route,routeFlags] at direct ⊢
     have store := cert (.direct bytes) (by simp [mode,batchFor,batchAt,bytes])
     rw [Entry.directGroups,ite_eq_left direct,packet,dispatch] at group
-    change g ∈ packetGroups _ (Semantics.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
+    change g ∈ packetGroups _ (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat
       14 (Address.ofNat (before.1.size+1)) buf 0 (WriteObservations.payload buf
-        (Semantics.bitVecToWord (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
-    simp only [Semantics.toBitVec64_bitVecToWord] at group
+        (Word.ofBitVec64 (p := SP1Prime) call.arg2).toBitVec64.toNat len.toNat) at group
+    simp only [Word.toBitVec64_ofBitVec64] at group
     obtain ⟨node,contains,row,found,live,same,funding⟩ := in_direct_batch (prior := (events.take i).foldl advanceQueueClock 0)
       readers store.publishes count size group right enabled
     refine ⟨row,List.mem_flatMap.mpr ⟨node,List.mem_flatMap.mpr ⟨_,List.mem_filterMap.mpr ⟨entry,original,store.rows⟩,contains⟩,found⟩,live,same,funding⟩

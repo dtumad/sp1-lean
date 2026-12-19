@@ -32,7 +32,7 @@ provable_struct_eval_lemmas Cut
 abbrev CutInput (n : Nat) := ProvablePair (Opening n) Cut
 
 /-- Canonical representation of a RAM endpoint in the physical four-limb layout. -/
-@[expose] def pointWord (a : Nat) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 a)
+@[expose] def pointWord (a : Nat) : Word (ZMod p) := Word.ofBitVec64 (BitVec.ofNat 64 a)
 
 /-- Sentinels carry a zero bit. Other points use the edge ending at their own address. -/
 @[expose] def Routed (c : Cut (ZMod p)) : Prop :=
@@ -90,9 +90,9 @@ theorem cut_sound (s : MemorySnapshot) {n : Nat} {x : CutInput n (ZMod p)} (h : 
   next sentinel =>
     rcases sentinel with left | right
     · rw [left,point_val (by decide),routed]
-      exact ⟨isU64_bitVecToWord _,by decide,by simp⟩
+      exact ⟨Word.isU64_ofBitVec64 _,by decide,by simp⟩
     · rw [right,point_val (by decide),routed]
-      exact ⟨isU64_bitVecToWord _,le_rfl,by simp⟩
+      exact ⟨Word.isU64_ofBitVec64 _,le_rfl,by simp⟩
   next interior =>
     rw [routed.1,routed.2]
     exact ⟨actual.1,actual.2.1.le,cut⟩
@@ -130,7 +130,7 @@ theorem cut_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
   have next : Word.toNat (pointWord (p := p) (representative a)) = representative a := point_val (by omega)
   constructor
   · have checked := edge_complete s t opened (pointWord (p := p) (representative a - 1)) (pointWord (representative a))
-      (isU64_bitVecToWord _) (isU64_bitVecToWord _) (by rw [next]; exact bounds.2) (by rw [next,prev]; omega)
+      (Word.isU64_ofBitVec64 _) (Word.isU64_ofBitVec64 _) (by rw [next]; exact bounds.2) (by rw [next,prev]; omega)
     rw [next] at checked
     exact checked
   · change Routed (populateCut t a)

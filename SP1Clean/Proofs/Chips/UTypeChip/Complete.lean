@@ -42,14 +42,14 @@ private lemma luiImmNat_limbs {imm : ℕ} (h : imm < 2 ^ 20) :
 omit [Fact p.Prime] in
 /-- The committed limb values of the built immediate word, as `ℕ`. -/
 lemma luiWord_val {imm : ℕ} (h : imm < 2 ^ 20) :
-    (wordOfNat (p := p) (luiImmNat imm))[0].val = imm % 16 * 4096 ∧
-      (wordOfNat (p := p) (luiImmNat imm))[1].val = imm / 16 ∧
-      (wordOfNat (p := p) (luiImmNat imm))[2].val = (if imm < 2 ^ 19 then 0 else 65535) ∧
-      (wordOfNat (p := p) (luiImmNat imm))[3].val = (if imm < 2 ^ 19 then 0 else 65535) := by
+    (Word.ofNat (p := p) (luiImmNat imm))[0].val = imm % 16 * 4096 ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[1].val = imm / 16 ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[2].val = (if imm < 2 ^ 19 then 0 else 65535) ∧
+      (Word.ofNat (p := p) (luiImmNat imm))[3].val = (if imm < 2 ^ 19 then 0 else 65535) := by
   have hp : 2 ^ 24 < p := Fact.out
   obtain ⟨h0, h1, h2, h3⟩ := luiImmNat_limbs h
   refine ⟨?_, ?_, ?_, ?_⟩ <;>
-    · simp only [wordOfNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
+    · simp only [Word.ofNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
         List.getElem_cons_succ]
       rw [ZMod.val_natCast_of_lt (by omega)]
       omega
@@ -59,18 +59,18 @@ lemma luiWord_val {imm : ℕ} (h : imm < 2 ^ 20) :
 sign-extension keystone `toBitVec64_signExtend_word`: the low two limbs are the 32-bit value
 `imm ++ 0#12`, and the high two are its sign fill. -/
 theorem toBitVec64_luiImmNat {imm : ℕ} (h : imm < 2 ^ 20) :
-    Word.toBitVec64 (wordOfNat (p := p) (luiImmNat imm)) = RV64.lui (BitVec.ofNat 20 imm) := by
+    Word.toBitVec64 (Word.ofNat (p := p) (luiImmNat imm)) = RV64.lui (BitVec.ofNat 20 imm) := by
   obtain ⟨hv0, hv1, -, -⟩ := luiWord_val (p := p) h
   obtain ⟨-, -, hn2, hn3⟩ := luiImmNat_limbs h
   -- the two high limbs, as casts of their `ℕ` residues (a projection of the builder)
-  have hc2 : (wordOfNat (p := p) (luiImmNat imm))[2]
+  have hc2 : (Word.ofNat (p := p) (luiImmNat imm))[2]
       = ((luiImmNat imm / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p) := rfl
-  have hc3 : (wordOfNat (p := p) (luiImmNat imm))[3]
+  have hc3 : (Word.ofNat (p := p) (luiImmNat imm))[3]
       = ((luiImmNat imm / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p) := rfl
   have hzero : ((0x0 : BitVec 12)).toNat = 0 := rfl
   have hX : ((BitVec.ofNat 20 imm) ++ (0x0 : BitVec 12)).toNat
-      = (wordOfNat (p := p) (luiImmNat imm))[0].val
-        + (wordOfNat (p := p) (luiImmNat imm))[1].val * 2 ^ 16 := by
+      = (Word.ofNat (p := p) (luiImmNat imm))[0].val
+        + (Word.ofNat (p := p) (luiImmNat imm))[1].val * 2 ^ 16 := by
     rw [hv0, hv1, BitVec.toNat_append, hzero, Nat.or_zero, BitVec.toNat_ofNat,
       Nat.mod_eq_of_lt h, Nat.shiftLeft_eq]
     omega
@@ -114,10 +114,10 @@ theorem proverAssumptions_of_event {e : JTypeEvent} (h : e.WellFormedUType) (hde
   obtain ⟨imm, himm, he⟩ := hdec
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- the committed immediate word, and the program counter as a word: both built limb-wise
-  · exact wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
   · exact cpuStateCols_pcWord_isU64 e.clk e.pc
   -- the value the `op_a` write displaces
-  · exact fun _ => wordOfNat_isU64 _
+  · exact fun _ => Word.isU64_ofNat _
   -- the row is real
   · exact Or.inr rfl
   -- the variant selector is built from the event's opcode discriminant, hence binary
@@ -149,8 +149,8 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
     ProverAssumptions (uTypePaddingInputs (p := p)) data hint := by
   have hzero := Word.isU64_zero (p := p)
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
-  have hword : wordOfNat (p := p) (luiImmNat 0) = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-    simp [wordOfNat, luiImmNat]
+  have hword : Word.ofNat (p := p) (luiImmNat 0) = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
+    simp [Word.ofNat, luiImmNat]
   have himmOf : immOf (zeroJTypeReaderCols (p := p)) = BitVec.ofNat 20 0 := by
     rw [immOf]
     simp [zeroJTypeReaderCols]

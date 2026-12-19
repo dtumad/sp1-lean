@@ -96,7 +96,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     rw [DecodedInstructionRow.ordinaryRowFacts_memPulls] at present
     obtain ⟨_, member, rfl⟩ := List.mem_map.mp present
     obtain ⟨t, _, rfl⟩ := List.mem_map.mp (priorPerm.mem_iff.mp member)
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   let input := InstalledInstructionTables.activeInput id result.routed.event
   have state := (GeneratedInstructionView.of_cells id result.routed.event data cells ((installedInstruction id).rowInput_buildRow input data data hint)).1
   have start := actual_clock row data source.clock _ ((compileInstructionEvent?_coordinates made).1 ▸ state) clockFit
@@ -111,7 +111,7 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     obtain ⟨key, clock, ext⟩ := key_congr eqKey
     apply ext
     obtain ⟨canonicalWord, word⟩ := wiring.post_word effect pulls bounds occurs
-    apply Word.eq_of_toBitVec64_eq canonicalWord (wordOfNat_isU64 _)
+    apply Word.eq_of_toBitVec64_eq canonicalWord (Word.isU64_ofNat _)
     have loc := entry_location record t.touch.loc rfl (canonical _ used)
     have recordFits : t.current source.clock < 2 ^ 48 := by
       have window := phase.window
@@ -125,8 +125,8 @@ theorem posts {image : ProgramImage} (imageValid : image.Valid)
     rw [key, clock, start, loc, stop] at word
     have planned : t.touch ∈ result.plan := (compileInstructionEvent?_stamped_touches made) ▸ List.mem_map_of_mem used
     have expected := scheduled_word (instructionAccessPlan_wellFormed computed) runs source.clock t planned
-    change _ = Word.toBitVec64 (wordOfNat t.touch.pushed.toNat : Word SP1Field)
-    rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+    change _ = Word.toBitVec64 (Word.ofNat t.touch.pushed.toNat : Word SP1Field)
+    rw [Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     exact Option.some.inj (word.symm.trans expected)
 
 end SP1Clean.Export.OrdinaryMemoryTransfers

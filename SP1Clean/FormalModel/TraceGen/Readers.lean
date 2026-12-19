@@ -80,18 +80,6 @@ lemma prevLowOf_lt_window (prevTs currTs : ℕ) : prevLowOf prevTs currTs < 2 ^ 
   unfold prevLowOf
   split <;> omega
 
-/-! ## Word limbs -/
-
-/-- Every limb of a built word is a genuine u16 — by construction, for *any* natural number: the
-builder commits residues. This is why `RTypeEvent.WellFormed` owes no limb bounds. -/
-lemma wordOfNat_isU64 (n : ℕ) : Word.isU64 (wordOfNat (p := p) n) := by
-  have hp : 2 ^ 24 < p := Fact.out
-  refine Word.isU64_of_cases ?_ ?_ ?_ ?_ <;>
-    · simp only [wordOfNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-        List.getElem_cons_succ]
-      rw [ZMod.val_natCast_of_lt (by omega)]
-      omega
-
 /-! ## The `CPUState` block -/
 
 /-- **The state block's contract.** SP1's clock discipline (`clk ≡ 1 mod 8`, from `CLK_INC = 8`)
@@ -257,29 +245,6 @@ theorem clkLow_eq (clk pc : ℕ) :
   push_cast
   ring
 
-/-- The `ℕ` value a built word reassembles to: the argument's low 64 bits. The builder commits
-residues, so nothing is assumed — and for an event field the trace already bounds by `2 ^ 64` the
-`% 2 ^ 64` is the identity. -/
-lemma wordOfNat_toNat (n : ℕ) : Word.toNat (wordOfNat (p := p) n) = n % 2 ^ 64 := by
-  have hp : 2 ^ 24 < p := Fact.out
-  have hval : ∀ m : ℕ, m < 2 ^ 16 → ((m : ZMod p)).val = m := fun m hm =>
-    ZMod.val_natCast_of_lt (by omega)
-  simp only [Word.toNat_def, wordOfNat, Vector.getElem_mk, List.getElem_toArray,
-    List.getElem_cons_zero, List.getElem_cons_succ]
-  rw [hval _ (Nat.mod_lt _ (by norm_num)), hval _ (Nat.mod_lt _ (by norm_num)),
-    hval _ (Nat.mod_lt _ (by norm_num)), hval _ (Nat.mod_lt _ (by norm_num))]
-  omega
-
-/-- **The 64-bit value a built word means.** `toBitVec64` is `BitVec.ofNat 64 ∘ toNat`, and a built
-word's `toNat` is the argument's low 64 bits, which `BitVec.ofNat` would have taken anyway. This is
-what lets a chip contract phrased over `BitVec 64` — the `Branch` chip's six comparison clauses, for
-instance — be discharged from the plain-`ℕ` operand the event carries. -/
-lemma toBitVec64_wordOfNat (n : ℕ) :
-    Word.toBitVec64 (wordOfNat (p := p) n) = BitVec.ofNat 64 n := by
-  rw [Word.toBitVec64, wordOfNat_toNat]
-  rw [← BitVec.toNat_inj]
-  simp [Nat.mod_mod_of_dvd]
-
 /-! ## The `RTypeReader` block -/
 
 omit [Fact p.Prime] in
@@ -303,7 +268,7 @@ The `op_a` half of every adapter is the same block — a destination index, its 
 and the `rd = x0` flag — so each family gets the same pair of one-line decode lemmas. The families
 differ only in the `op_c` slot, which is where `ALUTypeReader` needs two extra lemmas (its `op_c`
 block is row-dependent) and `ITypeReader`/`JTypeReader` need none (their `op_c` is a committed
-immediate word, whose `isU64` is `wordOfNat_isU64`). -/
+immediate word, whose `isU64` is `Word.isU64_ofNat`). -/
 
 omit [Fact p.Prime] in
 /-- The committed destination-register index of a built I-type block is `< 32`. -/
@@ -376,14 +341,14 @@ lemma aluTypeReaderCols_imm_copy {e : ALUTypeEvent}
 
 /-- The value a built ALU-type `op_c` block commits is a u64 in **both** row forms — the `rs2`
 read value on a register row, the copied immediate word on an immediate row. Both are built by
-`wordOfNat`, so neither owes the event a limb bound. -/
+`Word.ofNat`, so neither owes the event a limb bound. -/
 lemma aluTypeOpCCols_prev_value_isU64 (e : ALUTypeEvent) :
     Word.isU64 (aluTypeOpCCols (p := p) e).prev_value := by
   rw [aluTypeOpCCols]
   split
-  · exact wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
   · rw [registerAccessCols_prev_value]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
 
 omit [Fact p.Prime] in
 /-- A built ALU-type `op_c` block's committed previous-access clock is a 24-bit value in both row
@@ -413,11 +378,6 @@ theorem aluTypeOpCCols_spec {e : ALUTypeEvent} (hclk : e.clk % 8 = 1)
   · intro hgate
     rw [aluTypeReaderCols_imm_c, h, Nat.cast_one, sub_self] at hgate
     exact absurd hgate zero_ne_one
-
-omit [Fact (2 ^ 24 < p)] in
-/-- The built word of `0` is the zero word — RISC-V's `x0` read value, in committed form. -/
-lemma wordOfNat_zero_eq : wordOfNat (p := p) 0 = (#v[0, 0, 0, 0] : Word (ZMod p)) := by
-  simp [wordOfNat]
 
 /-- **The immutable ALU-type adapter's contract on a built row.** The sibling of
 `iTypeReaderImmutable_spec` for the reader `AluX0` composes: `op_a` is a discarded source **read**,
@@ -451,7 +411,7 @@ theorem aluTypeReaderImmutable_spec {e : ALUTypeEvent} (hclk : e.clk % 8 = 1) (h
     intro i hi
     by_cases hA : e.opA = 0
     · rw [aluTypeReaderCols_op_a_memory, registerAccessCols_prev_value, hzero hA,
-        wordOfNat_zero_eq]
+        Word.ofNat_zero]
       have : (#v[0, 0, 0, 0] : Word (ZMod p))[i] = 0 := by interval_cases i <;> rfl
       rw [this, mul_zero]
     · rw [aluTypeReaderCols_op_a_0_eq_zero hA, zero_mul]
@@ -471,7 +431,7 @@ theorem aluTypeReaderImmutable_spec {e : ALUTypeEvent} (hclk : e.clk % 8 = 1) (h
     registerAccessCols_spec_opA hclk hprevTsA, registerAccessCols_spec_opB hclk hprevTsB, ?_,
     fun _ => ⟨aluTypeReaderCols_op_a_val_lt hopA, (cpuStateCols_pc_val_lt e.clk e.pc).1,
       (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩,
-    fun _ => ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt _ _ _,
+    fun _ => ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt _ _ _,
       registerAccessCols_prevLow_val_lt _ _ _⟩,
     fun _ => ⟨aluTypeOpCCols_prev_value_isU64 e, aluTypeOpCCols_prevLow_val_lt e⟩⟩
   · -- the `op_c` access multiplicity `is_real - imm_c` is the flag's complement, hence binary
@@ -550,7 +510,7 @@ theorem iTypeReader_spec {e : ITypeEvent} (h : e.WellFormed)
   · exact registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt
   · exact ⟨iTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
       (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  · exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt _ _ _,
+  · exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt _ _ _,
       registerAccessCols_prevLow_val_lt _ _ _⟩
 
 omit [Fact (2 ^ 24 < p)] in
@@ -590,12 +550,12 @@ theorem iTypeReaderImmutable_spec {e : ITypeEvent} (hclk : e.clk % 8 = 1) (hopA 
     intro i hi
     by_cases hA : e.opA = 0
     · rw [iTypeReaderCols_op_a_memory, registerAccessCols_prev_value, hzero hA]
-      have : (wordOfNat (p := p) 0)[i] = 0 := by
+      have : (Word.ofNat (p := p) 0)[i] = 0 := by
         interval_cases i
-        · rw [wordOfNat_zero]; simp
-        · rw [wordOfNat_one]; simp
-        · rw [wordOfNat_two]; simp
-        · rw [wordOfNat_three]; simp
+        · rw [Word.ofNat_limb0]; simp
+        · rw [Word.ofNat_limb1]; simp
+        · rw [Word.ofNat_limb2]; simp
+        · rw [Word.ofNat_limb3]; simp
       rw [this, mul_zero]
     · rw [iTypeReaderCols_op_a_0_eq_zero hA, zero_mul]
   refine ⟨⟨hgate 0 (by omega), hgate 1 (by omega), hgate 2 (by omega), hgate 3 (by omega)⟩,
@@ -604,7 +564,7 @@ theorem iTypeReaderImmutable_spec {e : ITypeEvent} (hclk : e.clk % 8 = 1) (hopA 
   · exact registerAccessCols_spec_opB hclk hprevTsB
   · exact ⟨iTypeReaderCols_op_a_val_lt hopA, (cpuStateCols_pc_val_lt e.clk e.pc).1,
       (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  · exact ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, registerAccessCols_prevLow_val_lt _ _ _,
+  · exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, registerAccessCols_prevLow_val_lt _ _ _,
       registerAccessCols_prevLow_val_lt _ _ _⟩
 
 /-- **The immutable I-type adapter's contract on an `x0`-destination row** — the `LoadX0` form of
@@ -623,13 +583,13 @@ theorem iTypeReaderImmutable_spec_x0 {e : ITypeEvent} (hclk : e.clk % 8 = 1) (hA
     is_real is_trusted clk_high opcode
 
 /-- The effective address the `AddressOperation` gadget sees — the `ℕ` sum of the two committed
-operand words, truncated to 64 bits — is the event's own `addr`. The two words are `wordOfNat` of
+operand words, truncated to 64 bits — is the event's own `addr`. The two words are `Word.ofNat` of
 `ℕ` fields the event already bounds by `2 ^ 64`, so nothing is lost. -/
 theorem addr_eq {e : MemoryEvent} (hb : e.b < 2 ^ 64) (himm : e.imm < 2 ^ 64) :
     (Word.toNat (iTypeReaderCols (p := p) e.toITypeEvent).op_b_memory.prev_value
         + Word.toNat (iTypeReaderCols (p := p) e.toITypeEvent).op_c_imm) % 2 ^ 64 = e.addr := by
   rw [iTypeReaderCols_op_b_memory, registerAccessCols_prev_value, iTypeReaderCols_op_c_imm,
-    wordOfNat_toNat, wordOfNat_toNat, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt himm, MemoryEvent.addr]
+    Word.toNat_ofNat, Word.toNat_ofNat, Nat.mod_eq_of_lt hb, Nat.mod_eq_of_lt himm, MemoryEvent.addr]
 
 /-- **The program counter as a word.** The three committed `pc` limbs padded with a zero high limb
 form a u64 — the shape `UType` (and `Jal`) feed to their `AddOperation` as the `pc + imm` operand.
@@ -648,13 +608,13 @@ lemma cpuStateCols_pcWord_isU64 (clk pc : ℕ) :
 
 omit [Fact (2 ^ 24 < p)] in
 /-- **The program counter as a built word.** The three committed `pc` limbs padded with a zero high
-limb *are* `wordOfNat pc` — the high limb of a 48-bit address is zero, so the padding is not an
+limb *are* `Word.ofNat pc` — the high limb of a 48-bit address is zero, so the padding is not an
 approximation. This is what lets the jump chips (`Jal`, `Jalr`) reduce their `AddOperation` operands
 to the shared builder. -/
 lemma cpuStateCols_pcWord_eq {clk pc : ℕ} (h : pc < 2 ^ 48) :
     (#v[(cpuStateCols (p := p) clk pc).pc[0], (cpuStateCols (p := p) clk pc).pc[1],
-      (cpuStateCols (p := p) clk pc).pc[2], 0] : Word (ZMod p)) = wordOfNat pc := by
-  simp only [cpuStateCols_pc_zero, cpuStateCols_pc_one, cpuStateCols_pc_two, wordOfNat,
+      (cpuStateCols (p := p) clk pc).pc[2], 0] : Word (ZMod p)) = Word.ofNat pc := by
+  simp only [cpuStateCols_pc_zero, cpuStateCols_pc_one, cpuStateCols_pc_two, Word.ofNat,
     Nat.shiftRight_eq_div_pow]
   refine Vector.ext (fun i hi => ?_)
   interval_cases i
@@ -664,30 +624,17 @@ lemma cpuStateCols_pcWord_eq {clk pc : ℕ} (h : pc < 2 ^ 48) :
   · rw [show pc / 2 ^ 48 % 2 ^ 16 = 0 from by omega]
     simp
 
-omit [Fact p.Prime] in
-/-- The value a built word's low limb commits, as an `ℕ`. -/
-lemma wordOfNat_zero_val (n : ℕ) : ((wordOfNat (p := p) n)[0]).val = n % 2 ^ 16 := by
-  have hp : 2 ^ 24 < p := Fact.out
-  rw [wordOfNat_zero, ZMod.val_natCast_of_lt (by omega)]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- A 48-bit value's built word has a zero high limb — the `value[3] = 0` conjunct the jump chips'
-`AddOperation` results owe (their targets are program counters, and SP1 commits a pc as three u16
-limbs). -/
-lemma wordOfNat_three_eq_zero {n : ℕ} (h : n < 2 ^ 48) : (wordOfNat (p := p) n)[3] = 0 := by
-  rw [wordOfNat_three, show n / 2 ^ 48 % 2 ^ 16 = 0 from by omega, Nat.cast_zero]
-
 /-- **The 4-byte alignment range check.** A 4-aligned value's built low limb divided by four is a
 14-bit quantity — the byte-bus `Range(value[0] / 4, 14)` pull the jump chips emit. The content is
 exactly the alignment: a u16 limb is `< 2 ^ 16` regardless, so it is the divisibility that makes the
 quotient exact. `sub` is the low bit a `JALR` target has cleared before the check (`0` for `JAL`).
 -/
 lemma wordOfNat_div_four_val_lt {n sub : ℕ} (hsub : sub ≤ n % 2 ^ 16) (h : (n - sub) % 4 = 0) :
-    (((wordOfNat (p := p) n)[0] - ((sub : ℕ) : ZMod p)) * (4 : ZMod p)⁻¹).val < 2 ^ 14 := by
+    (((Word.ofNat (p := p) n)[0] - ((sub : ℕ) : ZMod p)) * (4 : ZMod p)⁻¹).val < 2 ^ 14 := by
   have hp : 2 ^ 24 < p := Fact.out
   obtain ⟨k, hk, hklt⟩ : ∃ k, n % 2 ^ 16 - sub = 4 * k ∧ k < 2 ^ 14 :=
     ⟨(n % 2 ^ 16 - sub) / 4, by omega, by omega⟩
-  rw [wordOfNat_zero, show ((n % 2 ^ 16 : ℕ) : ZMod p) - ((sub : ℕ) : ZMod p)
+  rw [Word.ofNat_limb0, show ((n % 2 ^ 16 : ℕ) : ZMod p) - ((sub : ℕ) : ZMod p)
       = ((n % 2 ^ 16 - sub : ℕ) : ZMod p) from by
     rw [Nat.cast_sub (by omega)], hk]
   push_cast

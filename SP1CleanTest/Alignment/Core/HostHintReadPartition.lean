@@ -487,8 +487,8 @@ def historyTables (forge : Bool) : List (Table SP1Field) :=
   let lengths := if forge then lengths.map fun row =>
       if row.call.clk_low == 273 then
         { row with
-          call := { row.call with result := Semantics.bitVecToWord 16 }
-          node := { row.node with length := Semantics.bitVecToWord 16 } }
+          call := { row.call with result := Word.ofBitVec64 16 }
+          node := { row.node with length := Word.ofBitVec64 16 } }
       else row
     else lengths
   [handlers [call 1 545 553 65536, call 2 273 281 65536, call 3 1 9 65536] (by decide),
@@ -515,7 +515,7 @@ but fails source authentication and semantic replay. These are queue-subsystem f
 theorem physicalQueueHistory :
     let final := (lengthCall 0 553 817).next
     let stale := lengthCall 2 9 273
-    let forged := { stale.node with length := Semantics.bitVecToWord 16 }
+    let forged := { stale.node with length := Word.ofBitVec64 16 }
     (historyTables false).all (fun table => (checked (deriveProverData (historyTables false) #[]) table).1) = true ∧
       (historyTables true).all (fun table => (checked (deriveProverData (historyTables true) #[]) table).1) = true ∧
       HintReadFixtures.balanced (closedQueueLedger final (historyTables false)) = true ∧
@@ -600,7 +600,7 @@ theorem queueCPUHandoff :
     let stamps := decoded.reverse.map (fun message => Semantics.clkNat message.clk_high message.clk_low)
     let queueStamps := cpuQueuePath.map HostQueueCPUOrder.eventTime
     let changed := cpuCalls.map fun message => if message.code[0] == 240 then
-      { message with result := Semantics.bitVecToWord 99 } else message
+      { message with result := Word.ofBitVec64 99 } else message
     let final := (lengthCall 0 (cpuTime 7) (cpuTime 8)).next
     let physicalCalls := callLedger (physicalInteractions [cpuInstructions cpuCalls cpuCalls_bounded])
     (cpuInstructions cpuCalls cpuCalls_bounded).table.length = 11 ∧ decoded.length = 9 ∧

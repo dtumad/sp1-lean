@@ -51,10 +51,10 @@ theorem native_collected_effects {image : ProgramImage} {source target : Executi
   let h := WriteBuffer.headerOfCall (p := SP1Prime) current.clock call len
   have header : row.dispatch.request = Request.populate h := by rw [dispatch]; rfl
   have cleanClock : Address.toNat h.clock = current.clock := Address.toNat_ofNat _ (by omega)
-  have cleanAddress : h.address.toBitVec64 = call.arg2 := toBitVec64_bitVecToWord _
+  have cleanAddress : h.address.toBitVec64 = call.arg2 := Word.toBitVec64_ofBitVec64 _
   unfold MatchesBuffer
   rw [header,packet]
-  refine ⟨?_,Request.populate_valid _ (isU64_bitVecToWord _),?_⟩
+  refine ⟨?_,Request.populate_valid _ (Word.isU64_ofBitVec64 _),?_⟩
   · simp only [WriteBuffer.makePacketRows,clock]
     rfl
   · unfold Entry.decoderRows
@@ -69,7 +69,7 @@ theorem Entry.decoderRows_honest (entry : Entry) (data : ProverData SP1Field) (h
     ∀ r ∈ entry.decoderRows, wordCircuit.ProverAssumptions r data hint := by
   intro r mem
   obtain ⟨⟨_,_⟩,_,rfl⟩ := List.mem_map.mp mem
-  exact WordRow.populate_honest _ (isU64_bitVecToWord _) data hint
+  exact WordRow.populate_honest _ (Word.isU64_ofBitVec64 _) data hint
 
 /-- Ordered classifier headers, aligned words and word octets agree across the three actual collector projections. -/
 theorem effect_projections {batch : List (WriteBuffer.PacketRows SP1Field)} {entries : List Entry}

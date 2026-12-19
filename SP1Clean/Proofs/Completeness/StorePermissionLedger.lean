@@ -23,14 +23,14 @@ open Circuit Air.Flat Semantics Soundness Trace WritePermissionProvider
 
 private theorem stored_address {input : AddressOperation.Inputs SP1Field} {cols : Circuits.Types.AddressOperation SP1Field}
     (e : MemoryEvent) (fits : e.addr < 2 ^ 48) (spec : AddressOperation.Spec input cols)
-    (base : input.b = wordOfNat e.b) (imm : input.cc = wordOfNat e.imm) :
+    (base : input.b = Word.ofNat e.b) (imm : input.cc = Word.ofNat e.imm) :
     cols.addr_operation.value = Address.ofNat e.addr := by
   obtain ⟨low,mid,high⟩ := AddressOperation.limbBounds_of_spec spec
   have bounds : Address.Bounded cols.addr_operation.value := by
     intro i
     fin_cases i <;> assumption
   have addr := spec.1
-  rw [base,imm,wordOfNat_toNat,wordOfNat_toNat] at addr
+  rw [base,imm,Word.toNat_ofNat,Word.toNat_ofNat] at addr
   have packed : Address.toNat cols.addr_operation.value = e.addr := by
     unfold Address.toNat MemoryEvent.addr at *
     omega

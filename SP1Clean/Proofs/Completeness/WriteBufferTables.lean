@@ -128,7 +128,7 @@ theorem tables_of_read {before : SailState} {call : CoreSyscallEvent} {len : Bit
     (read : WriteObservations.read? before call = some (len, buffer)) (clock : ℕ) (data : ProverData (ZMod p)) :
     let h := headerOfCall (p := p) clock call len
     let spans := [Span.populate h]
-    let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+    let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
     ∃ hs hw, (spanTable spans data hs).Constraints ∧ (spanTable spans data hs).Guarantees ∧
       (wordTable steps data hw).Constraints ∧ (wordTable steps data hw).Guarantees ∧
       (spanTable spans data hs).table.length = 1 ∧
@@ -138,7 +138,7 @@ theorem tables_of_read {before : SailState} {call : CoreSyscallEvent} {len : Bit
   obtain ⟨span, words, walk, _⟩ := rows_of_read (p := p) read clock
   obtain ⟨_, _, lo, hi, count, _⟩ := WriteObservations.read?_eq_some_iff.mp read
   let h := headerOfCall (p := p) clock call len
-  let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+  let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
   have size : steps.length = buffer.length := by simp [steps, wordSteps]
   have one : WitnessGeneration.demandHeight 1 ≤ UInt64.size := by decide
   have spanProof := spanTable_complete (spans := [Span.populate h]) (fun s member => List.mem_singleton.mp member ▸ span) data one

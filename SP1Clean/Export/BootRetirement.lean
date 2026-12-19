@@ -162,7 +162,7 @@ theorem boot_mode (saved : d.increment = false → d.nextPC = 0) :
 /-- The verifier's terminal pull uses the submitted counter, saved PC and the boot flag. -/
 theorem boot_finalFor {p : Nat} [Fact p.Prime] (saved : d.increment = false → d.nextPC = 0) :
     finalFor (p := p) (c.boot hs).sail ((d.opening pc clock es).snapshot c).sail =
-      final (if d.increment then .nonempty else .empty) (bitVecToWord d.retired) (pcLimbs d.nextPC) 1 := by
+      final (if d.increment then .nonempty else .empty) (Word.ofBitVec64 d.retired) (pcLimbs d.nextPC) 1 := by
   let o := (d.opening pc clock es).registers
   obtain ⟨_, next, counter, _, _⟩ := controls o c
   rw [finalFor, boot_mode hs d pc clock es saved,

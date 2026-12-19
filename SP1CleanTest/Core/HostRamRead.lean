@@ -23,7 +23,7 @@ namespace SP1CleanTest.Core.HostRamRead
 open Circuit SP1Clean SP1Clean.Semantics HostChecks
 
 def prior (cell : ℕ) : Channels.MemoryMsg SP1Field :=
-  let address : Word SP1Field := bitVecToWord (BitVec.ofNat 64 (cell * 8))
+  let address : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 (cell * 8))
   ⟨0, 16777215, address[0], address[1], address[2],
     #v[(cell % 65536 : ℕ), 65535, 257, 32768]⟩
 

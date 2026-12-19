@@ -40,7 +40,7 @@ theorem coversClock_iff (v : VersionInterval p) {clock : ℕ} (bound : clock < 2
 @[expose] def encodeVersion? (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p) : Option (Version (ZMod p)) :=
   if loc.busAddress < 2 ^ 48 ∧ firstClock v < endClock v then
     some (Version.atKey (Address.ofNat loc.busAddress) (Address.ofNat (firstClock v)) (Address.ofNat (endClock v - 1))
-      (v.value (bitVecToWord (snapshot.read loc))))
+      (v.value (Word.ofBitVec64 (snapshot.read loc))))
   else none
 
 /-- The 48-bit closed range on the private interval bus is equivalent to the two actual
@@ -68,10 +68,10 @@ unchanged word. Both the address and clock intervals stay within the genuine rec
   Address.toNat genuine.lower ≤ Address.toNat offered.lower ∧
   Address.toNat offered.upper ≤ Address.toNat genuine.upper
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 private theorem encodeVersion?_payload {snapshot : MemorySnapshot} {loc : MemLoc} {v : VersionInterval p}
     {version : Version (ZMod p)} (built : encodeVersion? snapshot loc v = some version) :
-    version.IsPointAt (Address.ofNat loc.busAddress) ∧ version.value = v.value (bitVecToWord (snapshot.read loc)) := by
+    version.IsPointAt (Address.ofNat loc.busAddress) ∧ version.value = v.value (Word.ofBitVec64 (snapshot.read loc)) := by
   unfold encodeVersion? at built
   split at built
   · cases Option.some.inj built
@@ -84,7 +84,7 @@ theorem read_of_restriction {snapshot : MemorySnapshot} {loc : MemLoc} {v : Vers
     {genuine : Version (ZMod p)} (encoded : encodeVersion? snapshot loc v = some genuine)
     {input : Inputs (ZMod p)} (row : Spec input) (supply : input.version.Restricts genuine) :
     input.read.key = Address.ofNat loc.busAddress ∧ v.coversClock (Address.toNat input.clock) = true ∧
-      input.read.value = v.value (bitVecToWord (snapshot.read loc)) := by
+      input.read.value = v.value (Word.ofBitVec64 (snapshot.read loc)) := by
   obtain ⟨value, keyLo, keyHi, lower, upper⟩ := supply
   obtain ⟨bounded, _, _, _, clock, _, first, last, _, _, lo, hi⟩ := row
   obtain ⟨address, held⟩ := encodeVersion?_payload encoded
@@ -99,17 +99,17 @@ theorem read_of_restriction {snapshot : MemorySnapshot} {loc : MemLoc} {v : Vers
 circuit's division witness is derived from the physical key. -/
 private theorem populate_covered (snapshot : MemorySnapshot) (loc : MemLoc) (v : VersionInterval p)
     {clock : ℕ} (bound : clock < 2 ^ 48) (covered : v.coversClock clock = true)
-    (key : ValidKey loc.busAddress) (canonical : Word.isU64 (v.value (bitVecToWord (snapshot.read loc)))) :
+    (key : ValidKey loc.busAddress) (canonical : Word.isU64 (v.value (Word.ofBitVec64 (snapshot.read loc)))) :
     ∃ version, encodeVersion? snapshot loc v = some version ∧
       ProverAssumptions (populate version (Address.ofNat loc.busAddress) (Address.ofNat clock)) ∧
       (populate version (Address.ofNat loc.busAddress) (Address.ofNat clock)).read =
-        ⟨Address.ofNat loc.busAddress, Address.ofNat clock, v.value (bitVecToWord (snapshot.read loc))⟩ := by
+        ⟨Address.ofNat loc.busAddress, Address.ofNat clock, v.value (Word.ofBitVec64 (snapshot.read loc))⟩ := by
   have keyLt : loc.busAddress < 2 ^ 48 := by rcases key with eq | range; omega; exact range.2.1
   obtain ⟨first, last⟩ := (coversClock_iff v bound).mp covered
   have nonempty := first.trans_lt last
   have ceiling : endClock v ≤ 2 ^ 48 := Nat.min_le_right ..
   let version : Version (ZMod p) := Version.atKey (Address.ofNat loc.busAddress) (Address.ofNat (firstClock v))
-    (Address.ofNat (endClock v - 1)) (v.value (bitVecToWord (snapshot.read loc)))
+    (Address.ofNat (endClock v - 1)) (v.value (Word.ofBitVec64 (snapshot.read loc)))
   have lower : firstClock v < 2 ^ 48 := first.trans_lt bound
   have upper : endClock v - 1 < 2 ^ 48 := by omega
   refine ⟨version, by rw [encodeVersion?, ite_eq_left ⟨keyLt, nonempty⟩], ⟨?_, rfl⟩, rfl⟩

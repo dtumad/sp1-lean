@@ -253,22 +253,24 @@ private theorem selected {loc : MemLoc} {rows : List (RowFacts p)} {lower pos cu
 
 variable [Fact p.Prime]
 
+omit [Fact p.Prime] in
 /-- Every in-range cut selects exactly one physical version, whose four limbs agree with
 the existing chronological prefix observer. This includes genesis, the final cut and
 locations with no push anywhere in the segment. -/
 theorem versionIntervals_at (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (loc : MemLoc)
     {cut : ℕ} (within : cut ≤ rows.length) :
     ∃ v, (versionIntervals rows loc).filter (·.covers cut) = [v] ∧
-      v.value (bitVecToWord (snapshot.read loc)) = wordAt snapshot rows cut loc := by
+      v.value (Word.ofBitVec64 (snapshot.read loc)) = wordAt snapshot rows cut loc := by
   simpa [versionIntervals, wordAt] using
-    (selected (loc := loc) (rows := rows) (pos := 0) (previous := none) (bitVecToWord (p := p) (snapshot.read loc))
+    (selected (loc := loc) (rows := rows) (pos := 0) (previous := none) (Word.ofBitVec64 (p := p) (snapshot.read loc))
       (Nat.le_refl 0) (Nat.zero_le cut) (by simpa using within))
 
 /-- A word supplied to a read-only probe has a physical interval at the given cut. -/
 @[expose] def VersionedWord (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ)
     (loc : MemLoc) (word : Word (ZMod p)) : Prop :=
-  ∃ v ∈ versionIntervals rows loc, v.covers cut = true ∧ v.value (bitVecToWord (snapshot.read loc)) = word
+  ∃ v ∈ versionIntervals rows loc, v.covers cut = true ∧ v.value (Word.ofBitVec64 (snapshot.read loc)) = word
 
+omit [Fact p.Prime] in
 /-- The private interval join and the existing physical prefix scan accept exactly the same
 four-limb word. Each probe can independently reuse the same matching version. -/
 theorem versionedWord_iff {snapshot : MemorySnapshot} {rows : List (RowFacts p)}

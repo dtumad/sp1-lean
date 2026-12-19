@@ -111,11 +111,11 @@ theorem window_complete (a : Nat) (room : a+8 ≤ 2^48) :
   have hi := i.isLt
   change Step ((Vector.ofFn _)[i.val]) ((Vector.ofFn _)[i.val+1])
   simp only [Vector.getElem_ofFn]
-  refine ⟨isU64_bitVecToWord _,?_,isU64_bitVecToWord _,?_⟩
-  · change Word.toNat (bitVecToWord (p := p) (BitVec.ofNat 64 (a + i.val))) < 2^48
+  refine ⟨Word.isU64_ofBitVec64 _,?_,Word.isU64_ofBitVec64 _,?_⟩
+  · change Word.toNat (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (a + i.val))) < 2^48
     rw [endpoint_toNat _ (by omega)]
     omega
-  · change Word.toNat (bitVecToWord (p := p) (BitVec.ofNat 64 (a + (i.val+1)))) = Word.toNat (bitVecToWord (BitVec.ofNat 64 (a + i.val)))+1
+  · change Word.toNat (Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (a + (i.val+1)))) = Word.toNat (Word.ofBitVec64 (BitVec.ofNat 64 (a + i.val)))+1
     rw [endpoint_toNat _ (by omega),endpoint_toNat _ (by omega)]
     omega
 

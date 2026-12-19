@@ -14,7 +14,7 @@ private abbrev EdgeCase := String × Bool × EdgeInput 8 SP1Field
 private abbrev Case := String × Bool × CutInput 8 SP1Field
 
 private def edgeAt (t : MemorySnapshot) (a b : Nat) : Edge SP1Field :=
-  let query := fun k => populate t (Semantics.bitVecToWord (BitVec.ofNat 64 k))
+  let query := fun k => populate t (Word.ofBitVec64 (BitVec.ofNat 64 k))
   ⟨query a,query b,if t.memory.read a = t.memory.read b then 0 else 1⟩
 
 private def samples (hint : BitVec 8) : Option (List Case) := do

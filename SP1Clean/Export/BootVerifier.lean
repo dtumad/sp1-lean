@@ -112,7 +112,7 @@ structure Terms where
   sailError := .const (if SailBoundary.checkStatic (c.boot hs) t then 0 else 1)
   clockHigh := .const (t.clock / 2 ^ 24 : Nat)
   clockLow := .const (t.clock % 2 ^ 24 : Nat)
-  pc := Vector.ofFn fun i : Fin 3 => .const ((Semantics.bitVecToWord (p := SP1Prime) t.pc)[i.val])
+  pc := Vector.ofFn fun i : Fin 3 => .const ((Word.ofBitVec64 (p := SP1Prime) t.pc)[i.val])
   execution := .const (SailBoundary.executionShardFlag (c.boot hs) t)
   retirement := const (OrdinaryObservation.finalFor (c.boot hs).sail t.sail)
   cursor := const (WriteEffects.finalCursor t.clock (.fromEndpoints (c.boot hs).host t.host))

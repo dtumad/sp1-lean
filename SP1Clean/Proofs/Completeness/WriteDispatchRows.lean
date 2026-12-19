@@ -104,9 +104,9 @@ theorem StreamCounts.dispatch_ofStreams (earlier : WriteStreams) (fd address len
 theorem dispatchRow_length (fd address len : BitVec 64) (clk prev : Nat) (earlier : WriteStreams)
     (host : HostState) (store : HintQueue.Store) :
     (dispatchRow fd address len clk prev earlier host store).length = Address.ofNat len.toNat := by
-  change #v[(bitVecToWord (p := SP1Prime) len)[0], (bitVecToWord (p := SP1Prime) len)[1],
-    (bitVecToWord (p := SP1Prime) len)[2]] = _
-  simp [bitVecToWord, Address.ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  change #v[(Word.ofBitVec64 (p := SP1Prime) len)[0], (Word.ofBitVec64 (p := SP1Prime) len)[1],
+    (Word.ofBitVec64 (p := SP1Prime) len)[2]] = _
+  simp [Word.ofBitVec64_eq_limbs, Address.ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
 
 private theorem three_eq (x : fields 3 SP1Field) : threeLimbs (fun i => x[i.val]) = x := by
   ext i inside
@@ -137,21 +137,21 @@ theorem dispatchRow_valid (fd address length : BitVec 64) (clk previousClock : N
   have select := selections route earlier previousClock r rfl length.toNat len
   have start : Address.toNat (Address.ofNat (p := SP1Prime) (address.toNat - 1)) = address.toNat - 1 :=
     Address.toNat_ofNat _ (by omega)
-  have natural : (bitVecToWord (p := SP1Prime) address).toNat = address.toNat := by
-    rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+  have natural : (Word.ofBitVec64 (p := SP1Prime) address).toNat = address.toNat := by
+    rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
   have one : Address.ofNat (p := SP1Prime) 1 = #v[1,0,0] := by decide
   refine ⟨?_, ?_, len.symm, select.1.symm, select.2.1.symm, select.2.2.symm, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · change routeFlags route = flagsFor ((WriteRoute.ofDescriptor (bitVecToWord (p := SP1Prime) fd).toBitVec64).tag : SP1Field)
-    rw [toBitVec64_bitVecToWord]; exact (semantic_flags fd).symm
-  · change (bitVecToWord (p := SP1Prime) length)[3] = 0
-    simp [bitVecToWord, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  · change routeFlags route = flagsFor ((WriteRoute.ofDescriptor (Word.ofBitVec64 (p := SP1Prime) fd).toBitVec64).tag : SP1Field)
+    rw [Word.toBitVec64_ofBitVec64]; exact (semantic_flags fd).symm
+  · change (Word.ofBitVec64 (p := SP1Prime) length)[3] = 0
+    simp [Word.ofBitVec64_eq_limbs, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
     rw [Nat.div_eq_of_lt (by omega)]
     rfl
   · have sum := AddressSum.spec_ofNat (p := SP1Prime) previousClock (clk-previousClock) (by omega)
     rwa [Nat.add_sub_of_le order] at sum
   · exact one ▸ AddressSum.spec_ofNat clk 1 clockFit
-  · refine ⟨Address.bounded_ofNat _, isU64_bitVecToWord _, ?_⟩
-    change (bitVecToWord (p := SP1Prime) address).toNat = Address.toNat (Address.ofNat (p := SP1Prime) (address.toNat - 1)) + 1
+  · refine ⟨Address.bounded_ofNat _, Word.isU64_ofBitVec64 _, ?_⟩
+    change (Word.ofBitVec64 (p := SP1Prime) address).toNat = Address.toNat (Address.ofNat (p := SP1Prime) (address.toNat - 1)) + 1
     rw [natural, start]
     omega
   · exact AddressSum.spec_ofNat (address.toNat-1) length.toNat (by omega)

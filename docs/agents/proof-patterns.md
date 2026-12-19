@@ -49,8 +49,12 @@ tree. Preserve the DivRem export-size and sharing regression when changing its w
 - Keep generic chip proofs over `ZMod p`. For the installed field, import
   [`SP1Clean.Math.SP1Field`](../../SP1Clean/Math/SP1Field.lean) and use
   `SP1Clean.SP1Field` for the type and `SP1Clean.SP1Prime` for the characteristic.
-- `Word` is a Vector abbreviation. Use `Word.toBitVec64 w` when dot notation cannot find the
-  intended namespace.
+- Use [WordEncoding](../../SP1Clean/Math/WordEncoding.lean) for trace and Sail operands.
+  `Word.ofNat` wraps at 64 bits. `Word.ofBitVec64` uses the same four limbs. Apply
+  `Word.val_ofNat` for a single limb or `Word.toBitVec64_ofBitVec64` for the whole register.
+  `Word` abbreviates a vector, so write `Word.toBitVec64 w` if dot notation fails.
+- [ByteWord](../../SP1Clean/Math/ByteWord.lean) connects `Word.toBytes` and `Word.bytesValue`.
+  Use `Word.getElem_toBytes` to select one little-endian byte without enumerating all lanes.
 - Normalize `a + -b` versus `a - b` deliberately before matching gate hypotheses. Use
   `eq_of_sub_eq_zero` when a concrete equality will fix a helper lemma's metavariables.
 - Prefer the existing Boolean-from-gate lemmas for ZMod selectors. Generic field lemmas can

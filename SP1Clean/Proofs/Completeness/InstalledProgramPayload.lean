@@ -172,7 +172,7 @@ private theorem selected_of_spec (env : Environment SP1Field) (spec : (installed
 
 private theorem divRem_assumptions (e : InstructionChipId.divRem.Event) (data : ProverData SP1Field) :
     (installedInstruction .divRem).circuit.Assumptions (activeInput .divRem e) data :=
-  ⟨wordOfNat_isU64 _, wordOfNat_isU64 _⟩
+  ⟨Word.isU64_ofNat _, Word.isU64_ofNat _⟩
 
 private theorem divRem_opcode (e : InstructionChipId.divRem.Event)
     (valid : InstructionChipId.divRem.Valid e) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :

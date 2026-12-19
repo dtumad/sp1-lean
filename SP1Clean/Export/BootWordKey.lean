@@ -57,11 +57,11 @@ theorem compact_inj {x y : WordRecord SP1Field} (hx : Small x) (hy : Small y)
 /-- Compact messages of native words expose the two natural coordinates as field casts. -/
 theorem compact_encode (ptr j : Nat) (bs : Bytes) (hp : ptr < 2^48) (hj : j < 2^48) :
     compact (WordRecord.encode (p := SP1Prime) ptr bs j) =
-      let w := bitVecToWord (p := SP1Prime) (wordValue bs j)
+      let w := Word.ofBitVec64 (p := SP1Prime) (wordValue bs j)
       #v[(ptr : SP1Field), (j : SP1Field), w[0], w[1], w[2], w[3], if j+1 = wordCount bs then 1 else 0] := by
   have scalar_ofNat (n : Nat) (h : n < 2^48) : scalar (Address.ofNat n) = (n : SP1Field) := by
     rw [scalar_eq, Address.toNat_ofNat _ h]
-  let w := bitVecToWord (p := SP1Prime) (wordValue bs j)
+  let w := Word.ofBitVec64 (p := SP1Prime) (wordValue bs j)
   exact congrArg₂ (fun u v : SP1Field =>
     #v[u, v, w[0], w[1], w[2], w[3], if j+1 = wordCount bs then 1 else 0])
     (scalar_ofNat ptr hp) (scalar_ofNat j hj)

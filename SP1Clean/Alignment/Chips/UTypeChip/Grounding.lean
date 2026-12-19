@@ -142,14 +142,14 @@ theorem uTypeChip_assumptionsLocal :
       have opBInput :
           ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
-            bitVecToWord ((imm.signExtend 64) <<< 12) := by
+            Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
-          bitVecToWord ((imm.signExtend 64) <<< 12) at opB
+          Word.ofBitVec64 ((imm.signExtend 64) <<< 12) at opB
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
         ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
-      rw [opBInput, immEq, toBitVec64_bitVecToWord]
+      rw [opBInput, immEq, Word.toBitVec64_ofBitVec64]
       exact uTypeSignExtend_shiftLeft imm
     · have opcodeEq :
           (programAccess (uTypeViewOf env)).toRow.opcode =
@@ -162,14 +162,14 @@ theorem uTypeChip_assumptionsLocal :
       have opBInput :
           ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
-            bitVecToWord ((imm.signExtend 64) <<< 12) := by
+            Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
-          bitVecToWord ((imm.signExtend 64) <<< 12) at opB
+          Word.ofBitVec64 ((imm.signExtend 64) <<< 12) at opB
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
         ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
-      rw [opBInput, immEq, toBitVec64_bitVecToWord]
+      rw [opBInput, immEq, Word.toBitVec64_ofBitVec64]
       exact uTypeSignExtend_shiftLeft imm
   have concrete : UTypeChip.Assumptions
       ((UTypeChip.component (p := p)).rowInput env) proverData :=

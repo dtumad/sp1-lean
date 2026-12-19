@@ -257,6 +257,7 @@ public import SP1Clean.Math.MulCarryChain
 public import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Math.FieldBounds
 public import SP1Clean.Math.Word
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.WordEquality
 public import SP1Clean.Machine.Ledger.BalanceBridge
 public import SP1Clean.Circuits.Channels.BusMessages

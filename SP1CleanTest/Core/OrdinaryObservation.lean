@@ -22,7 +22,7 @@ namespace SP1CleanTest.Core.OrdinaryObservation
 open Circuit Air.Flat SP1Clean SP1Clean.OrdinaryObservation HostChecks
 
 def word (value : ℕ) : Word SP1Field :=
-  Semantics.bitVecToWord (BitVec.ofNat 64 value)
+  Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def initial (enabled : Bool) (value : ℕ) : State SP1Field :=
   ⟨0, 0, word value, #v[13, 7, 0], if enabled then 1 else 0⟩

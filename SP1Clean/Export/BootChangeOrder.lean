@@ -195,9 +195,9 @@ private theorem canonical_rank (x : Option (MemLoc × BitVec 64)) :
       (tag : (e.1.1 + e.1.2.ram).val < 2^16) : Word.isU64 (rank e) :=
     Word.isU64_of_cases (addr 0) (addr 1) (addr 2) tag
   cases x with
-  | none => exact small _ (isU64_bitVecToWord _) (by decide)
+  | none => exact small _ (Word.isU64_ofBitVec64 _) (by decide)
   | some e =>
-    apply small _ (isU64_bitVecToWord _)
+    apply small _ (Word.isU64_ofBitVec64 _)
     obtain ⟨loc, v⟩ := e
     cases loc <;> simp only [encodeSlot, live, encode] <;> decide
 

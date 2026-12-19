@@ -86,7 +86,7 @@ def balanced (rows : List (Bool × List (String × List SP1Field × SP1Field))) 
     interactions.all fun (channel, message, _) =>
       ((interactions.filter fun entry => entry.1 == channel && entry.2.1 == message).map (·.2.2)).sum == 0
 
-def word (value : ℕ) : Word SP1Field := bitVecToWord (BitVec.ofNat 64 value)
+def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
 def record (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨((clock / 2 ^ 24 : ℕ) : SP1Field), ((clock % 2 ^ 24 : ℕ) : SP1Field), (word address)[0], (word address)[1],

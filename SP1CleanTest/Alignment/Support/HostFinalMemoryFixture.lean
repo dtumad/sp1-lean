@@ -32,7 +32,7 @@ abbrev Row := ℕ × List SP1Field
     (Soundness.HostFinalMemory.source_unique_names image source target)
     (Soundness.HostFinalMemory.source_registration image source target)
 
-@[expose] def word (value : ℕ) : Word SP1Field := Semantics.bitVecToWord (BitVec.ofNat 64 value)
+@[expose] def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 @[expose] def record (address clock value : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨0, clock, (word address)[0], (word address)[1], (word address)[2], word value⟩
 

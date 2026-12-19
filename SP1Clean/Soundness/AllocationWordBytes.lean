@@ -84,9 +84,9 @@ theorem decode_records (c : Contents SP1Field) (rows : List (Row SP1Field))
       simp only [lanes,Vector.getElem_map]
       rw [show r.payload.bytes[j] = 0 from zero]
       rfl
-  have word : r.word.value = bitVecToWord (wordValue (decodedBytes c rows) i) := by
-    apply Word.eq_of_toBitVec64_eq v.word_valid.2.2.2.1 (isU64_bitVecToWord _)
-    rw [toBitVec64_bitVecToWord,wordValue,laneMatch]
+  have word : r.word.value = Word.ofBitVec64 (wordValue (decodedBytes c rows) i) := by
+    apply Word.eq_of_toBitVec64_eq v.word_valid.2.2.2.1 (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofBitVec64,wordValue,laneMatch]
     exact Word.toBitVec64_ofByteFields _ (fun j => (v.2.1 j).1)
   have last : r.payload.last = if i+1 = wordCount (decodedBytes c rows) then 1 else 0 := by
     rw [wordCount,size]

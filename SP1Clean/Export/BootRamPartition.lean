@@ -42,11 +42,11 @@ private def Header (a : Mark SP1Field) (lo : Nat) (prev : Option (BitVec 8)) : P
 
 private theorem header_active {r : MemoryInterval} (bound : r.upper < 2^64) :
     Header (active r) r.upper (some r.value) :=
-  ⟨rfl, isU64_bitVecToWord _, endpoint_toNat _ bound, rfl⟩
+  ⟨rfl, Word.isU64_ofBitVec64 _, endpoint_toNat _ bound, rfl⟩
 
 private theorem decode_word (w : Word SP1Field) (ok : w.isU64) :
     w = pointWord w.toNat := by
-  apply Word.eq_of_toNat_eq ok (isU64_bitVecToWord _)
+  apply Word.eq_of_toNat_eq ok (Word.isU64_ofBitVec64 _)
   exact (endpoint_toNat w.toNat (by rw [← Word.toBitVec64_toNat ok]; exact BitVec.isLt _)).symm
 
 private theorem decode (e : Mark SP1Field) (on : e.1 = 1) (proper : Proper e) :
@@ -82,8 +82,8 @@ private theorem real_iff (head : Header a lo prev) (e : Mark SP1Field) (on : e.1
   · rintro ⟨r, rfl, lower, lt, change, bound⟩
     obtain ⟨l, u⟩ := r.encode_endpoints (p := SP1Prime) (by omega) bound
     rw [lower] at l
-    have left := isU64_bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 r.lower)
-    have right := isU64_bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 r.upper)
+    have left := Word.isU64_ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 r.lower)
+    have right := Word.isU64_ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 r.upper)
     refine ⟨⟨left, right, l.le.trans (lt.le.trans u.ge), ?_, ?_, fun h => (h rfl).elim⟩,
       fun _ => Word.eq_of_toNat_eq valid left (pos.trans l.symm), ?_, fun _ h => (h rfl).elim⟩
     · change (r.value.toNat : SP1Field).val < 256
@@ -103,7 +103,7 @@ private theorem stop_iff (head : Header a lo prev) : Link a blank ↔ lo = 2^48 
     exact address.symm.trans ((congrArg Word.toNat eq).trans endpt)
   · intro h
     exact ⟨fun off => (off rfl).elim, fun off => (off rfl).elim, fun _ _ =>
-      Word.eq_of_toNat_eq word (isU64_bitVecToWord _) (address.trans (h.trans endpt.symm))⟩
+      Word.eq_of_toNat_eq word (Word.isU64_ofBitVec64 _) (address.trans (h.trans endpt.symm))⟩
 
 private def Chain (a : Mark SP1Field) : List (Mark SP1Field) → Prop
   | [] => Link a blank
@@ -115,7 +115,7 @@ private theorem padding (n : Nat) : Chain blank (List.replicate n blank) := by
   induction n with
   | zero => exact linkOff
   | succ n ih =>
-    have ok : Proper blank := ⟨isU64_bitVecToWord _, isU64_bitVecToWord _, le_rfl,
+    have ok : Proper blank := ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, le_rfl,
       by change (0 : SP1Field).val < 256; decide, fun h => (h rfl).elim, fun _ => rfl⟩
     rw [List.replicate_succ, Chain]
     exact ⟨⟨ok, linkOff⟩, ih⟩
@@ -286,7 +286,7 @@ theorem circuit_spec (x : Input m SP1Field) :
       (∀ i : Fin m, x.1[i.val] = if i.val < 2 ^ Nat.clog 2 rs.length then 1 else 0) ∧
       x.2.toList = rs.map active ++ List.replicate (m-rs.length) blank := by
   have head : Header first 0 none :=
-    ⟨rfl, isU64_bitVecToWord _, endpoint_toNat _ (by decide), rfl⟩
+    ⟨rfl, Word.isU64_ofBitVec64 _, endpoint_toNat _ (by decide), rfl⟩
   rw [circuit_chain, Gadgets.TablePadding.circuit_spec]
   constructor
   · rintro ⟨⟨n, fit, live, padded, occupied⟩, shape⟩

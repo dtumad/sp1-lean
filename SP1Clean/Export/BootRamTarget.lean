@@ -103,7 +103,7 @@ private theorem balanced_iff (ok : BootChangeCheck.Valid s x counts)
   · rw [List.map_append, List.map_replicate, List.map_map, List.forall_mem_append]
     refine ⟨encoded_bounded part, fun r h => ?_⟩
     obtain ⟨_, rfl⟩ := List.mem_replicate.mp h
-    exact ⟨Semantics.isU64_bitVecToWord _, Semantics.isU64_bitVecToWord _, le_rfl⟩
+    exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, le_rfl⟩
 
 /-- A native memory determines every tag, payload and padding position. -/
 @[expose] def Canonical (t : ByteMemory) (bank : BootRamShape.Input m SP1Field) : Prop :=

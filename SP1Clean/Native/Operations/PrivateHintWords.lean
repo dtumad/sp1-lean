@@ -46,9 +46,9 @@ private theorem record_pack {bs : Bytes} (room : bs.length ≤ bytes) (pointer j
       (wordBytes bs j).map (fun b => (b.toNat : SP1Field)) := by
     ext k hk
     simp only [lanes, wordBytes, Vector.getElem_map, Vector.getElem_ofFn, ByteBuffer.read_byte room, Nat.mul_comm]
-  have word : Word.ofBytes ((wordBytes bs j).map (fun b => (b.toNat : SP1Field))) = bitVecToWord (wordValue bs j) := by
-    apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _)
-    rw [Word.toBitVec64_ofBytes, toBitVec64_bitVecToWord]
+  have word : Word.ofBytes ((wordBytes bs j).map (fun b => (b.toNat : SP1Field))) = Word.ofBitVec64 (wordValue bs j) := by
+    apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofBytes, Word.toBitVec64_ofBitVec64]
     rfl
   simp only [record, Vector.map_id_fun, id_eq, WordRecord.encode, octets, word, WordRecord.mk.injEq,
     true_and, wordActive_pack room]

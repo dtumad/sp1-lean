@@ -121,8 +121,8 @@ theorem Batch.openRow_valid (batch : Batch) (prior clk : Nat) (store : Store) (h
     exact congrArg Vector.toArray Address.zero_limbs
 
 private theorem lengthWord (bytes : Bytes) (small : bytes.length < 2^48) :
-    bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 bytes.length) = Address.asWord (Address.ofNat bytes.length) := by
-  simp [bitVecToWord, Address.asWord, Address.ofNat, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat,
+    Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 bytes.length) = Address.asWord (Address.ofNat bytes.length) := by
+  simp [Word.ofBitVec64_eq_limbs, Address.asWord, Address.ofNat, BitVec.extractLsb'_toNat, BitVec.toNat_ofNat,
     Nat.shiftRight_eq_div_pow]
   rw [Nat.div_eq_of_lt (by omega : bytes.length < 281474976710656)]
   rfl
@@ -191,7 +191,7 @@ theorem Batch.steps_at (batch : Batch) (clk : Nat) (store : Store) (head : Nat) 
       rfl
   refine ⟨r,got,⟨?_,good,?_,?_⟩,?_,?_,?_,len,rfl,rfl,?_⟩
   · cases batch <;> simp [r,Batch.step,Batch.source,IsBool]
-  · change (bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 bytes.length))[3] = 0
+  · change (Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 bytes.length))[3] = 0
     rw [word]; rfl
   · have eq : batch.buffers.length - (i.val+1) + 1 = batch.buffers.length - i.val := by have := i.isLt; omega
     have sum := AddressSum.spec_ofNat (p := SP1Prime) (batch.buffers.length - (i.val+1)) 1 (by omega)

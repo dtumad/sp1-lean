@@ -64,7 +64,7 @@ theorem physical_cpu {policy : HostMemoryPolicy} (before : AccessFrontier) (pc p
     exact byte.symm.trans (one.trans (by decide))
   have bounds := law.2.2.2 one
   have arm : SyscallInstrsChip.DispatchArm.Spec (SyscallInstrsChip.toDispatchArm row) := fun _ =>
-    ⟨wordOfNat_three_eq_zero bounds.1, wordOfNat_three_eq_zero bounds.2⟩
+    ⟨Word.ofNat_limb3_eq_zero bounds.1, Word.ofNat_limb3_eq_zero bounds.2⟩
   have id : call.syscallId = 9 := by change (0x10109 : ℕ) % 256 = 9; decide
   obtain ⟨gates, sel, writeA, writeS, dispatchA, dispatchS, bA, bS, cA, cS, commitA, commitS, bytes⟩ :=
     syscallInstruction_arms before call ⟨Or.inr on, arm⟩ law.2.1
@@ -76,9 +76,9 @@ theorem physical_cpu {policy : HostMemoryPolicy} (before : AccessFrontier) (pc p
   refine ⟨decoded, fun _ _ => ⟨?_, Or.inr rfl, fun _ => Or.inr ?_⟩⟩
   · exact ⟨gates, cpu, a, b, c, sel, writeA, writeS, pcA, pcS, dispatchA, dispatchS, bA, bS,
       cA, cS, commitA, commitS, syscallInstruction_pulledFacts before call, bytes⟩
-  · change wordOfNat Semantics.Keccak.code.toNat = bitVecToWord (p := SP1Prime) Semantics.Keccak.code
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
-    rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
+  · change Word.ofNat Semantics.Keccak.code.toNat = Word.ofBitVec64 (p := SP1Prime) Semantics.Keccak.code
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofBitVec64, BitVec.ofNat_toNat]
     rfl
 
 /-- The physical controller and its rounds can be built from the current RAM frontier. -/
