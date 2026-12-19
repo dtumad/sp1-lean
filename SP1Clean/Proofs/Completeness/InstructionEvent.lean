@@ -68,24 +68,38 @@ theorem utypeImmediateNat_eq_luiImmNat (immediate : BitVec 20) :
     rw [Nat.mod_eq_of_lt]
     omega
 
+/-- Invert the operand plan on the stamped list. Each recursive match retains
+the slot equality for the corresponding event field. -/
+local macro "unpackAccessSlots " routed:ident shape:ident : tactic =>
+  `(tactic| (
+    simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at $routed:ident
+    simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil,
+      List.map_eq_cons_iff, List.map_eq_nil_iff] at $shape:ident
+    rcases $shape:ident with ⟨first, rest, rfl, firstSlot, $shape:ident⟩
+    repeat' rcases $shape:ident with ⟨next, rest, rfl, nextSlot, $shape:ident⟩))
+
+/-- Resolve the registry claim after the opcode and destination split.
+Only the event constructors for that instruction family need to unfold. -/
+local macro "extractEvent " routed:ident " using "
+    constructors:Lean.Parser.Tactic.simpLemma,* : tactic =>
+  `(tactic| (
+    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
+      InstructionChipId.route, RdGuard.holds] at $routed:ident
+    cases $routed:ident
+    simp_all [instructionEventFor?, $constructors,*]
+    all_goals rfl))
+
 private theorem instructionEventFor?_utype {args : BitVec 20 × regidx × uop}
     {id : InstructionChipId} {stamped : List StampedTouch}
     (routed : instructionRouteId (.UTYPE args) = some id)
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.UTYPE args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.UTYPE args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op
   all_goals
     simp_all only [uopToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, jTypeEvent?]
-    rfl
+    extractEvent routed using jTypeEvent?
 
 private theorem instructionEventFor?_jal {args : BitVec 21 × regidx}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -93,16 +107,9 @@ private theorem instructionEventFor?_jal {args : BitVec 21 × regidx}
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.JAL args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.JAL args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rd⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   all_goals
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, jTypeEvent?]
-    rfl
+    extractEvent routed using jTypeEvent?
 
 private theorem instructionEventFor?_jalr {args : BitVec 12 × regidx × regidx}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -110,16 +117,9 @@ private theorem instructionEventFor?_jalr {args : BitVec 12 × regidx × regidx}
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.JALR args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.JALR args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   all_goals
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, iTypeEvent?, iOperands?]
-    rfl
+    extractEvent routed using iTypeEvent?, iOperands?
 
 private theorem instructionEventFor?_btype {args : BitVec 13 × regidx × regidx × bop}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -127,18 +127,11 @@ private theorem instructionEventFor?_btype {args : BitVec 13 × regidx × regidx
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.BTYPE args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.BTYPE args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs2, rs1, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op
   all_goals
     simp_all only [bopToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, iTypeEvent?, iOperands?]
-    rfl
+    extractEvent routed using iTypeEvent?, iOperands?
 
 private theorem instructionEventFor?_itype {args : BitVec 12 × regidx × regidx × iop}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -146,18 +139,11 @@ private theorem instructionEventFor?_itype {args : BitVec 12 × regidx × regidx
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.ITYPE args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.ITYPE args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [iopToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, iTypeEvent?, iOperands?, aluTypeEvent?, aluImmediateEventOf?]
-    rfl
+    extractEvent routed using iTypeEvent?, iOperands?, aluTypeEvent?, aluImmediateEventOf?
 
 private theorem instructionEventFor?_shiftiop {args : BitVec 6 × regidx × regidx × sop}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -165,18 +151,11 @@ private theorem instructionEventFor?_shiftiop {args : BitVec 6 × regidx × regi
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.SHIFTIOP args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.SHIFTIOP args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [sopToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, aluTypeEvent?, aluImmediateEventOf?]
-    rfl
+    extractEvent routed using aluTypeEvent?, aluImmediateEventOf?
 
 private theorem instructionEventFor?_rtype {args : regidx × regidx × regidx × rop}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -184,18 +163,11 @@ private theorem instructionEventFor?_rtype {args : regidx × regidx × regidx ×
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.RTYPE args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.RTYPE args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [ropToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_load {args : BitVec 12 × regidx × regidx × Bool × word_width}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -203,19 +175,12 @@ private theorem instructionEventFor?_load {args : BitVec 12 × regidx × regidx 
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.LOAD args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.LOAD args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd, isU, width⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   simp only [loadOpcode] at routed
   split_ifs at routed <;> cases isU <;> cases flag : regidxIsX0 rd
   all_goals
     try simp_all only []
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, memoryEvent?]
-  all_goals rfl
+    extractEvent routed using memoryEvent?
 
 private theorem instructionEventFor?_store {args : BitVec 12 × regidx × regidx × word_width}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -223,18 +188,11 @@ private theorem instructionEventFor?_store {args : BitVec 12 × regidx × regidx
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.STORE args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.STORE args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs2, rs1, width⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   simp only [storeOpcode] at routed
   split_ifs at routed
   all_goals
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, memoryEvent?]
-    rfl
+    extractEvent routed using memoryEvent?
 
 private theorem instructionEventFor?_addiw {args : BitVec 12 × regidx × regidx}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -242,18 +200,11 @@ private theorem instructionEventFor?_addiw {args : BitVec 12 × regidx × regidx
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.ADDIW args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.ADDIW args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases flag : regidxIsX0 rd
   all_goals
     try simp_all only []
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, aluTypeEvent?, aluImmediateEventOf?]
-    rfl
+    extractEvent routed using aluTypeEvent?, aluImmediateEventOf?
 
 private theorem instructionEventFor?_rtypew {args : regidx × regidx × regidx × ropw}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -261,18 +212,11 @@ private theorem instructionEventFor?_rtypew {args : regidx × regidx × regidx �
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.RTYPEW args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.RTYPEW args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [ropwToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_shiftiwop {args : BitVec 5 × regidx × regidx × sopw}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -280,18 +224,11 @@ private theorem instructionEventFor?_shiftiwop {args : BitVec 5 × regidx × reg
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.SHIFTIWOP args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.SHIFTIWOP args) stamped clk pc opcode).isSome := by
   rcases args with ⟨imm, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases op <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [sopwToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, aluTypeEvent?, aluImmediateEventOf?]
-    rfl
+    extractEvent routed using aluTypeEvent?, aluImmediateEventOf?
 
 private theorem instructionEventFor?_mul {args : regidx × regidx × regidx × mul_op}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -299,19 +236,12 @@ private theorem instructionEventFor?_mul {args : regidx × regidx × regidx × m
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.MUL args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.MUL args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, op⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   rcases op with ⟨part, signed1, signed2⟩
   cases part <;> cases signed1 <;> cases signed2 <;> cases flag : regidxIsX0 rd
   all_goals
     simp_all only [mulOpToOpcode]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_mulw {args : regidx × regidx × regidx}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -319,18 +249,11 @@ private theorem instructionEventFor?_mulw {args : regidx × regidx × regidx}
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.MULW args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.MULW args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases flag : regidxIsX0 rd
   all_goals
     try simp_all only []
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_div {args : regidx × regidx × regidx × Bool}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -338,18 +261,11 @@ private theorem instructionEventFor?_div {args : regidx × regidx × regidx × B
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.DIV args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.DIV args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, isU⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
     try simp_all only [↓reduceIte]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_divw {args : regidx × regidx × regidx × Bool}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -357,18 +273,11 @@ private theorem instructionEventFor?_divw {args : regidx × regidx × regidx × 
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.DIVW args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.DIVW args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, isU⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
     try simp_all only [↓reduceIte]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_rem {args : regidx × regidx × regidx × Bool}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -376,18 +285,11 @@ private theorem instructionEventFor?_rem {args : regidx × regidx × regidx × B
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.REM args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.REM args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, isU⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
     try simp_all only [↓reduceIte]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 private theorem instructionEventFor?_remw {args : regidx × regidx × regidx × Bool}
     {id : InstructionChipId} {stamped : List StampedTouch}
@@ -395,18 +297,11 @@ private theorem instructionEventFor?_remw {args : regidx × regidx × regidx × 
     (shape : stamped.map (fun touch => touch.touch.slot) = instructionAccessSlots (.REMW args))
     (clk pc opcode : ℕ) : (instructionEventFor? id (.REMW args) stamped clk pc opcode).isSome := by
   rcases args with ⟨rs2, rs1, rd, isU⟩
-  simp only [instructionRouteId, instructionRouteKey, Option.bind_some] at routed
-  simp only [instructionAccessSlots, instructionOperands, List.map_cons, List.map_nil, List.map_eq_cons_iff, List.map_eq_nil_iff] at shape
-  rcases shape with ⟨first, rest, rfl, firstSlot, shape⟩
-  repeat' rcases shape with ⟨next, rest, rfl, nextSlot, shape⟩
+  unpackAccessSlots routed shape
   cases isU <;> cases flag : regidxIsX0 rd
   all_goals
     try simp_all only [↓reduceIte]
-    simp [routeId, InstructionChipId.all, InstructionRoute.claims,
-      InstructionChipId.route, RdGuard.holds] at routed
-    cases routed
-    simp_all [instructionEventFor?, rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?]
-    rfl
+    extractEvent routed using rTypeEvent?, cbaRegisters?, aluTypeEvent?, aluRegisterEvent?
 
 /-- Canonical roles make every selected family constructor total, including aliases and `x0`. -/
 private theorem instructionEventFor?_isSome {id : InstructionChipId} {decoded : instruction}
