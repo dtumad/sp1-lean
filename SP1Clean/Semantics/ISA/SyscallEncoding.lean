@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.ISA.SyscallCode
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.WordEquality
 
 /-! # Canonical field encoding of the native syscall profile

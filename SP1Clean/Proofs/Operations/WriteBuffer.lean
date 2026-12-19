@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Native.Operations.WriteBuffer
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 import ToClean.Circuit.ComputableWitnesses
 
 /-! # Checked cursor and span meanings
@@ -13,7 +13,7 @@ byte address. A header pins both ends by exact unwrapped addition of its origina
 public section
 
 namespace SP1Clean.WriteBuffer
-open Circuit Semantics
+open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

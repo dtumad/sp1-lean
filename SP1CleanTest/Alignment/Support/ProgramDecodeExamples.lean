@@ -25,9 +25,7 @@ open Sail LeanRV64D LeanRV64D.Functions
 open SP1Clean SP1Clean.Semantics
 open SP1Clean.ProgramChip (ProgramRow)
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-local instance : Fact (2 ^ 17 < p) := ⟨by have := Fact.out (p := 2 ^ 24 < p); omega⟩
+variable {p : ℕ} [Fact p.Prime]
 
 /-! ## The R-type example -/
 
@@ -62,18 +60,10 @@ code window `[2^16, 2^48)`, so it satisfies `rom_in_window`; the word's low two 
 
 /-! ## The other families -/
 
-/-- Any committed row with pc limbs `(0, 1, 0)` keys the ROM at `0x10000` — the shared
-`pcBitsOfRow` computation of every example row. Not a `rfl`: the pc-limb casts sit under
-`ZMod.val` at a symbolic `p`, so the limbs are lifted by `ZMod.val_natCast_of_lt` first. -/
+/-- All examples use the same program counter, with limbs zero, one and zero. -/
 private theorem pcBitsOfRow_x10000 (row : ProgramRow (ZMod p)) (h0 : row.pc0 = 0)
     (h1 : row.pc1 = 1) (h2 : row.pc2 = 0) : pcBitsOfRow row = 0x10000#64 := by
-  have hp : (2 : ℕ) ^ 24 < p := Fact.out
-  have h0v : ((0 : ZMod p)).val = 0 := by
-    rw [← Nat.cast_zero (R := ZMod p), ZMod.val_natCast_of_lt (by omega)]
-  have h1v : ((1 : ZMod p)).val = 1 := by
-    rw [← Nat.cast_one (R := ZMod p), ZMod.val_natCast_of_lt (by omega)]
-  simp only [pcBitsOfRow, pcBitsOfVals, h0, h1, h2, h0v, h1v]
-  rfl
+  simp only [pcBitsOfRow, pcBitsOfVals, h0, h1, h2, ZMod.val_zero, ZMod.val_one]
 
 /-- End-to-end R-type example: the one-ADD program's committed row is `decodedInROM`. -/
 theorem decodedInROM_addRow : decodedInROM addProgram (addRow (p := p)) := by

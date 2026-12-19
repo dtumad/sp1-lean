@@ -5,7 +5,7 @@ public import ToClean.Circuit.Guarded
 public import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
 public import SP1Clean.Native.Operations.OrderedBoundary
 public import SP1Clean.Proofs.Operations.AddOperation.Formal
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 import SP1Clean.Semantics.Memory.MemoryTable
 import ToClean.Circuit.InteractionRecovery
 

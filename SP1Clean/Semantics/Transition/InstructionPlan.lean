@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Transition.AccessPlan
 public import SP1Clean.Semantics.Sail.ExecutionFootprint
 public import SP1Clean.Semantics.ISA.Decode

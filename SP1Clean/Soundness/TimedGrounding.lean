@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Execution.SailStep
 public import SP1Clean.Soundness.TouchChains
 
 /-! # Timed grounding for the ordinary memory slice

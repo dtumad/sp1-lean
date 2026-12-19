@@ -178,7 +178,8 @@ private theorem controlRawPush_pc {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (
     Semantics.StateMsg.pcBits ((StateRecord.selected clock target 8).toMessage (p := p)) = BitVec.ofNat 64 (target % 2 ^ 48) := by
   have hp := Fact.out (p := 2 ^ 25 < p)
   have limb (n : ℕ) : n % 2 ^ 16 < p := by omega
-  dsimp only [StateRecord.selected, StateRecord.canonical, StateRecord.toMessage, Semantics.StateMsg.pcBits, Semantics.pcBits]
+  dsimp only [StateRecord.selected, StateRecord.canonical, StateRecord.toMessage,
+    Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals]
   rw [ZMod.val_natCast_of_lt (limb target), ZMod.val_natCast_of_lt (limb (target / 2 ^ 16)),
     ZMod.val_natCast_of_lt (limb (target / 2 ^ 32))]
   congr 1
@@ -189,7 +190,8 @@ private theorem straightRawPush_pc {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] 
   have hp := Fact.out (p := 2 ^ 25 < p)
   have limb (n : ℕ) : n % 2 ^ 16 < p := by omega
   have low : pc % 2 ^ 16 + 4 < p := by omega
-  dsimp only [StateRecord.fallThrough, StateRecord.canonical, StateRecord.toMessage, Semantics.StateMsg.pcBits, Semantics.pcBits]
+  dsimp only [StateRecord.fallThrough, StateRecord.canonical, StateRecord.toMessage,
+    Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals]
   rw [ZMod.val_natCast_of_lt low, ZMod.val_natCast_of_lt (limb (pc / 2 ^ 16)),
     ZMod.val_natCast_of_lt (limb (pc / 2 ^ 32))]
   congr 1

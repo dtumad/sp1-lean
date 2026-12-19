@@ -95,7 +95,7 @@ theorem terminal_pc {input : TerminalInputs (ZMod p)} {mode : Mode}
   rw [ZMod.val_add_of_lt (by omega), val_recombine radix (by omega)] at mid
   have hi : input.pc[2].val = input.previous.pc[2].val + input.carryMiddle.val :=
     ZMod.val_add_of_lt (by omega)
-  unfold Semantics.pcBits
+  unfold Semantics.pcBits Semantics.pcBitsOfVals
   congr 1
   omega
 
@@ -168,7 +168,7 @@ theorem terminalInput_pcLimbs {previous : State (ZMod p)} {mode : Mode} {pc : Bi
   obtain ⟨valid, normalized⟩ := terminalInput_canonical clock low middle
   refine ⟨valid, normalized.trans ?_⟩
   have total := congrArg BitVec.toNat numeric
-  simp only [pcBits, BitVec.toNat_ofNat] at total
+  simp only [pcBits, pcBitsOfVals, BitVec.toNat_ofNat] at total
   obtain ⟨d0, d1, d2⟩ := natural_digits previous.pc[0].val previous.pc[1].val previous.pc[2].val pc.toNat
     low middle high bounded total
   unfold pcLimbs
@@ -182,6 +182,7 @@ theorem terminalInput_pcLimbs {previous : State (ZMod p)} {mode : Mode} {pc : Bi
       ((pc.toNat / 4294967296 % 65536 : ℕ) : ZMod p)]
   rw [d0, d1, d2]
 
+omit [Fact p.Prime] in
 /-- A present bounded Sail nextPC is determined by the three canonical State-bus limbs. -/
 theorem pcLimbs_bits (pc : BitVec 64) (bounded : pc.toNat < 2 ^ 48) :
     let limbs := pcLimbs (p := p) pc
@@ -190,10 +191,11 @@ theorem pcLimbs_bits (pc : BitVec 64) (bounded : pc.toNat < 2 ^ 48) :
   have fits (shift : ℕ) : (BitVec.extractLsb' shift 16 pc).toNat < p :=
     lt_trans (BitVec.extractLsb' shift 16 pc).isLt (by omega)
   apply BitVec.toNat_inj.mp
-  simp only [pcLimbs, Word.ofBitVec64_eq_limbs, pcBits, Vector.getElem_mk, List.getElem_toArray,
+  simp only [pcLimbs, Word.ofBitVec64_eq_limbs, pcBits, pcBitsOfVals,
+    Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ, BitVec.toNat_ofNat]
   rw [ZMod.val_natCast_of_lt (fits 0), ZMod.val_natCast_of_lt (fits 16), ZMod.val_natCast_of_lt (fits 32)]
-  simp only [BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   omega
 
 /-- Normalized terminal limbs at a bounded target bind the raw successor as a 64-bit PC. -/

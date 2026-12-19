@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Sail.GuestProgram
 public import SP1Clean.Semantics.Sail.ExecutionFootprint
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.Semantics.Transition.AccessSchedule

@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Host.HintQueue
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.Address
 public import ToClean.Circuit.StaticTable
 public import Clean.Utils.Tactics.ProvableStructDeriving
@@ -111,7 +111,7 @@ theorem sourceTable_sound (hints : List Bytes) (record : NodeRecord (ZMod p))
     omega
   exact ⟨NodeRecord.encode_valid _ _ bound descending, NodeRecord.encode_binds read bound descending⟩
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Every source node has its canonical provider row whenever the explicit identity bound holds. -/
 theorem sourceTable_complete (hints : List Bytes) (fits : hints.length < 2 ^ 48)
     (index : Fin (ofList hints).1.size) :

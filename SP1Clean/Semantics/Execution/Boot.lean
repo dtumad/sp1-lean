@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Execution.ProgramImage
 public import SP1Clean.Semantics.Memory.MemoryWord
 public import SP1Clean.Semantics.Execution.ConfiguredState

@@ -5,11 +5,11 @@ meta import Clean.Circuit.WitnessExport
 meta import SP1Clean.Math.SP1Field
 meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
 meta import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
-meta import SP1Clean.Semantics.ISA.Decode
+meta import SP1Clean.Math.WordEncoding
 public import Clean.Air.Balance
 import SP1Clean.Proofs.Chips.HostRamAccessChip.Ledger
 public import SP1Clean.Proofs.Chips.HostRamAccessChip.Populate
-import SP1Clean.Semantics.ISA.Decode
+import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.SP1Field
 public import Clean.Circuit.WitnessExport
 

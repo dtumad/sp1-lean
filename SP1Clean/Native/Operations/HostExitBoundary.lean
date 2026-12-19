@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Circuits.Channels.HostExit
 public import ToClean.Air.VerifierExtension
 

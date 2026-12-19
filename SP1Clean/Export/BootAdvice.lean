@@ -3,7 +3,7 @@ module
 public import ToClean.Gadgets.ByteChunks
 public import SP1Clean.FormalModel.BootEditFrame
 public import SP1Clean.Native.Operations.WordRangeCheck
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 import SP1Clean.Math.WordEquality
 
 /-! # Private boot streams and control fields at public capacities

@@ -4,7 +4,7 @@ public import SP1Clean.FormalModel.Contracts.OrdinaryObservation
 public import SP1Clean.Semantics.Execution.SailBookkeeping
 public import SP1Clean.Semantics.Execution.ExecutionSnapshot
 public import SP1Clean.Semantics.Sail.SailPlatform
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 
 /-! # Fixed endpoints of the ordinary observation chain
 

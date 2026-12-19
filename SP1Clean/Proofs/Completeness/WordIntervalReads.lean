@@ -59,6 +59,7 @@ theorem requests_length (memory : ByteMemory) (cells : ℕ) (name : String) (spa
   apply List.map_congr_left
   exact fun s mem => sourceRows_length memory cells s (inside s mem)
 
+omit [Fact p.Prime] in
 /-- The padded table of the full guest word space has a representable physical row index. -/
 theorem index_bound (memory : ByteMemory) (name : String) :
     (memory.wordTable (p := p) (2^45) name).height < UInt64.size := by

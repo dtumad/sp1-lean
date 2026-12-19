@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.ISA.ProgramCounter
 public import SP1Clean.Semantics.ISA.InstructionRouting
 public import SP1Clean.Machine.Ledger.ProgramChip
 public import SP1Clean.Semantics.Sail.GuestProgram
@@ -614,11 +615,6 @@ theorem instrToProgramRow_inv_rtypew {pc : Vector (ZMod p) 3} {i : instruction}
 
 /-- The pc-limb vector of a program row. -/
 def rowPcVec (row : ProgramRow (ZMod p)) : Vector (ZMod p) 3 := #v[row.pc0, row.pc1, row.pc2]
-
-/-- Reassemble three 16-bit PC limb values into the Sail 64-bit PC. (Relocated here with
-`pcBitsOfRow` from `Soundness/TargetVm.lean` — the decode core's `fetchWord` key needs it at the
-Model layer.) -/
-def pcBitsOfVals (a b c : ℕ) : BitVec 64 := BitVec.ofNat 64 (a + b * 2 ^ 16 + c * 2 ^ 32)
 
 /-- The 64-bit pc a program row's limbs reassemble to (the `fetchWord` key). -/
 def pcBitsOfRow (row : ProgramRow (ZMod p)) : BitVec 64 :=

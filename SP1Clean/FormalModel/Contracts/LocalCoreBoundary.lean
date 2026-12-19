@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.Contracts.PublicValues
 public import SP1Clean.Semantics.Execution.SourceExecution
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Semantics.Transition.MicroTime
 
 /-! # Public encoding of a complete local source
@@ -59,7 +59,7 @@ theorem SourceFor.pc [Fact (2 ^ 17 < p)] {source : ExecutionSnapshot}
     simp [Word.ofBitVec64_eq_limbs, high]
   have full := Word.toBitVec64_ofBitVec64 (p := p) source.pc
   rw [Word.toBitVec64, Word.toNat, wordHigh, ZMod.val_zero, zero_mul, add_zero] at full
-  simpa only [SP1Clean.Semantics.pcBits, binding.2.2.1, binding.2.2.2.1, binding.2.2.2.2] using full
+  simpa only [SP1Clean.Semantics.pcBits, Semantics.pcBitsOfVals, binding.2.2.1, binding.2.2.2.1, binding.2.2.2.2] using full
 
 end SP1Clean.SP1PublicIO
 

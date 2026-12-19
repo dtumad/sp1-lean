@@ -1,7 +1,7 @@
 module
 
 import SP1Clean.Math.Word
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Trace generation — the semantic events of the register-adapter families
 

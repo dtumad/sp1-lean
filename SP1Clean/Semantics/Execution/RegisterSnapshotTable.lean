@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Memory.MemorySnapshot
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import ToClean.Circuit.StaticTable
 
 /-! # Fixed register rows from a finite source snapshot

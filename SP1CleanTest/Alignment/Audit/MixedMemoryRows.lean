@@ -45,6 +45,6 @@ theorem syscallPcArmCrossesLimb :
   have low : (65532 : ZMod SP1Prime).val = 65532 :=
     ZMod.val_natCast_of_lt (by norm_num [SP1Prime])
   norm_num [SyscallInstrsChip.PcArm.Assumptions, SyscallInstrsChip.PcArm.Spec,
-    pcBits, low, ZMod.val_one, SP1Prime]
+    pcBits, pcBitsOfVals, low, ZMod.val_one, SP1Prime]
 
 end SP1Clean.Audit.MixedMemoryRows

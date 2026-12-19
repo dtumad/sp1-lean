@@ -329,7 +329,7 @@ public import SP1Clean.Semantics.Host.HostTape
 public import SP1Clean.Semantics.Host.HostReceiptProfile
 public import SP1Clean.Semantics.Host.HostTerminal
 public import SP1Clean.Semantics.ISA.InstructionBytes
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 public import SP1Clean.Semantics.ISA.InstructionDecode
 public import SP1Clean.Semantics.Execution.InstructionFetch
 public import SP1Clean.Semantics.Memory.InstructionWrite

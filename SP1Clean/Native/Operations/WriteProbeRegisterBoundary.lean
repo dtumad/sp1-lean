@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.Contracts.WriteProbe
 public import SP1Clean.Semantics.Memory.MemorySnapshot
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import ToClean.Air.StaticProvider
 public import ToClean.Circuit.StaticTable
 

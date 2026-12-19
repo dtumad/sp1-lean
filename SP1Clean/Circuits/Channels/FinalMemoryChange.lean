@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Memory.MemoryFinalCheck
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Circuits.Channels.Channels
 
 /-! # Tagged locations for complete outgoing Memory coverage

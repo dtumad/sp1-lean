@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.CommitmentStatement
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import ToClean.Circuit.StaticTable
 
 /-! # Immutable commitment declarations

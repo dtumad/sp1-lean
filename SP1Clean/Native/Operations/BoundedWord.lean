@@ -3,7 +3,7 @@ module
 public import SP1Clean.FormalModel.Contracts.BoundedWord
 public import SP1Clean.Native.Operations.WordRangeCheck
 public import SP1Clean.Circuits.Gadgets.LtUnsigned
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 
 /-! # A native unsigned constant-bound check
 
@@ -16,7 +16,7 @@ public section
 
 namespace SP1Clean.BoundedWord
 
-open Circuit SP1Clean.Semantics
+open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

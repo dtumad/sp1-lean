@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Execution.Boot
 public import SP1Clean.Semantics.Memory.MemoryEquality
 

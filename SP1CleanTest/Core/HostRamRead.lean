@@ -8,7 +8,7 @@ import SP1Clean.Proofs.Chips.HostRamReadChip.Ledger
 public import SP1Clean.Proofs.Chips.HostRamReadChip.Populate
 public import SP1CleanTest.Core.HostChecks
 public import Clean.Circuit.WitnessExport
-import SP1Clean.Semantics.ISA.Decode
+import SP1Clean.Math.WordEncoding
 
 /-! # Host-buffer read regressions
 

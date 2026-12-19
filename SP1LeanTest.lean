@@ -2,11 +2,14 @@
 module
 
 public import SP1CleanTest.Alignment.Core.BootHintNodes
+public import SP1CleanTest.Alignment.Core.BootHintWords
 public import SP1CleanTest.Alignment.Core.PackedRows
+public import SP1CleanTest.Alignment.Core.PrivateHintSource
 public import SP1CleanTest.Alignment.Examples.Counter
 public import SP1CleanTest.Core.DemandMultiplicity
 public import SP1CleanTest.Core.EnsembleCheck
 public import SP1CleanTest.Core.Gadgets
+public import SP1CleanTest.Core.HostChecks
 public import SP1CleanTest.Core.HostIO
 public import SP1CleanTest.Core.MemoryDemand
 public import SP1CleanTest.Core.NonVacuity
@@ -16,6 +19,7 @@ public import SP1CleanTest.Core.ResourceLayout
 public import SP1CleanTest.Core.StateDemand
 public import SP1CleanTest.Core.StaticMembership
 public import SP1CleanTest.Core.VectorEvaluation
+public import SP1CleanTest.Core.VerifierBoundary
 public import SP1CleanTest.TraceGenTests.TraceGenerator
 
 /-! # SP1LeanTest entry point without generated models or external test data -/

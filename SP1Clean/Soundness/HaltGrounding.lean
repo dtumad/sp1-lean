@@ -183,7 +183,7 @@ theorem halt_engineFacts_of_currencyStep (row : HaltChip.Inputs (ZMod p))
     refine ⟨⟨n + 1, _, after, timeStep n time, ?_, rom, pcPark_configured source configured⟩, ?_⟩
     · change (source.regs.insert Register.PC Machine.haltPc).get? Register.PC =
         some (pcBits (1 : ZMod p) 0 0)
-      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, ZMod.val_one, ZMod.val_zero,
+      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, pcBitsOfVals, ZMod.val_one, ZMod.val_zero,
         zero_mul, add_zero]
       rfl
     · have a := currency _ (show (HaltChip.memPulledMessage row row.x5_memory 5,

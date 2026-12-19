@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Proofs.Completeness.HintInventory
 public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 public import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
