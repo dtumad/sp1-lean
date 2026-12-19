@@ -14,12 +14,13 @@ namespace SP1Clean.TraceGen.MemoryHistoryAccess
 
 open Semantics LookupAccessList
 
-private def endpoints (a : MemoryHistoryAccess) : (ℕ × Option (BitVec 64)) × (ℕ × Option (BitVec 64)) :=
+/-- The clock and value consumed and then posted by a memory record. -/
+@[expose] def endpoints (a : MemoryHistoryAccess) : (ℕ × Option (BitVec 64)) × (ℕ × Option (BitVec 64)) :=
   ((a.previous, some a.pulled), (a.current, some a.pushed))
 
 /-- Each location consumes the incoming clock and word and hands exactly its outgoing record to
 the next segment. Repeated accesses retain their order in the original transfer tape. -/
-def Transfers (before after : AccessFrontier) (source target : LocationValues) (records : List MemoryHistoryAccess) : Prop :=
+@[expose] def Transfers (before after : AccessFrontier) (source target : LocationValues) (records : List MemoryHistoryAccess) : Prop :=
   ∀ loc, IsHandoffChain (before loc, source loc) ((memoryHistoryAt records loc).map endpoints) (after loc, target loc)
 
 /-- An empty segment preserves its entire current image. -/

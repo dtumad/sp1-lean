@@ -135,15 +135,12 @@ private theorem retirement_projects {image : ProgramImage} {source target : Exec
       exact mem
     exact ⟨(MixedMemoryHistory.rowsAt_hint_address run member).symm,rfl,.inl ⟨rfl,rfl⟩⟩
 
-private def transfer (r : MemoryHistoryAccess) : (Nat × Option (BitVec 64)) × (Nat × Option (BitVec 64)) :=
-  ((r.previous,some r.pulled),(r.current,some r.pushed))
-
 private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {records : List MemoryHistoryAccess}
     (pairs : List.Forall₂ (projects lo hi) ops records)
     (canonical : MemoryAddressesCanonical records) (strict : ∀ r ∈ records, r.previous < r.current)
     {loc : MemLoc} (valid : loc.CanonicalAddress) {start : Event} (key : start.key = loc.busAddress)
     {f g : Nat} {value final : Option (BitVec 64)}
-    (chain : LookupAccessList.IsHandoffChain (f,value) ((memoryHistoryAt records loc).map transfer) (g,final))
+    (chain : LookupAccessList.IsHandoffChain (f,value) ((memoryHistoryAt records loc).map MemoryHistoryAccess.endpoints) (g,final))
     (previous : start.clock ≤ max lo f) (ok : firstUseMatchesOrigin start (value.map BitVec.toNat) (ops ++ extra) = true) :
     ∃ last, ops.foldlM MemoryTouch.step? start = some last ∧ last.key = loc.busAddress ∧
       (last.clock = start.clock ∨ last.clock + 2 ≤ hi ∨ last.clock = 0) ∧
@@ -163,7 +160,7 @@ private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {rec
     by_cases same : r.loc = loc
     · have hit : op.posted.key = start.key := by rw [proj.1,same,key]
       simp only [memoryHistoryAt,List.filter_cons,same,decide_true,↓reduceIte,List.map_cons,
-        LookupAccessList.IsHandoffChain,transfer,Prod.mk.injEq] at chain
+        LookupAccessList.IsHandoffChain,MemoryHistoryAccess.endpoints,Prod.mk.injEq] at chain
       obtain ⟨⟨rfl,rfl⟩,tail⟩ := chain
       have step := firstUse_step ok hit (by
         intro v pulled
