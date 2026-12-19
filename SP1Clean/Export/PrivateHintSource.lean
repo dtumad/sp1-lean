@@ -44,8 +44,8 @@ multiplicities into unit requests. -/
     (bounds : InRange (hints x.1)) (data : ProverData SP1Field) : Table SP1Field :=
   let xs := hints x.1
   let table := sourceWordInventory (p := SP1Prime) xs
-  table.buildPayload wordChannel (source_valid xs) (sourceWord_height_lt_uint64 xs)
-    (fun i => (table.weightedCounts x.2.toList (covered ok bounds))[i]) data
+  table.buildPayload wordChannel (by exact source_valid xs) (sourceWord_height_lt_uint64 xs)
+    (fun i => (table.weightedCounts x.2.toList (by exact covered ok bounds))[i]) data
 
 /-- A reconstructed table satisfies its full native constraints, has the native
 occurrence count and exactly the submitted balance on each word. -/

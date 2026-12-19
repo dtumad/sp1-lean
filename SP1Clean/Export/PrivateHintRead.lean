@@ -3,7 +3,7 @@ module
 public import SP1Clean.Native.Operations.PrivateHintLookup
 public import SP1Clean.Native.Operations.PrivateHintNodes
 public import SP1Clean.Proofs.Chips.HostHintReadChip.Guarded
-import SP1Clean.Soundness.HintReadCoverage
+public import SP1Clean.Soundness.HintReadCoverage
 public import ToClean.Air.SlotCircuit
 
 /-! # Authenticate one physical HINT_READ transfer against a private source
@@ -17,28 +17,29 @@ public section
 
 namespace SP1Clean.Export.PrivateHintRead
 open Circuit Air.Flat HostHintQueue Soundness
-private abbrev component := HintReadCoverage.component (p := SP1Prime)
 
 /-- First native row cell, after the public address and the whole private queue. -/
 @[expose] def rowOffset (nodes bytes : Nat) := 3 + size (PrivateSource.Input nodes bytes)
 
 /-- Number of input fields for one public layout. -/
-def width (nodes bytes : Nat) (last : Bool) := rowOffset nodes bytes + (component last).width
+def width (nodes bytes : Nat) (last : Bool) := rowOffset nodes bytes + (HintReadCoverage.component (p := SP1Prime) last).width
 
-private def nativeInput (nodes bytes : Nat) : Var HintReadWordChip.RowInput SP1Field :=
+/-- The transfer input starts immediately after the private queue. -/
+@[expose] def nativeInput (nodes bytes : Nat) : Var HintReadWordChip.RowInput SP1Field :=
   varFromOffset HintReadWordChip.RowInput (rowOffset nodes bytes)
 
-private def query (nodes bytes : Nat) (last : Bool) : Var (PrivateSource.Query nodes bytes) SP1Field :=
+/-- The complete queue and the actual word selected by this transfer. -/
+@[expose] def query (nodes bytes : Nat) (last : Bool) : Var (PrivateSource.Query nodes bytes) SP1Field :=
   (varFromOffset (PrivateSource.Input nodes bytes) 3, ((nativeInput nodes bytes).1.step last).word)
 
 /-- Activate the transfer and bind all three limbs of its address to the public input. -/
-private def atAddress (nodes bytes : Nat) : List (Expression SP1Field) :=
+@[expose] def atAddress (nodes bytes : Nat) : List (Expression SP1Field) :=
   let row := nativeInput nodes bytes
   let address := varFromOffset (fields 3) 0
   (row.2 - 1) :: (List.ofFn fun i : Fin 3 => row.1.address[i] - address[i])
 
 private def transfer (nodes bytes W : Nat) (last : Bool) : FormalAssertion SP1Field (fields W) :=
-  let c := component last
+  let c := HintReadCoverage.component (p := SP1Prime) last
   let localRow := SlotEnsemble.onFields W (RowConstraints.assertions c.width c.operations.constraints)
     (varFromOffset (fields c.width) (rowOffset nodes bytes))
   ((RowConstraints.assertions W (atAddress nodes bytes)).conjunction localRow).conjunction
@@ -58,7 +59,7 @@ theorem assumptions (cells : fields (width nodes bytes last) SP1Field) : (circui
 original transfer's pointer, index, RAM value and final marker. -/
 theorem spec_iff (cells : fields (width nodes bytes last) SP1Field) :
     let env := Environment.fromArray cells.toArray (.empty SP1Field)
-    let c := component last
+    let c := HintReadCoverage.component (p := SP1Prime) last
     let row : fields c.width SP1Field := eval env (varFromOffset (F := SP1Field) (fields c.width) (rowOffset nodes bytes))
     let port : PrivateSource.Query nodes bytes SP1Field := eval env (query nodes bytes last)
     (circuit nodes bytes last).Spec cells ↔

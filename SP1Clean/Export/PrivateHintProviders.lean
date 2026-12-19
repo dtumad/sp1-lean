@@ -109,7 +109,7 @@ theorem bootCircuit_spec (x : Opening c SP1Field) (ps : List Bytes) : (bootCircu
     (circuit c).Spec x ∧ ps <+: hints x.fifo.1 ∧ InRange (hints x.fifo.1) := by
   apply and_congr_right
   intro checked
-  refine and_congr (PublicPrefix.circuit_spec x.fifo.1 checked.1.1.1 ps) ?_
+  refine and_congr (PublicPrefix.circuit_spec x.fifo.1 ((Suffix.scan_spec x.fifo).mp checked.1.1).1 ps) ?_
   change (Budget.circuit c.nodes c.bytes nativeBudget).Spec x.fifo ↔ _
   rw [Budget.circuit_spec x.fifo nativeBudget checked.1.1]
   change _ ≤ 2^48-1 ↔ _ < 2^48
