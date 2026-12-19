@@ -40,6 +40,16 @@ structure Rule where
     c.limits.LE InstalledAssembly.fixedProviderPreset → compileOpened? c hs = some w →
       At w position (height c)
 
+/-- The physical height of a slot is the length of its submitted row list, including padding. -/
+theorem heightAt {ens : Ensemble SP1Field SP1PublicIO} (x : EnsembleWitness ens) (i : Nat) :
+    x.heights[i]? = ((x.tables.map Table.table)[i]?).map List.length := by
+  simp only [EnsembleWitness.heights, List.getElem?_map, Option.map_map, Function.comp_def]
+
+/-- An equality on the authentic physical cells transfers a numeric height bound. -/
+theorem sameHeight {a b : Ensemble SP1Field SP1PublicIO} {x : EnsembleWitness a} {y : EnsembleWitness b} {i : Nat}
+    (same : (x.tables.map Table.table)[i]? = (y.tables.map Table.table)[i]?) : x.heights[i]? = y.heights[i]? := by
+  rw [heightAt x, heightAt y, same]
+
 variable {i n : Nat}
 
 /-- Translate a physical table-slot bound to the corresponding submitted height. -/
@@ -55,10 +65,8 @@ theorem ofCells {rows : List (Array SP1Field)}
     (atSlot : (w.rows.tables.map Table.table)[i]? = some rows)
     (bound : rows.length ≤ n) : At w i n := by
   intro h found
-  have same := congrArg (Option.map List.length) atSlot
-  simp only [List.getElem?_map,Option.map_map,Option.map_some] at same
-  rw [EnsembleWitness.heights,List.getElem?_map] at found
-  exact (Option.some.inj (found.symm.trans same)).trans_le bound
+  rw [heightAt, atSlot, Option.map_some] at found
+  exact (Option.some.inj found).symm.trans_le bound
 
 /-- Use the exact fixed-column height of a preallocated component. -/
 theorem ofFixed {component : Component SP1Field}

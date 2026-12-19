@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Export.WriteMixedHostRegistry
 import SP1Clean.Export.WriteMixedSourceRecords
+import ToClean.Air.DemandHeightInterval
 public import SP1Clean.Proofs.Completeness.MixedCommitLedger
 import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 
@@ -155,6 +156,33 @@ theorem bank_state_count (d : Bool) (i : HostCommitBank.Index) :
 theorem lane_height (d : Bool) (slot : Fin 8) :
     (table run data (.bank d (some slot))).length = demandHeight (CommitBanks.lane slot (bankRows run d)).length :=
   (List.length_map ..).trans (guardedRows_length ..)
+
+/-- The bank and observation terminals take at most one row. Each lane and the
+ordinary observation trace are padded separately, using the same public event limit. -/
+@[expose] def heightBound (count : ℕ) : Index → ℕ
+  | .bank _ (some _) | .observation 0 => demandHeight count
+  | _ => 1
+
+theorem length_le (k : Index) {count : ℕ} (within : events.length ≤ count) :
+    (table run data k).length ≤ heightBound count k := by
+  cases k with
+  | bank d lane =>
+    cases lane with
+    | none => exact le_refl 1
+    | some i =>
+      refine (lane_height run data d i).trans_le (demandHeight_mono ?_)
+      have count := (CommitBanks.rows_origins (bankRows_eq run d)).length_eq
+      exact (List.length_filterMap_le ..).trans (count.le.trans ((List.length_filterMap_le ..).trans within))
+  | observation i =>
+    have one (mode : Mode)
+        (input : Option (SP1Clean.OrdinaryObservation.TerminalInputs SP1Field)) :
+        (observationTerminalTable mode input data).length ≤ 1 := by
+      cases input
+      · exact Nat.zero_le _
+      · exact le_rfl
+    fin_cases i
+    · exact (observation_height run data).trans_le (demandHeight_mono ((List.countP_le_length ..).trans within))
+    all_goals exact one _ _
 
 theorem registered (id : Index) : (table run data id).component = component id := by
   cases id with

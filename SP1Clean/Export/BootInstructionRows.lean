@@ -23,11 +23,16 @@ open BoundaryPayload
 
 attribute [local irreducible] NativeShard.SpatialReads.assembly WriteSourceRegistry.base WriteSourceRegistry.withSources Payload.assembly
 
+private theorem position_bounds (id : InstructionChipId) :
+    7 ≤ WriteSourceRegistry.position (.ordinary id) ∧ WriteSourceRegistry.position (.ordinary id) < 32 := by
+  have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
+  change 7 ≤ 7 + _ ∧ 7 + _ < 32
+  omega
+
 private theorem registered (ctx : InstalledAssembly.Context) (id : InstructionChipId) :
     (Payload.assembly ctx).tables[WriteSourceRegistry.position (.ordinary id)]? = some (component id) := by
   let i := WriteSourceRegistry.position (.ordinary id)
-  have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
-  have bounds : 7 ≤ i ∧ i < 32 := by change 7 ≤ 7 + _ ∧ 7 + _ < 32; omega
+  have bounds : 7 ≤ i ∧ i < 32 := position_bounds id
   have src := WriteSourceRegistry.publisher_at ctx.image ctx.source ctx.target ctx.rebasedHintQueue (.ordinary id)
   have installed := Payload.retained_component ctx (i := i) (by omega) (by omega) (by omega) (by omega) _ src
   change (Payload.assembly ctx).tables[i]? = _
@@ -36,7 +41,8 @@ private theorem registered (ctx : InstalledAssembly.Context) (id : InstructionCh
 
 /-- Typed reference into the final 130-table registry for any ordinary instruction. -/
 @[expose] def slot (ctx : InstalledAssembly.Context) (id : InstructionChipId) :
-    TableSlot (Payload.assembly ctx).tables (component id) := TableSlot.ofGetElem? (registered ctx id)
+    TableSlot (Payload.assembly ctx).tables (component id) :=
+  TableSlot.ofGetElem? (i := WriteSourceRegistry.position (.ordinary id)) (by exact registered ctx id)
 
 /-- One arithmetic assertion for all 25 physical families at their individual public heights. -/
 @[expose] def circuit (capacity : InstructionChipId → Nat) := TableRegistry.circuit component capacity InstructionChipId.all
@@ -56,14 +62,8 @@ theorem witness_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payl
 
 /-- Provider certification leaves each instruction predicate selected for delegation. -/
 theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
-    (id : InstructionChipId) : BootProviderRows.remaining ctx w ((slot ctx id).table w).component.circuit.name = true := by
-  let name := ((slot ctx id).table w).component.circuit.name
-  change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
-    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table SP1Field)).any
-      (fun t => t.component.circuit.name == name)) = true
-  simp only [name,List.any_cons,List.any_nil]
-  rw [(slot ctx id).table_component w,(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,
-    (hintSuffixSlot ctx).table_component w,(targetMemorySlot ctx false).table_component w,(targetMemorySlot ctx true).table_component w]
-  cases id <;> rfl
+    (id : InstructionChipId) : BootProviderRows.remaining ctx w ((slot ctx id).table w).component.circuit.name = true :=
+  BootProviderRows.remaining_before_providers ctx w (slot ctx id)
+    ((position_bounds id).2.trans (by decide : 32 < 86))
 
 end SP1Clean.Export.BootInstructionRows

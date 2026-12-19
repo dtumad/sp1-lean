@@ -48,7 +48,7 @@ private theorem endpoint_check (c : BootClaim) (o : BootClaim.TargetOpening) (ps
     (ok : check c.image.memorySnapshot o.entries ps = true) (data : ProverData SP1Field) : Table SP1Field :=
   let target := (o.snapshot c).sail.memorySnapshot
   (TraceGen.MixedTargetMemory.targetMembers target true).realizeMembership
-    (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps ((endpoint_check c o ps).mp ok) data
+    (TraceGen.MixedTargetMemory.targetMembers_fit target true) ps (by exact (endpoint_check c o ps).mp ok) data
 
 /-- The authenticated ports construct a constrained native provider at the target component. -/
 theorem restore_checked (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port)
@@ -57,7 +57,7 @@ theorem restore_checked (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List
     let physical := restore c o ps ok data
     physical.component = t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ true) ∧ physical.Constraints :=
   ⟨rfl, ((TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true).weightedMembership_checked
-    (TraceGen.MixedTargetMemory.targetMembers_fit _ true) ps ((endpoint_check c o ps).mp ok) data).1⟩
+    (TraceGen.MixedTargetMemory.targetMembers_fit _ true) ps (by exact (endpoint_check c o ps).mp ok) data).1⟩
 
 /-- Restoring a sparse bank preserves the signed total of each complete tagged interval,
 including when the submitted ports split or cancel a multiplicity. -/
@@ -68,7 +68,7 @@ theorem restore_balance (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List
       balanceOf (ps.map fun e => ch.emittedValue e.2 e.1) key := by
   let t := TraceGen.MixedTargetMemory.targetMembers (o.snapshot c).sail.memorySnapshot true
   exact (t.weightedMembership_checked (TraceGen.MixedTargetMemory.targetMembers_fit _ true)
-    ps ((endpoint_check c o ps).mp ok) data).2.2.2 key
+    ps (by exact (endpoint_check c o ps).mp ok) data).2.2.2 key
 
 /-- Check a raw ledger and restore the provider at its installed height and in its fixed row order. -/
 @[expose] def restore? (c : BootClaim) (o : BootClaim.TargetOpening) (ps : List Port) (data : ProverData SP1Field) : Option (Table SP1Field) :=

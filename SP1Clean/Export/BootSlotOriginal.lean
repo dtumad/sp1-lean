@@ -36,9 +36,8 @@ private theorem originalCells (i : Nat) (early : i < 98) (outside : i < 32 ∨ 5
 
 include made in
 private theorem originalHeight (i : Nat) (early : i < 98) (outside : i < 32 ∨ 55 ≤ i) :
-    output.heights[i]? = (SparseTape.orderedWitness execution preset).heights[i]? := by
-  have same := congrArg (Option.map List.length) (originalCells execution preset made i early outside)
-  simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Function.comp_def,Table.length] using same
+    output.heights[i]? = (SparseTape.orderedWitness execution preset).heights[i]? :=
+  sameHeight (originalCells execution preset made i early outside)
 
 include execution preset made in
 private theorem boundaryHeight (ram closing : Bool) :
@@ -122,32 +121,14 @@ open WriteMixedHostTables in
 /-- The terminal tables issue one row at most. Every other lane is padded independently. -/
 @[expose] def host (k : Index) : Rule where
   position := position k
-  height c := match k with
-    | .bank _ (some _) | .observation 0 => demandHeight c.limits.events
-    | _ => 1
+  height c := heightBound c.limits.events k
   covers := by
     intro c hs w preset built
     have execution := (w.native.execution_of_check (compileOpened?_accepted built).2).1
     have within := execution.1.1.work.1
     let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     apply ofCells (installedHost execution preset (compileOpened?_rows built) k)
-    cases k with
-    | bank d lane =>
-      cases lane with
-      | none => exact le_refl 1
-      | some i =>
-        refine (lane_height run (.empty SP1Field) d i).trans_le (demandHeight_mono ?_)
-        have count := (CommitBanks.rows_origins (bankRows_eq run d)).length_eq
-        exact (List.length_filterMap_le ..).trans (count.le.trans ((List.length_filterMap_le ..).trans within))
-    | observation i =>
-      have one (mode : SP1Clean.OrdinaryObservation.Mode) (input : Option (SP1Clean.OrdinaryObservation.TerminalInputs SP1Field)) :
-          (observationTerminalTable mode input (.empty SP1Field)).length ≤ 1 := by
-        cases input
-        · exact Nat.zero_le _
-        · exact le_rfl
-      fin_cases i
-      · exact (observation_height run (.empty SP1Field)).trans_le (demandHeight_mono ((List.countP_le_length ..).trans within))
-      all_goals exact one _ _
+    exact WriteMixedHostTables.length_le run (.empty SP1Field) k within
 
 include execution preset made in
 private theorem bytePermissionHeight :
@@ -166,8 +147,7 @@ private theorem bytePermissionHeight :
   have kept := OrderedGaps.retained_arrays ctx run route (.empty SP1Field) (.empty SP1Field) packets
     (SparseTape.nativeWitness execution preset) 61 (by decide) (by decide)
   refine ⟨guard.length,?_,?_⟩
-  · have same := congrArg (Option.map List.length) (prior.trans (kept.trans guardCells))
-    simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def,Table.length] using same
+  · rw [heightAt, prior.trans (kept.trans guardCells), Option.map_some]
   · unfold guard MixedPermissionDemand.guardTable PermissionTables.table
     unfold Table.length
     erw [Table.ofInputs_length,guardedRows_length,PermissionTables.inputs,List.length_map]

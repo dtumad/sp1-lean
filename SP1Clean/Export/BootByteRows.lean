@@ -35,7 +35,8 @@ private theorem registered (ctx : InstalledAssembly.Context) (j : Fin 23) :
 
 /-- Typed reference to the same provider for every choice of private hints and endpoint. -/
 @[expose] def slot (ctx : InstalledAssembly.Context) (j : Fin 23) :
-    TableSlot (Payload.assembly ctx).tables (component j) := TableSlot.ofGetElem? (registered ctx j)
+    TableSlot (Payload.assembly ctx).tables (component j) :=
+  TableSlot.ofGetElem? (i := 32 + j.val) (by exact registered ctx j)
 
 /-- One Clean assertion with an independently chosen public row capacity for each provider. -/
 @[expose] def circuit (capacity : Fin 23 → Nat) := TableRegistry.circuit component capacity (List.finRange 23)
@@ -53,14 +54,8 @@ theorem witness_iff (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payl
 /-- Provider certification leaves each Byte and Range predicate selected for delegation. -/
 theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (j : Fin 23) :
     BootProviderRows.remaining ctx w ((slot ctx j).table w).component.circuit.name = true := by
-  rw [(slot ctx j).table_component w]
-  let name := (component j).circuit.name
-  change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
-    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table SP1Field)).any
-      (fun t => t.component.circuit.name == name)) = true
-  simp only [List.any_cons,List.any_nil]
-  rw [(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,(hintSuffixSlot ctx).table_component w,
-    (targetMemorySlot ctx false).table_component w,(targetMemorySlot ctx true).table_component w]
-  fin_cases j <;> rfl
+  apply BootProviderRows.remaining_before_providers ctx w (slot ctx j)
+  change 32 + j.val < 86
+  omega
 
 end SP1Clean.Export.BootByteRows

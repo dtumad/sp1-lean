@@ -29,7 +29,7 @@ inductive Kind where
 @[simp] theorem mem_all (k : Kind) : k ∈ all := by rcases k with _|_|_|_|_|_|(_|_) <;> decide
 
 /-- The producing table also determines its installed position and component. -/
-private def origin : Kind → Source ⊕ WriteMixedControlTables.Index
+@[expose] def origin : Kind → Source ⊕ WriteMixedControlTables.Index
   | .memoryBump => .inl .refresh
   | .ecall => .inl (.host .ecall)
   | .stateBump => .inr .stateBump
@@ -39,10 +39,10 @@ private def origin : Kind → Source ⊕ WriteMixedControlTables.Index
   | .hintLength empty => .inr (.hintLength empty)
 
 /-- Index of the original physical table in the boot ensemble. -/
-def position (k : Kind) : Nat := (origin k).elim WriteSourceRegistry.position WriteMixedControlTables.position
+@[expose] def position (k : Kind) : Nat := (origin k).elim WriteSourceRegistry.position WriteMixedControlTables.position
 
 /-- The installed component, including write-source ports on memory refresh and ECALL. -/
-def component (k : Kind) : Component SP1Field :=
+@[expose] def component (k : Kind) : Component SP1Field :=
   (origin k).elim WriteSourceRegistry.publisher WriteMixedControlTables.component
 
 theorem position_lt (k : Kind) : position k < 86 := by rcases k with _|_|_|_|_|_|(_|_) <;> decide
@@ -69,18 +69,11 @@ private theorem registered (ctx : InstalledAssembly.Context) (k : Kind) :
 
 /-- Reference the submitted table in the complete 130-table verifier. -/
 @[expose] def slot (ctx : InstalledAssembly.Context) (k : Kind) : TableSlot (Payload.assembly ctx).tables (component k) :=
-  TableSlot.ofGetElem? (registered ctx k)
+  TableSlot.ofGetElem? (i := position k) (by exact registered ctx k)
 
 theorem selected (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (k : Kind) :
-    BootProviderRows.remaining ctx w ((slot ctx k).table w).component.circuit.name = true := by
-  let name := ((slot ctx k).table w).component.circuit.name
-  change (BootReaderRows.remaining name && !([(hintNodeSlot ctx).table w,(hintSourceSlot ctx).table w,
-    (hintSuffixSlot ctx).table w,(targetMemorySlot ctx false).table w,(targetMemorySlot ctx true).table w] : List (Table SP1Field)).any
-      (fun t => t.component.circuit.name == name)) = true
-  simp only [name,List.any_cons,List.any_nil]
-  rw [(slot ctx k).table_component w,(hintNodeSlot ctx).table_component w,(hintSourceSlot ctx).table_component w,
-    (hintSuffixSlot ctx).table_component w,(targetMemorySlot ctx false).table_component w,(targetMemorySlot ctx true).table_component w]
-  rcases k with _|_|_|_|_|_|(_|_) <;> rfl
+    BootProviderRows.remaining ctx w ((slot ctx k).table w).component.circuit.name = true :=
+  BootProviderRows.remaining_before_providers ctx w (slot ctx k) (position_lt k)
 
 /-- Public physical heights include the generator's padding. Each HALT table has at most one row. -/
 @[expose] def releaseHeight (limits : ResourceLimits) : Kind → Nat

@@ -77,7 +77,7 @@ private theorem programAt :
   height c := (c.image.writePermissionTable (p := SP1Prime)).height
   covers := by
     intro c hs w _ _
-    apply ofFixed (Payload.fixed_provider_at _ (.permission true) (by decide))
+    apply ofFixed (Payload.fixed_provider_at _ (.permission true) (by simp))
     intro rows fixed
     exact fixed.1.le
 
@@ -90,9 +90,8 @@ two boundaries to the table of constant intervals. -/
     intro c hs w _ built
     let t := w.native.target
     let slot := targetMemorySlot (context c w.hints t) ram
-    apply ofSlot slot rfl
-    have shape := (slot.table w.rows).fixed_rows_match
-    rw [slot.table_component w.rows] at shape
+    apply ofFixed slot.lookup
+    intro rows shape
     cases ram
     · refine shape.1.trans_le ?_
       change 2 ^ Nat.clog 2 (t.sail.memorySnapshot.registerTable (p := SP1Prime)).length ≤ 32
@@ -121,13 +120,11 @@ two boundaries to the table of constant intervals. -/
     have small : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
     have bound := run.fixed_hint_capacity (small.trans (by decide))
     cases word
-    · apply ofSlot (hintNodeSlot ctx) rfl
-      have fixed := ((hintNodeSlot ctx).table w.rows).fixed_rows_match
-      rw [(hintNodeSlot ctx).table_component w.rows] at fixed
+    · apply ofFixed (hintNodeSlot ctx).lookup
+      intro rows fixed
       exact fixed.1.trans_le bound.2.2.2.1
-    · apply ofSlot (hintSourceSlot ctx) rfl
-      have fixed := ((hintSourceSlot ctx).table w.rows).fixed_rows_match
-      rw [(hintSourceSlot ctx).table_component w.rows] at fixed
+    · apply ofFixed (hintSourceSlot ctx).lookup
+      intro rows fixed
       exact fixed.1.trans_le bound.2.2.2.2.1
 
 /-- A suffix table has an extra row for the empty root, followed by power-of-two padding. -/
@@ -137,9 +134,8 @@ two boundaries to the table of constant intervals. -/
   covers := by
     intro c hs w preset built
     let slot := hintSuffixSlot (context c w.hints w.native.target)
-    apply ofSlot slot rfl
-    have fixed := (slot.table w.rows).fixed_rows_match
-    rw [slot.table_component w.rows] at fixed
+    apply ofFixed slot.lookup
+    intro rows fixed
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1.1.1
     have fit : (c.publicInputs.hints ++ w.hints).length ≤ c.limits.liveHints := run.boundaryBounds.1 .liveHints
     have small : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1

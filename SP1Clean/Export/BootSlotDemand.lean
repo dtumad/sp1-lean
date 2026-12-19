@@ -5,6 +5,7 @@ module
 
 public import SP1Clean.Export.BootSlotBounds
 import ToClean.Air.DemandHeightInterval
+import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Retained WRITE rows and compiler-generated resource checks
 
@@ -52,12 +53,6 @@ theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : Writ
 @[expose] def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
   ∀ h, w.heights[i]? = some h → h ≤ n
 
-/-- An equality on the authentic physical cells transfers a numeric height bound. -/
-theorem sameHeight {a b : Ensemble SP1Field SP1PublicIO} {x : EnsembleWitness a} {y : EnsembleWitness b} {i : Nat}
-    (same : (x.tables.map Table.table)[i]? = (y.tables.map Table.table)[i]?) : x.heights[i]? = y.heights[i]? := by
-  have size := congrArg (Option.map List.length) same
-  simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Function.comp_def,Table.length] using size
-
 private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : CompilerInputs ctx w) :
     Height (HostResources.compile ctx w h) 121 (2^17) := by
   intro n found
@@ -66,14 +61,7 @@ private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : C
   change (HostResources.compile ctx w h).heights = w.heights ++ (HostResources.suffix ctx w h).map Table.length at shape
   have size : w.heights.length = 121 := by rw [EnsembleWitness.heights,List.length_map,← w.same_length,withEventCounter_count]
   rw [shape,List.getElem?_append_right size.le,size] at found
-  let reads := CumulativeBudget.sourceStamps (readWork ctx w)
-  let writes := CumulativeBudget.sourceStamps (hintWork ctx w)
-  have length : ((HostResources.suffix ctx w h).map Table.length)[121 - 121]? = some (additionHeight ctx w) := by
-    refine congrArg some ?_
-    exact (Table.ofInputs_length (CumulativeBudget.additionComponent (p := SP1Prime) (names ctx))
-      (CumulativeBudget.hostAdditionRows reads writes) w.data
-      ((CumulativeBudget.hostAdditionRows_length reads writes).trans_le ((additionHeight_le ctx w h).trans (by decide)))
-      (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
+  have length := suffix_addition_height ctx w h
   exact (Option.some.inj (found.symm.trans length)).trans_le (additionHeight_le ctx w h)
 
 include execution preset made in

@@ -61,6 +61,17 @@ private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (
 def suffix (h : CompilerInputs ctx w) : List (Table SP1Field) :=
   suffixAtHeight ctx w ((additionHeight_le ctx w h).trans (by decide))
 
+/-- The first new table has precisely the padded height of the source additions. -/
+theorem suffix_addition_height (h : CompilerInputs ctx w) :
+    ((suffix ctx w h).map Table.length)[0]? = some (additionHeight ctx w) := by
+  let reads := CumulativeBudget.sourceStamps (readWork ctx w)
+  let writes := CumulativeBudget.sourceStamps (hintWork ctx w)
+  refine congrArg some ?_
+  exact (Table.ofInputs_length (CumulativeBudget.additionComponent (p := SP1Prime) (names ctx))
+    (CumulativeBudget.hostAdditionRows reads writes) w.data
+    ((CumulativeBudget.hostAdditionRows_length reads writes).trans_le ((additionHeight_le ctx w h).trans (by decide)))
+    (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
+
 private theorem suffix_components (h : CompilerInputs ctx w) :
     (suffix ctx w h).map Table.component = CumulativeInstallation.extra (base ctx) (limits ctx) (by decide) := rfl
 

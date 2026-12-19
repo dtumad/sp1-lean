@@ -93,6 +93,10 @@ def circuit (ref : MemorySnapshot) (registers rows : Nat) : FormalAssertion SP1F
     ((TableSlots.block ramWidth rows (reader ref true).operations.constraints).contramap
       Prod.snd Prod.snd (fun _ _ => by simp only [circuit_norm]))
 
+/-- The two masked blocks need no assumptions about their submitted rows. -/
+theorem assumptions (ref : MemorySnapshot) (registers rows : Nat) (x : Input registers rows SP1Field) :
+    (circuit ref registers rows).Assumptions x := ⟨trivial, trivial⟩
+
 /-- Place raw rows in the verifier layout using the public component at each position. -/
 @[expose] def pack (registers rows : Nat) (rs ms : List (Array SP1Field)) : Input registers rows SP1Field :=
   (TableSlots.packCells registerWidth registers rs, TableSlots.packCells ramWidth rows ms)
@@ -121,13 +125,22 @@ theorem witness_iff (ref : MemorySnapshot) (ctx : InstalledAssembly.Context)
 private def readerName (ram : Bool) : String :=
   if ram then "sp1.native.memory.check.ram.changes" else "sp1.native.memory.check.registers.changes"
 
-private theorem reader_name (t : MemorySnapshot) (ram : Bool) :
-    (reader t ram).circuit.name = readerName ram := by cases ram <;> rfl
+private theorem reader_name (ctx : InstalledAssembly.Context)
+    (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx)) (ram : Bool) :
+    ((targetCheckSlot ctx ram).table w).component.circuit.name = readerName ram := by
+  rw [(targetCheckSlot ctx ram).table_component w]
+  cases ram <;> rfl
 
 /-- All physical tables other than the two outgoing readers. Their messages remain in every ledger. -/
 def remaining (name : String) : Bool := name != readerName false && name != readerName true
 
 attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
+
+/-- The reader filter excludes exactly the names at the two installed target checks. -/
+theorem remaining_iff (ctx : InstalledAssembly.Context)
+    (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx)) (name : String) :
+    remaining name = true ↔ ∀ ram, name ≠ ((targetCheckSlot ctx ram).table w).component.circuit.name := by
+  simp only [remaining, Bool.and_eq_true, bne_iff_ne, Bool.forall_bool, reader_name]
 
 /-- Delegate the two local table checks while preserving the public boot header, occurrence
 bounds and the chosen channel balances on the complete physical witness. -/
@@ -142,9 +155,7 @@ theorem checkRows_iff (c : BootClaim) (hs : List Bytes) (target : ExecutionSnaps
   let reg := (targetCheckSlot ctx false).table w
   let ram := (targetCheckSlot ctx true).table w
   let d := NativeShard.SpatialReads.Payload.description ctx
-  have names (r : Bool) : ((targetCheckSlot ctx r).table w).component.circuit.name =
-      readerName r :=
-    (congrArg (fun t : Component SP1Field => t.circuit.name) ((targetCheckSlot ctx r).table_component w)).trans (reader_name _ _)
+  have names := reader_name ctx w
   have first := d.checkSelected_split_table w (fun _ => true) channels reg ((targetCheckSlot ctx false).table_mem w) rfl
   have second := d.checkSelected_split_table w (fun name => true && name != reg.component.circuit.name) channels
     ram ((targetCheckSlot ctx true).table_mem w) (by

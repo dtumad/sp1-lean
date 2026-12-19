@@ -28,7 +28,8 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
   (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset)
 
-private def offset (i : Fin 6) := [5,9,15,16,17,18][i.val]'i.isLt
+/-- Position relative to the start of the observer tables of each WRITE effect. -/
+@[expose] def effectOffset (i : Fin 6) := [5,9,15,16,17,18][i.val]'i.isLt
 
 private def effectBudget (limits : ResourceLimits) (i : Fin 6) : Nat :=
   demandHeight (match i.val with
@@ -48,7 +49,7 @@ private theorem placed {entries : List Entry} {source target : ExecutionSnapshot
     (cap : EffectFits events entries (.fromEndpoints source.host target.host)) (data : ProverData SP1Field)
     (front hints plans : List (Table SP1Field)) (metadata : Table SP1Field) (first : front.length = 5)
     (queue : hints.length = 2) (last : plans.length = 2) (i : Fin 6) :
-    ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).map Table.table)[offset i]? =
+    ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).map Table.table)[effectOffset i]? =
       some (effectRow s cap data i).table := by
   obtain ⟨h₁,h₂,rfl⟩ := List.length_eq_two.mp queue
   obtain ⟨p₁,p₂,rfl⟩ := List.length_eq_two.mp last
@@ -102,7 +103,7 @@ private theorem effectFits (readers : WriteAllocation.Readers) {entries : List E
 
 include execution preset in
 private theorem generated (i : Fin 6) :
-    ∃ t : Table SP1Field, ((SparseTape.observedRows execution preset).suffix.map Table.table)[offset i]? = some t.table ∧
+    ∃ t : Table SP1Field, ((SparseTape.observedRows execution preset).suffix.map Table.table)[effectOffset i]? = some t.table ∧
       t.length ≤ effectBudget ctx.limits i := by
   let data := ProverData.empty SP1Field
   obtain ⟨_,routed,_,collect,front,madeFront,registered,_,emitted,_,_,_,alloc,paid,_,cap,realized,_,madePlan,_⟩ :=
@@ -115,12 +116,12 @@ private theorem generated (i : Fin 6) :
 
 include execution preset in
 private theorem emitted {t : Table SP1Field} (i : Fin 6)
-    (found : ((SparseTape.observedRows execution preset).suffix.map Table.table)[offset i]? = some t.table) :
-    ((SparseTape.orderedWitness execution preset).tables.map Table.table)[98 + offset i]? = some t.table := by
+    (found : ((SparseTape.observedRows execution preset).suffix.map Table.table)[effectOffset i]? = some t.table) :
+    ((SparseTape.orderedWitness execution preset).tables.map Table.table)[98 + effectOffset i]? = some t.table := by
   obtain ⟨_,_,_,route,ps,read,_⟩ := SparseTape.observedRows_correct execution preset
   let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
   have kept := observer_cell_retained ctx run route (.empty SP1Field) (.empty SP1Field) ps
-    (SparseTape.nativeWitness execution preset) (offset i)
+    (SparseTape.nativeWitness execution preset) (effectOffset i)
   rw [SparseTape.orderedWitness_eq execution preset route read]
   refine kept.trans ?_
   unfold SparseTape.nativeWitness SparseTape.observedWitness
@@ -129,20 +130,20 @@ private theorem emitted {t : Table SP1Field} (i : Fin 6)
 include execution preset in
 private theorem observerHeight {base : EnsembleWitness (SpatialReads.withEventCounter ctx)}
     (computed : countedWitness? execution preset = some base) (i : Fin 6) :
-    Height base (98 + offset i) (effectBudget ctx.limits i) := by
+    Height base (98 + effectOffset i) (effectBudget ctx.limits i) := by
   intro h actual
+  rw [heightAt base] at actual
   obtain ⟨t,found,bound⟩ := generated execution preset i
   unfold countedWitness? countedBlock? at computed
   obtain ⟨block,_,rfl⟩ := Option.map_eq_some_iff.mp computed
   have same := installed_observer_cells (ctx := ctx) (SparseTape.orderedWitness execution preset) block.val
-    block.property.1 block.property.2 (98 + offset i) (by fin_cases i <;> decide) (by fin_cases i <;> decide)
-  have size := congrArg (Option.map List.length) (same.trans (emitted (t := t) execution preset i found))
-  simp only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def] at size actual
-  exact (Option.some.inj (actual.symm.trans size)).trans_le bound
+    block.property.1 block.property.2 (98 + effectOffset i) (by fin_cases i <;> decide) (by fin_cases i <;> decide)
+  rw [same.trans (emitted (t := t) execution preset i found), Option.map_some] at actual
+  exact (Option.some.inj actual).symm.trans_le bound
 
 /-- Classification, placement, allocation call, fresh node, seed and word-walk slots. -/
 def effect (i : Fin 6) : Rule where
-  position := 98 + offset i
+  position := 98 + effectOffset i
   height c := effectBudget c.limits i
   covers := by
     intro c hs w preset built n found
@@ -150,7 +151,10 @@ def effect (i : Fin 6) : Rule where
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
     obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) run preset (.empty SP1Field) (.empty SP1Field)
     have retained := (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).1
-    have same := retained (98 + offset i) (by omega) (by fin_cases i <;> decide) (by fin_cases i <;> decide)
+    have same := retained (98 + effectOffset i) (by omega) (by fin_cases i <;> decide) (by fin_cases i <;> decide)
     exact observerHeight (ctx := ctx) run preset (computed rfl rfl) i n (same.symm.trans found)
+
+/-- Each WRITE effect keeps its offset in the observer suffix. -/
+theorem effect_position (i : Fin 6) : (effect i).position = 98 + effectOffset i := by rfl
 
 end SP1Clean.Export.BootExecution.SlotCapacity

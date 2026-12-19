@@ -24,6 +24,35 @@ private def installed (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Pa
 def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) : String → Bool :=
   EnsembleCheck.exceptTables BootReaderRows.remaining (installed ctx w)
 
+/-- Every slot before the first hint provider survives both filters. The ensemble requires
+unique table names, so the physical order suffices without inspecting any circuit body. -/
+theorem remaining_before_providers (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx))
+    {component : Component SP1Field} (slot : TableSlot (Payload.assembly ctx).tables component)
+    (early : slot.index.val < (hintNodeSlot ctx).index.val) :
+    remaining ctx w (slot.table w).component.circuit.name = true := by
+  have distinct {c : Component SP1Field} (other : TableSlot (Payload.assembly ctx).tables c)
+      (late : (hintNodeSlot ctx).index.val ≤ other.index.val) :
+      (slot.table w).component.circuit.name ≠ (other.table w).component.circuit.name := by
+    intro same
+    apply ne_of_lt (early.trans_le late)
+    apply w.tables_unique_names.eq_of_getElem?_eq
+    · rw [List.length_map, ← w.same_length]
+      exact slot.index.isLt
+    · simp only [List.getElem?_map, slot.table_lookup w, other.table_lookup w, Option.map_some, same]
+  rw [remaining, EnsembleCheck.exceptTables, Bool.and_eq_true, BootReaderRows.remaining_iff ctx w,
+    Bool.not_eq_true', List.any_eq_false]
+  constructor
+  · intro ram
+    cases ram <;> apply distinct <;> exact of_decide_eq_true rfl
+  · intro t member
+    rw [beq_iff_eq]
+    simp only [installed, List.mem_cons, List.not_mem_nil, or_false] at member
+    rcases member with rfl | rfl | rfl | rfl | rfl
+    all_goals
+      apply Ne.symm
+      apply distinct
+      exact of_decide_eq_true rfl
+
 /-- Restoration preserves all five provider certificates at their native slots. The
 header, occurrence bounds and selected channel balances retain their original checks. -/
 theorem check_iff {n b k : Nat} (c : BootClaim) (h : HintOpening n b k) (ts : Providers.Tables)

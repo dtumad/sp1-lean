@@ -120,7 +120,8 @@ private theorem packetCosts {mixed : List MixedCompiledRow}
     exact length.trans_le (demandHeight_mono ((QuietOpening.inputs_le_words run.1 collected touched
       (ends.map Terminal.key).toArray).trans wordBudget))
 
-private def packetIndex (i : Fin 6) : Nat := if i.val = 5 then 118 else 98 + i.val
+/-- The five packet slots precede the observer suffix. The quiet opening follows it. -/
+@[expose] def packetIndex (i : Fin 6) : Nat := if i.val = 5 then 118 else 98 + i.val
 
 private theorem placed {base : EnsembleWitness (SpatialReads.withEventCounter ctx)} {b : Block} {original}
     (registered : Block.Placed b base original) (i : Fin 6) :
@@ -140,8 +141,7 @@ private theorem placed {base : EnsembleWitness (SpatialReads.withEventCounter ct
     · exact earlier 3 (by decide)
     · exact earlier 4 (by decide)
     · exact last
-  have same := congrArg (Option.map List.length) cells
-  simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Option.map_some,Function.comp_def,Table.length] using same
+  rw [heightAt, cells, Option.map_some]
 
 /-- Temporal supply, joint probe, header, span, aligned packet rows and quiet opening. -/
 def packet (i : Fin 6) : Rule where
@@ -157,6 +157,9 @@ def packet (i : Fin 6) : Rule where
     have bound := packetCosts (ctx := ctx) run preset routed collected (.empty SP1Field) (.empty SP1Field) b rows.scheduledBlock i
     have same := retained _ inside.1 inside.2.1 inside.2.2
     exact (Option.some.inj (found.symm.trans (same.trans (placed rows.placement i)))).trans_le bound
+
+/-- A packet rule retains its physical position independently of its row budget. -/
+theorem packet_position (i : Fin 6) : (packet i).position = packetIndex i := by rfl
 
 /-- Octet decoding uses exactly the same padded height as the word buffer. -/
 @[expose] def octets : Rule where

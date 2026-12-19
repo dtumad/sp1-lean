@@ -56,6 +56,10 @@ def publisher (f : HostSources.Family) : Rule where
     apply ofCells ((kept _ inside).trans (sourceCells (.inr f)))
     exact (List.length_map ..).symm.trans_le (callSites run preset generated f)
 
+/-- A delegated host header retains the position of its installed publisher. -/
+theorem publisher_position (f : HostSources.Family) :
+    (publisher f).position = Payload.position (.inr f) := by rfl
+
 /-- Per-word publishers take one physical row per eight bytes, plus padding. -/
 @[expose] def hintWords (last : Bool) : Rule where
   position := Payload.position (.inl (.hint last))
@@ -94,10 +98,10 @@ private theorem addedHeights (data : ProverData SP1Field) (input : Payload.Input
   have summary := congrArg List.length
     (retirementTable_inputs ctx.limits.boundaryBytes (compileRetirements 0 input.groups) data data fit.2.2.2)
   rw [List.length_map] at ram host part summary
-  replace ram := ram.trans (BoundaryPayload.padded_length input.ram Ram.padding)
-  replace host := host.trans (BoundaryPayload.padded_length input.host Host.padding)
-  replace part := part.trans (BoundaryPayload.padded_length input.parts Part.padding)
-  replace summary := summary.trans (BoundaryPayload.padded_length (compileRetirements 0 input.groups) Retirement.padding)
+  replace ram := ram.trans (WitnessGeneration.demandRows_length input.ram Ram.padding)
+  replace host := host.trans (WitnessGeneration.demandRows_length input.host Host.padding)
+  replace part := part.trans (WitnessGeneration.demandRows_length input.parts Part.padding)
+  replace summary := summary.trans (WitnessGeneration.demandRows_length (compileRetirements 0 input.groups) Retirement.padding)
   replace summary := summary.trans (congrArg demandHeight (compileRetirements_length ..))
   simp only [Payload.addedTables,List.map_cons,List.map_nil,Table.length,ram,host,part,summary]
   rfl
@@ -163,5 +167,8 @@ def receiver (i : Fin 5) : Rule where
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
     exact compiledFits run preset (compileOpened?_rows built) i
+
+/-- The payload receivers occupy the five appended tables. -/
+theorem receiver_position (i : Fin 5) : (receiver i).position = 125 + i.val := by rfl
 
 end SP1Clean.Export.BootExecution.SlotCapacity
