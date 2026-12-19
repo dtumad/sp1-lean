@@ -107,13 +107,6 @@ theorem producedMemoryMessages_eq_of_itypeShape {chip : SupportedChip p}
   rw [real]
   exact producedMessages_itypeFour _ _ _ _
 
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- A register index below 32 round-trips through its canonical five-bit encoding. -/
-private theorem itypeRegisterIndexCast (x : ZMod p) (bound : x.val < 32) :
-    ((BitVec.ofNat 5 x.val).toNat : ZMod p) = x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show x.val < 2 ^ 5 by omega)]
-  exact ZMod.natCast_zmod_val _
-
 /-- Split a membership hypothesis against an exact two-element pull/push list.  The `rfl` patterns
 are built with `mkIdent`: a quotation-local `rfl` is renamed by hygiene and then binds a *name*
 instead of substituting. -/
@@ -177,26 +170,13 @@ private theorem rowWiring_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.
   push_classified := by
     intro message hmessage
     twoElementCases hmessage, pushes_eq
-    · left
-      refine ⟨(rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.readBack bounds statePull_eq val_3_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
-    · refine Or.inr (Or.inl ?_)
-      have hidx := itypeRegisterIndexCast _ opa_lt
-      refine ⟨by rw [commit_eq]; rfl, write_isU64, ?_, rfl, ?_⟩
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val,
-          MemoryMsg.locOf_register _ _ hidx rfl rfl, hidx⟩
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
+    · exact ClassifiedPush.write bounds statePull_eq (by rw [commit_eq]; rfl) opa_lt write_isU64
   push_clkBound := by
     intro message hmessage
     twoElementCases hmessage, pushes_eq
@@ -248,8 +228,8 @@ theorem rowAligned_itype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFact
         SP1Clean.Channels.MemoryMsg.ClkBound (tc : Touch p).1.1 →
           (tc : Touch p).1.1.clk_high.val < 2 ^ 24 →
             MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2) := by
-  have hidxA := itypeRegisterIndexCast _ opa_lt
-  have hidxB := itypeRegisterIndexCast _ opb_lt
+  have hidxA := registerIndexCast _ opa_lt
+  have hidxB := registerIndexCast _ opb_lt
   have hlocPriorA : MemoryMsg.locOf
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory) =
       MemLoc.reg (BitVec.ofNat 5 view.adapter.op_a.val) :=

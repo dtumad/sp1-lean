@@ -952,6 +952,7 @@ public import SP1Clean.Proofs.Sail.Retire
 public import SP1Clean.Proofs.Sail.Store
 public import SP1Clean.Soundness.AlignedCarrier
 public import SP1Clean.Soundness.BumpDecode
+public import SP1Clean.Machine.Grounding.MemorySlots
 public import SP1Clean.Machine.Grounding.Memory
 public import SP1Clean.Machine.Grounding.Contracts
 public import SP1Clean.Alignment.Chips.LoadByteChip.Grounding
@@ -1044,6 +1045,7 @@ public import SP1Clean.Soundness.Grounding.ITypeChips
 public import SP1Clean.Soundness.Grounding.JTypeChips
 public import SP1Clean.Soundness.Grounding.MemoryCell
 public import SP1Clean.Soundness.Grounding.RTypeChips
+public import SP1Clean.Soundness.Grounding.RowWiring
 public import SP1Clean.Soundness.GroundingAdapter
 public import SP1Clean.Soundness.HaltGrounding
 public import SP1Clean.Soundness.HaltPadding

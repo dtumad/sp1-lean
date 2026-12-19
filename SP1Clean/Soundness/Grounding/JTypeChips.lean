@@ -184,31 +184,8 @@ private theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.
     rw [pushes_eq] at messageMem
     simp only [List.mem_singleton] at messageMem
     subst message
-    rcases op_a_0_binary with opA0 | opA0
-    · refine Or.inr (Or.inl ?_)
-      have indexEq : ((BitVec.ofNat 5 view.adapter.op_a.val).toNat : ZMod p) =
-          view.adapter.op_a := by
-        rw [BitVec.toNat_ofNat,
-          Nat.mod_eq_of_lt (show view.adapter.op_a.val < 2 ^ 5 by omega)]
-        exact ZMod.natCast_zmod_val _
-      refine ⟨?_, write_isU64, ?_, rfl, ?_⟩
-      · rw [commit_eq]
-        unfold Trace.CommitEffect.destination
-        rw [ite_eq_left opA0]
-        rfl
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val,
-          MemoryMsg.locOf_register _ _ indexEq rfl rfl, indexEq⟩
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
-    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      have indexEq : (((0#5 : BitVec 5).toNat : ℕ) : ZMod p) = view.adapter.op_a := by
-        simp [zero_index opA0]
-      refine ⟨?_, write_isU64, MemoryMsg.locOf_register _ 0#5 indexEq rfl rfl,
-        zero_value opA0, ?_⟩
-      · rw [commit_eq]
-        unfold Trace.CommitEffect.destination
-        rw [ite_eq_right (by simp [opA0])]
-        rfl
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
+    exact ClassifiedPush.destination bounds statePull_eq commit_eq op_a_0_binary
+      opa_lt write_isU64 zero_index zero_value
   push_clkBound := by
     intro message messageMem
     rw [pushes_eq] at messageMem
@@ -256,11 +233,7 @@ private theorem rowAligned_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics
         SP1Clean.Channels.MemoryMsg.ClkBound (tc : Touch p).1.1 →
           (tc : Touch p).1.1.clk_high.val < 2 ^ 24 →
             MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2) := by
-  have indexEq : ((BitVec.ofNat 5 view.adapter.op_a.val).toNat : ZMod p) =
-      view.adapter.op_a := by
-    rw [BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (show view.adapter.op_a.val < 2 ^ 5 by omega)]
-    exact ZMod.natCast_zmod_val _
+  have indexEq := registerIndexCast _ opa_lt
   have priorLoc : MemoryMsg.locOf
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory) =
       MemLoc.reg (BitVec.ofNat 5 view.adapter.op_a.val) :=
