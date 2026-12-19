@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.BitVec
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
 import SP1Clean.Proofs.Chips.DivRemChip.Math
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Glue
@@ -42,27 +43,6 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 /-- `wordOfBits` round-trips through `Word.toNat`. -/
 private lemma toNat_wordOfBits (x : BitVec 64) : Word.toNat (wordOfBits (p := p) x) = x.toNat := by
   rw [← Word.toBitVec64_toNat (wordOfBits_isU64 x), wordOfBits_toBitVec64]
-
-/-- `toInt` as `toNat` minus the msb-gated `2^64` (local copy of the `Soundness.lean` private). -/
-private lemma toInt_eq_toNat_sub64' (x : BitVec 64) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 64 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 64 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-/-- As `toInt_eq_toNat_sub64'`, at width 32. -/
-private lemma toInt_eq_toNat_sub32' (x : BitVec 32) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 32 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 32 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-/-- As `toInt_eq_toNat_sub64'`, at width 128. -/
-private lemma toInt_eq_toNat_sub128' (x : BitVec 128) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 128 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 128 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
 
 omit [Fact (2 ^ 24 < p)] in
 /-- `populate_msb` as an indicator of the high bit of a u16 cell. -/
@@ -121,7 +101,7 @@ msb-gated `2^128` (the sign-extension-to-128-bits bookkeeping of the high chain 
 private lemma extNat_int64 (v : BitVec 64) {fv : ℕ} (hf : fv = if v.msb then 1 else 0) :
     ((v.toNat + fv * (2 ^ 128 - 2 ^ 64) : ℕ) : ℤ)
       = v.toInt + (if v.msb then (2 : ℤ) ^ 128 else 0) := by
-  have hI := toInt_eq_toNat_sub64' v
+  have hI := BitVec.toInt_eq_toNat_sub_msb v
   have hlt := v.isLt
   subst hf
   by_cases hm : v.msb
@@ -132,7 +112,7 @@ private lemma extNat_int64 (v : BitVec 64) {fv : ℕ} (hf : fv = if v.msb then 1
 private lemma extNat_int32 (v : BitVec 32) {fv : ℕ} (hf : fv = if v.msb then 1 else 0) :
     (((v.signExtend 64).toNat + fv * (2 ^ 128 - 2 ^ 64) : ℕ) : ℤ)
       = v.toInt + (if v.msb then (2 : ℤ) ^ 128 else 0) := by
-  have hI := toInt_eq_toNat_sub32' v
+  have hI := BitVec.toInt_eq_toNat_sub_msb v
   have hlt := v.isLt
   have hse : (v.signExtend 64).toNat = v.toNat + if v.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
     rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by norm_num)]
@@ -738,7 +718,7 @@ private lemma euclid_limbs_s64_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8
     have hXint : ((ctqProd B C f).toNat : ℤ)
         = ((Word.toBitVec64 B).sdiv (Word.toBitVec64 C)).toInt * (Word.toBitVec64 C).toInt
           + (if (ctqProd B C f).msb then (2 : ℤ) ^ 128 else 0) := by
-      have h128 := toInt_eq_toNat_sub128' (ctqProd B C f)
+      have h128 := BitVec.toInt_eq_toNat_sub_msb (ctqProd B C f)
       rw [hPint] at h128
       linear_combination -h128
     have hRint : (remExtNat B C f : ℤ)
@@ -968,7 +948,7 @@ private lemma euclid_limbs_sW_core {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         = (((Word.toBitVec64 B).setWidth 32).sdiv ((Word.toBitVec64 C).setWidth 32)).toInt
             * ((Word.toBitVec64 C).setWidth 32).toInt
           + (if (ctqProd B C f).msb then (2 : ℤ) ^ 128 else 0) := by
-      have h128 := toInt_eq_toNat_sub128' (ctqProd B C f)
+      have h128 := BitVec.toInt_eq_toNat_sub_msb (ctqProd B C f)
       rw [hPint] at h128
       linear_combination -h128
     have hRint : (remExtNat B C f : ℤ)

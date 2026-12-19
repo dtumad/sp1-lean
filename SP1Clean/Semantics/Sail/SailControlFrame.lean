@@ -42,9 +42,7 @@ private theorem jump_alignment (destination : BitVec 64)
     cases h : destination[0] <;> simp [BitVec.access, h] at low ⊢
   have bit1 : destination[1] = false := by
     cases h : destination[1] <;> simp [BitVec.access, h, bit_to_bool, bool_bit_backwards] at high ⊢
-  simp only [BitVec.getElem_eq_testBit_toNat, Nat.testBit_eq_decide_div_mod_eq,
-    decide_eq_false_iff_not] at bit0 bit1
-  omega
+  exact (aligned_iff_low_bits destination).mpr ⟨bit0, bit1⟩
 
 private theorem fetched_pc_add_four_aligned {program : GuestProgram} {pc : BitVec 64} {word : BitVec 32}
     (fetched : program.fetchWord pc = some word) : (pc + 4#64).toNat % 4 = 0 := by

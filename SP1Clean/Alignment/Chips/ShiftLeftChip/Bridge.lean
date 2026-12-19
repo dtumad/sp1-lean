@@ -71,8 +71,9 @@ theorem execute_SHIFTIWOP_pure_slliw (x y : BitVec 64) :
     Advance.execute_SHIFTIWOP_pure x (y.setWidth 5) sopw.SLLIW = RV64.sllw y x := by
   simp only [Advance.execute_SHIFTIWOP_pure, RV64.sllw, sign_extend,
     Sail.BitVec.signExtend, Sail.shift_bits_left, Sail.BitVec.extractLsb]
-  congr 2
-  all_goals bv_decide
+  rw [BitVec.extractLsb'_extractLsb'_of_le (show 0 + 5 ≤ 32 by decide),
+    BitVec.setWidth_eq_extractLsb' (show 5 ≤ 64 by decide)]
+  rfl
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Native Sail equivalence (SLL): the chip's semantic RV64 `sll` fact (`h_sll`) plus the register/PC

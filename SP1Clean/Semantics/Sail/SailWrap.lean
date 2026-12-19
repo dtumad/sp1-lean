@@ -319,6 +319,13 @@ end RTYPEW
 
 section jump
 
+/-- Fetch and control transfer share the same alignment test. -/
+theorem _root_.SP1Clean.aligned_iff_low_bits (pc : BitVec 64) :
+    pc.toNat % 4 = 0 ↔ pc[0] = false ∧ pc[1] = false := by
+  simp only [BitVec.getElem_eq_testBit_toNat, Nat.testBit_eq_decide_div_mod_eq,
+    decide_eq_false_iff_not]
+  omega
+
 /-- In the pinned generated Sail model, `jump_to target` runs:
   1. an extension hook `ext_control_check_pc target` (constant `none`),
   2. an `assert` that `target` bit 0 is `0`,
@@ -332,8 +339,11 @@ theorem jump_to_of_mod4_eq_zero (target : BitVec 64) (s : SailState)
     runSail (jump_to target) s =
       EStateM.Result.ok LeanRV64D.Functions.RETIRE_SUCCESS
         { s with regs := s.regs.insert Register.nextPC target } := by
-  have h0 : target[0] = false := by bv_decide
-  have h1 : target[1] = false := by bv_decide
+  have aligned : target.toNat % 4 = 0 := by
+    have eq := congrArg BitVec.toNat h_aligned
+    rw [BitVec.toNat_umod] at eq
+    exact eq
+  obtain ⟨h0, h1⟩ := (aligned_iff_low_bits target).mp aligned
   simp [jump_to, ext_control_check_pc, PreSail.sail_assert, andM, toBool, h0, h1]
   rfl
 

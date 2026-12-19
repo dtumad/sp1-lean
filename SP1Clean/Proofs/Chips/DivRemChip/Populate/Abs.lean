@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.BitVec
 import SP1Clean.Math.WordEquality
 public import SP1Clean.Proofs.Chips.DivRemChip.Populate.Signs
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Shapes
@@ -218,32 +219,6 @@ lemma bvAbs_signExtend_toNat (x : BitVec 32) :
   rw [bvAbs_toNat_eq_natAbs (by norm_num : (0 : ℕ) < 64) (x.signExtend 64),
     bvAbs_toNat_eq_natAbs (by norm_num : (0 : ℕ) < 32) x,
     BitVec.toInt_signExtend_of_le (by norm_num : (32 : ℕ) ≤ 64)]
-
-/-- The 64-bit sign of a sign-extended 32-bit value is its 32-bit sign. -/
-lemma signExtend32_msb_eq (x : BitVec 32) : (x.signExtend 64).msb = x.msb := by
-  have hx := x.isLt
-  have hse : (x.signExtend 64).toNat = x.toNat + if x.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
-    rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by norm_num : (32 : ℕ) ≤ 64)]
-  cases hmx : x.msb
-  · rw [hmx, ite_eq_right Bool.false_ne_true, Nat.add_zero] at hse
-    have hlt := BitVec.toNat_lt_of_msb_false hmx
-    rw [BitVec.msb_eq_decide, hse]
-    exact decide_eq_false (by omega)
-  · rw [hmx, ite_eq_left rfl] at hse
-    rw [BitVec.msb_eq_decide, hse]
-    exact decide_eq_true (by omega)
-
-/-- Truncating a sign extension back to 32 bits recovers the value. -/
-lemma setWidth32_signExtend (x : BitVec 32) : (x.signExtend 64).setWidth 32 = x := by
-  have hx := x.isLt
-  have hse : (x.signExtend 64).toNat = x.toNat + if x.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
-    rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by norm_num : (32 : ℕ) ≤ 64)]
-  rw [← BitVec.toNat_inj, BitVec.toNat_setWidth, hse]
-  cases hmx : x.msb
-  · rw [ite_eq_right Bool.false_ne_true]
-    omega
-  · rw [ite_eq_left rfl]
-    omega
 
 /-! ## Flag-sum arithmetic
 
@@ -644,7 +619,7 @@ lemma isC0_one_remComp {B C : Word (ZMod p)} (hB : B.isU64) (hC : C.isU64)
       rw [ite_eq_right h45, ite_eq_left h67, ite_eq_left hc32]
     have hrc : remCompBits B C f = ((Word.toBitVec64 B).setWidth 32).setWidth 64 := by
       simp only [remCompBits]
-      rw [ite_eq_left h67, hrb, setWidth32_signExtend]
+      rw [ite_eq_left h67, hrb, BitVec.setWidth_signExtend_eq_self (by decide : 32 ≤ 64)]
     unfold populateRemComp
     rw [hrc]
     exact Word.eq_of_toBitVec64_eq (wordOfBits_isU64 _) (bComp_isU64 hB f)
@@ -773,8 +748,7 @@ lemma absRem_eq_of_not_neg {B C : Word (ZMod p)} {f : Vector (ZMod p) 8}
         exact absurd hr1lt (Nat.not_lt.mpr (signExtend_toNat_limb1_ge hb))
       · exact hb
     have hmsb : (remBits B C f).msb = false := by
-      rw [hx, signExtend32_msb_eq]
-      exact hxm
+      simp [hx, BitVec.msb_signExtend, hxm]
     have hrc : remCompBits B C f = remBits B C f := remCompBits_eq_remBits h67
     unfold populateAbsRem
     rw [ite_eq_left hsig]
@@ -909,8 +883,7 @@ lemma wRneg_value_zero {B C : Word (ZMod p)} {ir : ZMod p} {f : Vector (ZMod p) 
         · exfalso
           rw [hx] at hge
           exact absurd hge (Nat.not_le.mpr (signExtend_toNat_limb1_lt hb))
-      rw [hx, signExtend32_msb_eq]
-      exact hxm
+      simp [hx, BitVec.msb_signExtend, hxm]
     · -- unsigned classes: contradiction with the signed-class sum
       exfalso
       rw [hcl] at hsig
@@ -1086,7 +1059,7 @@ private lemma absRem_lt_absC_uW {B C : Word (ZMod p)} (hC : C.isU64) {f : Vector
   have hrc : remCompBits B C f = (((Word.toBitVec64 B).setWidth 32).umod
       ((Word.toBitVec64 C).setWidth 32)).setWidth 64 := by
     simp only [remCompBits]
-    rw [ite_eq_left hcl, hrb, setWidth32_signExtend]
+    rw [ite_eq_left hcl, hrb, BitVec.setWidth_signExtend_eq_self (by decide : 32 ≤ 64)]
   have habsR : populateAbsRem B C f = wordOfBits ((((Word.toBitVec64 B).setWidth 32).umod
       ((Word.toBitVec64 C).setWidth 32)).setWidth 64) := by
     unfold populateAbsRem

@@ -1257,11 +1257,6 @@ theorem toBitVec64_bitVecToWord (v : BitVec 64) :
   have := v.isLt
   omega
 
-/-- The 12→64 sign-extension is injective (it preserves the low 12 bits). -/
-theorem sext12_inj {a b : BitVec 12} (h : a.signExtend 64 = b.signExtend 64) : a = b := by
-  have h12 : ∀ x : BitVec 12, (x.signExtend 64).setWidth 12 = x := fun x => by bv_decide
-  rw [← h12 a, ← h12 b, h]
-
 /-- **The ∀-configured-state `ITYPE(op)` decode from a row's `ProgTruth` membership.** The
 I-type twin of `decodesRType`: the register indices and the sign-extended immediate in the `op_c`
 column are recovered by the one-shot `instrToProgramRow_inv_itype` inversion. The Phase-4 I-type
@@ -1339,7 +1334,7 @@ theorem decodesADDIW {prog : GuestProgram} {row : ProgramRow (ZMod p)}
 /-- **The 20-bit U-immediate encoding is injective.** Two U-immediates whose `op_b` limb-encodings
 (`bitVecToWord ((·.signExtend 64) <<< 12)`) agree are equal — the low-4/high-16 limb split
 (`limb.toNat / 4096 + limb.toNat * 16`) recovers the immediate exactly (axiom-clean via `omega`, no
-`bv_decide`). The U-type twin of `sext12_inj`; the imm-uniqueness `decodesUType` rides. -/
+`bv_decide`). The U-type twin of `sext12_inj`; the uniqueness property for a U-type operand. -/
 theorem sext20shl12_word_inj (a b : BitVec 20)
     (h : bitVecToWord ((a.signExtend 64) <<< 12)
       = bitVecToWord ((b.signExtend 64) <<< 12 : BitVec 64) (p := p)) :
@@ -1428,16 +1423,6 @@ theorem instrToProgramRow_inv_jal {pc : Vector (ZMod p) 3} {i : instruction}
     exact absurd (opcodeCast_inj hop) (by cases op' <;> decide)
   · rename_i imm rs1 rd
     exact absurd (opcodeCast_inj hop) (by decide)
-
-/-- **The 21-bit JAL offset sign-extension is injective** (clean, no `bv_decide`): recover `x` as
-the low 21 bits of `x.signExtend 64` via `getLsbD`. The imm-uniqueness `decodesJal` rides. -/
-theorem sext21_inj {a b : BitVec 21} (h : a.signExtend 64 = b.signExtend 64) : a = b := by
-  have key : ∀ x : BitVec 21, (x.signExtend 64).setWidth 21 = x := fun x => by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend, hi]
-    have h64 : i < 64 := by omega
-    simp [hi, h64]
-  rw [← key a, ← key b, h]
 
 /-- **The ∀-configured-state JAL decode producer** — the `.JAL` twin of `decodesADDIW`, keyed on
 the committed `(opcode = JAL, imm_c = 1)`. Recovers `w` + `imm/rd` with the decode holding in every
@@ -1939,16 +1924,6 @@ theorem decodesMulw {prog : GuestProgram} {row : ProgramRow (ZMod p)}
   exact ⟨w, rs2, rs1, rd, hfetch, hrun, ha, hb, hc⟩
 
 /-! ## BTYPE (branches) decode inversion + producer (SC Phase 4 · Phase 3a) -/
-
-/-- **The 13-bit B-immediate sign-extension is injective** (clean, no `bv_decide`): recover `x` as
-the low 13 bits of `x.signExtend 64` via `getLsbD`. The imm-uniqueness `decodesBType` rides. -/
-theorem sext13_inj {a b : BitVec 13} (h : a.signExtend 64 = b.signExtend 64) : a = b := by
-  have key : ∀ x : BitVec 13, (x.signExtend 64).setWidth 13 = x := fun x => by
-    apply BitVec.eq_of_getLsbD_eq; intro i hi
-    simp only [BitVec.getLsbD_setWidth, BitVec.getLsbD_signExtend, hi]
-    have h64 : i < 64 := by omega
-    simp [hi, h64]
-  rw [← key a, ← key b, h]
 
 /-- **The BTYPE decode inversion (W7), generic over the branch op.** If a decoded `i` projects
 to a committed row whose opcode is `op`'s (`bopToOpcode`, image `{40..45}`) and whose `imm_c = 1`,

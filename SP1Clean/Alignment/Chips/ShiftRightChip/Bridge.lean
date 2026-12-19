@@ -109,8 +109,9 @@ theorem execute_SHIFTIWOP_pure_srliw (x y : BitVec 64) :
     Advance.execute_SHIFTIWOP_pure x (y.setWidth 5) sopw.SRLIW = RV64.srlw y x := by
   simp only [Advance.execute_SHIFTIWOP_pure, RV64.srlw, sign_extend,
     Sail.BitVec.signExtend, Sail.shift_bits_right, Sail.BitVec.extractLsb]
-  congr 2
-  all_goals bv_decide
+  rw [BitVec.extractLsb'_extractLsb'_of_le (show 0 + 5 ≤ 32 by decide),
+    BitVec.setWidth_eq_extractLsb' (show 5 ≤ 64 by decide)]
+  rfl
 
 /-- The five-bit Sail `SRAIW` pure part agrees with the chip's shared word arithmetic-right shift. -/
 theorem execute_SHIFTIWOP_pure_sraiw (x y : BitVec 64) :

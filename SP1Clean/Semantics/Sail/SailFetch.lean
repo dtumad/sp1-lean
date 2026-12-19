@@ -17,22 +17,19 @@ namespace SP1Clean.Advance
 open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.Semantics SP1Clean.TryStepReduction SP1Clean.SailMem
 
-/-- **L1 — little-endian byte reassembly.** The four `RomLoaded` bytes of a fetched word `w`
-(`data₀..₃ = w.extractLsb' (8·i) 8`), concatenated high-to-low, reassemble `w`. The `: BitVec 32`
-ascription normalizes the `8+8+8+8` append width to `32` so `bv_decide` sees a well-typed goal. -/
+/-- Concatenating four consecutive little-endian slices recovers the fetched instruction. -/
 theorem word_reassemble (w : BitVec 32) :
     (w.extractLsb' 24 8 ++ w.extractLsb' 16 8 ++ w.extractLsb' 8 8 ++ w.extractLsb' 0 8 : BitVec 32) = w := by
-  bv_decide
+  simp (disch := decide) only [BitVec.extractLsb'_append_extractLsb'_eq_extractLsb']
+  exact BitVec.extractLsb'_eq_self
 
 /-- **L2 — 4-alignment clears the low two pc bits.** A `pc` with `pc.toNat % 4 = 0` has bit 0 and bit 1
 zero — the `access0`/`access1` fields the fetch reduction needs. -/
 theorem pc_align_bits (pc : BitVec 64) (h : pc.toNat % 4 = 0) :
     BitVec.ofBool pc[0] = 0#1 ∧ BitVec.ofBool pc[1] = 0#1 := by
-  have hb : pc[0] = false ∧ pc[1] = false := by
-    simp only [BitVec.getElem_eq_testBit_toNat, Nat.testBit_eq_decide_div_mod_eq,
-      decide_eq_false_iff_not]
-    omega
-  rw [hb.1, hb.2]; exact ⟨rfl, rfl⟩
+  obtain ⟨lo, hi⟩ := (aligned_iff_low_bits pc).mp h
+  rw [lo, hi]
+  exact ⟨rfl, rfl⟩
 
 /-! ## The `StraightLineReady` producer (the `toStraightLineReady` body) -/
 
@@ -140,7 +137,7 @@ theorem fetchReady_of_romLoaded
       access1 := (pc_align_bits pc hmod4).2
       aligned := (SailMem.is_aligned_vaddr_iff_mod pc 4).mpr hmod4
       in_range := by
-        rw [show (pc + 0 : BitVec 64) = pc from by bv_decide]
+        rw [show (pc + 0 : BitVec 64) = pc by simp]
         exact SailMem.range_subset_sp1_pma pc 4 (by norm_num) hlo hhi
       align := by rw [hz, show (4:ℤ) = ((4:ℕ):ℤ) from rfl, ← Int.ofNat_tmod, hmod4]; rfl
       not_rvc := by
