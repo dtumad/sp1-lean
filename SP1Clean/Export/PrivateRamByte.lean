@@ -36,17 +36,19 @@ provable_struct_eval_lemmas Probe
 /-- The authenticated sparse opening and a byte query. -/
 abbrev Input (n : Nat) := ProvablePair (Opening n) Probe
 
-private def cell (a : Nat) : MemLoc := .ram (BitVec.ofNat 61 (a / 8))
+/-- RAM location of the word containing a byte at address `a`. -/
+@[expose] def cell (a : Nat) : MemLoc := .ram (BitVec.ofNat 61 (a / 8))
 
 private theorem cell_address {a : Nat} (h : a < 2^48) :
     (cell a).busAddress = a / 8 * 8 := by
   simp only [cell, MemLoc.busAddress, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a / 8 < 2^61)]
 
-private def lane (a : Nat) : Fin 8 := ⟨a % 8,Nat.mod_lt _ (by decide)⟩
+/-- Position of the byte in its little-endian word. -/
+@[expose] def lane (a : Nat) : Fin 8 := ⟨a % 8,Nat.mod_lt _ (by decide)⟩
 
 /-- The four address limbs must be canonical and inside RAM, and the eight private bytes
 must encode the word selected by the opening. -/
-def Valid (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : Prop :=
+@[expose] def Valid (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : Prop :=
   let a := Word.toNat x.2.address
   Word.isU64 x.2.address ∧ a < 2^48 ∧
     (∀ i : Fin 8, x.2.octets[i].val < 256) ∧
@@ -61,7 +63,8 @@ private theorem rounded_key {x : AddressDiv8.Inputs (ZMod p)} {out : AddressDiv8
   change BitVec.ofNat 64 (Word.toNat out.rounded) = BitVec.ofNat 64 (cell _).busAddress
   rw [cell_address h.2.1, h.2.2.2.2.2.2]
 
-private def laneInput {R : Type} (numeral : Nat → R) (k byte : R) (bs : Vector R 8) :
+/-- Pair a proposed byte with its index in the eight-entry lookup. -/
+@[expose] def laneInput {R : Type} (numeral : Nat → R) (k byte : R) (bs : Vector R 8) :
     Air.Flat.FiniteLookup.Input 2 8 R := (#v[k,byte],Vector.ofFn fun i : Fin 8 => #v[numeral i.val,bs[i]])
 
 private theorem lane_spec (k byte : ZMod p) (bs : Vector (ZMod p) 8) {a : Nat} (eq : k.val = a % 8) :
@@ -101,7 +104,7 @@ private theorem eval_word (env : Environment (ZMod p)) (bs : Vector (Expression 
 
 /-- An arithmetic assertion over the public source and fixed change capacity. Clean computes
 the division witnesses from the address limbs in its serializable witness IR. -/
-def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) where
+@[expose] def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) where
   main x := do
     let a := x.2.address
     let q ← witnessVector 3 (.lit (.ofFn fun i : Fin 3 => (a[i.val].val / (8 : Nat)).toField))

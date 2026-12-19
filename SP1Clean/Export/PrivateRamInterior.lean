@@ -142,6 +142,11 @@ def interiorCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (I
     subst input
     exact ⟨⟨trivial,h_spec.1⟩,⟨h_assumptions,h_spec.1⟩,h_spec.2⟩
 
+/-- A row may reuse the cut classification exactly when it also supplies its own route. -/
+theorem interior_spec (s : MemorySnapshot) {n : Nat} (x : InteriorInput n (ZMod p)) :
+    (interiorCircuit s n).Spec x ↔ (cutCircuit s n).Spec (x.1.1,x.2.cut) ∧ (routeCircuit s n).Spec x :=
+  Iff.rfl
+
 /-- Witness for ruling an arbitrary scheduled point out of the open interval. -/
 @[expose] def populateExclusion (t : MemorySnapshot) (r : MemoryInterval) (a : Nat) : Exclusion (ZMod p) :=
   ⟨populateCut t a, if a ≤ r.lower then 1 else 0⟩

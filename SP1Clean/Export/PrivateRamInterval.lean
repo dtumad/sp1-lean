@@ -36,7 +36,7 @@ private theorem eval_inventory (s : MemorySnapshot) {n : Nat} (env : Environment
 /-- Arithmetic membership assertion for the complete nine-field payload. Setup depends only
 on the public source memory and the number of change slots. -/
 @[expose] def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input s n) :=
-  (batchCircuit s n (count s n)).conjunction ((scheduleCircuit s n).contramap (inventory s) (inventory s) (eval_inventory s))
+  (batchCircuit s n (count s n)).conjunction ((scheduleCircuit s n).contramap (inventory s) (inventory s) (by exact eval_inventory s))
 
 theorem assumptions (s : MemorySnapshot) {n : Nat} (x : Input s n (ZMod p)) : (circuit s n).Assumptions x :=
   ⟨batch_assumptions s x,schedule_assumptions s _⟩

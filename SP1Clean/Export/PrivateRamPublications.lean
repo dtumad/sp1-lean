@@ -112,8 +112,13 @@ private def selected (t : MemorySnapshot) (ks : List (MemoryIntervalRow SP1Field
 
 /-- Populate witnesses for distinct funded intervals, including canonical padding. -/
 def populate (s t : MemorySnapshot) {n m : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
-    (ports : ProvableVector PrivateRamPort.Port m SP1Field) (k : Nat) : Input s n k m SP1Field :=
-  (PrivateRamBatch.populate s t slots (selected t (requests ports) k),ports)
+    (ports : ProvableVector PrivateRamPort.Port m SP1Field) (k : Nat) : PrivateRamBatch.Input s n k SP1Field :=
+  PrivateRamBatch.populate s t slots (selected t (requests ports) k)
+
+/-- Selecting funded intervals never changes the authenticated edit slots. -/
+theorem populate_slots (s t : MemorySnapshot) {n m : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
+    (ports : ProvableVector PrivateRamPort.Port m SP1Field) (k : Nat) :
+    (populate s t slots ports k).1.1 = slots.map encodeSlot := by rfl
 
 /-- Native eligibility at the original, unmodified field weights. -/
 @[expose] def Funded (t : MemorySnapshot) {m : Nat} (ports : ProvableVector PrivateRamPort.Port m SP1Field) :=
@@ -121,7 +126,7 @@ def populate (s t : MemorySnapshot) {n m : Nat} (slots : Vector (Option (MemLoc 
 
 theorem complete (s t : MemorySnapshot) {n k m : Nat} {slots} (opened : s.openPatch? t n = some slots)
     (ports : ProvableVector PrivateRamPort.Port m SP1Field) (funded : Funded t ports) (room : (requests ports).length ≤ k) :
-    (circuit s n k m).Spec (populate s t slots ports k) := by
+    (circuit s n k m).Spec (populate s t slots ports k,ports) := by
   apply (circuit_spec s _).mpr
   constructor
   · apply PrivateRamBatch.complete s t opened
@@ -163,7 +168,11 @@ theorem language_iff (s t : MemorySnapshot) {n k m : Nat} {slots} (opened : s.op
     intro e mem paid
     obtain ⟨i,row,on⟩ := hits e mem paid
     have checks := ((PrivateRamBatch.circuit_spec s bank).mp ok).2 i
-    exact ⟨on,(PrivateRamInterval.language_iff s t opened _).mp ⟨_,fields,row,checks⟩⟩
+    refine ⟨on,(PrivateRamInterval.language_iff s t opened _).mp ⟨_,?_,?_,checks⟩⟩
+    · rw [PrivateRamBatch.join_fields]
+      exact fields
+    · rw [PrivateRamBatch.join_fields]
+      exact row
   · rintro ⟨room,funded⟩
     exact ⟨_,rfl,complete s t opened ports funded room⟩
 

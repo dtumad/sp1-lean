@@ -158,7 +158,7 @@ theorem checkWith_iff (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) 
   let ps := BootRamLedger.pack r.ports h.ramPorts
   guard ((PrivateRamPublications.requests ps).length ≤ r.intervals)
   let t := (h.endpoint.snapshot c).sail.memorySnapshot
-  return ⟨(PrivateRamPublications.populate c.image.memorySnapshot t slots ps r.intervals).1,PrivateRegisterProvider.values t⟩
+  return ⟨PrivateRamPublications.populate c.image.memorySnapshot t slots ps r.intervals,PrivateRegisterProvider.values t⟩
 
 theorem populate?_isSome (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) :
     (populate? c r h).isSome = true ↔ Fits c r h := by
@@ -205,7 +205,7 @@ theorem complete (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (good
   let ps := BootRamLedger.pack r.ports h.ramPorts
   let s := c.image.memorySnapshot
   let t := (h.endpoint.snapshot c).sail.memorySnapshot
-  let bank : Bank c r := ⟨(PrivateRamPublications.populate s t slots ps r.intervals).1,PrivateRegisterProvider.values t⟩
+  let bank : Bank c r := ⟨PrivateRamPublications.populate s t slots ps r.intervals,PrivateRegisterProvider.values t⟩
   have checked := good
   unfold HintOpening.check at checked
   split at checked
@@ -216,7 +216,11 @@ theorem complete (c : BootClaim) (r : RamCapacity) (h : HintOpening n b k) (good
     rw [BootRamLedger.restore?_isSome] at raw
     have members := (BootRamLedger.check_funded_iff c h.endpoint h.ramPorts fits).mp raw
     have cert := PrivateRamPublications.complete s t opened ps members room
-    refine ⟨bank,?_,fits,slots,opened,rfl,⟨⟨hint,cert⟩,PrivateRegisterProvider.complete s t opened h.registerCounts⟩,?_⟩
+    have fields : bank.ram.1.1 = slots.map FinalMemoryChange.encodeSlot :=
+      PrivateRamPublications.populate_slots s t slots ps r.intervals
+    have registers := PrivateRegisterProvider.complete s t opened h.registerCounts
+    rw [← fields] at registers
+    refine ⟨bank,?_,fits,slots,opened,fields,⟨⟨hint,cert⟩,registers⟩,?_⟩
     · simp [populate?,fits,opened,ps,room,bank,s,t]
     · exact (check_eq c h hint raw).symm.trans good
   next => exact Bool.noConfusion checked

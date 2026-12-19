@@ -170,7 +170,7 @@ theorem block_checked {c : FormalModel.BootClaim} (w : BootExecution.Witness c) 
 @[expose] def populate {c : FormalModel.BootClaim} (w : BootExecution.Witness c) {n : Nat}
     (slots : Vector (Option (MemLoc × BitVec 64)) n) (k m : Nat) : Input c.image.memorySnapshot n k m SP1Field :=
   let b := block w m
-  ((PrivateRamPublications.populate c.image.memorySnapshot w.target.sail.memorySnapshot slots (ports b) k).1,b)
+  (PrivateRamPublications.populate c.image.memorySnapshot w.target.sail.memorySnapshot slots (ports b) k,b)
 
 /-- All fitting native boot witnesses populate the physical arithmetic checker; the dictionary
 bound may always be chosen equal to the physical capacity. -/

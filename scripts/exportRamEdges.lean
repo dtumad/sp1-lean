@@ -182,7 +182,7 @@ private def batchSamples (hint : BitVec 8) : Option (List (String × Bool × Sma
     let used := (b.1.toList.takeWhile (· == 1)).length
     let mask := b.1.toList == List.replicate used 1 ++ List.replicate (4 - used) 0
     guard ((mask && valid && (Export.PrivateRamPublications.requests ps).length ≤ 1) == accepted)
-    let bank := (Export.PrivateRamPublications.populate t t slots ps 1).1
+    let bank := Export.PrivateRamPublications.populate t t slots ps 1
     return (s!"row-{hint.toNat}-{name}",accepted,(bank,b))
 
 private abbrev GuestPort := Export.PrivateRamPort.Input claim.image.memorySnapshot 8

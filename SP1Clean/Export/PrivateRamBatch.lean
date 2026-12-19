@@ -19,13 +19,19 @@ abbrev Row (m : Nat) := ProvablePair Endpoints (fields m)
 
 /-- Every row shares the same classified memory changes. -/
 abbrev Input (s : MemorySnapshot) (n k : Nat) := ProvablePair (Inventory s n) (ProvableVector (Row (count s n)) k)
-private abbrev One (s : MemorySnapshot) (n : Nat) := ProvablePair (Inventory s n) (Row (count s n))
+
+/-- One physical row paired with the common change inventory. -/
+abbrev RowInput (s : MemorySnapshot) (n : Nat) := ProvablePair (Inventory s n) (Row (count s n))
 
 /-- Recover the corresponding single-row certificate from shared and row-specific fields. -/
-def join {R : Type} (s : MemorySnapshot) {n : Nat} (x : One s n R) : PrivateRamInterval.Input s n R :=
+def join {R : Type} (s : MemorySnapshot) {n : Nat} (x : RowInput s n R) : PrivateRamInterval.Input s n R :=
   ((x.1.1,x.2.1),Vector.ofFn fun i => ⟨x.1.2[i.val],x.2.2[i.val]⟩)
 
-private theorem eval_join (s : MemorySnapshot) {n : Nat} (env : Environment SP1Field) (x : Var (One s n) SP1Field) :
+/-- Reattaching shared changes preserves both the changes and the interval row. -/
+theorem join_fields {R : Type} (s : MemorySnapshot) {n : Nat} (x : RowInput s n R) :
+    (join s x).1 = (x.1.1,x.2.1) := by rfl
+
+private theorem eval_join (s : MemorySnapshot) {n : Nat} (env : Environment SP1Field) (x : Var (RowInput s n) SP1Field) :
     eval env (join s x) = join s (eval env x) := by
   apply Prod.ext
   · simp only [join,circuit_norm]
@@ -33,21 +39,21 @@ private theorem eval_join (s : MemorySnapshot) {n : Nat} (env : Environment SP1F
     intro i hi
     simp only [join,circuit_norm]
 
-private def endpoints (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (One s n) :=
+private def endpoints (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (RowInput s n) :=
   (endsCircuit s n).contramap (fun x => (x.1.1,x.2.1)) (fun x => (x.1.1,x.2.1))
     (fun env x => by simp only [circuit_norm])
 
-private def routes (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (One s n) :=
+private def routes (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (RowInput s n) :=
   ((routeCircuit s n).forEachWith (count s n)).contramap (join s) (join s) (eval_join s)
 
-private theorem ready (s : MemorySnapshot) {n : Nat} (x : One s n SP1Field) (bank : (inventoryCircuit s n).Spec x.1)
+private theorem ready (s : MemorySnapshot) {n : Nat} (x : RowInput s n SP1Field) (bank : (inventoryCircuit s n).Spec x.1)
     (ends : (endpoints s n).Spec x) : (routes s n).Assumptions x := by
   apply (FormalAssertion.forEachWith_assumptions ..).mpr
   intro i
   apply route_assumptions s ends
   simpa only [join,Vector.getElem_ofFn] using (FormalAssertion.forEachWith_spec ..).mp bank.2 i
 
-private def rowCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (One s n) where
+private def rowCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion SP1Field (RowInput s n) where
   main x := do
     assertion (endpoints s n) x
     assertion (routes s n) x
@@ -75,7 +81,7 @@ def circuit (s : MemorySnapshot) (n k : Nat) : FormalAssertion SP1Field (Input s
 theorem assumptions (s : MemorySnapshot) {n k : Nat} (x : Input s n k SP1Field) : (circuit s n k).Assumptions x :=
   inventory_assumptions s x.1
 
-private theorem inventory_join (s : MemorySnapshot) {n : Nat} (x : One s n SP1Field) :
+private theorem inventory_join (s : MemorySnapshot) {n : Nat} (x : RowInput s n SP1Field) :
     inventory s (join s x) = x.1 := by
   apply Prod.ext
   · rfl
@@ -83,13 +89,13 @@ private theorem inventory_join (s : MemorySnapshot) {n : Nat} (x : One s n SP1Fi
     intro i hi
     simp only [inventory,join,Vector.getElem_map,Vector.getElem_ofFn]
 
-private theorem row_iff (s : MemorySnapshot) {n : Nat} (x : One s n SP1Field) (bank : (inventoryCircuit s n).Spec x.1) :
+private theorem row_iff (s : MemorySnapshot) {n : Nat} (x : RowInput s n SP1Field) (bank : (inventoryCircuit s n).Spec x.1) :
     (rowCircuit s n).Spec x ↔ (PrivateRamInterval.circuit s n).Spec (join s x) := by
   let single := join s x
   have scheduled : (scheduleCircuit s n).Spec (inventory s single) := (inventory_join s x) ▸ bank.1
   change (_ ∧ ((routeCircuit s n).forEachWith _).Spec single) ↔
     ((_ ∧ ((interiorCircuit s n).forEachWith _).Spec single) ∧ _)
-  rw [FormalAssertion.forEachWith_spec,FormalAssertion.forEachWith_spec]
+  simp only [FormalAssertion.forEachWith_spec, interior_spec]
   constructor
   · rintro ⟨ends,route⟩
     refine ⟨⟨ends,fun i => ⟨?_,route i⟩⟩,scheduled⟩
