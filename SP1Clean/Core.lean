@@ -254,6 +254,7 @@ public import SP1Clean.Math.EvalVec
 public import SP1Clean.Math.Gate
 public import SP1Clean.Math.HWord
 public import SP1Clean.Math.MulCarryChain
+public import SP1Clean.Math.ShiftAmount
 public import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Math.FieldBounds
 public import SP1Clean.Math.Word
@@ -721,6 +722,7 @@ public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Row
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sll
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sllw
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Complete
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Logical
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Core
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Dispatch

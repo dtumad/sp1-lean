@@ -52,7 +52,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   intro active selected
   obtain ⟨-, srlw, sraw⟩ := single_flag selected (bool_of_mul_pred h_sra_b)
     (bool_of_mul_pred h_srlw_b) (bool_of_mul_pred h_sraw_b) (Or.inr (by linear_combination active))
-  exact (fullProof h_assumptions.1 h_assumptions.2 h_msb1 srlw sraw active
+  exact (fullProof h_assumptions.1 h_msb1 srlw sraw active
     (h_byte0 active) (h_byte1 active) (h_byte2 active) (h_byte3 active) (h_byte4 active)
     (h_byte5 active) (h_byte6 active) (h_byte7 active) (h_byte8 active)).1 selected
 

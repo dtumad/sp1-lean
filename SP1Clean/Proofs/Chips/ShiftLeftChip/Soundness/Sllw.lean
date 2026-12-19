@@ -56,7 +56,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   clear rangeProof
   simp only [ShiftLeftChip.CoreSpec, Vector.getElem_mapRange, circuit_norm] at h_core'
   obtain ⟨
-    hcb0b, hcb1b, hcb2b, hcb3b, hcb4b, hcb5b,
+    -, -, -, -, hcb4b, hcb5b,
     hsu0sel, -, hsu1sel, -, hsu2sel, -, hsu3sel, -, hsusum, -, -, -,
     hsplit0, hsplit1, -, -, hreass0, hreass1, -, -,
     -, -, -, -, -, -, -, -, -, -, -, -, -, -, -, -,
@@ -137,8 +137,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       (by rw [← pow_add, Nat.add_sub_cancel' (show S ≤ 16 by omega)]; norm_num) (by positivity) rfl rfl
       hv0123val h_inner (bool_of_mul_pred hcb4b) (bool_of_mul_pred hcb5b)
       h_c0_lt h_c1_lt h_b0_lt h_b1_lt
-      (ShiftLeftCore.cb_sum6_val_lt_64 (bool_of_mul_pred hcb0b) (bool_of_mul_pred hcb1b)
-        (bool_of_mul_pred hcb2b) (bool_of_mul_pred hcb3b) (bool_of_mul_pred hcb4b) (bool_of_mul_pred hcb5b))
       h_diff hs0sel hs1sel hs2sel hs3sel hssum hb0dec hb1dec hlr0 hlr1
       hll0 hhl0 hll1 hhl1 hw00 hw01 hw10 hw11 h_msb_a1
       (by linear_combination -hwmsb2) (by linear_combination -hwmsb3)
