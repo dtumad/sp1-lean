@@ -60,6 +60,14 @@ private theorem ceMul (s : SailState) (cfg : SailConfigured s) :
     runSail (currentlyEnabled extension.Ext_M <||> currentlyEnabled extension.Ext_Zmmul) s = .ok true s := by
   simp only [orM, toBool, runSail_bind, ceM_apply s cfg.init cfg.misa_m, runSail_pure]
 
+/-- In a successful arm, the result of decoding determines the optional
+instruction passed to the continuation. Read it from the goal once. -/
+private theorem run_instruction_arm
+    (m : SailM (Option instruction)) (k : Option instruction → SailM instruction)
+    (s : SailState) {i : instruction} (picked : runSail m s = .ok (some i) s)
+    (done : runSail (k (some i)) s = .ok i s) : runSail (m >>= k) s = .ok i s :=
+  (run_bind_step m (some i) k s picked).trans done
+
 /-- Rewrite known whole bit fields before converting remaining guards to natural arithmetic.
 That order keeps the generated encoding maps reducible at symbolic operand values. -/
 macro "sail_decode_guard" : tactic => `(tactic| (
@@ -78,9 +86,9 @@ macro "sail_decode_guard" : tactic => `(tactic| (
 
 /-- Reduce one decoder guard or state-preserving monadic scrutinee at a time. The continuation
 stays opaque until that step has a proof; no rewrite searches the untaken decoder suffix. -/
-syntax "sail_decode_walk " term ", " term ", " term : tactic
+syntax "sail_decode_walk " term ", " term : tactic
 macro_rules
-| `(tactic| sail_decode_walk $s, $cfg, $inst) => `(tactic| (
+| `(tactic| sail_decode_walk $s, $cfg) => `(tactic| (
   conv_lhs => arg 1; whnf
   all_goals first
   | rfl
@@ -94,9 +102,9 @@ macro_rules
   | (refine (run_bind_step _ true _ $s (ceM_apply $s ($cfg).init ($cfg).misa_m)).trans ?_)
   | (refine (run_bind_step _ true _ $s (ceZmmul_apply $s ($cfg).init ($cfg).misa_m)).trans ?_)
   | (refine (run_bind_step _ none _ $s ?_).trans ?_
-     · sail_decode_walk $s, $cfg, $inst)
-  | (refine (run_bind_step _ (some $inst) _ $s ?_).trans ?_
-     · sail_decode_walk $s, $cfg, $inst)
+     · sail_decode_walk $s, $cfg)
+  | (refine run_instruction_arm _ _ $s ?_ ?_
+     · sail_decode_walk $s, $cfg)
   | (refine (run_bind_step _ ?value _ $s ?_).trans ?_
      rotate_left
      · simp_all only [SP1Clean.Semantics.InstructionDecode.bits, Sail.BitVec.extractLsb,
@@ -118,7 +126,7 @@ macro_rules
      all_goals first | rfl | apply BitVec.eq_of_toNat_eq
      all_goals simp only [BitVec.toNat, BitVec.ofNat, Fin.Internal.ofNat_eq_ofNat,
        Fin.ofNat, Nat.mod_mod])
-  all_goals sail_decode_walk $s, $cfg, $inst
+  all_goals sail_decode_walk $s, $cfg
 ))
 
 end SP1Clean.SailDecode.Symbolic
