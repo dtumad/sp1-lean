@@ -73,7 +73,7 @@ theorem memoryBump_producedMessages_eq
         (fun row => MemoryBumpChip.pushedMessage (memoryBumpRow witness.data row)) := by
   have projection := memoryBumpRows_projection (memoryBumpTable witness) witness.data
     (memoryBumpTable_component witness)
-    (constraints _ (List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)))
+    (memoryBumpTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realMemoryBumpRows, MemoryBumpChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def, ← List.map_eq_flatMap] using projection.1
 
@@ -86,7 +86,7 @@ theorem memoryBump_consumedMessages_eq
         (fun row => MemoryBumpChip.pulledMessage (memoryBumpRow witness.data row)) := by
   have projection := memoryBumpRows_projection (memoryBumpTable witness) witness.data
     (memoryBumpTable_component witness)
-    (constraints _ (List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)))
+    (memoryBumpTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realMemoryBumpRows, MemoryBumpChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def, ← List.map_eq_flatMap] using projection.2
 
@@ -104,7 +104,7 @@ theorem halt_producedMessages_eq
            (haltRow witness.data row).x11_memory 11 2]) := by
   have projection := haltRows_projection (haltTable witness) witness.data
     (haltTable_component witness)
-    (constraints _ (List.getElem_mem (haltIndex_lt_tablesLength witness)))
+    (haltTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realHaltRows, HaltChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.1
 
@@ -122,7 +122,7 @@ theorem halt_consumedMessages_eq
            (haltRow witness.data row).x11_memory 11]) := by
   have projection := haltRows_projection (haltTable witness) witness.data
     (haltTable_component witness)
-    (constraints _ (List.getElem_mem (haltIndex_lt_tablesLength witness)))
+    (haltTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realHaltRows, HaltChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.2
 
@@ -140,7 +140,7 @@ theorem syscallInstrs_producedMessages_eq
            (syscallInstrsRow witness.data row).op_c 2 (syscallInstrsRow witness.data row).op_c_memory.prev_value]) := by
   have projection := syscallRows_projection (syscallInstrsTable witness) witness.data
     (syscallInstrsTable_component witness)
-    (constraints _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)))
+    (syscallInstrsTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realSyscallInstrsRows, SyscallInstrsChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.1
 
@@ -158,7 +158,7 @@ theorem syscallInstrs_consumedMessages_eq
            (syscallInstrsRow witness.data row).op_c_memory (syscallInstrsRow witness.data row).op_c]) := by
   have projection := syscallRows_projection (syscallInstrsTable witness) witness.data
     (syscallInstrsTable_component witness)
-    (constraints _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)))
+    (syscallInstrsTableSlot.table_constraints witness constraints)
   simpa only [activeSystemRows, realSyscallInstrsRows, SyscallInstrsChip.memoryPairs, List.filter_map,
     List.flatMap_map, List.map_cons, List.map_nil, Function.comp_def] using projection.2
 
@@ -454,7 +454,7 @@ theorem memoryBump_evidence
       < 2 ^ 16 ∧
     (memoryBumpRow witness.data row).access.access_timestamp.diff_high_limb.val
       < 2 ^ 8 := by
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_evidence_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 
@@ -513,7 +513,7 @@ theorem memoryBump_pushedMessage_clkFacts
         (memoryBumpRow witness.data row)).clk_high.val < 2 ^ 24 := by
   intro row rowMem
   obtain ⟨tableMem, real⟩ := mem_realMemoryBumpRows witness rowMem
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_pushedMessage_clkFacts_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 
@@ -624,7 +624,7 @@ theorem memoryBump_isRefresh
          MemoryBumpChip.pushedMessage (memoryBumpRow witness.data row)) := by
   intro row rowMem
   obtain ⟨tableMem, real⟩ := mem_realMemoryBumpRows witness rowMem
-  have member := List.getElem_mem (memoryBumpIndex_lt_tablesLength witness)
+  have member := memoryBumpTableSlot.table_mem witness
   exact memoryBump_isRefresh_of_component _ witness.data (memoryBumpTable_component witness)
     (constraints _ member) ((sp1_finishedChannel_guarantees witness constraints balanced).2 _ member).1 tableMem real
 

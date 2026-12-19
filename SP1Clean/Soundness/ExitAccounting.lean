@@ -82,37 +82,13 @@ theorem witness_instructionExitInteractions_eq_nil
 /-- The provider suffix retains exactly the Halt and syscall Exit ledgers, in physical order. -/
 theorem witness_providerExitInteractions_eq
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (witness.tables.drop 25).flatMap (typedTableInteractionsWith · exitChannel) =
+    (witness.tables.drop instructionTableCount).flatMap (typedTableInteractionsWith · exitChannel) =
       typedTableInteractionsWith (haltTable witness) exitChannel ++
         typedTableInteractionsWith (syscallInstrsTable witness) exitChannel := by
-  have length : witness.tables.length = 55 := by
-    rw [← witness.same_length]
-    simp [sp1Ensemble_tables, sp1Tables_length, sp1ProviderTables_length]
-  have silent : ((witness.tables.drop 25).take 28).flatMap
-      (typedTableInteractionsWith · exitChannel) = [] := by
-    have checked : ((sp1ProviderTables (p := p)).take 28).all
-        (fun component => !(component.circuit.channels.map RawChannel.name).contains
-          (exitChannel (p := p)).toRaw.name) = true := rfl
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply List.map_eq_nil_iff.mp
-    rw [typedTableInteractionsWith_raw]
-    apply Table.interactionsWith_nil_of_channel_not_mem
-    have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-    rw [List.map_take, List.map_drop, witness.tables_map_component] at mapped
-    change table.component ∈ (sp1ProviderTables (p := p)).take 28 at mapped
-    have absent := List.all_eq_true.mp checked table.component mapped
-    intro used
-    rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)] at absent
-    contradiction
-  have tail : (witness.tables.drop 25).drop 28 = [haltTable witness, syscallInstrsTable witness] := by
-    rw [List.drop_drop, List.drop_eq_getElem_cons (by omega),
-      List.drop_eq_getElem_cons (by omega), List.drop_eq_nil_of_le (by omega)]
-    rfl
-  have split := congrArg (List.flatMap (typedTableInteractionsWith · exitChannel))
-    (List.take_append_drop 28 (witness.tables.drop 25))
-  rw [List.flatMap_append, silent, List.nil_append, tail] at split
-  simpa only [List.flatMap_cons, List.flatMap_nil, List.append_nil] using split.symm
+  rw [providerInteractions_eq_suffix witness exitChannel _ sp1ProviderTables_exitChannel_not_mem,
+    ← Nat.add_assoc, ← show stateBumpIndex = instructionTableCount + stateSilentProviderTableCount from rfl,
+    ← List.drop_drop, tables_drop_stateBumpIndex]
+  simp only [List.drop_succ_cons, List.drop_zero, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 /-- Exact Exit-channel decomposition of the whole ensemble witness: the verifier's ungated pull,
 the Halt table's per-row gated hand-off pair, then the `SyscallInstrs` table's `is_halt`-gated

@@ -114,7 +114,6 @@ theorem family_multiplicitySum {Entry : Type} (skeleton : LookupAccessList)
       LookupAccessList.multiplicitySum_closingAccesses_of_not_mem skeleton
         (fun h => hmem (by rw [List.mem_filter] at h; exact ⟨h.1, h.2⟩))]
 
-
 /-! ## Servability
 
 What an honest preprocessed provider can supply. Each case pins the key's whole entry, because the
@@ -295,7 +294,6 @@ theorem program_round (k : LookupKey) (m : ℕ)
     programKey_table hsel, cells_eq_sixteen (programKey_length hsel),
     p0, p1, p2, b0, b1, b2, b3, c0, c1, c2, c3]
 
-
 namespace SupportedCoreTraceWitness
 
 variable (trace : SupportedCoreTraceWitness p)
@@ -376,7 +374,6 @@ theorem kind_of_mem_closingKeyList {k : LookupKey} (hk : k ∈ trace.closingKeyL
   cases hkind : k.1 <;> rw [hkind] at this <;> simp at this ⊢
 
 end SupportedCoreTraceWitness
-
 
 /-! ## Each family's contribution
 
@@ -465,7 +462,6 @@ private theorem closureRom_contribution (hserv : trace.DemandServable) (k : Look
 
 end SupportedCoreTraceWitness
 
-
 /-! ## The range family across all seventeen widths
 
 The one family that is a *list* of tables. A range key names its own width in its third cell, so
@@ -533,7 +529,6 @@ theorem closureRange_contribution (hserv : trace.DemandServable) (k : LookupKey)
 
 end SupportedCoreTraceWitness
 
-
 /-! ## The closure is realized
 
 The eight contributions supply the exact demand at each closing key. The integer and field
@@ -593,7 +588,6 @@ theorem providerLedger_multiplicitySum (hreal : trace.ClosureRealized)
       have hbyte : IsByteKey k = false := isByteKey_false_of_isProgramKey hprog
       simp [hk, selByte_eq_true_iff, hbyte, hprog]
   · simp [hk]
-
 
 /-! ## The payoff: Byte and Program balance without evaluating a shard -/
 
@@ -699,7 +693,6 @@ theorem fullLedger_eq_witness_interactions :
       (Air.Flat.withDerivedData trace.tables _ (toElements trace.publicValues).toArray)
   rw [tablesCleanAccesses_withDerivedData]
 
-
 /-- **One channel's ledger and the whole ledger agree at every key that channel could produce.** -/
 theorem fullLedger_multiplicitySum_channel (channel : RawChannel (ZMod p))
     (hchannel : channel ∈ (sp1Ensemble (p := p)).channels)
@@ -709,10 +702,9 @@ theorem fullLedger_multiplicitySum_channel (channel : RawChannel (ZMod p))
   classical
   rw [Air.Flat.EnsembleWitness.interactionsWith_eq_filter, fullLedger_eq_witness_interactions]
   refine LookupAccessList.multiplicitySum_filter_map_eq _ _ _ _ fun i hi hkey => ?_
-  have same := channel_eq_of_name_eq (witness_interaction_channel_mem trace.witness hi)
-    hchannel ((channel_name_of_keyOf_toAccess hkey).trans hname)
+  have same := List.inj_on_of_nodup_map (sp1Ensemble (p := p)).unique_channel_names
+    (Air.Flat.EnsembleWitness.channel_mem_of_mem_interactions hi) hchannel ((channel_name_of_keyOf_toAccess hkey).trans hname)
   simp only [same, decide_true]
-
 
 /-- Every access in one channel's ledger carries that channel's kind and name — because
 `Interaction.toAccess` reads both off the emitting channel, and a channel-filtered list emits only
@@ -753,7 +745,6 @@ theorem channelLedger_isConsistentBalanced (hwf : trace.WellFormed) (hfit : trac
         hkey (by rw [← hka]; exact (trace.keyOf_mem_channelLedger channel ha).1)
   · exact LookupAccessList.multiplicitySum_eq_zero_of_keyOf_ne fun a ha hka =>
         hname (by rw [← hka]; exact (trace.keyOf_mem_channelLedger channel ha).2)
-
 
 /-! ## The per-bus ledgers, computably
 

@@ -105,7 +105,7 @@ theorem afterInitialTables_silent (image : ProgramImage) :
   intro component member
   have old (member : component ∈ (sp1Ensemble (p := p)).tables) :
       (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ∉ component.circuit.channels :=
-    fun used => initialChannel_not_old (sp1Ensemble_tables_channels_subset component member used)
+    fun used => initialChannel_not_old ((sp1Ensemble (p := p)).tables_channels component member used)
   simp only [afterInitialTables, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with ((member | rfl) | member) | member
   · simp only [OrderedMemoryEnsemble.Inventory.views, FinalMemoryEnsemble.inventory,
@@ -141,7 +141,7 @@ theorem afterFinalTables_silent (image : ProgramImage) :
   intro component member
   have old (member : component ∈ (sp1Ensemble (p := p)).tables) :
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw ∉ component.circuit.channels :=
-    fun used => finalChannel_not_old (sp1Ensemble_tables_channels_subset component member used)
+    fun used => finalChannel_not_old ((sp1Ensemble (p := p)).tables_channels component member used)
   simp only [afterFinalTables, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | member) | member
   · change (OrderedBoundary.channel (p := p) OrderedFinalProvider.channelName).toRaw ∉

@@ -92,6 +92,16 @@ def mapIdx (slot : TableSlot components component) (f : ℕ → Component F → 
 
 variable {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble F PublicIO}
 
+/-- In an ensemble, a component can occur only at its registered position.
+The proof uses uniqueness of circuit names, so no equality test on circuits is needed. -/
+theorem index_eq_of_component (slot : TableSlot ens.tables component) {i : ℕ}
+    {hi : i < ens.tables.length} (atIndex : ens.tables[i] = component) :
+    i = slot.index.val := by
+  apply (ens.unique_names.getElem_inj_iff (hi := by simpa using hi)
+    (hj := by simp)).mp
+  simp only [List.getElem_map]
+  exact congrArg (fun c : Component F => c.circuit.name) (atIndex.trans slot.component_eq.symm)
+
 /-- Read the selected table without rebuilding or decoding any physical row. -/
 def table (slot : TableSlot ens.tables component) (witness : EnsembleWitness ens) : Table F :=
   witness.tables[slot.index.val]'(by rw [← witness.same_length]; exact slot.index.isLt)

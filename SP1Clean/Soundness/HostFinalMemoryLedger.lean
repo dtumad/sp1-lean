@@ -156,7 +156,7 @@ theorem base_verifier_private (channel : RawChannel (ZMod p))
   have quiet : original.verifierOperations.interactionValuesWith channel env = [] := by
     change ((LocalSourceBoundary.checker image source).install _).verifierOperations.interactionValuesWith channel env = []
     rw [PublicVerifier.install_verifier_interactions_of_mem _ _ env channel declared]
-    exact LocalCore.boundaryVerifier_silent image source channel (private_not_local channel privateChannel) env
+    exact (LocalCore.baseEnsemble (p := p) image source).verifier_silent channel (private_not_local channel privateChannel) env
   have boundaryQuiet : channel ∉ (HostHintQueueBoundary.boundary source final bankFinal).circuit.channels := by
     simp only [privateChannels, List.mem_cons, List.not_mem_nil, or_false] at privateChannel
     rcases privateChannel with rfl | rfl | rfl | rfl | rfl <;>

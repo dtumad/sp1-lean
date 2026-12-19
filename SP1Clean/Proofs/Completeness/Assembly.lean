@@ -398,9 +398,9 @@ genuinely speaks on seven buses. It is exactly what stops holding when the compi
 syscall rows. -/
 theorem witness_syscallTable_nil :
     ∀ t : Air.Flat.Table (ZMod p),
-      trace.witness.tables[syscallTablePosition]? = some t → t.table = [] := by
+      trace.witness.tables[syscallInstrsIndex]? = some t → t.table = [] := by
   intro t ht
-  have hpos : (trace.witness.tables[syscallTablePosition]?).map (·.table) = some [] := by
+  have hpos : (trace.witness.tables[syscallInstrsIndex]?).map (·.table) = some [] := by
     rw [← List.getElem?_map, witness_tables, Air.Flat.withDerivedData_map_table]
     rfl
   rw [ht] at hpos

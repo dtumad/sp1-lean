@@ -83,7 +83,7 @@ theorem verifier_permission_silent (image : ProgramImage) (source : ExecutionSna
   change ((LocalSourceBoundary.checker image source).install
     (baseEnsemble image source auxiliary channels names channelNames tableChannels)).verifierOperations.interactionValuesWith _ env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (by simp [baseEnsemble, registry])]
-  apply LocalCore.boundaryVerifier_silent image source
+  apply (LocalCore.baseEnsemble (p := p) image source).verifier_silent
   simp [LocalCore.baseEnsemble, sp1Ensemble_channels, OrderedBoundary.channel,
     SnapshotMemoryEnsemble.channelName, OrderedFinalProvider.channelName,
     WritePermissionProvider.channel, circuit_norm]

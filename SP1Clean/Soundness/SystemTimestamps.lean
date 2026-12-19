@@ -106,7 +106,7 @@ theorem haltRow_accessTimestamp_bounds
   exact haltRow_accessTimestamp_bounds_of_component (haltTable witness) witness.data
     (haltTable_component witness) (haltTable_data witness)
     ((sp1_finishedChannel_guarantees witness constraints balanced).2 _
-      (List.getElem_mem (haltIndex_lt_tablesLength witness))).1 member real
+      (haltTableSlot.table_mem witness)).1 member real
 
 /-- The syscall component retains the x5, x10 and x11 timestamp checks. -/
 theorem syscallInstrsRow_accessTimestamp_bounds_of_component
@@ -151,6 +151,6 @@ theorem syscallInstrsRow_accessTimestamp_bounds
   exact syscallInstrsRow_accessTimestamp_bounds_of_component (syscallInstrsTable witness) witness.data
     (syscallInstrsTable_component witness) (syscallInstrsTable_data witness)
     ((sp1_finishedChannel_guarantees witness constraints balanced).2 _
-      (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness))).1 member real
+      (syscallInstrsTableSlot.table_mem witness)).1 member real
 
 end SP1Clean.Soundness

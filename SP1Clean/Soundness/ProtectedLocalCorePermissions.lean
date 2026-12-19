@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Soundness.ProtectedStorePermissions
 public import SP1Clean.Soundness.ProtectedLocalCoreProjection
-import SP1Clean.Soundness.LocalCoreChannels
 
 /-! # Permission sources in the protected local tables
 
@@ -24,7 +23,7 @@ private theorem old_component_silent (image : ProgramImage) (source : ExecutionS
     WritePermissionProvider.channel.toRaw ∉ component.circuit.channels := by
   intro used
   exact old_channel_ne_permission _
-    (List.mem_append_left _ (LocalCore.component_channels_subset image source component member used)) rfl
+    (List.mem_append_left _ ((LocalCore.baseEnsemble (p := p) image source).tables_channels component member used)) rfl
 
 /-- The fixed provider is the only possible positive contributor to permission balance. -/
 theorem component_permission_source (image : ProgramImage) (source : ExecutionSnapshot)
@@ -60,7 +59,7 @@ theorem component_membership_source (image : ProgramImage) (source : ExecutionSn
   · right
     intro used
     exact old_channel_ne_membership _ (List.mem_append_left _
-      (LocalCore.component_channels_subset image source component old
+      ((LocalCore.baseEnsemble (p := p) image source).tables_channels component old
         (List.mem_append_right _ used))) rfl
   · exact .inr silent
   · exact .inr silent

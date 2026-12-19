@@ -1,7 +1,6 @@
 module
 
 public import SP1Clean.Soundness.HostLocalCore
-import SP1Clean.Soundness.LocalCoreChannels
 
 /-! # New private protocols on the complete host-enabled local ledger
 
@@ -50,7 +49,7 @@ theorem interactions_split_new (witness : EnsembleWitness (ensemble image source
       (baseEnsemble image source auxiliary channels names channelNames tableChannels)).verifierOperations.interactionValuesWith
         channel witness.data.publicEnvironment = []
     rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ registered]
-    exact LocalCore.boundaryVerifier_silent image source channel fresh _
+    exact (LocalCore.baseEnsemble (p := p) image source).verifier_silent channel fresh _
   rw [auxiliaryTables_eq]
   refine installedHostSlot.prefix_ledger witness channel
     (ProtectedLocalCore.tables (p := p) image source).length ?_ verifierSilent ?_

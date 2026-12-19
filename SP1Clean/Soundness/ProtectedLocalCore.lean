@@ -1,15 +1,16 @@
 module
 
-public import SP1Clean.Soundness.LocalCoreChannels
+public import SP1Clean.Soundness.LocalCoreEnsemble
 public import SP1Clean.Proofs.Chips.ProtectedStore
 public import SP1Clean.Native.Operations.WritePermission
 
 /-! # Local AIR with explicit ROM write protection
 
-Four instruction components acquire byte-permission requests. A permission row checks each address
-against a verifier-fixed interval-membership provider. The complete source verifier and all other tables are retained. This is the native
-assembly intended for the capstone. `ProtectedLocalCoreExecution` derives ordinary ROM preservation
-from its additional ledger; active host effects and complete execution reconstruction remain open.
+The four store components request a permission for every byte written.
+A verifier-fixed provider authenticates the permitted intervals. The
+projection to the original local ensemble retains the committed rows and
+the source verifier. The additional ledger lets the execution proof derive
+preservation of the program bytes.
 -/
 
 public section
@@ -118,7 +119,7 @@ theorem component_channels_subset (image : ProgramImage) (source : ExecutionSnap
       channel ∈ WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::
         (LocalCore.baseEnsemble image source).channels :=
     List.mem_cons_of_mem _ (List.mem_cons_of_mem _
-      (LocalCore.component_channels_subset image source table member used))
+      ((LocalCore.baseEnsemble (p := p) image source).tables_channels table member used))
   have core (member : channel ∈ (sp1Ensemble (p := p)).channels) :
       channel ∈ WritePermissionProvider.channel.toRaw :: image.writePermissionTable.channel.toRaw ::
         (LocalCore.baseEnsemble image source).channels := by

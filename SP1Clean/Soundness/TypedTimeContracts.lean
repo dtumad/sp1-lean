@@ -444,7 +444,7 @@ private theorem haltRow_cpuState_bounds
   obtain ⟨member, real⟩ := mem_realHaltRows witness rowMem
   exact haltRow_cpuState_bounds_of_component (haltTable witness) witness.data (haltTable_component witness) (haltTable_data witness)
     ((sp1_finishedChannel_guarantees witness constraints balanced).2 _
-      (List.getElem_mem (haltIndex_lt_tablesLength witness))).1
+      (haltTableSlot.table_mem witness)).1
     member real
 
 private theorem syscall_cpu_subcircuit_mem :
@@ -535,7 +535,7 @@ theorem syscallInstrsRow_cpuState_bounds
   obtain ⟨member, real⟩ := mem_realSyscallInstrsRows witness rowMem
   exact syscallInstrsRow_cpuState_bounds_of_component (syscallInstrsTable witness) witness.data (syscallInstrsTable_component witness) (syscallInstrsTable_data witness)
     ((sp1_finishedChannel_guarantees witness constraints balanced).2 _
-      (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness))).1
+      (syscallInstrsTableSlot.table_mem witness)).1
     member real
 
 /-- The syscall row's `PcArm` slice as a variable, named once so the crossing lemma below can be
@@ -712,7 +712,7 @@ private theorem syscallInstrsRow_pcArm_spec
           (syscallInstrsRow witness.data row).next_pc[2] =
             (syscallInstrsRow witness.data row).state.pc[2]) :=
   syscallInstrsRow_pcArm_spec_of_component (syscallInstrsTable witness) witness.data (syscallInstrsTable_component witness) (syscallInstrsTable_data witness)
-    (constraints _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness))) rowMem
+    (syscallInstrsTableSlot.table_constraints witness constraints) rowMem
 
 /-- The halt row's two composed `CPUState` clock byte bounds, exposed for the capstone's
 access-clock arithmetic (`TimeExtraction.clkVal_small_add_of_cpuState_bounds`). -/
@@ -801,7 +801,7 @@ theorem syscallInstrsRow_opAValue_isU64
   exact syscallInstrsRow_opAValue_isU64_of_component _ witness.data (syscallInstrsTable_component witness)
     (syscallInstrsTable_data witness)
     ((sp1_finishedChannel_guarantees witness constraints balanced).2
-      _ (List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness))).1 tableMem real
+      _ (syscallInstrsTableSlot.table_mem witness)).1 tableMem real
 
 /-- Every active halt row advances its decoded State time by exactly the syscall width `264`
 (halt-table wave): the composed `CPUState` reader's two byte checks bound the pulled low clock,

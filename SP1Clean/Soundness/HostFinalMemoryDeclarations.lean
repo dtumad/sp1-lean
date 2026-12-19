@@ -117,7 +117,7 @@ theorem verifier_silent {channel : RawChannel (ZMod p)}
     (changes : channel ≠ FinalMemoryChange.channel.toRaw) (env : Environment (ZMod p)) :
     (Installed image source target final).verifierOperations.interactionValuesWith channel env = [] := by
   rw [verifier_core_values declared host changes env]
-  exact LocalCore.boundaryVerifier_silent image source _ core env
+  exact (LocalCore.baseEnsemble (p := p) image source).verifier_silent _ core env
 
 /-- No underlying verifier emits on the external declarations, receipt, or observation protocol. -/
 theorem verifier_external_silent {channel : RawChannel (ZMod p)} (outside : channel ∈ externalChannels (p := p))

@@ -11,7 +11,7 @@ public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
 import SP1Clean.Semantics.Execution.SailStep
-import SP1Clean.Soundness.BumpDecode
+import SP1Clean.Soundness.SystemDecode
 import SP1Clean.Soundness.TypedSelectors
 import ToClean.Circuit.InteractionRecovery
 

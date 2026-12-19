@@ -5,6 +5,7 @@ public import SP1Clean.Proofs.Completeness.ChipLedger
 import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
 import SP1Clean.Soundness.TypedProgram
 import ToClean.Air.TableEvaluation
+import ToClean.Air.VerifierChannel
 
 /-! # Provider-free demand in the ordinary compiler
 
@@ -126,7 +127,8 @@ theorem verifierProgramLedger_eq_nil :
   obtain ⟨interaction, emitted, rfl⟩ := List.mem_map.mp member
   have declared : interaction.channel ∈ (sp1Ensemble (p := p)).channels := by
     obtain ⟨abstract, abstractMem, rfl⟩ := List.mem_map.mp emitted
-    exact sp1Ensemble_verifier_channels_subset (List.mem_map.mpr ⟨abstract, abstractMem, rfl⟩)
+    exact (sp1Ensemble (p := p)).verifierOperations_channels_subset
+      (List.mem_map.mpr ⟨abstract, abstractMem, rfl⟩)
   have kind : kindOf interaction.channel.name = InteractionKind.Program :=
     of_decide_eq_true selected
   have same : interaction.channel = programChannel.toRaw :=

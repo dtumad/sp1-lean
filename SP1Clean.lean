@@ -1142,7 +1142,6 @@ public import SP1Clean.Soundness.HostQueueOrder
 public import SP1Clean.Soundness.HostRamTouches
 public import SP1Clean.Soundness.HostTerminalLedger
 public import SP1Clean.Soundness.LocalCoreBoundaries
-public import SP1Clean.Soundness.LocalCoreChannels
 public import SP1Clean.Soundness.LocalCoreDecode
 public import SP1Clean.Soundness.LocalCoreEnsemble
 public import SP1Clean.Soundness.LocalCoreLookups
@@ -1209,6 +1208,8 @@ public import SP1Clean.Soundness.KeccakDispatch
 public import SP1Clean.Soundness.SyscallWiring
 public import SP1Clean.Soundness.SystemMemoryRows
 public import SP1Clean.Soundness.SystemStateRows
+public import SP1Clean.Soundness.SystemDecode
+public import SP1Clean.Soundness.SystemTables
 public import SP1Clean.Soundness.SystemTimestamps
 public import SP1Clean.Soundness.SystemTouches
 public import SP1Clean.Soundness.TimeExtraction

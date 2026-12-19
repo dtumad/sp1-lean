@@ -4,7 +4,7 @@ public import SP1Clean.Math.SP1Field
 public import SP1Clean.Native.Chips.HaltPaddingChip
 public import SP1Clean.FormalModel.Contracts.ShardHeader
 public import SP1Clean.Semantics.Host.HostReplay
-public import SP1Clean.Soundness.BumpDecode
+public import SP1Clean.Soundness.SystemDecode
 public import ToClean.Air.GuardedDemandTable
 
 /-! # Physical legacy Exit padding for arbitrary mixed local segments
