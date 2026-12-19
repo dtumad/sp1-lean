@@ -234,6 +234,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : ShiftLeftChip.Columns (ZMod p)) 
     (cols.adapter.imm_c = 0 ∨ cols.adapter.imm_c = 1) ∧
     (cols.adapter.imm_c = 1 → cols.adapter.op_c_memory.prev_value = cols.adapter.op_c) ∧
     ((cols.is_sll = 1 ∧ cols.is_sllw = 0) ∨ (cols.is_sllw = 1 ∧ cols.is_sll = 0))
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.ShiftLeftChip

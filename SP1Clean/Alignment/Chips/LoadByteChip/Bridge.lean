@@ -333,6 +333,6 @@ bounds / routing carried in `advanceReady`. -/
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadByteChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadByteChip

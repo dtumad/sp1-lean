@@ -228,7 +228,6 @@ theorem uTypeChip_readiness : ChipReadinessContract (uTypeChipDescriptor (p := p
 /-- U-type's chip-specific residue for the destination-only J-type constructor. -/
 theorem uTypeChip_jtypeGroundingData :
     JTypeChipGroundingData (uTypeChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := uTypeChip_jtypeMemoryInteractionShape
   viewClockBounds := uTypeChip_viewClockBounds
   timestampBound := uTypeChip_activeTimestampBound

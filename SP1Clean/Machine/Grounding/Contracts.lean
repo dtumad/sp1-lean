@@ -203,8 +203,6 @@ constraints, finished Byte/Program channels, registry membership, the active sel
 currency-derived open circuit inputs.  See the module doc for the field rationale and the
 deliberately absent assembly-level facts. -/
 structure ChipGroundingContracts (chip : SupportedChip p) : Prop where
-  /-- The chip has migrated to the uniform `ChipKind.advance` payload. -/
-  migrated : chip.kind.advance.isSome = true
   /-- The per-row `RowWiring` producer: the message ↔ view correspondences the grounding adapter
   consumes, from the finished Byte channel (clock decode), independently grounded Program decode
   (register-index bounds), and the row's own push `Requirements`. -/
@@ -390,7 +388,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- The genuinely chip-specific residue for a canonical register-register six-pack.  The constructor
 below owns all shared Memory extraction, range, decode-bound, wiring, and aligned-carrier reasoning. -/
 structure RTypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : RTypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -456,7 +453,6 @@ theorem RTypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Turn one R-type residue bundle into the full grounding contract. -/
 theorem RTypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : RTypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have byteG := staticInputs.byte
@@ -508,7 +504,6 @@ variable [Fact (2 ^ 25 < p)]
 
 /-- Chip-specific residue for a canonical register-plus-immediate four-pack. -/
 structure ITypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : ITypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -570,7 +565,6 @@ theorem ITypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Turn one I-type residue bundle into the full grounding contract. -/
 theorem ITypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : ITypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have byteG := staticInputs.byte
@@ -618,7 +612,6 @@ variable [Fact (2 ^ 25 < p)]
 shift chips.  Decode chooses the register/immediate form; the constructor owns both physical Memory
 layouts and all timed wiring. -/
 structure ALUTypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : ConstrainedALUTypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -681,7 +674,6 @@ theorem ALUTypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Turn one immediate-capable ALU residue bundle into the complete grounding contract. -/
 theorem ALUTypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : ALUTypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have rowConstraints := staticInputs.constraints
@@ -733,7 +725,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Chip-specific residue for an immediate-capable ALU row that discards its result. The register
 form reads back A/B/C; the immediate form reads back only A/B. -/
 structure ImmutableALUTypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : ImmutableALUTypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -792,7 +783,6 @@ theorem ImmutableALUTypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Turn an immutable ALU residue bundle into the complete per-chip grounding contract. -/
 theorem ImmutableALUTypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : ImmutableALUTypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode _openInputs
     have byteG := staticInputs.byte
@@ -914,7 +904,6 @@ the factored destination push, while the retained `JTypeReader` zeroing gates fo
 zero. `specFacts` exposes exactly those two reader facts from the folded whole-chip `Spec` on an
 active row, where the Program interaction makes the reader's destination selector trusted. -/
 structure JTypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : JTypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -982,7 +971,6 @@ theorem JTypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Turn one destination-only J-type residue bundle into the complete grounding contract. -/
 theorem JTypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : JTypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have byteG := staticInputs.byte
@@ -1031,7 +1019,6 @@ variable [Fact (2 ^ 25 < p)]
 instance: its physical four-message layout is the ordinary I-type layout, while its architectural
 commit is selected by `op_a_0`. -/
 structure ConditionalITypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : ITypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -1102,7 +1089,6 @@ theorem ConditionalITypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Assemble the complete grounding contract for a conditional-destination I-type chip. -/
 theorem ConditionalITypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : ConditionalITypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have byteG := staticInputs.byte
@@ -1152,7 +1138,6 @@ variable [Fact (2 ^ 25 < p)]
 
 /-- Chip-specific residue for a two-source, no-register-write I-type row. -/
 structure ImmutableITypeChipGroundingData (chip : SupportedChip p) : Prop where
-  migrated : chip.kind.advance.isSome = true
   memoryShape : ImmutableITypeMemoryInteractionShape chip
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
@@ -1211,7 +1196,6 @@ theorem ImmutableITypeChipGroundingData.readiness {chip : SupportedChip p}
 /-- Assemble the complete grounding contract for a no-write immutable I-type chip. -/
 theorem ImmutableITypeChipGroundingData.toContracts {chip : SupportedChip p}
     (data : ImmutableITypeChipGroundingData chip) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have byteG := staticInputs.byte
@@ -1246,7 +1230,6 @@ three-message RAM/register pull set, the `+1/+3/+4` push set, exact Memory requi
 ordering, and the aligned carrier. -/
 structure LoadMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : LoadMemoryInteractionShape chip) : Prop where
-  migrated : chip.kind.advance.isSome = true
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
@@ -1322,7 +1305,6 @@ theorem LoadMemoryChipGroundingData.readiness {chip : SupportedChip p}
 theorem LoadMemoryChipGroundingData.toContracts {chip : SupportedChip p}
     {memoryShape : LoadMemoryInteractionShape chip}
     (data : LoadMemoryChipGroundingData chip memoryShape) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have rowConstraints := staticInputs.constraints
@@ -1378,7 +1360,6 @@ variable [Fact (2 ^ 25 < p)]
 unchanged, and the architectural effect commits no register or RAM write. -/
 structure ImmutableLoadMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : ImmutableRamMemoryInteractionShape chip) : Prop where
-  migrated : chip.kind.advance.isSome = true
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
@@ -1455,7 +1436,6 @@ theorem ImmutableLoadMemoryChipGroundingData.toContracts {chip : SupportedChip p
     {memoryShape : ImmutableRamMemoryInteractionShape chip}
     (data : ImmutableLoadMemoryChipGroundingData chip memoryShape) :
     ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have rowConstraints := staticInputs.constraints
@@ -1506,7 +1486,6 @@ shared constructor consumes only the resulting byte-addressed write, its cell-lo
 full-cell update equation needed by the machine memory model. -/
 structure StoreMemoryChipGroundingData (chip : SupportedChip p)
     (memoryShape : ImmutableRamMemoryInteractionShape chip) : Prop where
-  migrated : chip.kind.advance.isSome = true
   viewClockBounds : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip →
     decoded.chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw
@@ -1567,7 +1546,6 @@ theorem StoreMemoryChipGroundingData.readiness {chip : SupportedChip p}
 theorem StoreMemoryChipGroundingData.toContracts {chip : SupportedChip p}
     {memoryShape : ImmutableRamMemoryInteractionShape chip}
     (data : StoreMemoryChipGroundingData chip memoryShape) : ChipGroundingContracts chip where
-  migrated := data.migrated
   wiringLocal := by
     intro proverData decoded hchip staticInputs real program decode openInputs
     have rowConstraints := staticInputs.constraints

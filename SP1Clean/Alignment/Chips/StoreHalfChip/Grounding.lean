@@ -723,7 +723,6 @@ private theorem storeHalfChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeHalfChip_viewClockBounds
   · exact storeHalfChip_timestampBounds
   · exact storeHalfChip_isRam

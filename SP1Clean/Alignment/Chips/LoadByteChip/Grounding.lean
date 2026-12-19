@@ -572,7 +572,6 @@ private theorem loadByteChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadByteChip_viewClockBounds
   · exact loadByteChip_timestampBounds
   · exact loadByteChip_isRam

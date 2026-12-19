@@ -373,6 +373,6 @@ adapter register read-backs `op_b_memory.prev_value`/`op_c_memory.prev_value`. -
      (cols.is_sra = 1 ∧ cols.is_srl = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
      (cols.is_srlw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_sraw = 0) ∨
      (cols.is_sraw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_srlw = 0))
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.ShiftRightChip

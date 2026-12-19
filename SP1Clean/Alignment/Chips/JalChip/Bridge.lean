@@ -266,6 +266,6 @@ and consumes the committed decode directly; JAL reads no source registers. -/
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun _inp cols _ _ => cols.add_operation.value[3] = 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.JalChip

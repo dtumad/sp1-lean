@@ -169,7 +169,6 @@ theorem jalChip_readiness : ChipReadinessContract (jalChipDescriptor (p := p)) :
 /-- JAL's chip-specific residue for the destination-only J-type constructor. -/
 theorem jalChip_jtypeGroundingData :
     JTypeChipGroundingData (jalChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := jalChip_jtypeMemoryInteractionShape
   viewClockBounds := jalChip_viewClockBounds
   timestampBound := jalChip_activeTimestampBound

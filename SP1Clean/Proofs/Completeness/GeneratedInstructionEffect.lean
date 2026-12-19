@@ -100,8 +100,9 @@ theorem effect_of_pulls (id : InstructionChipId) (e : id.Event) (valid : id.Vali
     obtain ⟨m, used, location, word⟩ := wiring.opA_pull idx key
     simpa only [location, word, locContent, v] using pulls m used
   have ready := contracts.readinessLocal data r rfl static active guard _ decoded inputs source operands a pulls
-  have advance := ChipKind.advancePayload_of_migrated contracts.migrated
-  obtain ⟨next, step, effect⟩ := advance _ _ data program source active (static.chipSpec inputs) configured rom pc operands decoded ready
+  obtain ⟨next, step, effect⟩ := r.chip.kind.advance (r.toChipRow data).inputs
+    (r.toChipRow data).cols data program source active (static.chipSpec inputs)
+    configured rom pc operands decoded ready
   have same := Option.some.inj ((TimedGrounding.stepOnce_of_sailStep step).symm.trans (TimedGrounding.stepOnce_of_sailStep sail))
   exact ⟨wiring, same ▸ effect⟩
 

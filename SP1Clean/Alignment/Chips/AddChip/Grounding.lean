@@ -24,7 +24,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Add's chip-specific residue for the common R-type grounding constructor. -/
 theorem addChip_rtypeGroundingData :
     RTypeChipGroundingData (addChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addChip_rtypeMemoryInteractionShape
   viewClockBounds := addChip_viewClockBounds
   timestampBounds := addChip_activeTimestampBounds

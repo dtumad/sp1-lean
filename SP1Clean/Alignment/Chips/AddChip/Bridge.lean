@@ -138,7 +138,7 @@ not consume it). -/
   Cols := AddChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
+  advance := advance
 
 end SP1Clean.AddChip

@@ -238,7 +238,7 @@ retained as local bridge helpers, not consumed by the `advance` path). -/
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun inp cols _ _ => cols.state.pc[0].val < 2 ^ 16 ∧
     (inp.is_auipc = 0 ∨ inp.is_auipc = 1)
-  advance := some (PLift.up advance)
+  advance := advance
 
 /-! ## Physical row view and the ECALL opcode exclusion -/
 

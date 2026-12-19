@@ -239,6 +239,6 @@ the uniform `try_step` effect; `jalr_chip_reaches_sail` remains its local bridge
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun _inp _cols _ _ => True
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.JalrChip

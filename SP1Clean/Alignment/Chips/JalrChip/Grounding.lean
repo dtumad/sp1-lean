@@ -218,7 +218,6 @@ theorem jalrChip_readiness :
 /-- JALR's residue for the conditional-destination I-type constructor. -/
 theorem jalrChip_conditionalITypeGroundingData :
     ConditionalITypeChipGroundingData (jalrChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := jalrChip_itypeMemoryInteractionShape
   viewClockBounds := jalrChip_viewClockBounds
   timestampBounds := jalrChip_activeTimestampBounds

@@ -34,7 +34,6 @@ private theorem routed {view : Trace.RowView (ZMod p)} {prog : GuestProgram}
 range assumptions are recovered from the active source pulls and the finished Memory channel. -/
 theorem divRemChip_rtypeGroundingData :
     RTypeChipGroundingData (divRemChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := divRemChip_rtypeMemoryInteractionShape
   viewClockBounds := divRemChip_viewClockBounds
   timestampBounds := divRemChip_activeTimestampBounds

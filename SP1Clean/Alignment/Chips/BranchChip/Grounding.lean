@@ -171,7 +171,6 @@ theorem branchChip_readiness :
 /-- Branch's residue for the immutable I-type constructor. -/
 theorem branchChip_immutableITypeGroundingData :
     ImmutableITypeChipGroundingData (branchChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := branchChip_immutableItypeMemoryInteractionShape
   viewClockBounds := branchChip_viewClockBounds
   timestampBounds := branchChip_activeTimestampBounds

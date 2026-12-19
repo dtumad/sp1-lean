@@ -284,6 +284,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreHalfChip.Columns (ZMod p))
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => StoreHalfChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.StoreHalfChip

@@ -348,6 +348,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadHalfChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadHalfChip

@@ -344,7 +344,6 @@ private theorem storeDoubleChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeDoubleChip_viewClockBounds
   · exact storeDoubleChip_timestampBounds
   · exact storeDoubleChip_isRam

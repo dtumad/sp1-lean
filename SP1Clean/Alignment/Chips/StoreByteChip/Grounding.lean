@@ -1211,7 +1211,6 @@ private theorem storeByteChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeByteChip_viewClockBounds
   · exact storeByteChip_timestampBounds
   · exact storeByteChip_isRam

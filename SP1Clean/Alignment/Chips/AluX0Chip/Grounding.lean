@@ -23,7 +23,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- AluX0's residue for the immutable immediate-capable ALU constructor. -/
 theorem aluX0Chip_immutableALUTypeGroundingData :
     ImmutableALUTypeChipGroundingData (aluX0ChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := aluX0Chip_immutableALUTypeMemoryInteractionShape
   viewClockBounds := aluX0Chip_viewClockBounds
   timestampBounds := aluX0Chip_activeTimestampBounds

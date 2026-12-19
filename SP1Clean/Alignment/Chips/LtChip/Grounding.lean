@@ -23,7 +23,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Lt's residue for the shared immediate-capable ALU constructor. -/
 theorem ltChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (ltChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := ltChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := ltChip_viewClockBounds
   timestampBounds := ltChip_activeTimestampBounds

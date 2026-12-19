@@ -24,7 +24,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Addi's chip-specific residue for the common I-type grounding constructor. -/
 theorem addiChip_itypeGroundingData :
     ITypeChipGroundingData (addiChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addiChip_itypeMemoryInteractionShape
   viewClockBounds := addiChip_viewClockBounds
   timestampBounds := addiChip_activeTimestampBounds

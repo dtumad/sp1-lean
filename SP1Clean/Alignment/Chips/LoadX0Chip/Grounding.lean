@@ -794,7 +794,6 @@ private theorem loadX0Chip_immutableLoadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadX0Chip_viewClockBounds
   · exact loadX0Chip_timestampBounds
   · exact loadX0Chip_isRam

@@ -332,6 +332,6 @@ route to `MulChip.advance` (the uniform 5-way `try_step` lift). -/
   advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧
     (rowView inp cols).adapter.op_a ≠ 0 ∧
     SelectorOneHot (selectors cols)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.MulChip

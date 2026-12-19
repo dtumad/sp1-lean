@@ -40,28 +40,6 @@ theorem pcBits_statePushOfView (view : Trace.RowView (ZMod p)) :
     StateMsg.pcBits (statePushOfView view) = sndPcOf (stateAccess view) := by
   simp [StateMsg.pcBits, Semantics.pcBits, statePushOfView, sndPcOf, pcBitsOfVals, stateAccess]
 
-/-! ## The advance payload, named -/
-
-/-- The proposition carried by a migrated `ChipKind.advance` field (definitionally the `PLift`
-content).  Naming it lets the adapter theorems take the payload as an ordinary hypothesis. -/
-@[expose] def ChipKind.AdvancePayload (kind : ChipKind p) : Prop :=
-  ∀ (inp : kind.Inputs (ZMod p)) (cols : kind.Cols (ZMod p)) (data : ProverData (ZMod p))
-      (prog : Semantics.GuestProgram) (s : SailState),
-    (kind.view inp cols).is_real = 1 →
-    kind.chipSpec inp cols data →
-    Semantics.SailConfigured s → Semantics.RomLoaded prog s →
-    s.regs.get? Register.PC = some (Soundness.rcvPcOf (stateAccess (kind.view inp cols))) →
-    Soundness.ValueOperandsBound (kind.view inp cols) s →
-    Semantics.decodedInROM prog (programAccess (kind.view inp cols)).toRow →
-    kind.advanceReady inp cols prog s →
-    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (kind.view inp cols) s s'
-
-/-- Extract the named payload from a migrated registry entry. -/
-theorem ChipKind.advancePayload_of_migrated {kind : ChipKind p}
-    (migrated : kind.advance.isSome = true) : kind.AdvancePayload := by
-  obtain ⟨payload, -⟩ := Option.isSome_iff_exists.mp migrated
-  exact payload.down
-
 /-! ## The per-row wiring bundle -/
 
 /-- Every ordinary Memory pull carried by a row agrees with the corresponding location in the

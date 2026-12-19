@@ -230,17 +230,7 @@ can be supplied *as* `kind.advance` (see `AddChip.rowView`). -/
     BitwiseU16Operation.resultWord cols.bitwise_operation.bitwise_operation.result,
     cols.is_xor * 3 + cols.is_or * 4 + cols.is_and * 5, .regWrite⟩
 
-/-- **`BitwiseChip.advance`** — the per-Bitwise-row `try_step` lift (SC Phase 4, the **first multi-op chip**):
-a 6-way adapter (`imm_c ∈ {0,1}` register/immediate × the 3 one-hot flags AND/OR/XOR) over the generic
-`advance_of_rtype`/`advance_of_itype`. Each flag branch reads its opcode off the committed
-`is_xor·3+is_or·4+is_and·5` selector (the Spec's one-hot mutual exclusion zeros the other two → the single op),
-and its write-value identity from the Spec's gated `RV64.and`/`or`/`xor` conjunct (`RV64.<op> op_c op_b` is
-defeq `execute_RTYPE_pure op_b op_c <OP>` / `execute_ITYPE_pure … <OP>I`). The `advanceReady` bundle carries
-the four dispatcher-discharged facts the chip `Spec` does not (`ALUTypeReader` lives in the chip *Assumptions*,
-not the `Spec`): the pc-limb bound, the `imm_c` binary, the **at-least-one-flag** routing (the op is pinned by
-the program-bus decode, not the chip — see the op-determination note), and the immediate binding
-`imm_c=1 → op_c_memory.prev_value = op_c` (the `ALUTypeReader`'s immediate-consistency constraint). Stated to
-match the `ChipKind.advance` obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks. -/
+/-- An active Bitwise row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : BitwiseChip.Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -340,6 +330,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BitwiseChip.Columns (ZMod p)) (d
     (cols.is_and = 1 ∨ cols.is_or = 1 ∨ cols.is_xor = 1) ∧
     (rowView inp cols).adapter.op_a ≠ 0 ∧
     (cols.adapter.imm_c = 1 → cols.adapter.op_c_memory.prev_value = cols.adapter.op_c)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.BitwiseChip

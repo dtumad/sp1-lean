@@ -23,7 +23,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- ShiftLeft's residue for the shared immediate-capable ALU constructor. -/
 theorem shiftLeftChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (shiftLeftChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := shiftLeftChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := shiftLeftChip_viewClockBounds
   timestampBounds := shiftLeftChip_activeTimestampBounds

@@ -27,7 +27,6 @@ variable [Fact (2 ^ 25 < p)]
 five-way readiness fact is derived from the seven chip-owned physical control assertions. -/
 theorem mulChip_rtypeGroundingData :
     RTypeChipGroundingData (mulChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := mulChip_rtypeMemoryInteractionShape
   viewClockBounds := mulChip_viewClockBounds
   timestampBounds := mulChip_activeTimestampBounds

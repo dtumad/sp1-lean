@@ -283,7 +283,7 @@ register facts are needed only to make the corresponding Sail reads succeed. -/
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun _ cols _ _ => advanceReady cols
-  advance := some (PLift.up advance)
+  advance := advance
 
 /-! ## Physical row view and the ECALL opcode exclusion -/
 

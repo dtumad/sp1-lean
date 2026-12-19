@@ -323,7 +323,6 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadDoubleChip_viewClockBounds
   · exact loadDoubleChip_timestampBounds
   · exact loadDoubleChip_isRam

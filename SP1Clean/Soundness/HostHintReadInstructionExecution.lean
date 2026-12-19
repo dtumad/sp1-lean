@@ -182,7 +182,6 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
       Semantics.SailConfigured current.sail := by
   have contracts := supportedChip_groundingContracts row.chip evidence.static.registered
   have guard := contracts.routingLocal witness.data row rfl evidence.static.constraints evidence.real _ evidence.decoded
-  have migrated : (row.toChipRow witness.data).kind.advance.isSome = true := contracts.migrated
   have memory := row.memoryChannelGuarantees_of_pullCurrency witness.data
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.1⟩)
   have inputs : DecodedRowOpenSoundnessInputs row witness.data :=
@@ -198,7 +197,7 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
   rw [sameState] at pc rom configured
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (row.ordinaryRowFacts witness.data).statePull) at pc
-  obtain ⟨next, _, effect⟩ := wiring.advance_at (ChipKind.advancePayload_of_migrated migrated)
+  obtain ⟨next, _, effect⟩ := wiring.advance_at (kind := row.chip.kind)
     evidence.real (evidence.static.chipSpec inputs) evidence.decoded ready before time pc rom configured
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.2⟩)
   have atPc : current.sail.regs.get? LeanRV64D.Register.PC =

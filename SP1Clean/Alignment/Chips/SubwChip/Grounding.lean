@@ -25,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- SUBW's chip-specific residue for the common R-type grounding constructor. -/
 theorem subwChip_rtypeGroundingData :
     RTypeChipGroundingData (subwChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := subwChip_rtypeMemoryInteractionShape
   viewClockBounds := subwChip_viewClockBounds
   timestampBounds := subwChip_activeTimestampBounds

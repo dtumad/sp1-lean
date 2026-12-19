@@ -24,7 +24,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Addw's residue for the shared immediate-capable ALU constructor. -/
 theorem addwChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (addwChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addwChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := addwChip_viewClockBounds
   timestampBounds := addwChip_activeTimestampBounds

@@ -454,7 +454,6 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadHalfChip_viewClockBounds
   · exact loadHalfChip_timestampBounds
   · exact loadHalfChip_isRam

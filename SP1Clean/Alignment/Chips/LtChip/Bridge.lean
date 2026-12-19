@@ -332,6 +332,6 @@ A row is register (`imm_c = 0`) or immediate (`imm_c = 1`); the consumer picks t
     ((cols.is_slt = 1 ∧ cols.is_sltu = 0) ∨ (cols.is_slt = 0 ∧ cols.is_sltu = 1)) ∧
     (rowView inp cols).adapter.op_a ≠ 0 ∧
     (cols.adapter.imm_c = 1 → cols.adapter.op_c_memory.prev_value = cols.adapter.op_c)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LtChip

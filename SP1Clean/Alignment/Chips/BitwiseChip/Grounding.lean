@@ -23,7 +23,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Bitwise's residue for the shared immediate-capable ALU constructor. -/
 theorem bitwiseChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (bitwiseChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := bitwiseChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := bitwiseChip_viewClockBounds
   timestampBounds := bitwiseChip_activeTimestampBounds

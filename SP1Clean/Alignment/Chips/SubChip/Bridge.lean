@@ -89,10 +89,7 @@ theorem rv64sub_eq_execute_RTYPE_pure (a b : BitVec 64) :
     RV64.sub b a = execute_RTYPE_pure a b rop.SUB := by
   simp [RV64.sub, execute_RTYPE_pure]
 
-/-- **`SubChip.advance`** — the per-Sub-row `try_step` lift (SC Phase 4), the second migrated chip: a thin
-adapter over `advance_of_rtype` with opcode `SUB` + the write-value identity `hval` (from `SubChip.Spec`'s
-gated `RV64.sub` conjunct via `rv64sub_eq_execute_RTYPE_pure`). Stated to match the `ChipKind.advance`
-obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks directly. -/
+/-- An active Sub row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -130,7 +127,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
   Cols := SubChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
+  advance := advance
 
 end SP1Clean.SubChip

@@ -657,7 +657,6 @@ private theorem storeWordChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeWordChip_viewClockBounds
   · exact storeWordChip_timestampBounds
   · exact storeWordChip_isRam

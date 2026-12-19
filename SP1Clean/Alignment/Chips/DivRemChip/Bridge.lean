@@ -466,6 +466,6 @@ are sourced from inputs `op_b_val`/`op_c_val`. Carries `Fact (2 ^ 24 < p)`. -/
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧
     (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.DivRemChip

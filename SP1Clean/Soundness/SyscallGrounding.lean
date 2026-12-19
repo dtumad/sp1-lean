@@ -54,7 +54,7 @@ itself needs only the state. -/
 `tl.start n`. -/
 theorem RowWiring.advance_at {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
@@ -94,7 +94,7 @@ theorem RowWiring.advance_at {kind : ChipKind p}
     rw [wiring.readTime mp hmp, htime] at hc
     exact (TimedGrounding.localValueAt_stepStart_iff htraj).mp hc
   rw [wiring.statePull_eq, pcBits_statePullOfView] at hpc
-  exact advance inp cols data program state real spec hcfg hrom hpc operands decode
+  exact kind.advance inp cols data program state real spec hcfg hrom hpc operands decode
     (ready state operands sourceA pulls)
 
 /-! ## Reading a step back out of the trajectory
@@ -107,7 +107,7 @@ ordinary chip's actual step when the trajectory's successor at a row is Sail's `
 The proof uses the registered `advance` payload and the actual Memory pulls and pushes. -/
 theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
@@ -128,7 +128,7 @@ theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
   intro hpull hcurr
   obtain ⟨n, state, htraj, htime, hpc, hrom, hcfg⟩ := hpull
   have hstartSucc := timeStep n htime
-  obtain ⟨s', hstep, heff⟩ := wiring.advance_at advance real spec decode ready htraj htime
+  obtain ⟨s', hstep, heff⟩ := wiring.advance_at (kind := kind) real spec decode ready htraj htime
     hpc hrom hcfg (fun mp hmp => ⟨(hcurr mp hmp).1, (hcurr mp hmp).2.2⟩)
   -- The selected trajectory agrees with Sail at this row's position.
   have hsucc : trajectory (n + 1) = some s' := by
@@ -230,7 +230,7 @@ theorem ordinaryStepFact_of_rowEffect {kind : ChipKind p}
 this row's successor equation and eight-tick duration are needed. -/
 theorem ordinaryFrameFact_of_advanceOnTrajectory {kind : ChipKind p}
     {inp : kind.Inputs (ZMod p)} {cols : kind.Cols (ZMod p)} {rf : Semantics.RowFacts p}
-    (wiring : RowWiring (kind.view inp cols) rf) (advance : kind.AdvancePayload)
+    (wiring : RowWiring (kind.view inp cols) rf)
     {data : ProverData (ZMod p)} {program : GuestProgram}
     (real : (kind.view inp cols).is_real = 1)
     (spec : kind.chipSpec inp cols data)
@@ -248,7 +248,7 @@ theorem ordinaryFrameFact_of_advanceOnTrajectory {kind : ChipKind p}
   intro hpull hcurr loc v hpush hvalAt
   obtain ⟨n, state, htraj, htime, hpc, hrom, hcfg⟩ := hpull
   have hstartSucc := timeStep n htime
-  obtain ⟨s', hstep, heff⟩ := wiring.advance_at advance real spec decode ready htraj htime
+  obtain ⟨s', hstep, heff⟩ := wiring.advance_at (kind := kind) real spec decode ready htraj htime
     hpc hrom hcfg (fun mp hmp => ⟨(hcurr mp hmp).1, (hcurr mp hmp).2.2⟩)
   have hsucc : trajectory (n + 1) = some s' := by
     rw [step n htime, htraj, Option.bind_some]

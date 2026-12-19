@@ -302,6 +302,6 @@ opcode `Σ is_b*·k`; `commit = .noWrite` (no destination write). `advance` is t
   advanceReady := fun _inp cols _ s =>
     ∀ idx : BitVec 5, (idx.toNat : ZMod p) = cols.adapter.op_a →
       s.get_reg? idx = some (Word.toBitVec64 cols.adapter.op_a_memory.prev_value)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.BranchChip
