@@ -1201,7 +1201,7 @@ theorem mulLowerProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (mulProgram selectors ir B C false).eval env
       = populateMulLower vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨hqw, hcw⟩ := mulOperandEvals selectors env B C vB vC hWB hWC hUB hUC
-  have hinner := MulOperation.populateFEWW_eval env (quotCompFE selectors B C) (compF selectors C) 0 0 0
+  have hinner := MulOperation.populateFEW_eval env (quotCompFE selectors B C) (compF selectors C) 0 0 0
     (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))) (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors))) 0 0 0
     hqw hcw rfl rfl rfl (populateQuotComp_isU64 vB vC _) (cComp_isU64 hUC _)
     (Or.inl rfl) (Or.inl rfl) (by simp)
@@ -1229,7 +1229,7 @@ theorem mulUpperProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     rcases hf02 with h | h
     · simp [h]
     · simp [h, ZMod.val_one]
-  have hinner := MulOperation.populateFEWW_eval env (quotCompFE selectors B C) (compF selectors C)
+  have hinner := MulOperation.populateFEW_eval env (quotCompFE selectors B C) (compF selectors C)
     ((flagF selectors 0 : Witgen.FExpr (ZMod p)) + flagF selectors 2) 0 0
     (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))) (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))
     ((selectorFlags (Eval.eval env.toEnvironment selectors))[0] + (selectorFlags (Eval.eval env.toEnvironment selectors))[2]) 0 0
