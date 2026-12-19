@@ -52,6 +52,13 @@ def claim : ElfBootClaim where
   output := [42]
   commitments := BootExecution.claim.commitments
 
+/-- Only the event limit changes for this guest. The loader and its byte arrays
+are irrelevant when establishing the public budget. -/
+theorem claim_limits :
+    claim.limits = {Export.InstalledAssembly.fixedProviderPreset with events := 18} := by
+  unfold claim
+  rfl
+
 -- Distinguish compilation failure from an invalid compiler output.
 private def checked? (c : ElfBootClaim) (hints : List Bytes) : Option Bool :=
   (Export.ElfBoot.compile? c hints).map (Export.ElfBoot.check c)

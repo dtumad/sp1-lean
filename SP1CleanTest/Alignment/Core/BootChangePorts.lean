@@ -1,5 +1,6 @@
 module
 
+meta import SP1Clean.Export.BootChangePorts
 public import SP1Clean.Export.BootChangePorts
 
 /-! # Changed-word pulls on one fixed verifier layout -/
@@ -11,7 +12,7 @@ open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1
 
 private def wires : Var (Opening 3) SP1Field := varFromOffset (Opening 3) 0
 
-private def inspect (words : Opening 3 SP1Field) : Nat × Nat × SP1Field × SP1Field :=
+def inspect (words : Opening 3 SP1Field) : Nat × Nat × SP1Field × SP1Field :=
   let env := Environment.fromArray (toElements words).toArray (.empty SP1Field)
   let ledger := (ports wires).map (AbstractInteraction.eval env)
   let total (q : MemLoc) := balanceOf ledger (pullKey q).msg

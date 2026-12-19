@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.BootRamTarget
+meta import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1CleanTest.Alignment.Core.LocalAssertion
 public import SP1Clean.Export.BootRamTarget
 import ToClean.Air.EnsembleCheck
@@ -17,7 +19,7 @@ namespace SP1CleanTest.Core.BootRamTarget
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export
 open SP1Clean.Export.BootRamShape
 
-private def edit (v : SP1Field) : BootRamBytes.Input 1 SP1Field :=
+def edit (v : SP1Field) : BootRamBytes.Input 1 SP1Field :=
   let old := ((BootChangeSource.bank zeroSnapshot)[32]!).2
   let bytes : BootRamBytes.Witness SP1Field :=
     ⟨PrivateRamByte.populateWindow 0, Vector.replicate 8 0, #v[0, v, 0, 0, 0, 0, 0, 0]⟩

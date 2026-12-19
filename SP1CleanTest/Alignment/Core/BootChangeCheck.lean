@@ -1,5 +1,7 @@
 module
 
+meta import SP1Clean.Export.BootChangeCheck
+meta import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1CleanTest.Alignment.Core.LocalAssertion
 public import SP1Clean.Export.BootChangeCheck
 import ToClean.Air.EnsembleCheck
@@ -40,7 +42,7 @@ private def low : Entry SP1Field := live (.ram 0, 27)
 private def last : Entry SP1Field := live (.ram (BitVec.ofNat 61 (2^45 - 1)), 13)
 private def vacancy : Entry SP1Field := encodeSlot none
 
-private def opening (first : Entry SP1Field) : Input 4 SP1Field :=
+def opening (first : Entry SP1Field) : Input 4 SP1Field :=
   ((#v[first, vacancy, reg, low], intervals), #v[vacancy, reg, low, first])
 
 -- Unsorted edits include the last aligned word and RAM zero with the same

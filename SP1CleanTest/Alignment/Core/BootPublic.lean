@@ -21,12 +21,13 @@ open SP1Clean.Export.BootExecution SP1Clean.Export.BootTables
 @[expose] def policy : Packed.Policy := fun _ => layout
 
 theorem budget : claim.limits.LE InstalledAssembly.fixedProviderPreset := by
+  rw [claim_limits]
   unfold ResourceLimits.LE
   decide
 
 private theorem safe (c : BootClaim) (same : c.limits = claim.limits) : layout.Safe c := by
   unfold SP1Clean.Export.BootExecution.Layout.Safe
-  rw [same]
+  rw [same, claim_limits]
   simp only [layout, BootExecution.slotBudget, Vector.getElem_ofFn, Vector.toList_ofFn, List.forall_mem_ofFn_iff]
   refine ⟨by decide, by decide, by decide, by decide, by decide, ?_⟩
   intro i

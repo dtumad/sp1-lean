@@ -1,5 +1,8 @@
 module
 
+meta import SP1Clean.Export.BootPayloadTerminal
+meta import SP1Clean.Export.BootQueueTerminal
+meta import SP1CleanTest.Alignment.Core.LocalAssertion
 import SP1Clean.Export.BootPayloadTerminal
 public import SP1Clean.Export.BootQueueTerminal
 import SP1CleanTest.Alignment.Core.LocalAssertion
@@ -34,7 +37,7 @@ example : addition (SP1Prime - 1) 3 2 = false := by native_decide
 example : addition (2^48 - 1) 1 0 = false := by native_decide
 
 -- The semantic statement rejects this wrapped total even with arbitrary slack and carries.
-example : ¬ BootTotals.Delta BootWordCheck.coordinate AddressSum.Spec (SP1Prime-1) 0
+theorem rejects_field_wrap : ¬ BootTotals.Delta BootWordCheck.coordinate AddressSum.Spec (SP1Prime-1) 0
     [0] [((SP1Prime-1 : Nat) : SP1Field), 3] (Address.ofNat 2) := by
   have h := BootTotals.delta_iff (limit := SP1Prime-1) (base := 0) (result := SP1Prime+2)
     (ds := [0]) (cs := [SP1Prime-1, 3]) (by decide) (by decide)

@@ -1,5 +1,9 @@
 module
 
+meta import SP1Clean.Export.BootSlotProjection
+meta import SP1Clean.Export.BootSnapshotCounts
+meta import SP1Clean.Export.BootTableRows
+meta import ToClean.Air.BalanceScan
 public import SP1Clean.Export.BootSlotProjection
 public import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootTableRows
@@ -70,7 +74,7 @@ structure BranchRow where
   cells : Array (ZMod SP1Prime)
   selector : Nat
 
-private def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchRow := do
+def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchRow := do
   let table ← w.rows.tables.find? (·.component.circuit.name == "sp1.native.branch")
   let input : Var BranchChip.Inputs (ZMod SP1Prime) := varFromOffset BranchChip.Inputs 0
   let .var selector := input.isBeq | none
