@@ -46,10 +46,12 @@ theorem release_fits {c : BootClaim} (w : OpenedWitness c) (checked : w.native.c
     apply Nat.clog_mono_right
     exact rows.trans (by change 2 * _ + 1 ≤ 2 * live + 1; omega)
   refine ⟨?_,?_,PrivateRamPublications.requests_length_le _⟩
-  · change (StaticTable.fundedMembershipPorts MemoryIntervalRow ram).length ≤ _
+  · rw [OpenedWitness.toHintOpening_ramPorts]
+    change (StaticTable.fundedMembershipPorts MemoryIntervalRow ram).length ≤ _
     refine (List.length_filter_le ..).trans ?_
     simpa only [StaticTable.membershipPorts,List.length_map] using ports
-  · apply (MemorySnapshot.openPatch?_isSome ..).mpr
+  · rw [OpenedWitness.toHintOpening_endpoint]
+    apply (MemorySnapshot.openPatch?_isSome ..).mpr
     have changes := MemorySnapshot.changes_length_le_support c.image.memorySnapshot t.sail.memorySnapshot
     change _ ≤ 32 + _ + (t.sail.memory.supportBelow (2^48)).card at changes
     exact changes.trans (Nat.add_le_add_left liveBound _)

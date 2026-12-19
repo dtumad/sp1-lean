@@ -11,7 +11,7 @@ component identities and signed balances. The replacement proof accounts for eve
 and the original public header when Clean derives the canonical prover data again.
 -/
 
-@[expose] public section
+public section
 
 namespace Air.Flat
 
@@ -32,13 +32,13 @@ theorem Table.Replacement.keep (t : Table F) (ok : t.Constraints) : t.Replacemen
 
 namespace EnsembleWitness
 variable (w : EnsembleWitness ens) (tables : Fin w.tables.length → Table F)
-  (rs : ∀ i : Fin w.tables.length, (w.tables[i.val]).Replacement (tables i))
+  (rs : ∀ i : Fin w.tables.length, (w.tables.get i).Replacement (tables i))
 
 private theorem replacement_map {A : Type*} (f : Table F → A)
-    (same : ∀ i, f (tables i) = f w.tables[i.val]) :
+    (same : ∀ i, f (tables i) = f (w.tables.get i)) :
     (List.ofFn tables).map f = w.tables.map f := by
   calc
-    _ = List.ofFn (fun i : Fin w.tables.length => f w.tables[i.val]) := by
+    _ = List.ofFn (fun i : Fin w.tables.length => f (w.tables.get i)) := by
       rw [List.map_ofFn]
       exact congrArg List.ofFn (funext same)
     _ = _ := (List.ofFn_getElem_eq_map w.tables f)
@@ -60,7 +60,7 @@ theorem refillTables_heights : (refillTables w tables rs).heights = w.heights :=
   have eqn := congrArg (List.map List.length) (refillTables_arrays w tables rs)
   unfold EnsembleWitness.heights
   simpa only [List.map_map,Function.comp_def,List.map_ofFn,funext (fun i => (rs i).height),
-    List.ofFn_getElem_eq_map] using eqn
+    List.get_eq_getElem, List.ofFn_getElem_eq_map] using eqn
 
 /-- Lookup-free rows keep their constraints in the replacement's canonical prover-data environment. -/
 theorem refillTables_constraints (free : LookupFree ens.tables) : (refillTables w tables rs).Constraints := by

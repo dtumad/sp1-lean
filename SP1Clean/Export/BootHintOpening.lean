@@ -70,9 +70,11 @@ private theorem tableCount {c : BootClaim} (w : Witness c) : w.rows.tables.lengt
 private def Witness.tableAt {c : BootClaim} (w : Witness c) (i : Fin 130) : Table SP1Field :=
   w.rows.tables[i.val]'(by rw [tableCount w]; exact i.isLt)
 
-/-- The full physical tables at positions 86, 87 and 123 in the native registry. -/
+/-- Read the node, word and suffix tables from their registered slots. -/
 @[expose] def Witness.hintTables {c : BootClaim} (w : Witness c) : Providers.Tables :=
-  ⟨w.tableAt 86,w.tableAt 87,w.tableAt 123⟩
+  let ctx := context c w.hints w.target
+  ⟨(hintNodeSlot ctx).table w.rows, (hintSourceSlot ctx).table w.rows,
+    (hintSuffixSlot ctx).table w.rows⟩
 
 private theorem installed {c : BootClaim} (w : Witness c) :
     w.hintTables.Installed (c.publicInputs.hints ++ w.hints) :=
@@ -263,6 +265,14 @@ def OpenedWitness.toHintOpening {c : BootClaim} (opened : OpenedWitness c) (n b 
   ⟨Providers.ofTables (hintCapacity n b k) (c.publicInputs.hints ++ w.hints) w.hintTables,
     opened.endpoint, w.registerCounts,
     BootRamLedger.ofWitness opened, collect fun i => (w.tableAt i).table⟩
+
+/-- The hint encoding retains the submitted endpoint. -/
+theorem OpenedWitness.toHintOpening_endpoint {c : BootClaim} (w : OpenedWitness c) (n b k : Nat) :
+    (w.toHintOpening n b k).endpoint = w.endpoint := by rfl
+
+/-- The RAM ports are the funded occurrences in the original physical table. -/
+theorem OpenedWitness.toHintOpening_ramPorts {c : BootClaim} (w : OpenedWitness c) (n b k : Nat) :
+    (w.toHintOpening n b k).ramPorts = BootRamLedger.ofWitness w := by rfl
 
 /-- Encoding preserves every cell before the first reconstructed provider. -/
 theorem OpenedWitness.prefix_cells {c : BootClaim} (w : OpenedWitness c) (n b k : Nat) (i : Fin 86) :
