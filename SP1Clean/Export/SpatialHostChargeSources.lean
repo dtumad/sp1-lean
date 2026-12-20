@@ -69,7 +69,7 @@ private theorem hint_emissions (w : EnsembleWitness (sources ctx)) :
         (fun r => (chargeChannel (names ctx)).pushedIfValue r.2 r.1) := by
   let t := (hintMeter ctx).table w
   let old := (hintSlot ctx).table (sourceBase ctx w)
-  have cells : old.table = t.table := sourceBase_rows ctx w (hintSlot ctx).index
+  have cells : old.table = t.table := (sourceLayout ctx).rows w (hintSlot ctx).index
   change t.interactionsWith (chargeChannel (names ctx)).toRaw = (old.table.map _).map _
   simp only [Table.interactionsWith,List.map_map,Function.comp_def,cells]
   rw [List.map_eq_flatMap]
@@ -85,7 +85,7 @@ private theorem read_emissions (w : EnsembleWitness (sources ctx)) :
         (fun r => (chargeChannel (names ctx)).pushedIfValue r.2 r.1) := by
   let t := (readMeter ctx).table w
   let old := (dispatchSlot ctx).table (sourceBase ctx w)
-  have cells : old.table = t.table := sourceBase_rows ctx w (dispatchSlot ctx).index
+  have cells : old.table = t.table := (sourceLayout ctx).rows w (dispatchSlot ctx).index
   change t.interactionsWith (chargeChannel (names ctx)).toRaw = ((old.table.map _).map _).map _
   simp only [Table.interactionsWith,List.map_map,Function.comp_def,cells]
   rw [List.map_eq_flatMap]

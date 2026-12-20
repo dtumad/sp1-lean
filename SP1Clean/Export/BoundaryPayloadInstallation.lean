@@ -88,7 +88,7 @@ attribute [local irreducible] HintPeaks.assembly atPosition publisher
 
 /-- The original table order with the six fresh channel names and all thirteen publishers. -/
 @[expose] def marked : Ensemble SP1Field SP1PublicIO :=
-  let old := Machine.registerChannels (prior ctx) channels
+  let old := Ensemble.registerChannels (prior ctx) channels
     (by change (names.map HintPeaks.NewName.text).Nodup; decide) (channels_fresh ctx)
   { old with
     tables := (prior ctx).tables.mapIdx (decorate ctx)
@@ -135,7 +135,7 @@ theorem extra_registered {t : Component SP1Field} (member : t ∈ extra ctx) : t
 
 /-- The physical ensemble checking signed boundary payload changes at semantic cuts. -/
 @[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
-  Machine.appendTables (marked ctx) (extra ctx) (by rw [extra_names]; decide) (by
+  Ensemble.appendTables (marked ctx) (extra ctx) (by rw [extra_names]; decide) (by
       intro a newMem oldMem
       rw [extra_names] at newMem
       have known : a ∈ names.map HintPeaks.NewName.text := by

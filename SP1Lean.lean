@@ -14,7 +14,6 @@ public import SP1Clean.Export.CumulativeStatement
 public import SP1Clean.Export.PrivateHintSource
 public import SP1Clean.FormalModel.Contracts.StockGlobalSum
 public import SP1Clean.FormalModel.TraceGen.ClockBridge
-public import SP1Clean.Machine.Assembly.Extension
 public import SP1Clean.Machine.Inventory.ProviderTableId
 public import SP1Clean.Machine.Ledger.BalanceBridge
 public import SP1Clean.Machine.Ledger.CleanLedger

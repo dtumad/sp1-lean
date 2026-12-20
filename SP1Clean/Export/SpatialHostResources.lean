@@ -111,47 +111,44 @@ theorem retained : Ensemble.SameRows (fun ch => ch ≠ (chargeChannel (names ctx
   exact Ensemble.SameRows.ofReplacement _ (prefixHint ctx) (HintSource.sameRows (names ctx)).symm
     (hint_channels ctx (readPrefix ctx) (prefixHint ctx) (List.mem_cons_of_mem _ List.mem_cons_self))
 
+/-- Both clocked sources keep the same registered ledgers. Compose the decorations
+before rebuilding the shared data so each original table is restored once. -/
+theorem sourceLayout : Ensemble.SameRows (fun ch => ch ∈ (base ctx).channels) (base ctx) (sources ctx) :=
+  (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).trans
+    ((retained ctx).restrict fun ch old => (CumulativeInstallation.old_distinct (base ctx) ch old).1)
+
+/-- Restore both publishers and remove the shared counter tables. -/
+theorem stage : Ensemble.StageProjection (base ctx) (sources ctx) (assembly ctx)
+    (fun ch => ch ∈ (base ctx).channels) (CumulativeInstallation.extra (base ctx) (limits ctx) (by decide)) where
+  preserved := sourceLayout ctx
+  appended := appended ctx
+  registered := fun _ h => List.mem_cons_of_mem _ (List.mem_cons_of_mem _ h)
+  retained := fun _ h => h
+  silent := CumulativeInstallation.suffix_silent (base ctx)
+
 /-- Recover the original 121 tables from both clocked source decorations. -/
 @[expose] def sourceBase (w : EnsembleWitness (sources ctx)) : EnsembleWitness (base ctx) :=
-  (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).transport ((retained ctx).transport w)
+  (sourceLayout ctx).transport w
 
-theorem sourceBase_rows (w : EnsembleWitness (sources ctx)) (i : Fin (base ctx).tables.length) :
-    ((sourceBase ctx w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
-      (w.tables[i.val]'(by
-        rw [← w.same_length]
-        exact Nat.lt_of_lt_of_eq (Nat.lt_of_lt_of_eq i.isLt (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).length) (retained ctx).length)).table := by
-  let read := CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)
-  let j : Fin (readPrefix ctx).tables.length := ⟨i.val,Nat.lt_of_lt_of_eq i.isLt read.length⟩
-  exact (read.rows ((retained ctx).transport w) i).trans ((retained ctx).rows w j)
-
-/-- The original event-counted witness consists of the very same source arrays. -/
+/-- The projected witness uses the original source arrays. -/
 @[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (base ctx) :=
-  sourceBase ctx ((appended ctx).project w)
+  (stage ctx).project w
 
 /-- Every authentic old array survives both source decorations. -/
 theorem project_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).tables.length) :
     ((project ctx w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
-      (w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt.trans_le ((withEventCounter_count ctx).le.trans (by decide)))).table := by
-  let read := CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)
-  let pre := (appended ctx).project w
-  let old := (retained ctx).transport pre
-  let j : Fin (readPrefix ctx).tables.length := ⟨i.val,Nat.lt_of_lt_of_eq i.isLt read.length⟩
-  exact (read.rows old i).trans ((retained ctx).project_rows (appended ctx) w j)
+      (w.tables[i.val]'(by rw [← w.same_length,table_count]; exact i.isLt.trans_le ((withEventCounter_count ctx).le.trans (by decide)))).table :=
+  (stage ctx).rows w i
 
 /-- Earlier ledgers retain their complete ordered lists, including every disabled occurrence. -/
 theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
-    (project ctx w).interactionsWith ch = w.interactionsWith ch := by
-  rw [project,sourceBase,(CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).ledger _ ch old,
-    (retained ctx).ledger _ ch (CumulativeInstallation.old_distinct (base ctx) ch old).1]
-  exact ((appended ctx).ledger_of_silent w ch (CumulativeInstallation.suffix_silent (base ctx) ch old)).symm
+    (project ctx w).interactionsWith ch = w.interactionsWith ch :=
+  (stage ctx).ledger w ch old
 
 /-- All 121 original row constraints survive both erasures and the removal of the shared arithmetic. -/
-theorem project_constraints (w : EnsembleWitness (assembly ctx)) (checked : w.Constraints) : (project ctx w).Constraints := by
-  let read := CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)
-  have before : LookupFree (base ctx).tables := by
+theorem project_constraints (w : EnsembleWitness (assembly ctx)) (checked : w.Constraints) : (project ctx w).Constraints :=
+  (stage ctx).constraints w (by
     unfold base withEventCounter
-    exact ProgramCounterInstallation.assembly_lookupFree (SpatialReads.assembly ctx) ctx.image (programSlot ctx) ctx.limits.events (spatial_lookupFree ctx)
-  exact read.constraints _ ((retained ctx).constraints _ ((appended ctx).constraints w
-    ((retained ctx).lookupFree (read.lookupFree before)) checked))
+    exact ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)) checked
 
 end SP1Clean.Export.NativeShard.SpatialReads.HostResources

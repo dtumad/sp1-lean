@@ -41,9 +41,9 @@ theorem checkExecution_iff (w : EnsembleWitness (assembly ctx)) (candidate : Lis
         ExecutionPath (FormalModel.Shard.policy SP1Prime ctx.image) ctx.image.program ctx.source.realize candidate ctx.target.realize := by
   let peaks := project ctx w
   let base := HintPeaks.project ctx peaks
-  have first := (preserved ctx).project_rows (appended ctx) w
+  have first := (stage ctx).rows w
     ⟨(publisherIndex (.host .ecall)).val,by rw [HintPeaks.table_count]; decide⟩
-  have second := (HintPeaks.preserved ctx).project_rows (HintPeaks.appended ctx) peaks
+  have second := (HintPeaks.stage ctx).rows peaks
     (TableSlot.ofGetElem? (HostResources.ecall_at ctx)).index
   have eq : ((TableSlot.ofGetElem? (HostResources.ecall_at ctx)).table base).table =
       ((TableSlot.ofGetElem? (ecall_at ctx)).table w).table := second.trans first

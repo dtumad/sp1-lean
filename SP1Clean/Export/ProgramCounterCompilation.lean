@@ -149,10 +149,10 @@ theorem own_ledger (limit : ℕ) :
 
 /-- Every old signed ledger survives on these same compiled rows. -/
 theorem prior_ledger (limit : ℕ) (ch : RawChannel SP1Field) (reg : ch ∈ base.channels) :
-    (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch := by
-  exact (appended base image slot limit).extend_ledger_of_silent (decoration base image slot).symm w
+    (compile base image slot w limit).interactionsWith ch = w.interactionsWith ch :=
+  (stage base image slot (limit := limit)).extend_ledger w
     [WeightedCounter.table (name base) limit (weights base image slot w).sum w.data]
-    (budget_registered base image slot w limit) ch reg (suffix_silent base limit ch reg)
+    (budget_registered base image slot w limit) ch reg
 
 /-- The bounded counter and its ROM decoration preserve a lookup-free package. -/
 theorem assembly_lookupFree (limit : ℕ) (free : LookupFree base.tables) :

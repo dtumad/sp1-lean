@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.HintOccupancyProjection
-import ToClean.Air.AppendedBuild
 
 /-! # Projecting the signed payload verifier onto the same native execution
 
@@ -91,7 +90,7 @@ theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ 
 end
 
 /-- The extension keeps the original rows and is silent on the retained channels. -/
-theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+theorem stage : Ensemble.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx

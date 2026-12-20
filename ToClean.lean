@@ -32,7 +32,8 @@ public import ToClean.Air.EnsembleWiring
 public import ToClean.Air.RowConstraints
 public import ToClean.Air.RowProjection
 public import ToClean.Air.EnsembleProjection
-import ToClean.Air.EnsembleRelabel
+public import ToClean.Air.EnsembleRelabel
+public import ToClean.Air.StageProjection
 public import ToClean.Air.TableLedgerSlices
 public import ToClean.Air.TableWindow
 import ToClean.Air.AppendedTables
@@ -135,7 +136,6 @@ public import ToClean.Air.BuiltRowSuffix
 public import ToClean.Air.LookupFree
 public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
-public import ToClean.Air.RelabelInverse
 public import ToClean.Air.TableReadback
 public import ToClean.Air.UnitBalance
 public import ToClean.Air.TransitionView

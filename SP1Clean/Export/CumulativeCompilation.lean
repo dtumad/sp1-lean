@@ -45,6 +45,11 @@ inventory to a single committed prover-data store. -/
   (appended base slot #v[limit] (by decide)).extend ((retained base slot).symm.transport w)
     (suffix base slot w limit) (by exact suffix_components base slot w limit)
 
+/-- Erasing the counters after compilation restores the original canonical witness. -/
+theorem project_compile (limit : ℕ) : project base slot (compile base slot w limit) = w :=
+  (stage base slot (limits := #v[limit]) (fits := by decide)).project_extend w
+    (suffix base slot w limit) (suffix_components base slot w limit)
+
 /-- Every old channel keeps its ordered interaction list from any table index onward. -/
 theorem compile_tail (limit : ℕ) (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) (start : ℕ) :
     ((compile base slot w limit).tables.drop start).flatMap (·.interactionsWith ch) =
@@ -74,9 +79,9 @@ theorem compile_ledger (limit : ℕ) (ch : RawChannel (ZMod p)) :
   Ensemble.AppendedTables.extend_ledger ..
 
 theorem compile_prior (limit : ℕ) (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
-    (compile base slot w limit).interactionsWith ch = w.interactionsWith ch := by
-  exact (appended base slot #v[limit] (by decide)).extend_ledger_of_silent (retained base slot).symm w
-    (suffix base slot w limit) (suffix_components base slot w limit) ch old (suffix_silent base ch old)
+    (compile base slot w limit).interactionsWith ch = w.interactionsWith ch :=
+  (stage base slot (limits := #v[limit]) (fits := by decide)).extend_ledger w
+    (suffix base slot w limit) (suffix_components base slot w limit) ch old
 
 /-- The checked local addition and terminal obligations hold on every actual suffix row. -/
 theorem suffix_valid (limit : ℕ) (width : activeReads (readSource base slot w) < 2^48)

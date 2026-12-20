@@ -33,11 +33,7 @@ theorem originalObserver_valid (w : EnsembleWitness (withEventCounter ctx)) (che
     (originalObserver w).Constraints ∧ (originalObserver w).InteractionsFit .logUp ∧ DeclarationsOpen (originalObserver w) := by
   let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
   let dec := declarationsOf prior
-  have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
-  have sized : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit (ProgramCounterInstallation.project_fit _ _ _ w fit))
-  have paid : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance (ProgramCounterInstallation.project_balance _ _ _ w raw))
+  obtain ⟨ok,sized,paid⟩ := eventDeclarations_valid w checked fit raw
   exact ⟨(declarationLayout ctx).constraints dec (observer_lookup_free ctx) ok,projectObserver_fit dec sized,projectObserver_open dec paid⟩
 
 /-- Each of the nineteen observation roles is read from its original physical row arrays
@@ -67,8 +63,8 @@ theorem observer_dispatch_arrays (w : EnsembleWitness (assembly ctx)) :
 private theorem dispatcher_arrays (w : EnsembleWitness (withEventCounter ctx)) :
     ((slot ctx.image ctx.source ctx.target _ 8).table (observed (originalObserver w))).table = ((eventDispatchSlot ctx).table w).table := by
   let orig := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
-  exact (observer_dispatch_arrays orig).trans (ProgramCounterInstallation.project_rows (assembly ctx) ctx.image
-    (programSlot ctx) w ⟨106,by rw [table_count]; decide⟩)
+  exact (observer_dispatch_arrays orig).trans ((ProgramCounterInstallation.stage (assembly ctx) ctx.image
+    (programSlot ctx)).rows w ⟨106,by rw [table_count]; decide⟩)
 
 /-- All gated rows supplied to the new accounting mechanism are exactly the observer's
 original physical dispatcher inputs, independent of data-store projection. -/
@@ -124,9 +120,7 @@ theorem cumulativeWitness_soundness (w : EnsembleWitness (withCumulativeResource
   let slot := eventDispatchSlot ctx
   let old := CumulativeInstallation.project base slot w
   have free := ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events (endpoint_lookup_free ctx)
-  have ok := CumulativeInstallation.project_constraints base slot w free checked
-  have room := CumulativeInstallation.project_fit base slot w fit
-  have paid := CumulativeInstallation.project_balance base slot w raw
+  obtain ⟨ok,room,paid⟩ := (CumulativeInstallation.stage base slot).valid w free checked fit raw
   obtain ⟨events,facts,count,reads⟩ := eventWitness_soundness old ok room paid
   have same := (original_read_work old ok room paid).1
   have limit := CumulativeInstallation.project_read_bound base slot ctx.limits.readBytes w free checked fit raw

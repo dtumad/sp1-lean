@@ -53,7 +53,7 @@ theorem extra_silent (ch : RawChannel SP1Field) (mem : ch ∈ (prior ctx).channe
     simp [ticket,occ]
 
 /-- The extension keeps the original rows and is silent on the retained channels. -/
-theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+theorem stage : Ensemble.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ nodeTicket.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx

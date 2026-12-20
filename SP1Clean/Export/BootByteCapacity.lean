@@ -24,7 +24,7 @@ private theorem fundedByteHeight (ctx : InstalledAssembly.Context) (w : Ensemble
   let counted := accountReads w
   let paid := ByteFunding.replace ctx counted typed
   let i : Fin (base ctx).tables.length := ⟨32 + j.val,by rw [withEventCounter_count]; omega⟩
-  have cells := CumulativeInstallation.project_rows (base ctx) (dispatchSlot ctx) paid i
+  have cells := (CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).rows paid i
   have hp : 32 + j.val < paid.tables.length := by rw [← paid.same_length,withCumulativeResources_count]; omega
   have hi : counted.heights.length = 123 := by
     change (counted.tables.map Table.length).length = 123

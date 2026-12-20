@@ -2,6 +2,7 @@ module
 
 public import ToClean.Air.ComponentReplacement
 public import ToClean.Air.AppendedTables
+import ToClean.Air.EnsembleCells
 
 /-! # Transporting physical witnesses between row-preserving ensembles
 
@@ -30,6 +31,14 @@ theorem Component.SameRows.symm {keep : RawChannel F → Prop} {a b : Component 
     (same : Component.SameRows keep a b) : Component.SameRows keep b a :=
   ⟨same.name.symm, same.width.symm, same.fixed.symm, same.constraints.symm, same.lookups.symm,
    fun ch h => (same.interactions ch h).symm⟩
+
+/-- Row-preserving publisher changes compose on any common set of channels. -/
+theorem Component.SameRows.trans {keep : RawChannel F → Prop} {a b c : Component F}
+    (first : Component.SameRows keep a b) (second : Component.SameRows keep b c) :
+    Component.SameRows keep a c :=
+  ⟨first.name.trans second.name, first.width.trans second.width, first.fixed.trans second.fixed,
+    first.constraints.trans second.constraints, first.lookups.trans second.lookups,
+    fun ch h => (first.interactions ch h).trans (second.interactions ch h)⟩
 
 /-- Preserve any subset of the channels covered by a row equivalence. -/
 theorem Component.SameRows.restrict {keep selected : RawChannel F → Prop} {a b : Component F}
@@ -85,6 +94,19 @@ variable {keep : RawChannel F → Prop} {a b : Ensemble F Public} (same : Ensemb
 include same in
 theorem symm : Ensemble.SameRows keep b a :=
   ⟨same.length.symm, same.verifier.symm, fun i => (same.slot ⟨i.val, same.length.symm ▸ i.isLt⟩).symm⟩
+
+include same in
+/-- Restrict the ledgers preserved at every position. -/
+theorem restrict {selected : RawChannel F → Prop} (subset : ∀ ch, selected ch → keep ch) :
+    Ensemble.SameRows selected a b :=
+  ⟨same.length, same.verifier, fun i => (same.slot i).restrict subset⟩
+
+include same in
+/-- Combine two in-place changes into one transport on the original arrays. -/
+theorem trans {c : Ensemble F Public} (next : Ensemble.SameRows keep b c) :
+    Ensemble.SameRows keep a c :=
+  ⟨same.length.trans next.length, same.verifier.trans next.verifier,
+    fun i => (same.slot i).trans (next.slot ⟨i.val, same.length ▸ i.isLt⟩)⟩
 
 include same in
 private theorem map_eq {α : Type*} (f : Component F → α)
@@ -157,6 +179,11 @@ theorem arrays (w : EnsembleWitness b) : (same.transport w).tables.map Table.tab
     simp only [List.getElem_map]
     exact same.rows w ⟨i,inside⟩
 
+/-- Undoing a relabeling restores the entire witness, including its canonical data. -/
+theorem transport_symm (w : EnsembleWitness a) : same.transport (same.symm.transport w) = w :=
+  EnsembleWitness.eq_of_cells ((same.publicInput _).trans (same.symm.publicInput w))
+    ((same.arrays _).trans (same.symm.arrays w))
+
 /-- A component rebuilt from a transported slot agrees with the physical source table
 when it restores the component registered there and retains the physical rows and data. -/
 theorem reattach {old new : Component F} (left : TableSlot a.tables old) (right : TableSlot b.tables new)
@@ -186,12 +213,8 @@ theorem attach {old new : Component F} (left : TableSlot a.tables old) (right : 
 
 /-- Transport preserves the full vector of physical heights, including empty and padded tables. -/
 theorem heights (w : EnsembleWitness b) : (same.transport w).heights = w.heights := by
-  apply List.ext_getElem
-  · simp only [EnsembleWitness.heights, List.length_map, ← EnsembleWitness.same_length, same.length]
-  · intro i left right
-    have bound : i < a.tables.length := by
-      simpa only [EnsembleWitness.heights, List.length_map, ← EnsembleWitness.same_length] using left
-    simpa only [EnsembleWitness.heights, List.getElem_map] using congrArg List.length (same.rows w ⟨i, bound⟩)
+  simpa only [EnsembleWitness.heights, List.map_map, Function.comp_def] using
+    congrArg (List.map List.length) (same.arrays w)
 
 theorem constraints (w : EnsembleWitness b) (checked : w.Constraints) : (same.transport w).Constraints := by
   apply w.projectPrefix_constraints_of _ _ _ _ checked

@@ -54,13 +54,13 @@ private theorem ordered_rows (w : EnsembleWitness (Payload.assembly ctx)) (i : F
   let event := CumulativeInstallation.project (SpatialReads.withEventCounter ctx) (SpatialReads.dispatchSlot ctx) read
   have orderedRows := (SpatialReads.appended ctx).rows (projectSpatial ctx read)
     ⟨i.val,by rw [OrderedGaps.table_count]; exact i.isLt⟩
-  have eventRows := ProgramCounterInstallation.project_rows (SpatialReads.assembly ctx) ctx.image (SpatialReads.programSlot ctx) event
+  have eventRows := (ProgramCounterInstallation.stage (SpatialReads.assembly ctx) ctx.image (SpatialReads.programSlot ctx)).rows event
     ⟨i.val,by rw [SpatialReads.table_count]; omega⟩
-  have readRows := CumulativeInstallation.project_rows (SpatialReads.withEventCounter ctx) (SpatialReads.dispatchSlot ctx) read
+  have readRows := (CumulativeInstallation.stage (SpatialReads.withEventCounter ctx) (SpatialReads.dispatchSlot ctx)).rows read
     ⟨i.val,by rw [SpatialReads.withEventCounter_count]; omega⟩
   have priorRows := Payload.read_cells ctx prior ⟨i.val,by omega⟩ other
   let j : Fin (Payload.prior ctx).tables.length := ⟨i.val,by rw [HintPeaks.table_count]; omega⟩
-  have finalRows := (Payload.preserved ctx).project_rows (Payload.appended ctx) w j
+  have finalRows := (Payload.stage ctx).rows w j
   exact orderedRows.trans (eventRows.trans (readRows.trans (priorRows.trans finalRows)))
 
 /-- For every raw 130-table witness, the entire outgoing register or RAM membership

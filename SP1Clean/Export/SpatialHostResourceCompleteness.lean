@@ -41,7 +41,7 @@ theorem fundedBase_cells (w : EnsembleWitness (base ctx))
   have ho : i.val < old.tables.length := by
     rw [← old.same_length,withCumulativeResources_count]
     exact i.isLt.trans_le ((withEventCounter_count ctx).le.trans (by decide))
-  have cells := CumulativeInstallation.project_rows (base ctx) (dispatchSlot ctx) old i
+  have cells := (CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).rows old i
   have projected : (prior.tables.map Table.table)[i.val]? = (old.tables.map Table.table)[i.val]? := by
     rw [List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem hp,List.getElem?_eq_getElem ho,Option.map_some,Option.map_some]
     exact congrArg some cells
@@ -133,7 +133,7 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
   have paid : CompilerFunding ctx old := rows.funding execution preset route
   have free : LookupFree (base ctx).tables :=
     ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)
-  have valid : prior.Constraints := CumulativeInstallation.project_constraints (base ctx) (dispatchSlot ctx) old free paid.constraints
+  have valid : prior.Constraints := (CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).constraints old free paid.constraints
   obtain ⟨checked,charges,states⟩ := compile_checked ctx prior inputs valid
   have sealCells : (whole.tables.map Table.table)[109]? = some (HostHintSnapshot.Seal.tableFor ctx.target.host.io.hints
       (WriteObservationAssembly.outgoingState (ctx := ctx) run) data).table := by
@@ -149,9 +149,9 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
     rw [resourceWitness?,computed rfl rfl,Option.bind_some]
     exact computedHost
   refine ⟨whole,compiled,assemble_funding ctx old whole paid
-    ((compile_header ctx prior inputs).trans (CumulativeInstallation.project_header (base ctx) (dispatchSlot ctx) old))
+    ((compile_header ctx prior inputs).trans ((CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).header old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
-      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells,nodeCells⟩
+      ((CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).ledger old ch m)) ?_,sealCells,nodeCells⟩
   intro ch used
   rcases List.mem_cons.mp used with rfl | m
   · exact ⟨charges.fits,charges.signed⟩
