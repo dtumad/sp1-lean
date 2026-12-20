@@ -18,12 +18,6 @@ open Machine Semantics FormalModel.Shard
 
 namespace StateRecord
 
-/-- The full clock denoted by the physical high and low fields, even before a carry. -/
-@[expose] def clockValue (r : StateRecord) : ℕ := r.clkHigh * 2 ^ 24 + r.clkLow
-
-/-- The PC denoted by all three physical limbs, including a raw fall-through addition. -/
-@[expose] def pcValue (r : StateRecord) : ℕ := r.pc0 + r.pc1 * 2 ^ 16 + r.pc2 * 2 ^ 32
-
 /-- A StateBump row produces precisely the canonical coordinates of the raw row it consumed. -/
 theorem normalize_eq_canonical (r : StateRecord) (valid : r.toBumpEvent.WellFormed) :
     r.normalize = canonical r.clockValue r.pcValue := by
@@ -125,27 +119,11 @@ theorem admissibleExecution_syscallPushedState {limits : ResourceLimits} {p : �
     exact syscallPushedState_valid law.2.2.1 (Executes.pc_at execution before registers.1)
       (Executes.pc_at execution after registers.2.2.2.2.1) phase time
 
-private theorem ordinary_limbs (r : RoutedEvent) :
-    r.rawPushState.clkHigh = r.clock / 2 ^ 24 ∧ r.rawPushState.clkLow = r.clock % 2 ^ 24 + 8 ∧
-      r.rawPushState.pc0 < 2 ^ 16 + 4 ∧ r.rawPushState.pc1 < 2 ^ 16 ∧ r.rawPushState.pc2 < 2 ^ 16 := by
-  rcases r with ⟨id, event⟩
-  cases id <;> simp only [RoutedEvent.rawPushState, RoutedEvent.clock, StateRecord.fallThrough,
-    StateRecord.selected, StateRecord.canonical, true_and] <;> omega
-
-private theorem ordinary_decode {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (r : RoutedEvent) :
-    StateMsg.pcBits (r.rawPushState.toMessage (p := p)) = BitVec.ofNat 64 r.rawPushState.pcValue := by
-  obtain ⟨_, _, low, mid, high⟩ := ordinary_limbs r
-  have hp := Fact.out (p := 2 ^ 25 < p)
-  dsimp only [StateRecord.toMessage, StateMsg.pcBits, pcBits, pcBitsOfVals, StateRecord.pcValue]
-  rw [ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc0 < p),
-      ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc1 < p),
-      ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc2 < p)]
-
 private theorem ordinary_raw_valid (row : RoutedEvent) (phase : row.clock % 8 = 1)
     (time : row.clock + 8 < 2 ^ 48) (dest : row.rawPushState.pcValue < 2 ^ 48) :
     row.rawPushState.toBumpEvent.WellFormed ∧
       row.rawPushState.normalize = StateRecord.canonical (row.clock + 8) row.rawPushState.pcValue := by
-  obtain ⟨ch, cl, low, mid, _⟩ := ordinary_limbs row
+  obtain ⟨ch, cl, low, mid, _⟩ := row.rawPushState_limbs
   have encoded : row.rawPushState.clockValue = row.clock + 8 := by
     unfold StateRecord.clockValue
     rw [ch, cl]
@@ -166,8 +144,8 @@ private theorem ordinary_raw_valid (row : RoutedEvent) (phase : row.clock % 8 = 
 
 private theorem ordinary_pcValue {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (row : RoutedEvent) :
     (StateMsg.pcBits (row.rawPushState.toMessage (p := p))).toNat = row.rawPushState.pcValue := by
-  obtain ⟨_, _, low, mid, high⟩ := ordinary_limbs row
-  rw [ordinary_decode, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
+  obtain ⟨_, _, low, mid, high⟩ := row.rawPushState_limbs
+  rw [row.rawPushState_decode, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   unfold StateRecord.pcValue
   omega
 

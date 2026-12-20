@@ -70,6 +70,12 @@ namespace StateRecord
   pc1 := record.toBumpEvent.nextPc1
   pc2 := record.toBumpEvent.nextPc2
 
+/-- The full clock denoted by the physical high and low fields, even before a carry. -/
+@[expose] def clockValue (r : StateRecord) : ℕ := r.clkHigh * 2 ^ 24 + r.clkLow
+
+/-- The PC denoted by all three physical limbs, including a raw fall-through addition. -/
+@[expose] def pcValue (r : StateRecord) : ℕ := r.pc0 + r.pc1 * 2 ^ 16 + r.pc2 * 2 ^ 32
+
 /-- A field embedding used only at the interaction-ledger boundary. -/
 @[expose] def toMessage {p : ℕ} [NeZero p] (record : StateRecord) : StateMsg (ZMod p) :=
   ⟨record.clkHigh, record.clkLow, record.pc0, record.pc1, record.pc2⟩
@@ -151,51 +157,25 @@ computed target.  Every chip adds eight to the low 24-bit clock without carrying
   | ⟨.jalr, event⟩ =>
       StateRecord.selected event.clk (event.jalrTarget - event.jalrTarget % 2) 8
   | ⟨.branch, event⟩ => StateRecord.selected event.clk event.branchNextPc 8
-  | ⟨.add, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.addi, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.addw, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.sub, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.subw, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.bitwise, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.lt, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.shiftLeft, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.shiftRight, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.uType, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.loadByte, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.loadHalf, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.loadWord, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.loadDouble, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.loadX0, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.storeByte, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.storeHalf, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.storeWord, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.storeDouble, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.mul, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.divRem, event⟩ => StateRecord.fallThrough event.clk event.pc 8
-  | ⟨.aluX0, event⟩ => StateRecord.fallThrough event.clk event.pc 8
+  | other => StateRecord.fallThrough other.clock other.pc 8
 
-private theorem controlRawPush_pc {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (clock target : ℕ) :
-    Semantics.StateMsg.pcBits ((StateRecord.selected clock target 8).toMessage (p := p)) = BitVec.ofNat 64 (target % 2 ^ 48) := by
-  have hp := Fact.out (p := 2 ^ 25 < p)
-  have limb (n : ℕ) : n % 2 ^ 16 < p := by omega
-  dsimp only [StateRecord.selected, StateRecord.canonical, StateRecord.toMessage,
-    Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals]
-  rw [ZMod.val_natCast_of_lt (limb target), ZMod.val_natCast_of_lt (limb (target / 2 ^ 16)),
-    ZMod.val_natCast_of_lt (limb (target / 2 ^ 32))]
-  congr 1
-  omega
+/-- Every instruction adds eight before clock carry and at most four before PC carry. -/
+theorem rawPushState_limbs (r : RoutedEvent) :
+    r.rawPushState.clkHigh = r.clock / 2 ^ 24 ∧ r.rawPushState.clkLow = r.clock % 2 ^ 24 + 8 ∧
+      r.rawPushState.pc0 < 2 ^ 16 + 4 ∧ r.rawPushState.pc1 < 2 ^ 16 ∧ r.rawPushState.pc2 < 2 ^ 16 := by
+  unfold rawPushState
+  split <;> simp only [StateRecord.fallThrough, StateRecord.selected, StateRecord.canonical,
+    clock, true_and] <;> omega
 
-private theorem straightRawPush_pc {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (clock pc : ℕ) :
-    Semantics.StateMsg.pcBits ((StateRecord.fallThrough clock pc 8).toMessage (p := p)) = BitVec.ofNat 64 (pc % 2 ^ 48 + 4) := by
+/-- The field embedding preserves all three raw PC limbs, including a pending carry. -/
+theorem rawPushState_decode {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (r : RoutedEvent) :
+    Semantics.StateMsg.pcBits (r.rawPushState.toMessage (p := p)) = BitVec.ofNat 64 r.rawPushState.pcValue := by
+  obtain ⟨_, _, low, mid, high⟩ := r.rawPushState_limbs
   have hp := Fact.out (p := 2 ^ 25 < p)
-  have limb (n : ℕ) : n % 2 ^ 16 < p := by omega
-  have low : pc % 2 ^ 16 + 4 < p := by omega
-  dsimp only [StateRecord.fallThrough, StateRecord.canonical, StateRecord.toMessage,
-    Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals]
-  rw [ZMod.val_natCast_of_lt low, ZMod.val_natCast_of_lt (limb (pc / 2 ^ 16)),
-    ZMod.val_natCast_of_lt (limb (pc / 2 ^ 32))]
-  congr 1
-  omega
+  dsimp only [StateRecord.toMessage, Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals, StateRecord.pcValue]
+  rw [ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc0 < p),
+      ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc1 < p),
+      ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc2 < p)]
 
 /-- Decode any emitted successor at its actual raw limbs. Straight-line rows add four after the
 source's 48-bit split, so a carry from the low limb remains visible. Control rows split precisely
@@ -206,8 +186,10 @@ theorem rawPushState_pcBits {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (routed
       | ⟨.jalr, event⟩ => BitVec.ofNat 64 ((event.jalrTarget - event.jalrTarget % 2) % 2 ^ 48)
       | ⟨.branch, event⟩ => BitVec.ofNat 64 (event.branchNextPc % 2 ^ 48)
       | other => BitVec.ofNat 64 (other.pc % 2 ^ 48 + 4) := by
-  rcases routed with ⟨id, event⟩
-  cases id <;> first | exact straightRawPush_pc _ _ | exact controlRawPush_pc _ _
+  rw [routed.rawPushState_decode]
+  unfold rawPushState
+  split <;> dsimp only [StateRecord.pcValue, StateRecord.fallThrough, StateRecord.selected,
+    StateRecord.canonical] <;> congr 1 <;> omega
 
 /-- Canonical successor after the optional State refresh. -/
 @[expose] def nextState (routed : RoutedEvent) : StateRecord := routed.rawPushState.normalize
