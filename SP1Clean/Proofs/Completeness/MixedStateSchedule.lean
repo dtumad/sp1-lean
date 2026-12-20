@@ -136,7 +136,7 @@ private theorem ordinary_decode {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] (r 
     StateMsg.pcBits (r.rawPushState.toMessage (p := p)) = BitVec.ofNat 64 r.rawPushState.pcValue := by
   obtain ⟨_, _, low, mid, high⟩ := ordinary_limbs r
   have hp := Fact.out (p := 2 ^ 25 < p)
-  dsimp only [StateRecord.toMessage, StateMsg.pcBits, pcBits, StateRecord.pcValue]
+  dsimp only [StateRecord.toMessage, StateMsg.pcBits, pcBits, pcBitsOfVals, StateRecord.pcValue]
   rw [ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc0 < p),
       ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc1 < p),
       ZMod.val_natCast_of_lt (by omega : r.rawPushState.pc2 < p)]
