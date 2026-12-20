@@ -28,7 +28,8 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-@[expose] def codeWord {p : ℕ} [Fact p.Prime] : Word (ZMod p) := Word.ofBitVec64 SyscallKind.hintRead.code
+/-- Register encoding of the HINT_READ syscall number. -/
+@[expose] def codeWord {p : ℕ} : Word (ZMod p) := Word.ofBitVec64 SyscallKind.hintRead.code
 
 @[expose] def Inputs.clock {F : Type} (input : Inputs F) : ClockOrder.Inputs F :=
   ⟨input.previous.clk_high, input.previous.clk_low, input.call.clk_high, input.call.clk_low⟩

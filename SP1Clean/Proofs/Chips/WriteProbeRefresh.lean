@@ -26,6 +26,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   ⟨#v[r.addr, 0, 0], r.access.access_timestamp.prev_high, r.access.access_timestamp.prev_low,
     r.clk_24_32 + r.clk_32_48 * 256, r.clk_0_16 + r.clk_16_24 * 65536, r.access.prev_value⟩
 
+/-- Publish the previous register value and its timestamps on each active refresh row. -/
 def refreshProjection : Receipt.Projection (ZMod p) MemoryBumpChip.Inputs Readback :=
   ⟨fun input _ => input.is_real, fun input _ => refreshReadback input⟩
 

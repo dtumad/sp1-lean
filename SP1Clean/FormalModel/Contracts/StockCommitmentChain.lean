@@ -166,26 +166,31 @@ theorem opened_banks_at [Fact p.Prime] {banks : CommitmentStatement}
            committed_value_digest := after.publicDigest, deferred_proofs_digest := after.deferredDigest,
            commit_syscall := after.publicFlag, commit_deferred_syscall := after.deferredFlag }
 
+/-- Decide whether every field element of the digest is zero. -/
 scoped instance {n : Nat} (xs : Vector (ZMod p) n) : Decidable (SP1VectorZero xs) := by
   unfold SP1VectorZero
   infer_instance
 
+/-- Decide whether the eight public digest words are all zero. -/
 scoped instance (words : Vector (SP1Word32 (ZMod p)) 8) : Decidable (SP1WordDigestZero words) := by
   unfold SP1WordDigestZero
   infer_instance
 
+/-- Check the four public digest transition conditions. -/
 scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.PublicCommitTransitionValid :=
   decidable_of_iff _ (Iff.symm (Iff.intro
     (fun t : v.PublicCommitTransitionValid =>
       And.intro t.monotone (And.intro t.nonExecutionStable (And.intro t.nonzeroDigestStable t.committedStable)))
     (fun ⟨a,b,c,d⟩ => ⟨a,b,c,d⟩)))
 
+/-- Check the four deferred digest transition conditions. -/
 scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.DeferredCommitTransitionValid :=
   decidable_of_iff _ (Iff.symm (Iff.intro
     (fun t : v.DeferredCommitTransitionValid =>
       And.intro t.monotone (And.intro t.nonExecutionStable (And.intro t.nonzeroDigestStable t.committedStable)))
     (fun ⟨a,b,c,d⟩ => ⟨a,b,c,d⟩)))
 
+/-- Check both digest transitions on the same pair of shard boundaries. -/
 scoped instance (v : SP1PublicValues (ZMod p)) : Decidable v.CommitTransitionValid :=
   decidable_of_iff (v.PublicCommitTransitionValid ∧ v.DeferredCommitTransitionValid)
     ⟨fun ⟨a,b⟩ => ⟨a,b⟩, fun t => ⟨t.publicCommit,t.deferredCommit⟩⟩

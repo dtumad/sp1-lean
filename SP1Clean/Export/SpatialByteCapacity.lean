@@ -81,6 +81,7 @@ private theorem cost_at {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitne
   rw [List.getElem?_map,List.getElem?_eq_getElem i.isLt] at height
   exact congrArg₂ Nat.mul (Option.some.inj height) (Option.some.inj width)
 
+/-- Transport a registered position to the corresponding physical table in the cumulative witness. -/
 @[expose] def cumulativeSlotIndex (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : Fin w.tables.length :=
   ⟨i.val, by rw [w.same_length.symm.trans (withCumulativeResources_count ctx)]; exact i.isLt⟩
 

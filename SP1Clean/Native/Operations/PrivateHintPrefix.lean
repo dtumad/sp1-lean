@@ -93,6 +93,7 @@ theorem circuit_spec (q : Input n b SP1Field) (valid : Valid q) (publicHints : L
     simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
     exact ⟨prefixOk.length_le.trans room.1,fun xs mem => room.2 xs (prefixOk.sublist.subset mem)⟩
 
+/-- Decide whether the prefix contains the packed bytes at this distance from its end. -/
 scoped instance atDistanceDecidable (q : Input n b SP1Field) (d : Nat) (xs : Bytes) :
     Decidable ((atDistance n b d xs).Spec q) := by
   let rows := PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d
