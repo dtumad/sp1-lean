@@ -91,14 +91,19 @@ def check_modules():
     print("PASS local adapter modules and transitive proof axioms")
 
 
-def check(fixture, public, witness, expected):
+def check_batch(fixture, pairs):
+    # Keep a distinct public file for the mutation. Do not collapse repeated witnesses.
+    if not pairs or any(type(expected) is not bool for _, _, expected in pairs):
+        raise ValueError(f"{fixture.name}: expected a nonempty batch of Boolean decisions")
+    paths = [path for public, witness, _ in pairs for path in (public, witness)]
     result = subprocess.run(
-        ["lake", "env", "lean", "--run", "CheckR1CS.lean", fixture / "circuit.r1cs.json", public, witness],
+        ["lake", "env", "lean", "--run", "CheckR1CS.lean", "--batch", fixture / "circuit.r1cs.json", *paths],
         cwd=PACKAGE, capture_output=True, text=True,
     )
-    verdict = "ArkLib R1CS accepted" if expected else "ArkLib R1CS rejected"
-    if (result.returncode, result.stdout.strip(), result.stderr) != (0 if expected else 1, verdict, ""):
-        raise RuntimeError(f"expected {verdict}, got {result.returncode}: {result.stdout}{result.stderr}")
+    expected = [f"{i} ArkLib R1CS {'accepted' if valid else 'rejected'}"
+                for i, (_, _, valid) in enumerate(pairs)]
+    if result.returncode or result.stderr or result.stdout.splitlines() != expected:
+        raise RuntimeError(f"{fixture.name}: expected {expected}, got {result.returncode}: {result.stdout}{result.stderr}")
 
 
 def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
@@ -116,8 +121,11 @@ def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
         raise ValueError(f"{fixture.name}: missing or duplicate witness cases")
     with tempfile.TemporaryDirectory() as directory:
         scratch = Path(directory)
-        public, binary, witness = (scratch / name for name in ("public.json", "trace.wtns", "trace.json"))
-        for case in cases:
+        pairs = []
+        binary = scratch / "trace.wtns"
+        for index, case in enumerate(cases):
+            public = scratch / f"public-{index}.json"
+            witness = scratch / f"trace-{index}.json"
             inputs = fixture / "inputs" / (case["id"] + ".json")
             values = json.loads(inputs.read_text())
             public.write_text(json.dumps([values[name] for name in public_names]))
@@ -132,12 +140,16 @@ def check_fixture(fixture, mutation_case=None, *, lean_witnesses=False):
                 raise ValueError(f"{fixture.name}/{case['id']}: Lean and WASM signal vectors disagree")
             if assignment[1:1 + len(names)] != [values[name] for name in names]:
                 raise ValueError(f"{fixture.name}/{case['id']}: witness inputs disagree with supplied fields")
-            check(fixture, public, witness, case["accepted"])
+            pairs.append((public, witness, case["accepted"]))
             if case["id"] == mutation_case:
+                if not public_names or case["accepted"] is not True:
+                    raise ValueError(f"{fixture.name}: mutation requires an accepted case with public inputs")
                 signals = json.loads(public.read_text())
                 signals[0] = "1" if signals[0] == "0" else "0"
-                public.write_text(json.dumps(signals))
-                check(fixture, public, witness, False)
+                changed = scratch / "changed-public.json"
+                changed.write_text(json.dumps(signals))
+                pairs.append((changed, witness, False))
+        check_batch(fixture, pairs)
     extra = " and rejected a changed public input" if mutation_case is not None else ""
     print(f"PASS ArkLib checked {len(cases)} {fixture.name} witnesses{extra}")
 

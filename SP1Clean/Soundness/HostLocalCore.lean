@@ -288,6 +288,9 @@ theorem auxiliaryTables_components (witness : EnsembleWitness
   change ((ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary).drop _ = _
   exact List.drop_left' (by rw [List.length_set])
 
+-- Keep elaboration from enumerating the protected tables to infer the implicit inventory.
+attribute [local irreducible] tables
+
 /-- A physical witness for the installed host inventory and its public source-check verifier. -/
 abbrev Witness := EnsembleWitness (ensemble image source auxiliary channels names channelNames registered)
 

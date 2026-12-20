@@ -153,7 +153,7 @@ theorem compiled_sealed_witness {events : List ExecutionEvent}
   refine ⟨whole,compiled,assemble_funding ctx old whole paid
     ((compile_header ctx prior inputs).trans ((CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).header old))
     checked (fun ch m => (compile_prior ctx prior inputs ch m).trans
-      ((CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).ledger old ch m)) ?_,sealCells,nodeCells⟩
+      (CumulativeInstallation.project_ledger (base ctx) (dispatchSlot ctx) old ch m)) ?_,sealCells,nodeCells⟩
   intro ch used
   rcases List.mem_cons.mp used with rfl | m
   · exact ⟨charges.fits,charges.signed⟩

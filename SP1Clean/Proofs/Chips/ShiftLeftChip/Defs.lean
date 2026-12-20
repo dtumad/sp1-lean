@@ -14,6 +14,7 @@ public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
+import ToClean.Circuit.ChannelRequirements
 import ToClean.Circuit.InteractionRecovery
 
 /-! # The ShiftLeft chip row as a GeneralFormalCircuit
@@ -1012,52 +1013,17 @@ private theorem postWitness_requirementsChannelsLawful (input : Var Inputs (ZMod
       right <;>
       exact h_bool
 
-/-- The folded witness prefix is structurally invisible to Clean's channel-requirement law; the
-law is exactly the post-witness byte/memory argument above. -/
+/-- The CPU subcircuit has no requirements and the prefix emits no direct interactions.
+The remaining operations account for every byte and memory requirement. -/
 theorem requirementsChannelsLawful_main (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).RequirementsChannelsLawful
       [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
       [memoryChannel.toRaw] := by
-  have postLaw := postWitness_requirementsChannelsLawful input
-    ((witnessPrefix input).output offset) (offset + 31)
-  dsimp only [Operations.RequirementsChannelsLawful] at postLaw ⊢
-  obtain ⟨postSubcircuits, postChannels, postRequirements⟩ := postLaw
-  refine ⟨?_, ?_, ?_⟩
-  · simpa only [main, Circuit.bind_operations_eq, Circuit.operations,
-      Circuit.localLength, Operations.localLength, GeneralFormalCircuit.toSubcircuit_localLength,
-      Readers.CPUState.circuit_localLength, Nat.add_zero, witnessPrefixLocalLength_eq,
-      subcircuitWithAssertion, witnessPrefix,
-      Operations.subcircuitChannelsWithRequirements_append,
-      Operations.subcircuitChannelsWithRequirements_subcircuit,
-      Operations.subcircuitChannelsWithRequirements_witness,
-      Operations.subcircuitChannelsWithRequirements_nil,
-      GeneralFormalCircuit.toSubcircuit_channelsWithRequirements,
-      Readers.CPUState.channelsWithRequirements_eq, List.nil_append] using postSubcircuits
-  · intro channel h_channel
-    apply postChannels channel
-    simpa only [main, Circuit.bind_operations_eq, Circuit.operations,
-      Circuit.localLength, Operations.localLength, GeneralFormalCircuit.toSubcircuit_localLength,
-      Readers.CPUState.circuit_localLength, Nat.add_zero, witnessPrefixLocalLength_eq,
-      subcircuitWithAssertion, witnessPrefix,
-      Operations.shallowChannels_append, Operations.shallowChannels_subcircuit,
-      Operations.shallowChannels_witness, Operations.shallowChannels_nil,
-      List.nil_append] using h_channel
-  · intro env h_constraints
-    have postConstraints :
-        ConstraintsHold.Shallow env
-          ((postWitness input ((witnessPrefix input).output offset)).operations (offset + 31)) := by
-      simpa only [main, Circuit.bind_operations_eq, Circuit.operations,
-        Circuit.localLength, Operations.localLength, GeneralFormalCircuit.toSubcircuit_localLength,
-        Readers.CPUState.circuit_localLength, Nat.add_zero, witnessPrefixLocalLength_eq,
-        subcircuitWithAssertion, witnessPrefix, ConstraintsHold.Shallow,
-        Operations.forAllNoOffset_append, Operations.forAllNoOffset,
-        true_and] using h_constraints
-    have postResult := postRequirements env postConstraints
-    simpa only [main, Circuit.bind_operations_eq, Circuit.operations,
-      Circuit.localLength, Operations.localLength, GeneralFormalCircuit.toSubcircuit_localLength,
-      Readers.CPUState.circuit_localLength, Nat.add_zero, witnessPrefixLocalLength_eq,
-      subcircuitWithAssertion, witnessPrefix, Operations.InChannelsOrRequirements,
-      Operations.forAllNoOffset_append, Operations.forAllNoOffset,
-      true_and] using postResult
+  simp only [main, Circuit.bind_operations_eq, ← List.append_assoc]
+  apply Operations.RequirementsChannelsLawful.append
+  · apply Operations.RequirementsChannelsLawful.of_no_shallow
+    · simp only [witnessPrefix, circuit_norm, List.nil_subset]
+    · simp only [witnessPrefix, circuit_norm]
+  · exact postWitness_requirementsChannelsLawful input _ _
 
 end SP1Clean.ShiftLeftChip

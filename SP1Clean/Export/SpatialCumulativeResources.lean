@@ -75,6 +75,6 @@ theorem cumulative_ledger (w : EnsembleWitness (withCumulativeResources ctx))
     (ch : RawChannel SP1Field) (registered : ch ∈ (withEventCounter ctx).channels) :
     (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w).interactionsWith ch =
       w.interactionsWith ch :=
-  (CumulativeInstallation.stage _ _).ledger w ch registered
+  CumulativeInstallation.project_ledger _ _ w ch registered
 
 end SP1Clean.Export.NativeShard.SpatialReads
