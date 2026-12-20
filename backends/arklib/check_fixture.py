@@ -13,6 +13,21 @@ GADGETS = ROOT / "export/backend-gadgets"
 CLI = ROOT / "tools/backend-gadgets/node_modules/snarkjs/build/cli.cjs"
 
 
+def check_axiom_reports(names, output):
+    # One JSON diagnostic per declaration, even when Lean wraps a long name or axiom list.
+    reports = output.splitlines()
+    if len(reports) != len(names):
+        raise RuntimeError(f"expected {len(names)} axiom reports, got {len(reports)}")
+    for name, line in zip(names, reports):
+        report = json.loads(line)
+        if report.get("severity") != "information":
+            raise RuntimeError(f"unexpected diagnostic for {name}: {line}")
+        message = " ".join(report["data"].split())
+        match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", message)
+        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
+            raise RuntimeError(f"unexpected axiom report for {name}: {message}")
+
+
 def check_modules():
     # The pinned Spartan dependency emits informational diagnostics of its own.
     # Require completely silent elaboration for every local adapter and test module.
@@ -64,15 +79,11 @@ def check_modules():
     probe = "".join(f"import {module}\n" for module in audited)
     probe += "".join(f"#print axioms {name}\n" for name in names)
     result = subprocess.run(
-        ["lake", "env", "lean", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
+        ["lake", "env", "lean", "--json", "--stdin"], input=probe, cwd=PACKAGE, capture_output=True, text=True,
     )
-    reports = result.stdout.splitlines()
-    if result.returncode or result.stderr or len(reports) != len(names):
+    if result.returncode or result.stderr:
         raise RuntimeError(result.stdout + result.stderr)
-    for name, line in zip(names, reports):
-        match = re.fullmatch(r"'" + re.escape(name) + r"' depends on axioms: \[(.*)\]", line)
-        if not match or set(match[1].split(", ")) - {"propext", "Classical.choice", "Quot.sound"}:
-            raise RuntimeError(f"unexpected axiom report: {line}")
+    check_axiom_reports(names, result.stdout)
     print("PASS local adapter modules and transitive proof axioms")
 
 
