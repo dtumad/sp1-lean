@@ -38,8 +38,16 @@ Each ordinary instruction family defines its flat `component` beside its circuit
 [`TraceGen.InstructionCompiler`](../SP1Clean/FormalModel/TraceGen/InstructionCompiler.lean).
 `InstructionCompiler.inputs_valid` proves the row premise of
 [`Air.Flat.Table.build_valid`](../ToClean/Air/TableBuild.lean).
-Machine grounding lives beside the Sail bridge in
-`Alignment/Chips/<family>/Grounding`. The final two native stages use
+
+The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) shows the other direction.
+Each [`ChipKind`](../SP1Clean/Soundness/ChipRow.lean) supplies a proof that a real row
+satisfying its specification advances Sail under the chip's read and decode premises.
+[Grounding](../SP1Clean/Alignment/Chips/AddChip/Grounding.lean) discharges those premises
+from the authenticated machine. The [family contracts](../SP1Clean/Machine/Grounding/Contracts.lean)
+lift local routing and clock facts to the witness. Keep instruction-specific claims about
+registers, immediates and memory effects in the bridge.
+
+The final two native stages use
 `Machine.StageProjection` to recover prior rows and signed ledgers. The production backend
 entry point is `Export.lowerNativeAir`.
 
