@@ -7,7 +7,7 @@ import SP1Clean.Proofs.Completeness.WriteAllocationTableHandoff
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics WriteAllocation WriteSourceRegistry

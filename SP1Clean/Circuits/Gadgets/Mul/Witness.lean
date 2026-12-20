@@ -223,7 +223,7 @@ private lemma carryF_eval (ctx : Clean.Ctx (ZMod p))
       = ((MulCarryChain.carry (MulCarryChain.cpNat bv cv) k : ℕ) : ZMod p) := by
   have hch := chainF_eval ctx bS cS bv cv hbS hcS hbb hcb k hk
   simp only [carryF, MulCarryChain.carry, Clean.U64Expr.div_def,
-    Clean.U64Expr.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_div,
+    Witgen.U64ExprOver.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_div,
     UInt64.toNat_ofNat, hch, FiniteField.fromNat_F]
 
 /-- Evaluating a product cell is the witnessed `schoolProduct`-shaped cast. -/
@@ -236,7 +236,7 @@ private lemma productF_eval (ctx : Clean.Ctx (ZMod p))
       = ((MulCarryChain.product (MulCarryChain.cpNat bv cv) k : ℕ) : ZMod p) := by
   have hch := chainF_eval ctx bS cS bv cv hbS hcS hbb hcb k hk
   simp only [productF, MulCarryChain.product, Clean.U64Expr.mod_def,
-    Clean.U64Expr.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_mod,
+    Witgen.U64ExprOver.toField, Witgen.FExprOver.eval, Witgen.U64ExprOver.eval, UInt64.toNat_mod,
     UInt64.toNat_ofNat, hch, FiniteField.fromNat_F]
 
 /-- Every entry of the sign/zero-extended byte stream is a byte (given 16-bit limbs and a
@@ -444,7 +444,7 @@ private lemma carryF_congr (ctx ctx' : Clean.Ctx (ZMod p))
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (carryF bS cS k).eval ctx = (carryF bS' cS' k).eval ctx' := by
-  simp only [carryF, Clean.U64Expr.toField, Witgen.FExprOver.eval, Clean.U64Expr.div_def,
+  simp only [carryF, Witgen.U64ExprOver.toField, Witgen.FExprOver.eval, Clean.U64Expr.div_def,
     Witgen.U64ExprOver.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
 
 /-- Congruence for a product cell. -/
@@ -454,7 +454,7 @@ private lemma productF_congr (ctx ctx' : Clean.Ctx (ZMod p))
     (hbS : ∀ i : ℕ, (bS i).eval ctx = (bS' i).eval ctx')
     (hcS : ∀ i : ℕ, (cS i).eval ctx = (cS' i).eval ctx') (k : ℕ) :
     (productF bS cS k).eval ctx = (productF bS' cS' k).eval ctx' := by
-  simp only [productF, Clean.U64Expr.toField, Witgen.FExprOver.eval, Clean.U64Expr.mod_def,
+  simp only [productF, Witgen.U64ExprOver.toField, Witgen.FExprOver.eval, Clean.U64Expr.mod_def,
     Witgen.U64ExprOver.eval, chainF_congr ctx ctx' bS cS hbS hcS k]
 
 end CongrLemmas

@@ -18,7 +18,7 @@ providers. Only the initial and final queue states span the complete sequence.
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1CleanTest.Core.WriteAllocationExport
 open Circuit Air.Flat SP1Clean Semantics Semantics.HintQueue WriteAllocation WriteEffects

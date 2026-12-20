@@ -326,9 +326,9 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
                 -- `circuit_norm` here would reach the whole inline `main` (no `populateIR` opacity boundary)
                 -- and blow the budget.
                 apply Vector.ext; intro i hi
-                simp only [Clean.WitgenIR.eval, Witgen.evalSteps, Witgen.VExpr.eval, Vector.getElem_map]
+                simp only [Witgen.WitgenIROver.eval, Witgen.evalSteps, Witgen.VExprOver.eval, Vector.getElem_map]
                 interval_cases i <;>
-                  simp [Witgen.FExprOver.eval, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
+                  simp [Witgen.FExprOver.eval, WitgenEnv.readVar_eq, hsel, hpc 0 (by omega), hpc 1 (by omega), hpc 2 (by omega)]
               | -- the result word
                 have hpc : ∀ (j : ℕ) (hj : j < 3),
                     Expression.eval env.toEnvironment input.state.pc[j]

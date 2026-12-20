@@ -89,9 +89,9 @@ theorem rowRecords_setData (id : Source) (cells : Array (ZMod p)) (left right : 
     funext (Expression.eval_congr rfl)
   cases id with
   | ordinary id =>
-    simp only [rowRecords, CircuitType.eval_expression, Clean.eval, values]
+    simp only [rowRecords, CircuitType.eval_expression, ProvableType.Clean.eval, values]
   | host family =>
-    simp only [rowRecords, CircuitType.eval_expression, Clean.eval, values]
+    simp only [rowRecords, CircuitType.eval_expression, ProvableType.Clean.eval, values]
   | refresh => rfl
   | finalizer ram =>
     have same := ProvableType.valueFromOffset_congr (OrderedMemoryProvider.RowInput MemoryMsg) 0

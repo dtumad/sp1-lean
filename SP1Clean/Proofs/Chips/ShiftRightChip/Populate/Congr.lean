@@ -213,7 +213,7 @@ private theorem aF_congr (f : Vector (Expression (ZMod p)) 4)
   have hmf := mFillF_congr env env' f b hB hf
   have hEL : ∀ (n : ℕ) (l : List (Clean.FExpr (ZMod p))),
       (∀ x ∈ l, Witgen.FExprOver.eval { env := env } x = Witgen.FExprOver.eval { env := env' } x) →
-      Clean.FExpr.evalList { env := env } n l = Clean.FExpr.evalList { env := env' } n l := by
+      Witgen.FExprOver.evalList { env := env } n l = Witgen.FExprOver.evalList { env := env' } n l := by
     intro n l
     induction l generalizing n with
     | nil => intro _; rfl

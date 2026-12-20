@@ -13,7 +13,7 @@ store bounds the complete node, seed and word heights independently of how often
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteAllocation

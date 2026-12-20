@@ -14,7 +14,7 @@ zero-weight pulls. The argument uses the actual collector entry and both host en
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue

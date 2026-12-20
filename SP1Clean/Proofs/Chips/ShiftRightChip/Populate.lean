@@ -1190,7 +1190,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
   interval_cases j <;> by_cases h64 : (Eval.eval env.toEnvironment f)[0] + (Eval.eval env.toEnvironment f)[1] = 1
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Clean.FExpr.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1201,7 +1201,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Clean.FExpr.evalList, hlr 1 (by omega), hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 1 (by omega), hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1211,7 +1211,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Clean.FExpr.evalList, hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 2 (by omega),
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1
@@ -1252,7 +1252,7 @@ theorem aF_eval (f : Vector (Expression (ZMod p)) 4) (env : ProverEnvironment (Z
     · simp only [aF, populateA, circuit_norm, h64, hw]
   · interval_cases k <;>
       (simp only [aF, populateA, circuit_norm, h64, hbs,
-        Clean.FExpr.evalList,
+        Witgen.FExprOver.evalList,
         hlr 3 (by omega), hfillE, hmfE, hvinv]
        norm_num [← hkeq])
   · by_cases hw : (Eval.eval env.toEnvironment f)[2] + (Eval.eval env.toEnvironment f)[3] = 1

@@ -877,7 +877,7 @@ theorem aF_eval (env : ProverEnvironment (ZMod p))
   interval_cases j <;> by_cases hf0 : (Eval.eval env.toEnvironment f)[0] = 1
   · interval_cases k <;>
       simp only [aF, populateA, circuit_norm, hf0, hbs,
-        Clean.FExpr.evalList, hlr 0 (by omega)] <;>
+        Witgen.FExprOver.evalList, hlr 0 (by omega)] <;>
       norm_num [← hkeq]
   · by_cases hf1 : (Eval.eval env.toEnvironment f)[1] = 1
     · simp only [aF, populateA, circuit_norm, hf0, hf1, hbs]
@@ -885,7 +885,7 @@ theorem aF_eval (env : ProverEnvironment (ZMod p))
     · simp only [aF, populateA, circuit_norm, hf0, hf1]
   · interval_cases k <;>
       simp only [aF, populateA, circuit_norm, hf0, hbs,
-        Clean.FExpr.evalList, hlr 0 (by omega), hlr 1 (by omega)] <;>
+        Witgen.FExprOver.evalList, hlr 0 (by omega), hlr 1 (by omega)] <;>
       norm_num [← hkeq]
   · by_cases hf1 : (Eval.eval env.toEnvironment f)[1] = 1
     · simp only [aF, populateA, circuit_norm, hf0, hf1]
@@ -894,7 +894,7 @@ theorem aF_eval (env : ProverEnvironment (ZMod p))
     · simp only [aF, populateA, circuit_norm, hf0, hf1]
   · interval_cases k <;>
       simp only [aF, populateA, circuit_norm, hf0, hbs,
-        Clean.FExpr.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega)] <;>
+        Witgen.FExprOver.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega)] <;>
       norm_num [← hkeq]
   · by_cases hf1 : (Eval.eval env.toEnvironment f)[1] = 1
     · simp only [aF, populateA, circuit_norm, hf0, hf1, hmsb]
@@ -902,7 +902,7 @@ theorem aF_eval (env : ProverEnvironment (ZMod p))
     · simp only [aF, populateA, circuit_norm, hf0, hf1]
   · interval_cases k <;>
       simp only [aF, populateA, circuit_norm, hf0, hbs,
-        Clean.FExpr.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
+        Witgen.FExprOver.evalList, hlr 0 (by omega), hlr 1 (by omega), hlr 2 (by omega),
         hlr 3 (by omega)] <;>
       norm_num [← hkeq]
   · by_cases hf1 : (Eval.eval env.toEnvironment f)[1] = 1
@@ -1078,7 +1078,7 @@ private theorem aF_congr (b : Word (Expression (ZMod p))) (c0e : Expression (ZMo
   have hlr3 := lrF_congr env env' b c0e hB hc 3
   have hEL : ∀ (n : ℕ) (l : List (Clean.FExpr (ZMod p))),
       (∀ x ∈ l, Witgen.FExprOver.eval { env := env } x = Witgen.FExprOver.eval { env := env' } x) →
-      Clean.FExpr.evalList { env := env } n l = Clean.FExpr.evalList { env := env' } n l := by
+      Witgen.FExprOver.evalList { env := env } n l = Witgen.FExprOver.evalList { env := env' } n l := by
     intro n l
     induction l generalizing n with
     | nil => intro _; rfl

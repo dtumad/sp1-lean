@@ -11,7 +11,7 @@ Consequently each private walk ends at the outgoing state of its own opening.
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry HostHintQueue WriteAllocation

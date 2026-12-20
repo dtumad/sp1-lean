@@ -8,7 +8,7 @@ import SP1Clean.Proofs.Completeness.WriteAllocationBatch
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry

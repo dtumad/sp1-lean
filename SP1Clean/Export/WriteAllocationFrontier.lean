@@ -10,7 +10,7 @@ HINT_LEN preserve the permanent frontier; every allocated node advances it by ex
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation HostHintQueue

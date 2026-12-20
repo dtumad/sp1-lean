@@ -86,8 +86,8 @@ instance compareElaborated : ElaboratedCircuit (ZMod p) (ProvablePair Word Word)
     subst input
     have built := comparisonFE_eval {env := env} (input_var.1.map FExpr.expr) (input_var.2.map FExpr.expr)
       (Eval.eval env.toEnvironment input_var.1) (Eval.eval env.toEnvironment input_var.2)
-      (by intros; simp only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields])
-      (by intros; simp only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields])
+      (by intros; simp only [Vector.getElem_map, FExprOver.eval, WitgenEnv.readVar_eq, ProvableType.Clean.getElem_eval_fields])
+      (by intros; simp only [Vector.getElem_map, FExprOver.eval, WitgenEnv.readVar_eq, ProvableType.Clean.getElem_eval_fields])
     rw [h_env.trans built]
     exact ⟨⟨fun _ => h_assumptions, Or.inr rfl⟩,spec_populate h_assumptions.1 h_assumptions.2⟩
 

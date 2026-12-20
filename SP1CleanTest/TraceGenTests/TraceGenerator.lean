@@ -45,7 +45,7 @@ the map's correctness; independent released-row comparisons own that test bounda
   let circ := main (varFromOffset Input 0)
   let env := circ.proverEnvironment (.empty _) hint inputs
   let out : Output (Expression F) := circ.output inputs.length
-  (toElements (reconfigure (Clean.eval env.toEnvironment out))).toList
+  (toElements (reconfigure (ProvableType.Clean.eval env.toEnvironment out))).toList
 
 /-- Assemble a whole trace matrix from a per-event row generator: derived rows for the real events,
 then `padRow` repeated up to `height`. The default all-zero `padRow` mirrors SP1's plain zero-filled

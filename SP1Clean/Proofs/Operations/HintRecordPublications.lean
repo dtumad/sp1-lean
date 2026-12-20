@@ -14,7 +14,7 @@ publishes its typed payload at the original activity times the stored reader cou
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.HintRecordPublications
 open Circuit Air.Flat Semantics HintQueue HostHintQueue

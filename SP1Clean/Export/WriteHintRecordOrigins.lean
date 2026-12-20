@@ -14,7 +14,7 @@ inventories bind to the source store. Fresh publications have their own physical
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

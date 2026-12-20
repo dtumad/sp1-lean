@@ -34,7 +34,7 @@ open SP1Clean Air.Flat.WitnessGeneration
     ("values", .ofRows (prepared.inputs.map (·.toArray)) 2)]
   let read (key : UInt64) :=
     let input := Witgen.HintIndex.input (Input := fields 2) "values" (.const key)
-    input.map fun expression => expression.eval { env := { get _ := 0, data := .empty SP1Field, hint } }
+    input.map fun expression => expression.eval ({ env := { get _ := 0, data := .empty SP1Field, hint } } : Ctx SP1Field)
   pure ((entries.all fun (key, value) => read key == value) &&
     [2, 255, 257, 281474976710654].all (fun key => read key == #v[0, 0]))
 
@@ -53,7 +53,7 @@ example : (Witgen.HintIndex.prepare (F := SP1Field) (Input := fields 2)
     ("pairs", .ofRows (prepared.inputs.map (·.toArray)) 2)]
   let read (keys : List UInt64) :=
     let input := Witgen.HintIndex.inputKeys (Input := fields 2) "pairs" (keys.map .const)
-    input.map fun expression => expression.eval { env := { get _ := 0, data := .empty SP1Field, hint } }
+    input.map fun expression => expression.eval ({ env := { get _ := 0, data := .empty SP1Field, hint } } : Ctx SP1Field)
   pure ((entries.all fun (keys, value) => read keys == value) &&
     [[0, 0], [16777217, 1], [281474976710655, 281474976710655]].all
       (fun keys => read keys == #v[0, 0]))

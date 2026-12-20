@@ -150,7 +150,7 @@ variable [Fact p.Prime]
 /-- Evaluate one emitted interaction to its trace-level `LookupAccess`: the bus kind from the channel
 `name`, the table `name`, the message through `Expression.eval env` then `ZMod.val`, and the signed
 multiplicity. The val-image of what the circuit emits. -/
-noncomputable def Clean.AbstractInteraction.toAccess (env : Environment (ZMod p))
+noncomputable def AbstractInteraction.toAccess (env : Environment (ZMod p))
     (i : AbstractInteraction (ZMod p)) : LookupAccess :=
   (kindOf i.channel.name, i.channel.name,
     (i.msg.map (Expression.eval env)).toList.map ZMod.val,
@@ -174,7 +174,7 @@ noncomputable def Interaction.toRustOrientedAccess (i : Interaction (ZMod p)) : 
       Interaction.toAccess i
 
 /-- Expression-level companion to `Interaction.toRustOrientedAccess`. -/
-noncomputable def Clean.AbstractInteraction.toRustOrientedAccess (env : Environment (ZMod p))
+noncomputable def AbstractInteraction.toRustOrientedAccess (env : Environment (ZMod p))
     (i : AbstractInteraction (ZMod p)) : LookupAccess :=
   by
     classical

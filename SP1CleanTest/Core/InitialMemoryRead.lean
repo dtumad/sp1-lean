@@ -42,7 +42,7 @@ def evaluate (address : ℕ) (wrongOffset : Bool := false) : Bool × BitVec 64 :
     else honest.get i
   let env : Environment SP1Field := { honest with get := replacement }
   (InitialMemoryLookup.localConstraints memory (2 ^ 48) env (program.operations (size Word)).toFlat,
-    SP1Clean.Word.toBitVec64 (Clean.eval env (program.output (size Word))))
+    SP1Clean.Word.toBitVec64 (ProvableType.Clean.eval env (program.output (size Word))))
 
 /-- The circuit-generated words pass the AIR checks and equal the independently defined memory read. -/
 theorem constructedWordRows : [0, 1, 7, 65532, 2 ^ 48 - 8].all (fun address =>

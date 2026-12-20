@@ -134,7 +134,7 @@ chain has one terminal row, so its physical height needs no padding. -/
       let candidate : TerminalInputs (Clean.FExpr (ZMod p)) :=
         fromElements (Vector.ofFn fun column => .hintGet (terminalName mode) (size TerminalInputs) 0 column)
       .and ((Clean.FExpr.hintGet terminalModeHint 1 0 0 : Clean.FExpr (ZMod p)) =?
-        Clean.FExpr.const (mode.sentinel : ZMod p))
+        (Clean.FExpr.const (mode.sentinel : ZMod p) : Clean.FExpr (ZMod p)))
         (Witgen.HintIndex.messageEq candidate.previous message)
     input message := do
       let carryLow ← Witgen.letU (message.pc[0].val / 65536)

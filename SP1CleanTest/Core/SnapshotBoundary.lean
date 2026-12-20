@@ -58,7 +58,7 @@ def evaluate {Input : TypeMap} [ProvableType Input]
   (valid && StaticMembership.check snapshot.registerTable ledger (SnapshotRegisterProvider.membership_height_lt_uint64 snapshot) &&
       StaticMembership.check (InitialMemoryLookup.membership snapshot.memory (2 ^ 48) "sp1.native.initial_memory") ledger
         (InitialMemoryLookup.membership_height_lt_uint64 snapshot.memory "sp1.native.initial_memory"),
-    (toElements (Clean.eval env (circuit.output (size Input)))).toList)
+    (toElements (ProvableType.Clean.eval env (circuit.output (size Input)))).toList)
 
 def name : String := "SP1NativeSourceMemoryOrder"
 

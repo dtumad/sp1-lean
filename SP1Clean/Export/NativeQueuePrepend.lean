@@ -7,7 +7,7 @@ import SP1Clean.Export.WriteDirectNode
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteSourceRegistry WriteEffects WriteAllocation

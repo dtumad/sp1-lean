@@ -15,7 +15,7 @@ The complete signed ledger retains padded occurrences before selecting its Boole
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.WriteObservationAssembly
 

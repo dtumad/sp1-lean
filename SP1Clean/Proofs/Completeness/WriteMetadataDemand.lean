@@ -13,7 +13,7 @@ zero-length buffers. Direct allocations and disabled padding retain their zero-w
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.WriteEffects.Witness.Metadata
 open Circuit Air.Flat WitnessGeneration WriteAllocation

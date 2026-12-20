@@ -145,7 +145,7 @@ used by the companion Spec-level result checks. -/
     (inputs : List (ZMod SP1Prime))
     (hint : ProverHint (ZMod SP1Prime) := ProverHint.empty _) : Output (ZMod SP1Prime) :=
   let circ := main (varFromOffset Input 0)
-  Clean.eval (circ.proverEnvironment (.empty _) hint inputs).toEnvironment (circ.output inputs.length)
+  ProvableType.Clean.eval (circ.proverEnvironment (.empty _) hint inputs).toEnvironment (circ.output inputs.length)
 
 /-- Executable whole-circuit constraint check: no static lookups, and every `assertZero`
 expression of the flattened operation list (subcircuits included) evaluates to zero. -/

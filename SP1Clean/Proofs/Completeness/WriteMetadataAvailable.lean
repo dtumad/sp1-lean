@@ -15,7 +15,7 @@ within that same reply. Both indices come from the collector at the genuine exec
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1Clean.WriteEffects.Witness.Metadata
 

@@ -13,7 +13,7 @@ every aligned or empty buffer.
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.WriteAllocation
 open Circuit Air.Flat Semantics HintQueue Machine TraceGen FormalModel.Shard
