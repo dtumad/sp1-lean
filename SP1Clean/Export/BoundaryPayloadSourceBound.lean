@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.BoundaryPayloadInteriorBalance
-import SP1Clean.Export.BoundaryPayloadPublisherLedgers
-import SP1Clean.Export.BoundaryPayloadReceiptMeaning
+public import SP1Clean.Export.BoundaryPayloadPublisherLedgers
+public import SP1Clean.Export.BoundaryPayloadReceiptMeaning
 
 /-! # Binding the complete signed peak check to the original RAM and host records
 
@@ -9,18 +11,21 @@ source permutations transport the signed cutoff sum from the checked receivers
 to the original 125-table trace.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
-private theorem registered (ch : RawChannel F) (member : ch ∈ channels) : ch ∈ (assembly ctx).channels :=
+private theorem registered (ch : RawChannel SP1Field) (member : ch ∈ channels) : ch ∈ (assembly ctx).channels :=
   List.mem_append_left _ member
 
 attribute [local irreducible] HintPeaks.assembly marked assembly
 
-private theorem separated (ch : RawChannel F) (ram : ch.name ≠ "sp1.native.boundary_payload_ram")
+private theorem separated (ch : RawChannel SP1Field) (ram : ch.name ≠ "sp1.native.boundary_payload_ram")
     (host : ch.name ≠ "sp1.native.boundary_payload_host") : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw :=
   ⟨fun h => ram (congrArg RawChannel.name h),fun h => host (congrArg RawChannel.name h)⟩
 
@@ -42,14 +47,14 @@ theorem source_bound (w : EnsembleWitness (assembly ctx)) (checked : w.Constrain
   let markedW := (appended ctx).project w
   let priorW := project ctx w
   obtain ⟨rs,good,read⟩ := suffix_rows ctx w checked
-  have paid (ch : RawChannel F) (mem : ch ∈ channels) : BalancedInteractions (w.interactionsWith ch) :=
+  have paid (ch : RawChannel SP1Field) (mem : ch ∈ channels) : BalancedInteractions (w.interactionsWith ch) :=
     EnsembleWitness.balancedChannels_of_balanced fit raw ch (registered ctx ch mem)
-  have internal (ch : RawChannel F) (mem : ch ∈ channels) (private_ : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) :
+  have internal (ch : RawChannel SP1Field) (mem : ch ∈ channels) (private_ : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) :
       BalancedInteractions (rs.ledger initial final ch) := by
     have all := paid ch mem
     rw [internal_ledger ctx w ch mem private_,read] at all
     exact all
-  have sources (ch : RawChannel F) (mem : ch ∈ channels) :
+  have sources (ch : RawChannel SP1Field) (mem : ch ∈ channels) :
       BalancedInteractions (markedW.interactionsWith ch ++ rs.ledger initial final ch) := by
     have all := paid ch mem
     rw [(appended ctx).ledger,read] at all

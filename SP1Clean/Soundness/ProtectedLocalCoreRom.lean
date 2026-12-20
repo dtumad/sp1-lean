@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.ProtectedStoreFootprints
-import SP1Clean.Soundness.LocalCoreDecode
+public import SP1Clean.Soundness.LocalCoreDecode
 
 /-! # Uniform write footprints of decoded local instructions
 
@@ -7,6 +9,10 @@ A property of every supported decoded instruction row follows from its store cas
 other instruction views have no memory write. The host assembly's ROM write exclusion applies this
 to its authenticated store footprints.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.ProtectedLocalCore
 

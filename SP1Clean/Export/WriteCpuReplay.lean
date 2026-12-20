@@ -1,10 +1,16 @@
-import SP1Clean.Export.WriteReachedPrefix
+module
+
+public import SP1Clean.Export.WriteReachedPrefix
+import SP1Clean.Export.WriteCpuVersions
 
 /-! # Native WRITE observations on one chronological CPU reconstruction -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Raw acceptance determines one persistent store, an exhaustive CPU carrier and the
@@ -13,7 +19,7 @@ Memory replay serves all prefixes, the complete endpoint transcripts and each re
 theorem native_write_cpu_replay (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-        (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
+        (ds : List (Dispatch SP1Field)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length),
       ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧ StrictMono position ∧
       (∀ n ≤ c.ordered.length, ∀ loc, loc.busAddress < 2^48 →
         paths.wordAt source loc (c.timeline.start n) = some (WriteObservationHistory.wordAt source.sail.memorySnapshot

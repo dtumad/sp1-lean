@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Jal instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -102,7 +108,7 @@ theorem jalChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst jalChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset JalChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset JalChip.Inputs 0) : JalChip.Inputs (ZMod p)) =
       ((JalChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env
   change Word.isU64 (jalViewOf env).adapter.op_b at immediate
@@ -165,7 +171,6 @@ theorem jalChip_readiness : ChipReadinessContract (jalChipDescriptor (p := p)) :
 /-- JAL's chip-specific residue for the destination-only J-type constructor. -/
 theorem jalChip_jtypeGroundingData :
     JTypeChipGroundingData (jalChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := jalChip_jtypeMemoryInteractionShape
   viewClockBounds := jalChip_viewClockBounds
   timestampBound := jalChip_activeTimestampBound

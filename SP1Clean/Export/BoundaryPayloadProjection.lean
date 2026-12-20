@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadInstallation
+module
+
+public import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.HintOccupancyProjection
 import ToClean.Air.AppendedBuild
 
@@ -9,15 +11,18 @@ arrays. Erasing the five payload receivers preserves every original signed ledge
 the header, and the execution facts that the queue-peak verifier authenticates.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics BoundaryPayload
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HintPeaks.assembly publisher
 
 /-- All six new ledgers are absent from the original verifier. -/
-theorem old_separate (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
+theorem old_separate (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) : ch ∉ channels := by
   intro added
   have known := List.mem_map_of_mem (f := RawChannel.name) added
   have present := List.mem_map_of_mem (f := RawChannel.name) old
@@ -54,9 +59,9 @@ attribute [local irreducible] SpatialReads.assembly WriteSourceRegistry.base Wri
 
 /-- Resolve an original slot through resource accounting and the final payload publications. -/
 theorem retained_component {i : Nat} (lower : 3 ≤ i) (upper : i < 98)
-    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component F)
+    (rom : i ≠ 6) (hint : i ≠ 63) (oldComponent : Component SP1Field)
     (registered : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target
-      (HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints)).tables[i]? = some oldComponent) :
+      ctx.rebasedHintQueue).tables[i]? = some oldComponent) :
     (assembly ctx).tables[i]? = some (decorate ctx i oldComponent) := by
   have base := (spatial_component_at ctx ⟨i, upper⟩ lower).trans registered
   rw [decorated_at ctx (by omega), retains ctx (by omega),
@@ -75,7 +80,7 @@ theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ 
     | program => exact (other rfl).elim
     | initial b | permission b | hint b | check b | final b => cases b <;> decide
   obtain ⟨lo, hi, rom, hint, source, payload⟩ := unchanged
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   have installed : (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target final).tables[i]? =
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
     rw [WriteSourceRegistry.tables_eq, List.getElem?_mapIdx]
@@ -87,7 +92,8 @@ theorem fixed_provider_at (id : WriteMixedFixedResources.Index) (other : id ≠ 
 
 end
 
-private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+/-- The extension keeps the original rows and is silent on the retained channels. -/
+theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx
@@ -99,14 +105,14 @@ private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assemb
   silent := fun ch old _ added used => old_separate ctx ch old (extra_registered ctx added used)
 
 /-- Delete exactly the new rows and the new publication occurrences. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
   (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
   (stage ctx).header w
 
 /-- Projection preserves the actual raw ledger, including all zero-gated positions. -/
-theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
+theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch :=
   (stage ctx).ledger w ch old
 

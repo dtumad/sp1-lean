@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostHintReadCoverage
-import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
+module
+
+public import SP1Clean.Soundness.HostHintReadCoverage
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Guarded
 
 /-! # Queue chronology from the physical HINT_LEN and HINT_READ tables
 
@@ -10,6 +12,10 @@ only when all three tables are empty. Source-record providers do not supply queu
 The path retains head/frontier continuity; semantic queue truth and future allocating handlers
 must be connected by the enclosing execution argument.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostQueueOrder
 
@@ -43,7 +49,7 @@ theorem length_input (env : Environment (ZMod p)) :
   change Eval.eval env (varFromOffset HostHintLengthChip.RowInput 0).1 = _ at payload
   simpa only [HostHintLengthChip.RowInput,varFromOffset_pair,eval_varFromOffset_valueFromOffset] using payload.symm
 
-def readView : TransitionView (stateChannel (p := p)) where
+@[expose] def readView : TransitionView (stateChannel (p := p)) where
   component := HostHintReadCoverage.handler
   edge env := let row := HostHintReadCoverage.input env; (row.previous, row.next)
   activity := HostHintReadCoverage.activity
@@ -59,7 +65,7 @@ def readView : TransitionView (stateChannel (p := p)) where
     rw [HostHintReadChip.queue_values, (eval_read_queue _ _).1, (eval_read_queue _ _).2,HostHintReadCoverage.decoded_input]
     simp [HostHintReadCoverage.activity,Channel.pulledValue,Channel.pushedValue,Channel.pulledIfValue,Channel.pushedIfValue]
 
-def lengthView (empty : Bool) : TransitionView (stateChannel (p := p)) where
+@[expose] def lengthView (empty : Bool) : TransitionView (stateChannel (p := p)) where
   component := HostHintLengthChip.component empty
   edge env := let row := valueFromOffset HostHintLengthChip.Inputs 0 env; (row.previous, row.next)
   activity := (varFromOffset HostHintLengthChip.RowInput 0).2
@@ -81,17 +87,17 @@ def lengthView (empty : Bool) : TransitionView (stateChannel (p := p)) where
 /-- The current queue-changing/observing registry; allocating WRITE/hook handlers remain open. -/
 abbrev Index := Option Bool
 
-def indices : List Index := [none, some false, some true]
+@[expose] def indices : List Index := [none, some false, some true]
 
-def view : Index → TransitionView (stateChannel (p := p))
+@[expose] def view : Index → TransitionView (stateChannel (p := p))
   | none => readView
   | some empty => lengthView empty
 
 abbrev Row := Index × Environment (ZMod p)
 
-def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) := (view row.1).edge row.2
+@[expose] def edge (row : Row (p := p)) : State (ZMod p) × State (ZMod p) := (view row.1).edge row.2
 
-def time (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clk_high state.clk_low
+@[expose] def time (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clk_high state.clk_low
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem read_strict (input : HostHintReadChip.Inputs (ZMod p)) (valid : HostHintReadChip.Spec input) :
@@ -134,7 +140,7 @@ theorem view_strict (index : Index) (env : Environment (ZMod p)) (valid : (view 
     exact length_strict empty _ sem
 
 /-- Physical queue rows with a checked activity of one, in original table order. -/
-def activeRows (tables : List (Table (ZMod p))) := TransitionView.readIndexedActiveRows indices view tables
+@[expose] def activeRows (tables : List (Table (ZMod p))) := TransitionView.readIndexedActiveRows indices view tables
 
 /-- The active HINT_READ environments in the queue view are precisely the selected rows
 of the first physical table, even when other handler tables contain padding. -/

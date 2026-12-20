@@ -1,4 +1,6 @@
-import SP1Clean.Export.WriteAllocationQueue
+module
+
+public import SP1Clean.Export.WriteAllocationQueue
 import SP1Clean.Soundness.HintQueueClock
 
 /-! # Physical queue order and allocation ownership
@@ -7,11 +9,14 @@ The receiving timestamp strictly orders all HINT handlers and allocating calls t
 Consequently each private walk ends at the outgoing state of its own opening.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteSourceRegistry HostHintQueue WriteAllocation
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : State SP1Field}
 
 /-- Original HINT handlers increase the queue clock while preserving its permanent frontier. -/
 theorem handler_facts (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
@@ -23,7 +28,7 @@ theorem handler_facts (w : EnsembleWitness (preprocessing image source target fi
 
 attribute [local irreducible] base withSources preprocessing
 
-private theorem mem_enabled {I : TypeMap} [ProvableType I] {t : Table F} {x : I F}
+private theorem mem_enabled {I : TypeMap} [ProvableType I] {t : Table SP1Field} {x : I SP1Field}
     (member : x ∈ enabledInputs (guardedInputs I t)) :
     ∃ row ∈ t.table, (valueFromOffset (ProvablePair I field) 0 (t.environment row)).1 = x ∧
       (valueFromOffset (ProvablePair I field) 0 (t.environment row)).2 = 1 := by
@@ -34,7 +39,7 @@ private theorem mem_enabled {I : TypeMap} [ProvableType I] {t : Table F} {x : I 
 
 /-- Every enabled physical allocation header has the actual checked chronology and timestamp decomposition. -/
 theorem allocation_header_valid (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
-    (r : Open F) (mem : r ∈ (allocationInputs w).1) : r.Valid := by
+    (r : Open SP1Field) (mem : r ∈ (allocationInputs w).1) : r.Valid := by
   let o := slot image source target final 15
   obtain ⟨row,found,equal,active⟩ := mem_enabled (I := Open) (t := o.table w) mem
   have c := o.table_constraints w checked row found
@@ -88,8 +93,8 @@ All authorized counts and all active fresh-node occurrences are retained, even f
 theorem native_matched_allocations (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let ins := allocationInputs (observed w)
-    ∃ batches : List (List (Step F)), List.Forall₂ (fun (call : Open F) batch =>
-        Multiset.Walk.IsWalk (fun r : Step F => (r.before,r.after)) call.first call.last batch ∧
+    ∃ batches : List (List (Step SP1Field)), List.Forall₂ (fun (call : Open SP1Field) batch =>
+        Multiset.Walk.IsWalk (fun r : Step SP1Field => (r.before,r.after)) call.first call.last batch ∧
         batch.length = Address.toNat call.count) ins.1 batches ∧ batches.flatten.Perm ins.2 := by
   let ins := allocationInputs (observed w)
   have calls := native_allocation_clock_unique w checked fit raw

@@ -1,9 +1,11 @@
+module
+
 import SP1Clean.Proofs.Operations.OrdinaryObservation
 import SP1ToMathlib.RankedGrounding
-import SP1Clean.Soundness.OrdinaryStateReceipt
-import SP1Clean.Semantics.Execution.SailBookkeeping
-import ToClean.Air.TransitionView
-import SP1Clean.Soundness.OrdinaryObservationResources
+public import SP1Clean.Soundness.OrdinaryStateReceipt
+public import SP1Clean.Semantics.Execution.SailBookkeeping
+public import ToClean.Air.TransitionView
+public import SP1Clean.Soundness.OrdinaryObservationResources
 import SP1Clean.Soundness.StateCanon
 
 /-! # Exhaustive ordinary observation histories
@@ -14,6 +16,10 @@ results: the mixed ensemble must derive Byte guarantees, balance the producer re
 authenticate the initial/final observation states. No second execution relation is introduced.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.OrdinaryObservation
 
 open Circuit Air.Flat SP1Clean.OrdinaryObservation Multiset.RankedGrounding
@@ -22,11 +28,11 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Decode each physical terminal input in its own table environment. -/
-def terminalRows (table : Table (ZMod p)) : List (TerminalInputs (ZMod p)) :=
+@[expose] def terminalRows (table : Table (ZMod p)) : List (TerminalInputs (ZMod p)) :=
   table.table.map fun physical => valueFromOffset TerminalInputs 0 (table.environment physical)
 
 /-- The actual terminal edge, keeping the two carries on the decoded input. -/
-def terminalEdge (mode : Mode) (input : TerminalInputs (ZMod p)) :=
+@[expose] def terminalEdge (mode : Mode) (input : TerminalInputs (ZMod p)) :=
   (input.previous, SP1Clean.OrdinaryObservation.final mode input.previous.counter input.pc input.previous.enabled)
 
 private theorem terminal_values (mode : Mode) (env : Environment (ZMod p)) :
@@ -91,7 +97,7 @@ theorem terminal_pc {input : TerminalInputs (ZMod p)} {mode : Mode}
   rw [ZMod.val_add_of_lt (by omega), val_recombine radix (by omega)] at mid
   have hi : input.pc[2].val = input.previous.pc[2].val + input.carryMiddle.val :=
     ZMod.val_add_of_lt (by omega)
-  unfold Semantics.pcBits
+  unfold Semantics.pcBits Semantics.pcBitsOfVals
   congr 1
   omega
 
@@ -164,10 +170,11 @@ theorem terminalInput_pcLimbs {previous : State (ZMod p)} {mode : Mode} {pc : Bi
   obtain ⟨valid, normalized⟩ := terminalInput_canonical clock low middle
   refine ⟨valid, normalized.trans ?_⟩
   have total := congrArg BitVec.toNat numeric
-  simp only [pcBits, BitVec.toNat_ofNat] at total
+  simp only [pcBits, pcBitsOfVals, BitVec.toNat_ofNat] at total
   obtain ⟨d0, d1, d2⟩ := natural_digits previous.pc[0].val previous.pc[1].val previous.pc[2].val pc.toNat
     low middle high bounded total
-  unfold pcLimbs bitVecToWord
+  unfold pcLimbs
+  rw [Word.ofBitVec64_eq_limbs]
   simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ,
     BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow, Nat.pow_zero, Nat.div_one]
   change #v[((previous.pc[0].val % 65536 : ℕ) : ZMod p),
@@ -177,6 +184,7 @@ theorem terminalInput_pcLimbs {previous : State (ZMod p)} {mode : Mode} {pc : Bi
       ((pc.toNat / 4294967296 % 65536 : ℕ) : ZMod p)]
   rw [d0, d1, d2]
 
+omit [Fact p.Prime] in
 /-- A present bounded Sail nextPC is determined by the three canonical State-bus limbs. -/
 theorem pcLimbs_bits (pc : BitVec 64) (bounded : pc.toNat < 2 ^ 48) :
     let limbs := pcLimbs (p := p) pc
@@ -185,10 +193,11 @@ theorem pcLimbs_bits (pc : BitVec 64) (bounded : pc.toNat < 2 ^ 48) :
   have fits (shift : ℕ) : (BitVec.extractLsb' shift 16 pc).toNat < p :=
     lt_trans (BitVec.extractLsb' shift 16 pc).isLt (by omega)
   apply BitVec.toNat_inj.mp
-  dsimp only [pcLimbs, bitVecToWord, pcBits, Vector.getElem_mk, List.getElem_toArray,
+  simp only [pcLimbs, Word.ofBitVec64_eq_limbs, pcBits, pcBitsOfVals,
+    Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ, BitVec.toNat_ofNat]
   rw [ZMod.val_natCast_of_lt (fits 0), ZMod.val_natCast_of_lt (fits 16), ZMod.val_natCast_of_lt (fits 32)]
-  simp only [BitVec.toNat_ofNat, BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
+  simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow]
   omega
 
 /-- Normalized terminal limbs at a bounded target bind the raw successor as a 64-bit PC. -/
@@ -197,7 +206,7 @@ theorem terminal_nextPC {input : TerminalInputs (ZMod p)} {mode : Mode} {pc : Bi
     (middle : input.previous.pc[1].val < 65536) (high : input.previous.pc[2].val < 65536)
     (bounded : pc.toNat < 2 ^ 48) (outgoing : input.pc = pcLimbs pc) :
     pcBits input.previous.pc[0] input.previous.pc[1] input.previous.pc[2] = pc := by
-  have limbs := isU64_bitVecToWord (p := p) pc
+  have limbs := Word.isU64_ofBitVec64 (p := p) pc
   have same := terminal_pc valid middle high (by rw [outgoing]; exact limbs 0) (by rw [outgoing]; exact limbs 1)
   rw [outgoing] at same
   exact same.trans (pcLimbs_bits pc bounded)
@@ -265,7 +274,7 @@ end
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
 /-- The installed component exposes its actual row activity and physical transition. -/
-def view : TransitionView (stateChannel (p := p)) where
+@[expose] def view : TransitionView (stateChannel (p := p)) where
   component := consumer
   activity := (varFromOffset RowInput 0).2
   edge env :=
@@ -285,19 +294,19 @@ def view : TransitionView (stateChannel (p := p)) where
     exact guarded_state_values env
 
 /-- Decode every physical input, including its activity. -/
-def rows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (RowInput (ZMod p)) :=
+@[expose] def rows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (RowInput (ZMod p)) :=
   table.table.map (fun physical => valueFromOffset RowInput 0 (Environment.fromArray physical data))
 
 /-- Only live observation inputs participate in the chronological execution history. -/
-def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Inputs (ZMod p)) :=
+@[expose] def activeRows (table : Table (ZMod p)) (data : ProverData (ZMod p)) : List (Inputs (ZMod p)) :=
   ((rows table data).filter fun row => decide (row.2 = 1)).map Prod.fst
 
 /-- A row links the previous observation to the exact receipt and computed counter. -/
-def edge (input : Inputs (ZMod p)) : State (ZMod p) × State (ZMod p) :=
+@[expose] def edge (input : Inputs (ZMod p)) : State (ZMod p) × State (ZMod p) :=
   (input.previous, input.next)
 
 /-- The natural source clock ranks the observation history. -/
-def rank (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clkHigh state.clkLow
+@[expose] def rank (state : State (ZMod p)) : ℕ := Semantics.clkNat state.clkHigh state.clkLow
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem row_data (table : Table (ZMod p)) (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :

@@ -1,11 +1,18 @@
-import SP1Clean.Proofs.Operations.WriteQuietOpening
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Operations.WriteQuietOpening
+public import ToClean.Air.GuardedDemandTable
+public import ToClean.Circuit.EmittedInteraction
 
 /-! # The physical table of read-only quiet openings
 
 Each enabled row makes one snapshot request, one gap request, and one counted supply.
 Padding retains those three ledger occurrences at zero weight.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -15,16 +22,16 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- The full-width messages paid by an active opening, before scaling by physical activity. -/
-def rowLedger (memory : ByteMemory) (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def rowLedger (memory : ByteMemory) (r : Inputs (ZMod p)) : List (Interaction (ZMod p)) :=
   [(source memory).channel.pulledValue ⟨r.1.source,1⟩,OrderedMemoryGap.channel.pulledValue (r.1.previous,r.1.current),
     versionChannel.emittedValue r.2 r.1.version]
 
 omit [Fact (2^17 < p)] in
 private theorem eval_version (env : Environment (ZMod p)) (r : Var QuietRange.Inputs (ZMod p)) :
-    ProvableStruct.eval env r.version = (ProvableStruct.eval env r).version := by
+    ProvableStruct.Clean.eval env r.version = (ProvableStruct.Clean.eval env r).version := by
   simp [QuietRange.Inputs.version,circuit_norm]
   ext i hi
-  rw [← ProvableType.getElem_eval_fields env (0 : Vector (Expression (ZMod p)) 3) i hi]
+  rw [← ProvableType.Clean.getElem_eval_fields env (0 : Vector (Expression (ZMod p)) 3) i hi]
   simp [circuit_norm]
 
 /-- The three complete signed messages evaluated on any raw input. -/
@@ -42,7 +49,7 @@ theorem row_values (memory : ByteMemory) (r : Var Inputs (ZMod p)) (n : ℕ)
   rfl
 
 /-- Prepare a physical power-of-two demand table using the registered generator's row layout. -/
-def table (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def table (memory : ByteMemory) (rows : List (Inputs (ZMod p))) (data : ProverData (ZMod p))
     (height : WitnessGeneration.demandHeight rows.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs (component memory) (WitnessGeneration.guardedRows rows) data
     ((WitnessGeneration.guardedRows_length rows).trans_le height) (fun _ => trivial)

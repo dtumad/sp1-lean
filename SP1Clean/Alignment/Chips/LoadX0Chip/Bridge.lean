@@ -22,6 +22,8 @@ the read merely has to succeed (via `run_vmem_read_of_width_N'`), after which th
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.LoadX0Sail
 
@@ -638,6 +640,6 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadX0Chip.Columns (ZMod p))
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadX0Chip.Spec inp cols data
   advanceReady := advanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadX0Chip

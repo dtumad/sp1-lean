@@ -18,7 +18,8 @@ open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
-private def extend {R : Type} [Sub R] [Mul R] [OfNat R 65536] (next : fields 3 R) (carry : R) : Word R :=
+/-- Lift a successor and its high carry into a four-limb rank. -/
+@[expose] def extend {R : Type} [Sub R] [Mul R] [OfNat R 65536] (next : fields 3 R) (carry : R) : Word R :=
   #v[next[0],next[1],next[2]-65536*carry,carry]
 
 private theorem canonical {key next : fields 3 (ZMod p)} (bounded : Address.Bounded key)
@@ -45,7 +46,7 @@ private theorem canonical {key next : fields 3 (ZMod p)} (bounded : Address.Boun
     exact ⟨Address.isU64_asWord small,step.value⟩
 
 /-- Propagate the high carry out of the computed successor into the fourth word limb. -/
-def main (a : Var (fields 3) (ZMod p)) : Circuit (ZMod p) (Var Word (ZMod p)) := do
+@[expose] def main (a : Var (fields 3) (ZMod p)) : Circuit (ZMod p) (Var Word (ZMod p)) := do
   let next ← AddressSuccessor.circuit a
   let high ← Gadgets.IsZeroField.circuit (next[2]-65536)
   return extend next high

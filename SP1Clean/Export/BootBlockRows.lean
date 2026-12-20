@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
+module
+
 import SP1Clean.Export.BootBlockKeys
-import SP1Clean.Export.BootStreamRows
-import ToClean.Air.PackedRows
+public import SP1Clean.Export.BootStreamRows
+public import ToClean.Air.PackedRows
 
 /-! # Three public ranges for the WRITE block provider
 
@@ -14,20 +16,23 @@ The selected blocks keep their original order without shifting a byte array
 by a private offset.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootBlockRows
 
 open Air.Flat.PackedRows Gadgets Semantics FormalModel BootExecution WriteEffects
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Block := StreamBlock Fp
-private abbrev Rows := List (Fp × Block)
+private abbrev Block := StreamBlock SP1Field
+private abbrev Rows := List (SP1Field × Block)
 
-private def live (b : Block) : Fp × Block := (1, b)
+private def live (b : Block) : SP1Field × Block := (1, b)
 
 private def Prefix (xs : Rows) (bs : List Block) : Prop :=
   ∃ tail : Rows, (∀ e ∈ tail, e.1 = 0) ∧ xs = bs.map live ++ tail
 
-private def omitted (xs : Rows) (m : Nat) : Fp := (xs[m]?.map Prod.fst).getD 0
+private def omitted (xs : Rows) (m : Nat) : SP1Field := (xs[m]?.map Prod.fst).getD 0
 
 private theorem Prefix.omitted_iff {xs : Rows} {bs : List Block} (h : Prefix xs bs) (m : Nat) :
     omitted xs m = 0 ↔ bs.length ≤ m := by
@@ -62,7 +67,7 @@ private theorem Prefix.selected_eq {xs : Rows} {bs : List Block} {m : Nat}
   rw [disabled, List.append_nil]
   simp [selected, List.filter_map, Function.comp_def, live]
 
-private def packet (key : StreamKey) (i : Nat) (used : Fp) (read : Nat → Fp) : Block :=
+private def packet (key : StreamKey) (i : Nat) (used : SP1Field) (read : Nat → SP1Field) : Block :=
   let (tag, r, h) := key.coordinates
   ⟨tag, Address.ofNat r, Address.ofNat h, Address.ofNat i, used,
     Vector.ofFn fun j => read (i * 8 + j.val)⟩
@@ -70,8 +75,8 @@ private def packet (key : StreamKey) (i : Nat) (used : Fp) (read : Nat → Fp) :
 private theorem packet_eq (key : StreamKey) (bs : Bytes) (i : Nat) :
     packet key i (min 8 (bs.length - 8 * i) : Nat) (fun j => (bs[j]?.getD 0).toNat) =
       encodeBlock key bs i := by
-  have lanes : (Vector.ofFn fun j : Fin 8 => ((bs[i * 8 + j.val]?.getD 0).toNat : Fp)) =
-      (HintQueue.wordBytes bs i).map (fun b => (b.toNat : Fp)) := by
+  have lanes : (Vector.ofFn fun j : Fin 8 => ((bs[i * 8 + j.val]?.getD 0).toNat : SP1Field)) =
+      (HintQueue.wordBytes bs i).map (fun b => (b.toNat : SP1Field)) := by
     apply Vector.ext
     intro j hj
     simp only [HintQueue.wordBytes, Vector.getElem_ofFn, Vector.getElem_map]
@@ -111,7 +116,7 @@ private theorem native (s : WriteStreams) :
 
 variable {n : Nat}
 
-private def used (mask : Vector Fp n) (i : Nat) : Fp :=
+private def used (mask : Vector SP1Field n) (i : Nat) : SP1Field :=
   ∑ j : Fin 8, ByteBuffer.read mask (i * 8 + j.val)
 
 private theorem used_pack {bs : Bytes} (room : bs.length ≤ n) (i : Nat) :
@@ -130,10 +135,10 @@ private theorem used_pack {bs : Bytes} (room : bs.length ≤ n) (i : Nat) :
 
 /-- A single read of the first flag determines activity. Summing the eight
 flags preserves the extent of a short final block, even when every byte is zero. -/
-def outputRow (key : StreamKey) (x : ByteBuffer.Input n Fp) (i : Nat) : Fp × StreamBlock Fp :=
+def outputRow (key : StreamKey) (x : ByteBuffer.Input n SP1Field) (i : Nat) : SP1Field × StreamBlock SP1Field :=
   (ByteBuffer.read x.1 (i * 8), packet key i (used x.1 i) (ByteBuffer.read x.2))
 
-private def output (key : StreamKey) (x : ByteBuffer.Input n Fp) : Rows :=
+private def output (key : StreamKey) (x : ByteBuffer.Input n SP1Field) : Rows :=
   (List.range ((n + 7) / 8)).map (outputRow key x)
 
 private theorem output_prefix (key : StreamKey) {bs : Bytes} (room : bs.length ≤ n) :
@@ -156,17 +161,17 @@ private theorem output_prefix (key : StreamKey) {bs : Bytes} (room : bs.length �
     unfold blockCount at index
     have inside : i * 8 < bs.length := by omega
     have read : ByteBuffer.read (ByteBuffer.pack (p := SP1Prime) n bs).2 =
-        fun j => ((bs[j]?.getD 0).toNat : Fp) := funext (ByteBuffer.read_byte room)
+        fun j => ((bs[j]?.getD 0).toNat : SP1Field) := funext (ByteBuffer.read_byte room)
     rw [outputRow, ByteBuffer.read_flag room, ite_eq_left inside, used_pack room, read, packet_eq]
     rfl
 
-private def gated (mask : Vector Fp n) (z : HookReply × Nat) : Rows :=
+private def gated (mask : Vector SP1Field n) (z : HookReply × Nat) : Rows :=
   (hookBlocks z).map fun b => (ByteBuffer.read mask z.2, b)
 
-private def lastRows (out : Bytes) (rs : List HookReply) (mask : Vector Fp rs.length) : Rows :=
+private def lastRows (out : Bytes) (rs : List HookReply) (mask : Vector SP1Field rs.length) : Rows :=
   (render (.publicOutput, out)).map live ++ rs.zipIdx.flatMap (gated mask)
 
-private theorem last_prefix (out : Bytes) (rs : List HookReply) (mask : Vector Fp rs.length)
+private theorem last_prefix (out : Bytes) (rs : List HookReply) (mask : Vector SP1Field rs.length)
     (k : Nat) (fit : k ≤ rs.length) (bits : ∀ i, ByteBuffer.read mask i = if i < k then 1 else 0) :
     Prefix (lastRows out rs mask) (lastBlocks out (rs.take k)) := by
   have splitAt : rs.zipIdx = (rs.take k).zipIdx ++ (rs.drop k).zipIdx k := by
@@ -193,25 +198,25 @@ private theorem last_prefix (out : Bytes) (rs : List HookReply) (mask : Vector F
 
 variable {cap : AdviceCapacity}
 
-private def rest (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) : Rows :=
+private def rest (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : Rows :=
   lastRows c.output c.publicInputs.replies x.repliesUsed
 
 /-- Separate allocations avoid any need to index by a private output length. -/
-def rows (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat) :
-    List (Fp × StreamBlock Fp) :=
+def rows (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) :
+    List (SP1Field × StreamBlock SP1Field) :=
   (output .stdout x.stdout).take m ++ (output .stderr x.stderr).take m ++ (rest c x).take m
 
 /-- Test exactly the first omitted tag in each range. -/
-def Fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat) : Prop :=
+def Fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) : Prop :=
   omitted (output .stdout x.stdout) m = 0 ∧ omitted (output .stderr x.stderr) m = 0 ∧
     omitted (rest c x) m = 0
 
-theorem length_le (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat) :
+theorem length_le (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) :
     (rows c x m).length ≤ 3 * m := by
   simp only [rows, List.length_append, List.length_take]
   omega
 
-private theorem prefixes (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+private theorem prefixes (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (valid : Advice.Valid x) :
     let s := BootStreamRows.streams c (Advice.endpoint c x)
     Prefix (output .stdout x.stdout) (blocks .stdout s.stdout) ∧
@@ -233,7 +238,7 @@ private theorem prefixes (c : BootClaim) (x : Advice cap c.publicInputs.replies.
   · simp [ByteBuffer.read, h]
   · simp [ByteBuffer.read, h, show ¬i < d.consumed.val by omega]
 
-theorem binary (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat)
+theorem binary (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat)
     (valid : Advice.Valid x) : Binary (rows c x m) := by
   obtain ⟨a, b, d⟩ := prefixes c x valid
   rw [rows, binary_append, binary_append]
@@ -241,7 +246,7 @@ theorem binary (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
 
 /-- A passing overflow check preserves the exact native sequence, including
 the order of returned buffers within each consumed reply. -/
-theorem selected_eq (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat)
+theorem selected_eq (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat)
     (valid : Advice.Valid x) (fit : Fits c x m) :
     selected (rows c x m) =
       dataBlocks (p := SP1Prime) (BootStreamRows.streams c (Advice.endpoint c x)) := by
@@ -249,7 +254,7 @@ theorem selected_eq (c : BootClaim) (x : Advice cap c.publicInputs.replies.lengt
   rw [rows, selected_append, selected_append, a.selected_eq fit.1, b.selected_eq fit.2.1,
     d.selected_eq fit.2.2, native]
 
-theorem fits_of_length_le (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) (m : Nat)
+theorem fits_of_length_le (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat)
     (valid : Advice.Valid x)
     (space : (dataBlocks (p := SP1Prime) (BootStreamRows.streams c (Advice.endpoint c x))).length ≤ m) :
     Fits c x m := by

@@ -82,6 +82,6 @@ theorem populate_binds (previous : HostHintQueue.State (ZMod p)) (bytes : Bytes)
     let next := store.push ⟨bytes, Address.toNat previous.head⟩
     input.next.Binds next (bytes :: hints) ∧ input.node.Binds next ∧ Extends store next := by
   apply append_of_spec _ (populate_spec previous bytes store hints current capacity) store hints current bytes
-  exact SP1Clean.Semantics.toBitVec64_bitVecToWord _
+  exact SP1Clean.Word.toBitVec64_ofBitVec64 _
 
 end SP1Clean.HintNodeAllocate

@@ -43,12 +43,10 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
@@ -79,12 +77,10 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
     completeness := completeness,
     channelsWithRequirements := [] }
 
-set_option linter.unusedSectionVars false in
 /-- Since Lean 4.32, class projections through `ProvableType`-derived instances no longer whnf-reduce
 at `.reducible` transparency (Clean `088a9287`), so `circuit_norm` can no longer cross
 `circuit.Spec` ↔ `Spec` on its own. Supply the bridge as a rewrite. -/
 @[circuit_norm] lemma circuit_Spec_eq : (circuit (p := p)).Spec = Spec := rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     circuit.localLength x = 0 := rfl
 

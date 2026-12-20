@@ -1,6 +1,8 @@
-import CleanArkLib.LocalAssertions
+module
+
+public import CleanArkLib.LocalAssertions
 import ToClean.Gadgets.ReadLookups
-import SP1Clean.Export.BootChangeCheck
+public import SP1Clean.Export.BootChangeCheck
 
 /-! # Polynomial checks for the shared memory edits
 
@@ -9,10 +11,12 @@ copy is ordered to check uniqueness. The local equations use one auxiliary
 vector and both exact ledgers read the same edits, intervals and sorted copy.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.EditGates
 open Air.Flat Circuit Semantics CleanArkLib.TableSystem
-
-private abbrev Fp := ZMod SP1Prime
 
 private theorem row_local : Gates.LocalAssertion BootChangeRows.row := by
   refine Gates.LocalAssertion.of_channels _ rfl ?_
@@ -46,14 +50,14 @@ variable {n : Nat}
 
 /-- Only the local gate witnesses are hidden. The public occurrence guard,
 weighted source reads and unit-weight permutation are checked separately. -/
-def Valid (s : MemorySnapshot) (x : BootChangeCheck.Input n Fp) (counts : BootChangeCheck.Counts s Fp) :
+@[expose] def Valid (s : MemorySnapshot) (x : BootChangeCheck.Input n SP1Field) (counts : BootChangeCheck.Counts s SP1Field) :
     Prop :=
   n < SP1Prime ∧ (∃ aux, Gates.Holds (BootChangeCheck.circuit n) x aux) ∧
     LogUpBalanced (BootChangeSource.ledger s counts (BootChangeRows.queries x.1)) ∧
     LogUpBalanced (BootChangeOrder.ledger x.1.1 x.2)
 
 /-- Exact for arbitrary submitted rows, intervals, weights and sorted copies. -/
-theorem valid_iff (s : MemorySnapshot) (x : BootChangeCheck.Input n Fp) (counts : BootChangeCheck.Counts s Fp) :
+theorem valid_iff (s : MemorySnapshot) (x : BootChangeCheck.Input n SP1Field) (counts : BootChangeCheck.Counts s SP1Field) :
     Valid s x counts ↔ BootChangeCheck.Valid s x counts := by
   rw [Valid, BootChangeCheck.Valid, Gates.exists_iff _ (circuit_local n) x (BootChangeCheck.assumptions x)]
 

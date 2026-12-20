@@ -101,10 +101,10 @@ theorem populate?_sound (target : MemorySnapshot) (record input : MemoryMsg (ZMo
     refine ⟨BitVec.ofNat 5 record.addr0.val, ?_⟩
     have index : (BitVec.ofNat 5 record.addr0.val).toNat = record.addr0.val :=
       Nat.mod_eq_of_lt valid.1
-    have value : Semantics.bitVecToWord
+    have value : Word.ofBitVec64
         (target.read (.reg (BitVec.ofNat 5 record.addr0.val))) = record.value := by
-      apply Word.eq_of_toBitVec64_eq (Semantics.isU64_bitVecToWord _) valid.2.2.2.1
-      rw [Semantics.toBitVec64_bitVecToWord, valid.2.2.2.2]
+      apply Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) valid.2.2.2.1
+      rw [Word.toBitVec64_ofBitVec64, valid.2.2.2.2]
       simp only [MemoryMsg.locOf, valid.1, valid.2.1, valid.2.2.1, and_self, ↓reduceIte]
     simp only [MemorySnapshot.registerRow, index, ZMod.natCast_zmod_val, value]
   next invalid => contradiction

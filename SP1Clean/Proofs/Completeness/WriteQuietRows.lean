@@ -1,11 +1,17 @@
-import SP1Clean.Proofs.Completeness.WriteQuietGap
-import SP1Clean.Proofs.Completeness.WriteQuietProbes
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietGap
+public import SP1Clean.Proofs.Completeness.WriteQuietProbes
 
 /-! # Funding untouched regions of native WRITE packets
 
 The compiler selects the source word and the adjacent ranks around each region of
 guest memory that remains untouched throughout the shard.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -14,7 +20,7 @@ open Circuit Semantics Machine TraceGen FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime]
 
 /-- Clip the fixed source and original Memory ranks to this packet's word window. -/
-def compiledOpening (keys : Array ℕ) (clock : fields 3 (ZMod p)) (span : MemorySpan)
+@[expose] def compiledOpening (keys : Array ℕ) (clock : fields 3 (ZMod p)) (span : MemorySpan)
     (original : MemoryInterval (BitVec 64)) : PacketOpening (ZMod p) :=
   let edge := SparseBoundary.gapAt keys (SparseBoundary.gapPosition keys span.address).position
   ⟨span,clock,⟨SparseBoundary.cursor edge.1, SparseBoundary.cursor edge.2, original.encodeWords,
@@ -55,7 +61,7 @@ theorem compiledOpening_valid (snapshot : MemorySnapshot) (stream : List MemoryH
   have last : Address.toNat input.lastKey = (s.pastLastCell - 1)*8 := Address.toNat_ofNat _ (by omega)
   have lo : input.source.lower.toNat = original.lower*8 := endpoint_toNat _ (by omega)
   have hi : input.source.upper.toNat = original.upper*8 := endpoint_toNat _ (by omega)
-  refine ⟨(snapshot.memory.wordTable_spec ..).mpr ⟨original,member,rfl⟩,?_,isU64_bitVecToWord _,isU64_bitVecToWord _,?_⟩
+  refine ⟨(snapshot.memory.wordTable_spec ..).mpr ⟨original,member,rfl⟩,?_,Word.isU64_ofBitVec64 _,Word.isU64_ofBitVec64 _,?_⟩
   · refine ⟨Address.bounded_ofNat _,Address.bounded_ofNat _,?_,?_,?_,?_,?_,?_⟩
     · rw [first]; omega
     · rw [first,last]; omega

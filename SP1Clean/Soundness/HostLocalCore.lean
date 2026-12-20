@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.ProtectedLocalCoreProjection
-import SP1Clean.Soundness.HostCallProjection
-import SP1Clean.Soundness.HostCallOrder
+module
+
+public import SP1Clean.Soundness.ProtectedLocalCoreProjection
+public import SP1Clean.Soundness.HostCallProjection
+public import SP1Clean.Soundness.HostCallOrder
 
 /-! # Local AIR with the instruction-to-host wrapper installed
 
@@ -9,8 +11,13 @@ provider. Its syscall component is replaced by the full-code/WRITE-read wrapper;
 are appended before allocating the public source-check channel. State chronology projects
 independently of their Memory effects and of changes to canonical data.
 Auxiliary Byte requirements and State silence are static component-interface obligations.
-Complete host execution, source-record authentication, and outgoing Memory currency remain open.
+The complete assembly separately authenticates the source, checks host execution and
+accounts for the outgoing Memory ledger.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostLocalCore
 
@@ -18,7 +25,7 @@ open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def tables (image : ProgramImage) (source : ExecutionSnapshot) (auxiliary : List (Component (ZMod p))) :=
+@[expose] def tables (image : ProgramImage) (source : ExecutionSnapshot) (auxiliary : List (Component (ZMod p))) :=
   (ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary
 
 /-- The host wrapper replaces the syscall key; appended resources retain their own keys. -/
@@ -30,7 +37,7 @@ theorem tables_names (image : ProgramImage) (source : ExecutionSnapshot)
   simp only [tables, List.map_append, List.map_set]
 
 /-- Complete physical protocol registry, before allocating the source assertion channel. -/
-def registry (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def registry (image : ProgramImage) (source : ExecutionSnapshot)
     (channels : List (RawChannel (ZMod p))) : List (RawChannel (ZMod p)) :=
   HostCallChip.channel.toRaw :: WritePermissionProvider.channel.toRaw ::
     image.writePermissionTable.channel.toRaw ::
@@ -54,7 +61,7 @@ private theorem producer_channels_subset (channel : RawChannel (ZMod p))
   tauto
 
 /-- Install the complete physical inventory before choosing the source-check channel. -/
-def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : ((tables image source auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : ((registry image source channels).map (·.name)).Nodup)
@@ -87,7 +94,7 @@ def baseEnsemble (image : ProgramImage) (source : ExecutionSnapshot)
       (List.mem_append_left _ known)))
 
 /-- Source assertions are authenticated on a channel fresh for the complete host assembly. -/
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) (channels : List (RawChannel (ZMod p)))
     (names : ((tables image source auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : ((registry image source channels).map (·.name)).Nodup)
@@ -109,19 +116,40 @@ theorem core_component (image : ProgramImage) (source : ExecutionSnapshot)
   rw [List.getElem_append_left (by simp only [List.length_set, ProtectedLocalCore.tables_length]; omega),
     List.getElem_set]
 
+/-- Store protection and host installation preserve every other local component in place. -/
+theorem retained_component (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) (index : Fin 61)
+    (outside : index.val < 25 ∨ 28 < index.val) (syscall : index.val ≠ 58) :
+    (tables image source auxiliary)[index.val]'(by rw [tables_length]; omega) =
+      (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; exact index.isLt) := by
+  rw [core_component image source auxiliary index, ite_eq_right (Ne.symm syscall),
+    ProtectedLocalCore.tables_getElem image source index.val index.isLt]
+  split_ifs <;> first | omega | rfl
+
+/-- The syscall position before installing the full-code host producer. -/
+@[expose] def syscallSlot (image : ProgramImage) (source : ExecutionSnapshot) :
+    TableSlot (ProtectedLocalCore.tables (p := p) image source) SyscallInstrsChip.component :=
+  ⟨⟨58, by rw [ProtectedLocalCore.tables_length]; decide⟩, rfl⟩
+
+/-- Installing the producer replaces the protected syscall in place. Appending
+any host resources leaves the selected physical position unchanged. -/
+@[expose] def hostCallSlot (image : ProgramImage) (source : ExecutionSnapshot)
+    (auxiliary : List (Component (ZMod p))) :
+    TableSlot (tables image source auxiliary) HostCallLedger.producer :=
+  ((syscallSlot image source).setSelf HostCallLedger.producer).appendLeft auxiliary
+
 /-- The widened syscall component retains the original instruction prefix.
 Only the new HostCall channel is excluded from the per-row ledger identity. -/
 theorem protectedExtension (image : ProgramImage) (source : ExecutionSnapshot)
     (auxiliary : List (Component (ZMod p))) :
     TableExtension (fun ch => ch ≠ HostCallChip.channel.toRaw)
       (ProtectedLocalCore.tables (p := p) image source) (tables image source auxiliary) := by
-  let slot : TableSlot (ProtectedLocalCore.tables (p := p) image source) SyscallInstrsChip.component :=
-    ⟨⟨58, by rw [ProtectedLocalCore.tables_length]; decide⟩, rfl⟩
   have wrapper : (SyscallInstrsChip.component (p := p)).Strengthening HostCallLedger.producer
       (fun ch => ch ≠ HostCallChip.channel.toRaw) :=
     ⟨of_decide_eq_true rfl, rfl, fun row data data' _ => HostCallProjection.constraints_prefix row data data',
       fun ch kept row data data' _ => HostCallProjection.other_values_prefix row data data' ch kept⟩
-  exact TableExtension.replace slot wrapper (ProtectedLocalCore.tables_lookupFree image source) auxiliary
+  exact TableExtension.replace (syscallSlot image source) wrapper
+    (ProtectedLocalCore.tables_lookupFree image source) auxiliary
 
 /-- All core components can be read from the host inventory at their original offsets
 following the initial-memory block. This includes the permission and syscall wrappers. -/
@@ -241,14 +269,24 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
 variable {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
 /-- The actual host tables after the local and permission components. -/
-def auxiliaryTables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :=
+@[expose] def auxiliaryTables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :=
   witness.tables.drop 63
 
+/-- The public offset used by the physical exporter is exactly the length
+of the protected registry, including both permission providers. -/
+theorem auxiliaryTables_eq (witness : EnsembleWitness
+    (ensemble image source auxiliary channels names channelNames tableChannels)) :
+    auxiliaryTables witness =
+      witness.tables.drop (ProtectedLocalCore.tables (p := p) image source).length := by
+  simp only [auxiliaryTables, ProtectedLocalCore.tables_length]
+
 /-- Auxiliary tables retain the exact registered component inventory and order. -/
-theorem auxiliaryTables_components (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+theorem auxiliaryTables_components (witness : EnsembleWitness
+    (ensemble image source auxiliary channels names channelNames tableChannels)) :
     (auxiliaryTables witness).map (·.component) = auxiliary := by
-  simp only [auxiliaryTables, List.map_drop, witness.tables_map_component, ensemble, PublicVerifier.install, baseEnsemble, tables]
-  rw [List.drop_left' (by simp only [List.length_set, ProtectedLocalCore.tables_length])]
+  rw [auxiliaryTables_eq, List.map_drop, witness.tables_map_component]
+  change ((ProtectedLocalCore.tables image source).set 58 HostCallLedger.producer ++ auxiliary).drop _ = _
+  exact List.drop_left' (by rw [List.length_set])
 
 /-- A physical witness for the installed host inventory and its public source-check verifier. -/
 abbrev Witness := EnsembleWitness (ensemble image source auxiliary channels names channelNames registered)
@@ -279,7 +317,7 @@ theorem localExtension :
   (ProtectedLocalCore.localExtension image source).trans (protectedExtension image source auxiliary)
 
 /-- Keep each original component's physical prefix and derive its canonical data from those rows. -/
-def localWitness : EnsembleWitness (LocalCore.ensemble (p := p) image source) :=
+@[expose] def localWitness : EnsembleWitness (LocalCore.ensemble (p := p) image source) :=
   TableExtension.project localExtension witness
 
 @[simp] theorem localWitness_publicInput : (localWitness witness).publicInput = witness.publicInput := rfl
@@ -521,19 +559,21 @@ theorem executionRows_ordered (interface : AuxiliaryInterface auxiliary) (constr
         (initialBoundaryStateMessage witness.publicInput) (finalBoundaryStateMessage witness.publicInput) ordered :=
   executionRows_ordered_of_orderingChannels witness constraints (orderingChannels witness interface constraints balanced)
 
+/-- Attaching the source check preserves the physical host slot. -/
+@[expose] def installedHostSlot :
+    TableSlot (ensemble image source auxiliary channels names channelNames registered).tables
+      HostCallLedger.producer :=
+  hostCallSlot image source auxiliary
+
 /-- The installed syscall wrapper's actual physical table. -/
-def hostCallTable : Table (ZMod p) :=
-  witness.tables[58]'(by
-    rw [← witness.same_length]
-    change 58 < (tables image source auxiliary).length
-    rw [tables_length]
-    omega)
+@[expose] def hostCallTable : Table (ZMod p) :=
+  installedHostSlot.table witness
 
-theorem hostCallTable_component : (hostCallTable witness).component = HostCallLedger.producer := by
-  rw [hostCallTable, ← witness.same_circuits]
-  exact (core_component image source auxiliary ⟨58, by decide⟩).trans (ite_eq_left rfl)
+theorem hostCallTable_component : (hostCallTable witness).component = HostCallLedger.producer :=
+  installedHostSlot.table_component witness
 
-theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables := List.getElem_mem _
+theorem hostCallTable_mem : hostCallTable witness ∈ witness.tables :=
+  installedHostSlot.table_mem witness
 
 /-- The ECALL projection keeps precisely the original instruction column prefix. -/
 theorem hostCallTable_originalRows :

@@ -1,29 +1,34 @@
-import SP1Clean.Export.WriteRealizedReplay
-import SP1Clean.Export.WriteObservedStreams
+module
+
+public import SP1Clean.Export.WriteRealizedReplay
+public import SP1Clean.Export.WriteObservedStreams
 
 /-! # The host interpreter's exact WRITE buffer at every actual CPU cut -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The standard host interpreter's register and byte readers, at one clock of a
 single physical replay with its realized Sail source. -/
-def MemoryPaths.context (paths : MemoryPaths) (s : ExecutionSnapshot) (clock : Nat) : HostReadContext where
+@[expose] def MemoryPaths.context (paths : MemoryPaths) (s : ExecutionSnapshot) (clock : Nat) : HostReadContext where
   register i := paths.wordAt s (.reg i) clock
   byte := paths.byteAt s clock
 
 /-- Perform both interpreter reads for an actual WRITE: x12 first, then its full
 guest byte interval at x11 under the release's native memory policy. -/
-def MemoryPaths.writeBytes? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (d : Dispatch F) : Option Bytes := do
+@[expose] def MemoryPaths.writeBytes? (paths : MemoryPaths) (image : ProgramImage) (s : ExecutionSnapshot) (d : Dispatch SP1Field) : Option Bytes := do
   let ctx := paths.context s (Address.toNat d.request.header.clock)
   let length ← ctx.register 12
   ctx.readGuest? (FormalModel.Shard.policy SP1Prime image).memory d.request.header.address.toBitVec64.toNat length.toNat
 
 /-- With an evaluated guest buffer, the complete WRITE arm of the host interpreter
 performs exactly its released descriptor effect and produces no guest memory write. -/
-theorem MemoryPaths.execute_write_iff {paths : MemoryPaths} {image : ProgramImage} {s : ExecutionSnapshot} {d : Dispatch F} {bytes : Bytes}
+theorem MemoryPaths.execute_write_iff {paths : MemoryPaths} {image : ProgramImage} {s : ExecutionSnapshot} {d : Dispatch SP1Field} {bytes : Bytes}
     (read : paths.writeBytes? image s d = some bytes) (before after : HostState) :
     before.executeKind (FormalModel.Shard.policy SP1Prime image) (paths.context s (Address.toNat d.request.header.clock)) .write
       d.request.header.descriptor.toBitVec64 d.request.header.address.toBitVec64 = some ⟨after,none⟩ ↔
@@ -39,16 +44,16 @@ theorem MemoryPaths.execute_write_iff {paths : MemoryPaths} {image : ProgramImag
 
 /-- The incoming x12 read uses the same realized-source Memory history as all guest bytes. -/
 theorem ReceiptsAuthentic.x12 {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
-    (authentic : ReceiptsAuthentic w paths) {d : Dispatch F} (origin : DispatchOrigin w d) :
+    (authentic : ReceiptsAuthentic w paths) {d : Dispatch SP1Field} (origin : DispatchOrigin w d) :
     (paths.context source (Address.toNat d.request.header.clock)).register 12 = some d.request.header.length.toBitVec64 := by
   obtain ⟨_,p,_,header,_,found,_⟩ := origin
   have read := authentic _ found
   change paths.wordAt source (keyLocation #v[12,0,0]) (Address.toNat p.header.clock) = some p.header.length.toBitVec64 at read
-  have reg : keyLocation (#v[12,0,0] : fields 3 F) = MemLoc.reg 12 := by decide
+  have reg : keyLocation (#v[12,0,0] : fields 3 SP1Field) = MemLoc.reg 12 := by decide
   rw [reg,header] at read
   exact read
 
-private theorem read_interval (ctx : HostReadContext) (policy : HostMemoryPolicy) (addr len : Word F) (bytes : Bytes)
+private theorem read_interval (ctx : HostReadContext) (policy : HostMemoryPolicy) (addr len : Word SP1Field) (bytes : Bytes)
     (x12 : ctx.register 12 = some len.toBitVec64) (a : addr.isU64) (n : len.isU64)
     (lo : policy.lower ≤ addr.toNat) (hi : addr.toNat + len.toNat ≤ policy.upper)
     (size : bytes.length = len.toNat) (reads : ctx.ObservesBytes addr.toNat bytes) :
@@ -70,7 +75,7 @@ structure DispatchReadCoverage (w : EnsembleWitness (native image source target)
   /-- Every dispatcher consumes the header of a genuine CPU WRITE and issues its x12 read. -/
   origin : ∀ d ∈ physicalDispatches (observed w), DispatchOrigin w d
   /-- The exact dispatcher interval lies inside the guest memory window. -/
-  span : ∀ d ∈ physicalDispatches (observed w), ∃ s : WriteBuffer.Span F, s.Valid ∧ s.header = d.request.header
+  span : ∀ d ∈ physicalDispatches (observed w), ∃ s : WriteBuffer.Span SP1Field, s.Valid ∧ s.header = d.request.header
   /-- The dispatcher's packed length agrees with the guest length in its packet. -/
   length : ∀ d ∈ physicalDispatches (observed w), d.request.header.length.toNat = Address.toNat d.length
   /-- Each byte of the interval comes from a particular lane of an issued word read. -/
@@ -89,7 +94,7 @@ theorem native_dispatch_read_coverage (w : EnsembleWitness (native image source 
 The checked span supplies both memory-window bounds even for an empty read. -/
 theorem ReceiptsAuthentic.read_buffer {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
     (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w)
-    {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) {bytes : Bytes}
+    {d : Dispatch SP1Field} (md : d ∈ physicalDispatches (observed w)) {bytes : Bytes}
     (size : bytes.length = d.request.header.length.toNat) (read : ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val]) :
     paths.writeBytes? image source d = some bytes := by
   obtain ⟨span,valid,header⟩ := coverage.span d md
@@ -103,7 +108,7 @@ theorem ReceiptsAuthentic.read_buffer {w : EnsembleWitness (native image source 
 and empty intervals occur here as well as the four transcript routes and direct hints. -/
 theorem ReceiptsAuthentic.buffer_exists {w : EnsembleWitness (native image source target)} {paths : MemoryPaths}
     (authentic : ReceiptsAuthentic w paths) (coverage : DispatchReadCoverage w)
-    {d : Dispatch F} (md : d ∈ physicalDispatches (observed w)) :
+    {d : Dispatch SP1Field} (md : d ∈ physicalDispatches (observed w)) :
     ∃ bytes, paths.writeBytes? image source d = some bytes ∧ bytes.length = d.request.header.length.toNat ∧
       ∀ i : Fin bytes.length, GuestByteAt w d i.val bytes[i.val] := by
   let n := d.request.header.length.toNat

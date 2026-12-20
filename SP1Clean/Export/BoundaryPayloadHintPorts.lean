@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadSourceCells
+module
+
+public import SP1Clean.Export.BoundaryPayloadSourceCells
 
 /-! # Both physical HINT_READ ports on the common execution witness
 
@@ -7,30 +9,33 @@ RAM message throughout projection to the native CPU. This equality is about the
 supplied arrays and applies to arbitrary witnesses.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
-private def hintPair (row : HintReadCoverage.Row (p := SP1Prime)) : F × HostRamAccessChip.Message F :=
+private def hintPair (row : HintReadCoverage.Row (p := SP1Prime)) : SP1Field × HostRamAccessChip.Message SP1Field :=
   (HintReadCoverage.rowActivity row, (HintReadCoverage.rowInput row).ram.message)
 
-private theorem hint_projection (last : Bool) (env : Environment F) :
+private theorem hint_projection (last : Bool) (env : Environment SP1Field) :
     let c := RamSources.original (.hint last)
     let proj := RamSources.projection (.hint last)
     (env (proj.gate c.rowInputVar c.rowOffset), eval env (proj.message c.rowInputVar c.rowOffset)) = hintPair (last,env) := by
-  let input := varFromOffset (F := F) HintReadWordChip.RowInput 0
+  let input := varFromOffset (F := SP1Field) HintReadWordChip.RowInput 0
   change (env input.2, eval env input.1.ram.message) = (_, _)
   rw [← HintReadCoverage.eval_rowInput]
   simp only [HintReadCoverage.rowActivity,HostRamAccessChip.Inputs.message,HostRamAccessChip.Inputs.clockLow,
     circuit_norm,input]
 
-private theorem hint_cells (last : Bool) (cells : Array F) (a b : ProverData F) :
+private theorem hint_cells (last : Bool) (cells : Array SP1Field) (a b : ProverData SP1Field) :
     hintPair (last, Environment.fromArray cells a) = hintPair (last, Environment.fromArray cells b) := by
-  have input := ProvableType.valueFromOffset_congr (F := F) HintReadWordChip.RowInput 0
+  have input := ProvableType.valueFromOffset_congr (F := SP1Field) HintReadWordChip.RowInput 0
     (env := Environment.fromArray cells a) (env' := Environment.fromArray cells b) (fun _ _ => rfl)
-  exact Prod.ext rfl (congrArg (fun r : HintReadWordChip.RowInput F => r.1.ram.message) input)
+  exact Prod.ext rfl (congrArg (fun r : HintReadWordChip.RowInput SP1Field => r.1.ram.message) input)
 
 private theorem hint_occurrences (w : EnsembleWitness (prior ctx)) (last : Bool) :
     let host := hostObserver ctx (HintPeaks.readWitness ctx w)
@@ -44,7 +49,7 @@ private theorem hint_occurrences (w : EnsembleWitness (prior ctx)) (last : Bool)
   intro cells _
   exact (hint_projection last (t.environment cells)).trans (hint_cells last cells t.data old.data)
 
-private theorem selected {A : Type} (xs : List A) (g : A → F × HostRamAccessChip.Message F) :
+private theorem selected {A : Type} (xs : List A) (g : A → SP1Field × HostRamAccessChip.Message SP1Field) :
     ((xs.map g).filter fun r => r.1 = 1).map Prod.snd =
       (xs.filter fun x => (g x).1 = 1).map (fun x => (g x).2) := by
   induction xs with

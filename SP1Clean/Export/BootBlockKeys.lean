@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Native.Operations.WriteBlockSource
-import SP1Clean.Math.SP1Field
-import Mathlib.Data.List.Nodup
+module
+
+public import SP1Clean.Native.Operations.WriteBlockSource
+public import SP1Clean.Math.SP1Field
+public import Mathlib.Data.List.Nodup
 
 /-! # Distinct keys of the WRITE block provider
 
@@ -11,11 +13,11 @@ Equal byte strings can appear at many positions. The owner and block index
 distinguish their actual rows, so every real row has eligibility one.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootBlockRows
 
 open Semantics WriteEffects
-
-private abbrev Fp := ZMod SP1Prime
 
 private def hookKeys (z : HookReply × Nat) : List StreamKey :=
   .request z.2 :: z.1.hints.zipIdx.map fun y => .returned z.2 y.2
@@ -64,7 +66,7 @@ private theorem distinct (s : WriteStreams) : ((buffers s).map Prod.fst).Nodup :
     simp only [List.mem_cons, List.not_mem_nil, or_false] at out
     rcases out with rfl | rfl | rfl <;> cases impossible
 
-private def position (b : StreamBlock Fp) : (Nat × Nat × Nat) × Nat :=
+private def position (b : StreamBlock SP1Field) : (Nat × Nat × Nat) × Nat :=
   ((b.stream.val, Address.toNat b.reply, Address.toNat b.hint), Address.toNat b.index)
 
 private theorem key_injective : Function.Injective StreamKey.coordinates := by

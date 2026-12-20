@@ -14,6 +14,8 @@ jump/link semantic facts and 4-byte alignment. `JalChip.kind.view` threads a **d
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.JalSail
 
@@ -219,14 +221,14 @@ theorem advance (inp : Inputs (ZMod p)) (cols : JalChip.Columns (ZMod p)) (data 
   have halign : (sndPcOf (stateAccess r)).toNat % 4 = 0 := by
     rw [hsnd_eq, Word.toBitVec64_toNat_mod_four]
     exact hspec.2.2.2.2 hreal'
-  have hsnd : ∀ imm : BitVec 21, r.adapter.op_b = bitVecToWord (imm.signExtend 64) →
+  have hsnd : ∀ imm : BitVec 21, r.adapter.op_b = Word.ofBitVec64 (imm.signExtend 64) →
       sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm := by
     intro imm hopb
-    have hbind : cols.adapter.op_b_imm = bitVecToWord (imm.signExtend 64) := vopb.trans hopb
+    have hbind : cols.adapter.op_b_imm = Word.ofBitVec64 (imm.signExtend 64) := vopb.trans hopb
     rw [hsnd_eq, hspec.2.2.1 hreal', hpcw]
     congr 1
     rw [hbind]
-    exact toBitVec64_bitVecToWord _
+    exact Word.toBitVec64_ofBitVec64 _
   have opAFlag : cols.adapter.op_a_0 = 0 ∨ cols.adapter.op_a_0 = 1 :=
     hspec.1.2.1 hreal'
   rcases opAFlag with hopa0 | hopa1
@@ -266,6 +268,6 @@ and consumes the committed decode directly; JAL reads no source registers. -/
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun _inp cols _ _ => cols.add_operation.value[3] = 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.JalChip

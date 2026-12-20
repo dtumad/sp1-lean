@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootChangePorts
-import SP1Clean.Native.Operations.WordOrder
+module
+
+public import SP1Clean.Export.BootChangePorts
+public import SP1Clean.Native.Operations.WordOrder
 import ToClean.Air.GuardedLedger
 
 /-! # Distinct changed-word keys through a sorted copy
@@ -9,26 +11,29 @@ is sorted by tagged address, with vacant slots at the beginning. One exact chann
 ties all cells of the two blocks together. Only consecutive ranks are compared.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootChangeOrder
 open Air.Flat Circuit Semantics FinalMemoryChange
-private abbrev Fp := ZMod SP1Prime
 
-private def transfer : Channel Fp Entry where
+private def transfer : Channel SP1Field Entry where
   name := "sp1.boot.change_order"
   Guarantees _ _ := True
 
 variable {n : Nat}
 
 /-- Copy every field, including each slot's occupancy, once in each direction. -/
-def ports (original sorted : Var (Opening n) Fp) : List (AbstractInteraction Fp) :=
+def ports (original sorted : Var (Opening n) SP1Field) : List (AbstractInteraction SP1Field) :=
   original.toList.map (fun e => (transfer.pushed e).toRaw) ++
     sorted.toList.map (fun e => (transfer.pulled e).toRaw)
 
 /-- The full, unit-weight copy ledger. Repeated vacant slots count separately. -/
-def ledger (original sorted : Opening n Fp) : List (Interaction Fp) :=
+def ledger (original sorted : Opening n SP1Field) : List (Interaction SP1Field) :=
   original.toList.map transfer.pushedValue ++ sorted.toList.map transfer.pulledValue
 
-theorem eval_ports (original sorted : Var (Opening n) Fp) (env : Environment Fp) :
+theorem eval_ports (original sorted : Var (Opening n) SP1Field) (env : Environment SP1Field) :
     (ports original sorted).map (AbstractInteraction.eval env) =
       ledger (eval env original) (eval env sorted) := by
   simp only [ports, ledger, eval_vector (α := Entry), Vector.toList_map, List.map_append, List.map_map]
@@ -69,30 +74,30 @@ private theorem perm_of_units {F : Type} [FiniteField F] (ch : Channel F Entry)
 
 /-- Excluding wrap on each side suffices. The sum of the two public capacities
 can exceed the field characteristic on the full preset. -/
-theorem ledger_iff (original sorted : Opening n Fp) (fits : n < SP1Prime) :
+theorem ledger_iff (original sorted : Opening n SP1Field) (fits : n < SP1Prime) :
     LogUpBalanced (ledger original sorted) ↔ original.toList.Perm sorted.toList := by
   refine ⟨perm_of_units transfer original sorted ?_, transfer.logUp_unit_of_perm⟩
   simpa only [ZMod.ringChar_zmod_n] using fits
 
 /-- The address fits in the three low limbs. The leading digit is zero for a
 vacancy, one for a register, and two for an aligned RAM cell. -/
-def rank {F : Type} [Add F] (x : Entry F) : Word F :=
+@[expose] def rank {F : Type} [Add F] (x : Entry F) : Word F :=
   #v[x.1.2.address[0], x.1.2.address[1], x.1.2.address[2], x.1.1 + x.1.2.ram]
 
-private theorem eval_rank (env : Environment Fp) (e : Var Entry Fp) :
+private theorem eval_rank (env : Environment SP1Field) (e : Var Entry SP1Field) :
     eval env (rank e) = rank (eval env e) := by
   rcases e with ⟨⟨_, k⟩, _⟩
   cases k
   simp [rank, circuit_norm]
 
-private def Separate (x y : Entry Fp) : Prop :=
+private def Separate (x y : Entry SP1Field) : Prop :=
   Word.toNat (rank x) = Word.toNat (rank y) → x.1.1 = 0 ∧ y.1.1 = 0
 
 /-- Equal ranks may only occur at two vacant slots. -/
-def Step (x y : Entry Fp) : Prop :=
+def Step (x y : Entry SP1Field) : Prop :=
   Word.toNat (rank x) ≤ Word.toNat (rank y) ∧ Separate x y
 
-private theorem compare_iff (a b : Word Fp) (u eq : Fp)
+private theorem compare_iff (a b : Word SP1Field) (u eq : SP1Field)
     (left : Word.isU64 a) (right : Word.isU64 b) (same : eq = if a = b then 1 else 0) :
     u * eq = 0 ↔ (Word.toNat a = Word.toNat b → u = 0) := by
   by_cases hit : a = b
@@ -101,7 +106,7 @@ private theorem compare_iff (a b : Word Fp) (u eq : Fp)
     simp [same, hit, diff]
 
 /-- Local order and vacancy check for adjacent edits in the sorted copy. -/
-def pair : FormalAssertion Fp (ProvablePair Entry Entry) where
+@[expose] def pair : FormalAssertion SP1Field (ProvablePair Entry Entry) where
   main x := do
     let a := rank x.1
     let b := rank x.2
@@ -129,26 +134,26 @@ def pair : FormalAssertion Fp (ProvablePair Entry Entry) where
       (compare_iff _ _ _ _ l r h_env).mpr (fun same => (off same).2)⟩
 
 /-- The same component applies at every neighboring pair of the sorted opening. -/
-def circuit (n : Nat) : FormalAssertion Fp (Opening n) :=
+@[expose] def circuit (n : Nat) : FormalAssertion SP1Field (Opening n) :=
   FormalAssertion.all (List.ofFn fun i : Fin (n-1) =>
     pair.contramap (fun x => (x[i.val], x[i.val + 1])) (fun x => (x[i.val], x[i.val + 1]))
       (fun _ _ => by simp only [circuit_norm, getElem_eval_vector (α := Entry)]))
 
-theorem assumptions (xs : Opening n Fp) : (circuit n).Assumptions xs := by
+theorem assumptions (xs : Opening n SP1Field) : (circuit n).Assumptions xs := by
   simp only [circuit, FormalAssertion.all_assumptions, List.forall_mem_ofFn_iff]
   exact fun _ => trivial
 
-theorem circuit_spec (xs : Opening n Fp) :
+theorem circuit_spec (xs : Opening n SP1Field) :
     (circuit n).Spec xs ↔ ∀ i : Fin (n-1), Word.isU64 (rank xs[i.val]) ∧
       Word.isU64 (rank xs[i.val+1]) ∧ Step xs[i.val] xs[i.val+1] := by
   simp only [circuit, FormalAssertion.all_spec, List.forall_mem_ofFn_iff]
   rfl
 
-private theorem separate_perm {xs ys : List (Entry Fp)} (same : xs.Perm ys) :
+private theorem separate_perm {xs ys : List (Entry SP1Field)} (same : xs.Perm ys) :
     xs.Pairwise Separate ↔ ys.Pairwise Separate :=
   same.pairwise_iff (fun h eq => (h eq.symm).symm)
 
-private theorem pairwise {xs : Opening n Fp} (ok : (circuit n).Spec xs) : xs.toList.Pairwise Separate := by
+private theorem pairwise {xs : Opening n SP1Field} (ok : (circuit n).Spec xs) : xs.toList.Pairwise Separate := by
   let _ : Trans Step Step Step := ⟨fun left right =>
     ⟨left.1.trans right.1, fun eq =>
       ⟨(left.2 (left.1.antisymm (right.1.trans_eq eq.symm))).1,
@@ -161,13 +166,13 @@ private theorem pairwise {xs : Opening n Fp} (ok : (circuit n).Spec xs) : xs.toL
     exact ((circuit_spec xs).mp ok ⟨i, by omega⟩).2.2
   exact chain.pairwise.imp (fun h => h.2)
 
-private theorem sort (xs : Opening n Fp) (valid : ∀ e ∈ xs.toList, Word.isU64 (rank e))
+private theorem sort (xs : Opening n SP1Field) (valid : ∀ e ∈ xs.toList, Word.isU64 (rank e))
     (distinct : xs.toList.Pairwise Separate) :
     ∃ ys, LogUpBalanced (ledger xs ys) ∧ (circuit n).Spec ys := by
-  let le := fun a b : Entry Fp => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
+  let le := fun a b : Entry SP1Field => decide (Word.toNat (rank a) ≤ Word.toNat (rank b))
   let sorted := xs.toList.mergeSort le
   have perm : sorted.Perm xs.toList := List.mergeSort_perm ..
-  let ys : Opening n Fp := ⟨sorted.toArray, by simp [perm.length_eq]⟩
+  let ys : Opening n SP1Field := ⟨sorted.toArray, by simp [perm.length_eq]⟩
   have list : ys.toList = sorted := by simp [ys]
   have sortedPerm : ys.toList.Perm xs.toList := list.symm ▸ perm
   have ordered : ys.toList.Pairwise (fun a b => Word.toNat (rank a) ≤ Word.toNat (rank b)) := by
@@ -186,21 +191,19 @@ private theorem sort (xs : Opening n Fp) (valid : ∀ e ∈ xs.toList, Word.isU6
   rw [Vector.getElem_toList, Vector.getElem_toList] at adjacent
   exact adjacent
 
-private abbrev Edit := MemLoc × BitVec 64
-
-private theorem canonical_rank (x : Option Edit) :
+private theorem canonical_rank (x : Option (MemLoc × BitVec 64)) :
     Word.isU64 (rank (encodeSlot (p := SP1Prime) x)) := by
-  have small (e : Entry Fp) (addr : Word.isU64 e.1.2.address)
+  have small (e : Entry SP1Field) (addr : Word.isU64 e.1.2.address)
       (tag : (e.1.1 + e.1.2.ram).val < 2^16) : Word.isU64 (rank e) :=
     Word.isU64_of_cases (addr 0) (addr 1) (addr 2) tag
   cases x with
-  | none => exact small _ (isU64_bitVecToWord _) (by decide)
+  | none => exact small _ (Word.isU64_ofBitVec64 _) (by decide)
   | some e =>
-    apply small _ (isU64_bitVecToWord _)
+    apply small _ (Word.isU64_ofBitVec64 _)
     obtain ⟨loc, v⟩ := e
     cases loc <;> simp only [encodeSlot, live, encode] <;> decide
 
-private theorem rank_formula (x : Entry Fp) (bound : Word.toNat x.1.2.address < 2^48) :
+private theorem rank_formula (x : Entry SP1Field) (bound : Word.toNat x.1.2.address < 2^48) :
     Word.toNat (rank x) = Word.toNat x.1.2.address + (x.1.1 + x.1.2.ram).val * 2^48 := by
   let a := x.1.2.address
   change a[0].val + a[1].val * 2^16 + a[2].val * 2^32 + (x.1.1 + x.1.2.ram).val * 2^48 = Word.toNat a + _
@@ -208,7 +211,7 @@ private theorem rank_formula (x : Entry Fp) (bound : Word.toNat x.1.2.address < 
   rw [Word.toNat_def] at bound ⊢
   omega
 
-private theorem rank_live (e : Edit) (bound : e.1.busAddress < 2^48) :
+private theorem rank_live (e : MemLoc × BitVec 64) (bound : e.1.busAddress < 2^48) :
     Word.toNat (rank (live (p := SP1Prime) e)) =
       e.1.busAddress + (match e.1 with | .reg _ => 2^48 | .ram _ => 2 * 2^48) := by
   have address : Word.toNat (live (p := SP1Prime) e).1.2.address = e.1.busAddress :=
@@ -218,7 +221,7 @@ private theorem rank_live (e : Edit) (bound : e.1.busAddress < 2^48) :
   obtain ⟨loc, _⟩ := e
   cases loc <;> simp only [live, encode] <;> decide
 
-private theorem separate_iff (x y : Option Edit)
+private theorem separate_iff (x y : Option (MemLoc × BitVec 64))
     (left : ∀ a, x = some a → a.1.busAddress < 2^48)
     (right : ∀ b, y = some b → b.1.busAddress < 2^48) :
     Separate (encodeSlot x) (encodeSlot y) ↔
@@ -257,7 +260,7 @@ theorem exists_iff (slots : Vector (Option (MemLoc × BitVec 64)) n) (fits : n <
     (valid : ∀ e ∈ slots.toList.filterMap id, e.1.busAddress < 2^48) :
     (∃ sorted, LogUpBalanced (ledger (slots.map encodeSlot) sorted) ∧ (circuit n).Spec sorted) ↔
       ((slots.toList.filterMap id).map Prod.fst).Nodup := by
-  have bound {x} (mem : x ∈ slots.toList) (a : Edit) (eq : x = some a) :=
+  have bound {x} (mem : x ∈ slots.toList) (a : MemLoc × BitVec 64) (eq : x = some a) :=
     valid a (List.mem_filterMap.mpr ⟨x, mem, eq⟩)
   rw [List.nodup_iff_pairwise_ne, List.pairwise_map, List.pairwise_filterMap]
   constructor

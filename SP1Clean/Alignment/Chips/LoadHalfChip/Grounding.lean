@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadHalfChip.Contracts
 
 /-! # LoadHalf instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -21,16 +27,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadHalf descriptor in the supported Core registry. -/
-def loadHalfChipDescriptor : SupportedChip p :=
+@[expose] def loadHalfChipDescriptor : SupportedChip p :=
   ⟨.loadHalf, LoadHalfChip.kind, LoadHalfChip.circuit, LoadHalfChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_table :
+private theorem loadHalfChipDescriptor_table :
     (loadHalfChipDescriptor (p := p)).table =
       (LoadHalfChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_rdGuard :
+private theorem loadHalfChipDescriptor_rdGuard :
     (loadHalfChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -110,10 +116,10 @@ theorem loadHalfView_opA0 (env : Environment (ZMod p)) :
   simp only [LoadHalfChip.rowView]
   rw [circuitRowInputOf_eq_eval]
   change (Eval.eval env (varFromOffset (F := ZMod p) LoadHalfChip.Inputs 0)).adapter.op_a_0 = _
-  rw [ProvableStruct.eval_var_eq_eval]
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
   exact Readers.ITypeReader.eval_opA0 env _
 
-omit [Fact (2 ^ 25 < p)] in
+omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
 /-- A real LoadHalf row selects exactly one of LH and LHU. -/
 theorem loadHalf_oneHot
     (input : LoadHalfChip.Inputs (ZMod p))
@@ -152,9 +158,9 @@ theorem loadHalf_selectedBytes
         ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0],
           input.offset_bit[1], LoadHalfChip.isReal input⟩ + 1 ∧
       input.selected_half.val < 65536 ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₀] =
         BitVec.ofNat 8 input.selected_half.val ∧
-      (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
+      (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i₁] =
         BitVec.ofNat 8 (input.selected_half.val >>> 8) := by
   obtain ⟨address, _memory, _msb, _reader, limbSelect, _route, _unsigned,
     _lhBinary, _lhuBinary, _realBinary⟩ := spec
@@ -200,10 +206,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo]
       · rw [selectedZero bitOne bitTwo]
         exact limbBounds.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[0] = _
         rw [wordBytes_zero _ priorBound, selectedZero bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[1] = _
         rw [wordBytes_one _ priorBound, selectedZero bitOne bitTwo]
     · refine ⟨⟨2, by omega⟩, ⟨3, by omega⟩, ?_, ?_, ?_, ?_, ?_⟩
@@ -211,10 +217,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedOne bitOne bitTwo]
         exact limbBounds.2.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[2] = _
         rw [wordBytes_two _ priorBound, selectedOne bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[3] = _
         rw [wordBytes_three _ priorBound, selectedOne bitOne bitTwo]
   · rcases bitOneBinary with bitOne | bitOne
@@ -223,10 +229,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedTwo bitOne bitTwo]
         exact limbBounds.2.2.1
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[4] = _
         rw [wordBytes_four _ priorBound, selectedTwo bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[5] = _
         rw [wordBytes_five _ priorBound, selectedTwo bitOne bitTwo]
     · refine ⟨⟨6, by omega⟩, ⟨7, by omega⟩, ?_, ?_, ?_, ?_, ?_⟩
@@ -234,10 +240,10 @@ theorem loadHalf_selectedBytes
       · simp [addressOffset, bitOne, bitTwo, valOne]
       · rw [selectedThree bitOne bitTwo]
         exact limbBounds.2.2.2
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[6] = _
         rw [wordBytes_six _ priorBound, selectedThree bitOne bitTwo]
-      · change (wordBytes
+      · change (Word.toBytes
           (Word.toBitVec64 input.memory_access.prev_value))[7] = _
         rw [wordBytes_seven _ priorBound, selectedThree bitOne bitTwo]
 
@@ -291,7 +297,6 @@ theorem LoadHalfChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadHalfChip.circuit,
       LoadHalfChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, LoadHalfChip.isReal, circuit_norm]
 
@@ -315,7 +320,7 @@ theorem LoadHalfChip.itypeTimestampContract :
       simp only [input, readerInput, LoadHalfChip.rowView, LoadHalfChip.isReal,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem loadHalfChip_viewOf_decoded
+private theorem loadHalfChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadHalfChipDescriptor (p := p), physical⟩ data).view =
@@ -323,14 +328,14 @@ theorem loadHalfChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadHalf
 
-theorem loadHalfChip_ramAccessOf_decoded
+private theorem loadHalfChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadHalfChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadHalfChip.circuit LoadHalfChip.generation LoadHalfChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadHalf
 
-theorem loadHalfChip_viewClockBounds_env
+private theorem loadHalfChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadHalfChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -340,7 +345,7 @@ theorem loadHalfChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadHalf
 
-theorem loadHalfChip_timestampBounds_env
+private theorem loadHalfChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -360,7 +365,7 @@ theorem loadHalfChip_timestampBounds_env
     LoadHalfChip.itypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChip_isRam_env
+private theorem loadHalfChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadHalfChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -371,7 +376,7 @@ theorem loadHalfChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadHalf LoadHalfChip.isReal
 
-theorem loadHalfChip_viewClockBounds
+private theorem loadHalfChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadHalfChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -380,7 +385,7 @@ theorem loadHalfChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadHalf
 
-theorem loadHalfChip_timestampBounds
+private theorem loadHalfChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadHalfChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -421,7 +426,6 @@ theorem loadHalfChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadHalfChip.rowView, LoadHalfChip.ramAccessView,
     LoadHalfChip.isReal, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, LoadHalfChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadHalf's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -433,7 +437,7 @@ theorem loadHalfChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow
   chipTypedMemoryInteractions p loadHalf loadMemoryInteractions
 
 /-- LoadHalf instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadHalfChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadHalfChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadHalfChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by
@@ -452,7 +456,6 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadHalfChip_viewClockBounds
   · exact loadHalfChip_timestampBounds
   · exact loadHalfChip_isRam
@@ -475,7 +478,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
     change LoadHalfChip.Assumptions
       ((LoadHalfChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadHalfChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real
@@ -563,12 +566,12 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
       rfl real isRam pulls i₁
     have stateByte₀ :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i₀] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := by
       simpa only [loadHalfChip_loadMemoryInteractionShape,
         loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₀Raw
     have stateByte₁ :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₁.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i₁] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := by
       simpa only [loadHalfChip_loadMemoryInteractionShape,
         loadHalfChip_ramAccessOf_decoded, access, env] using stateByte₁Raw
     have accessAddress :
@@ -592,7 +595,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
         state.mem.get? (AddressOperation.effectiveAddress addressInput).toNat =
             state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i₀.val) := by
               rw [effectiveAddress, i₀Eq]
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i₀] := stateByte₀
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₀] := stateByte₀
         _ = some (BitVec.ofNat 8 input.selected_half.val) := by
           rw [priorValueEq, byte₀Eq]
     have memoryByte₁Get :
@@ -605,7 +608,7 @@ private theorem loadHalfChip_loadMemoryGroundingData_of_eq
               rw [effectiveAddress, i₁Eq]
               simp only [addressInput]
               omega
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i₁] := stateByte₁
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i₁] := stateByte₁
         _ = some (BitVec.ofNat 8 (input.selected_half.val >>> 8)) := by
           rw [priorValueEq, byte₁Eq]
     have memoryByte₀ :

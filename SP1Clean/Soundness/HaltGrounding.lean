@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.SystemMemoryRows
-import SP1Clean.Soundness.SystemTouches
+module
+
+public import SP1Clean.Soundness.SystemMemoryRows
+public import SP1Clean.Soundness.SystemTouches
 
 /-! # HALT step and frame facts
 
@@ -7,6 +9,10 @@ HALT parks the PC and preserves every register and RAM cell. Its three Memory pu
 the incoming register values at the constrained access clocks. This proof works over any trajectory
 with that successor and does not execute ECALL through Sail or assume global Memory truth.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -179,7 +185,7 @@ theorem halt_engineFacts_of_currencyStep (row : HaltChip.Inputs (ZMod p))
     refine ⟨⟨n + 1, _, after, timeStep n time, ?_, rom, pcPark_configured source configured⟩, ?_⟩
     · change (source.regs.insert Register.PC Machine.haltPc).get? Register.PC =
         some (pcBits (1 : ZMod p) 0 0)
-      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, ZMod.val_one, ZMod.val_zero,
+      simp only [Std.ExtDHashMap.get?_insert_self, pcBits, pcBitsOfVals, ZMod.val_one, ZMod.val_zero,
         zero_mul, add_zero]
       rfl
     · have a := currency _ (show (HaltChip.memPulledMessage row row.x5_memory 5,

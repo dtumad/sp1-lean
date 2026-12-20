@@ -1,13 +1,20 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallArms
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallArms
 import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
+public import SP1Clean.Proofs.Chips.CoreSyscallChip.Formal
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
+import SP1Clean.FormalModel.ShardNextPC
 
 /-! # Constructing a complete syscall instruction row at every mixed execution cut
 
 The same compiled row supplies the bundled native circuit's prover assumptions and decodes to
 the executed architectural event. The incoming register frontier is determined by the prefix.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen
 
@@ -43,14 +50,14 @@ theorem admissibleExecution_syscallInstruction {limits : ResourceLimits}
     refine ⟨?_, Or.inr rfl, fun _ => ?_⟩
     · exact ⟨gates, cpu, a, b, c, sel, writeA, writeS, pcA, pcS, dispatchA, dispatchS, bA, bS,
         cA, cS, commitA, commitS, syscallInstruction_pulledFacts frontier call, bytes⟩
-    · change Word.isU64 (wordOfNat (p := SP1Prime) call.rawCode.toNat) ∧ _
-      refine ⟨wordOfNat_isU64 _, host.kind, ?_⟩
-      change host.kind.code = Word.toBitVec64 (wordOfNat (p := SP1Prime) host.kind.code.toNat)
-      simp [toBitVec64_wordOfNat]
+    · change Word.isU64 (Word.ofNat (p := SP1Prime) call.rawCode.toNat) ∧ _
+      refine ⟨Word.isU64_ofNat _, host.kind, ?_⟩
+      change host.kind.code = Word.toBitVec64 (Word.ofNat (p := SP1Prime) host.kind.code.toNat)
+      simp [Word.toBitVec64_ofNat]
 
 /-- Project the ECALL instruction rows from the same chronological compilation as ordinary
 instructions and refresh rows. Each table input retains its own actual preceding timestamps. -/
-def MixedCompiledRow.syscallInput? {p : ℕ} [Fact p.Prime] : MixedCompiledRow → Option (SyscallInstrsChip.Inputs (ZMod p))
+@[expose] def MixedCompiledRow.syscallInput? {p : ℕ} [Fact p.Prime] : MixedCompiledRow → Option (SyscallInstrsChip.Inputs (ZMod p))
   | .ordinary _ => none
   | .syscall incoming _ call => some (syscallInstruction incoming call)
 

@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootWordCheck
-import SP1Clean.Export.BootWordScan
-import SP1Clean.Native.Operations.HintQueueWordSource
-import ToClean.Air.OrderedProvider
+module
+
+public import SP1Clean.Export.BootWordCheck
+public import SP1Clean.Export.BootWordScan
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import ToClean.Air.OrderedProvider
 
 /-! # Fixed word provider from the packed incoming queue
 
@@ -11,32 +13,36 @@ the physical assignment even though the ledger forgets the message order.
 The original native channel retains its own count at each occupied row.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootWordCells
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey BootWordScan
 
 variable {width m n : Nat}
 
 /-- Independent of the HINT_READ consumer channel and its lookup multiplicities. -/
-def channel : Channel Fp (fields 7) where
+@[expose] def channel : Channel SP1Field (fields 7) where
   name := "sp1.boot.hint_words"
   Guarantees _ _ := True
 
 /-- Arithmetic scan, projected messages, physical order and occupied cells. -/
-def Installed (check : ∀ m, PackedRows.Bank WordRecord m Fp → Prop) (x : ByteChunks.Input n Fp)
-    (m : Nat) (flags : List Fp) (cells : List (Array Fp)) : Prop :=
+@[expose] def Installed (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → Prop) (x : ByteChunks.Input n SP1Field)
+    (m : Nat) (flags : List SP1Field) (cells : List (Array SP1Field)) : Prop :=
   PackedRows.WiredOrder channel (candidates (ByteChunks.slots x)) compact m (check m) flags cells
 
 /-- The bound counts every available site on both sides of the auxiliary channel. -/
-theorem ledger_fits (x : ByteChunks.Input n Fp) (small : n + m < SP1Prime) :
-    (candidates (ByteChunks.slots x)).length + m < ringChar Fp := by
+theorem ledger_fits (x : ByteChunks.Input n SP1Field) (small : n + m < SP1Prime) :
+    (candidates (ByteChunks.slots x)).length + m < ringChar SP1Field := by
   rw [candidates_length, ByteChunks.slots, List.length_ofFn, ZMod.ringChar_zmod_n]
   exact small
 
-theorem installed_iff (check : ∀ m, PackedRows.Bank WordRecord m Fp → Prop)
-    (correct : ∀ b : PackedRows.Bank WordRecord m Fp, (PrefixMask.circuit m).Spec b.1 →
+theorem installed_iff (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → Prop)
+    (correct : ∀ b : PackedRows.Bank WordRecord m SP1Field, (PrefixMask.circuit m).Spec b.1 →
       (check m b ↔ BootWordCheck.check b))
     (xs : List Bytes) (room : ByteChunks.cost xs ≤ n)
-    (small : n + m < SP1Prime) (input : TableSlots.Input width m Fp)
+    (small : n + m < SP1Prime) (input : TableSlots.Input width m SP1Field)
     (mask : (PrefixMask.circuit m).Spec input.1) :
     Installed check (ByteChunks.pack n xs) m input.1.toList (input.2.toList.map Vector.toArray) ↔
       WitnessGeneration.Fits (HostHintQueue.sourceWord (p := SP1Prime) xs)

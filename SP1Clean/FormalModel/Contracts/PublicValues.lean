@@ -286,7 +286,7 @@ adapter is separately responsible for validating `preprocessed_commit`. -/
   vk.pc_start.WellFormed ∧ vk.untrusted_config.WellFormed layout
 
 /-- Public configuration cells are copies of verifier-key metadata, not prover-selected flags. -/
-def SP1ShardStatement.ConfigurationMatches {p : ℕ} {Digest : Type}
+@[expose] def SP1ShardStatement.ConfigurationMatches {p : ℕ} {Digest : Type}
     (statement : SP1ShardStatement (ZMod p) Digest) : Prop :=
   statement.publicValues.is_untrusted_programs_enabled =
       statement.verifyingKey.untrusted_config.enable_untrusted_programs ∧
@@ -423,7 +423,7 @@ uniqueness of record *values*, also detects a duplicated identical record. -/
 /-- Public-record checks performed by recursive composition, except for septic-curve aggregation
 and deferred-proof authentication.  Those two external checks have their own narrow theorem
 parameters at the execution boundary; they are not hidden inside this ledger predicate. -/
-def SP1PublicValues.AuthenticatedLedger {p : ℕ} (haltPc : ℕ)
+@[expose] def SP1PublicValues.AuthenticatedLedger {p : ℕ} (haltPc : ℕ)
     (shards : List (SP1PublicValues (ZMod p))) : Prop :=
   ∃ first rest final,
     shards = first :: rest ∧

@@ -1,8 +1,10 @@
-import SP1Clean.Export.NativeAir
-import SP1Clean.FormalModel.BootClaim
+module
+
+public import SP1Clean.Export.NativeAir
+public import SP1Clean.FormalModel.BootClaim
 import SP1Clean.Export.BoundaryPayloadSchedule
-import SP1CleanTest.Alignment.Core.SparseObservedRows
-import SP1CleanTest.Alignment.Support.SharedAssemblyExport
+public import SP1CleanTest.Alignment.Core.SparseObservedRows
+public import SP1CleanTest.Alignment.Support.SharedAssemblyExport
 import SP1CleanTest.Core.ComponentExport
 
 /-! # Rust export of the complete signed-payload verifier
@@ -10,6 +12,10 @@ import SP1CleanTest.Core.ComponentExport
 Clean lowers the original 130-table registry, its generation modes and its public verifier.
 The physical row and interaction references come from Lean's data-only shard compiler.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Alignment.BoundaryPayloadExport
 open Lean Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export

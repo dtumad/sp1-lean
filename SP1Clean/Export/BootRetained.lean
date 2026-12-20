@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootGeometry
+module
+
+public import SP1Clean.Export.BootGeometry
 
 /-! # Public tables retained by the boot installation
 
@@ -8,20 +10,22 @@ step. Only the specialized providers, their two readers and three terminals
 are omitted. The result identifies complete components at every other index.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootExecution.Retained
 open Circuit Air.Flat Semantics FormalModel Machine Soundness NativeShard
 
-private abbrev F := ZMod SP1Prime
-
 /-- Positions handled separately by the provider and terminal installations. -/
-def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]
+@[expose] def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]
 
 -- Local indices are translated to their positions in the complete assembly.
-private def Agree (start : Nat) (xs ys : List (Component F)) : Prop :=
+private def Agree (start : Nat) (xs ys : List (Component SP1Field)) : Prop :=
   ∀ i : Nat, start + i ∉ replaced → xs[i]? = ys[i]?
 
 section
-variable {start : Nat} {xs ys zs ws : List (Component F)} {x y : Component F}
+variable {start : Nat} {xs ys zs ws : List (Component SP1Field)} {x y : Component SP1Field}
 
 private theorem Agree.refl : Agree start xs xs := fun _ _ => rfl
 
@@ -57,7 +61,7 @@ private theorem Agree.update {j : Nat} (slot : x = y ∨ start + j ∈ replaced)
   · rw [List.getElem?_set_ne eq, List.getElem?_set_ne eq]
     exact same i outside
 
-private theorem Agree.map {f : Nat → Component F → Component F} (same : Agree start xs ys) :
+private theorem Agree.map {f : Nat → Component SP1Field → Component SP1Field} (same : Agree start xs ys) :
     Agree start (xs.mapIdx f) (ys.mapIdx f) := by
   intro i outside
   rw [List.getElem?_mapIdx, List.getElem?_mapIdx, same i outside]
@@ -94,7 +98,7 @@ private theorem target (s t : MemorySnapshot) :
   exact Agree.refl
 
 private theorem supervisor (image : ProgramImage) (s t s' t' : ExecutionSnapshot)
-    (last last' : HostHintQueue.State F) (sail : s.sail = s'.sail) :
+    (last last' : HostHintQueue.State SP1Field) (sail : s.sail = s'.sail) :
     Agree 0 (WriteSourceRegistry.base image s t last).tables
       (WriteSourceRegistry.base image s' t' last').tables := by
   simp only [WriteSourceRegistry.base, HostObserved.ensemble, ClosedVerifier.withInteractions,
@@ -193,6 +197,7 @@ private theorem counted
       ProgramCounterInstallation.name (SpatialReads.assembly (reference c))) :
     Agree 0 (SpatialReads.withEventCounter (context c hs t)).tables (SpatialReads.withEventCounter (reference c)).tables := by
   rw [counter_layout, counter_layout, pc]
+  simp only [SpatialReads.programSlot, TableSlot.ofGetElem?_index]
   refine Agree.append 120 ?_ ?_ (Agree.update (Or.inl rfl) (spatial c hs t)) Agree.refl
   all_goals rw [List.length_set, SpatialReads.table_count]
 
@@ -201,6 +206,8 @@ private theorem host (same : Agree 0 (SpatialReads.withEventCounter (context c h
     (names : HostResources.names (context c hs t) = HostResources.names (reference c)) :
     Agree 0 (HostResources.assembly (context c hs t)).tables (HostResources.assembly (reference c)).tables := by
   rw [host_layout, host_layout, names]
+  simp only [HostResources.prefixHint, CumulativeInstallation.markedOther, TableSlot.setOther,
+    HostResources.hintSlot, SpatialReads.dispatchSlot, TableSlot.ofGetElem?_index]
   refine Agree.append 121 ?_ ?_ (Agree.update (Or.inl rfl) (Agree.update (Or.inl rfl) same)) Agree.refl
   all_goals rw [List.length_set, List.length_set, SpatialReads.withEventCounter_count]
 
@@ -208,8 +215,9 @@ private theorem peaks (same : Agree 0 (HostResources.assembly (context c hs t)).
     (HostResources.assembly (reference c)).tables) :
     Agree 0 (HintPeaks.assembly (context c hs t)).tables (HintPeaks.assembly (reference c)).tables := by
   rw [hint_layout, hint_layout]
+  simp only [HostResources.sealSlot, HintPeaks.allocator, TableSlot.ofGetElem?_index]
   refine Agree.append 123 ?_ ?_
-    (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by exact of_decide_eq_true rfl)) same)) ?_
+    (Agree.update (Or.inl rfl) (Agree.update (Or.inr (by decide)) same)) ?_
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · rw [List.length_set, List.length_set, HostResources.table_count]
   · unfold HintPeaks.extra

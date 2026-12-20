@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.HostQueueCallProjection
-import SP1Clean.Soundness.HostHintReadBanks
+public import SP1Clean.Soundness.HostHintReadBanks
 import ToClean.Air.UnitBalance
 
 /-! # Terminal receipts in the installed host ledger
@@ -8,6 +10,10 @@ The canonical ledger authenticates the optional outgoing exit. Only the HALT rec
 produces a receipt; its full call remains tied to the instruction inventory by HostCall balance.
 Disabled endpoint pulls remain in the original interaction-count bound.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostTerminalLedger
 
@@ -20,7 +26,7 @@ variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
 
 /-- Select the complete exit word from a HALT call. -/
-def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=
+@[expose] def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=
   if Word.toBitVec64 message.code = 0 then some message.arg1 else none
 
 omit [Fact (2 ^ 25 < p)] in
@@ -256,11 +262,13 @@ private theorem control_interactions (hints : List Bytes) (tables : List (Table 
 
 private theorem auxiliary_controls
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) :
-    (witness.tables.drop 63).flatMap (·.interactionsWith HostExitBoundary.channel.toRaw) =
+    (HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness)).flatMap
+        (·.interactionsWith HostExitBoundary.channel.toRaw) =
       (controlTables (HostHintQueueBoundary.projected witness)).flatMap
         (·.interactionsWith HostExitBoundary.channel.toRaw) := by
-  rw [control_interactions source.host.io.hints _ (HostTableRegistry.auxiliary_components witness),
-    controlTables, HostHintReadBanks.receiver_tables, List.drop_take, List.take_take]
+  rw [control_interactions (extra := extra) source.host.io.hints _
+    (HostLocalCore.auxiliaryTables_components (HostHintQueueBoundary.projected witness)),
+    controlTables, HostLocalHandoff.receiverTables, HostTableRegistry.receivers_length, List.drop_take, List.take_take]
   simp only [Nat.reduceSub, min_eq_left (by decide : 18 ≤ 20)]
 
 private theorem exit_fresh :
@@ -296,9 +304,7 @@ theorem interactions
     (by simp [HostExitBoundary.channel, WritePermissionProvider.channel, Channel.toRaw])
     (by simp [HostExitBoundary.channel, StaticTable.channel, ProgramImage.writePermissionTable, StaticTable.ofRows, Channel.toRaw])
   rw [wrapper, List.nil_append] at split
-  have tail : HostLocalCore.auxiliaryTables (HostHintQueueBoundary.projected witness) =
-      witness.tables.drop 63 := HostHintQueueBoundary.projected_drop witness 63 (by decide)
-  rw [tail, auxiliary_controls] at split
+  rw [auxiliary_controls] at split
   have checks := HostHintQueueBoundary.projected_constraints witness constraints
   have controls := controls_interactions (HostHintQueueBoundary.projected witness) checks bytes
   rw [controls] at split

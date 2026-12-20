@@ -1,9 +1,15 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallRows
-import SP1Clean.Proofs.Completeness.WriteObservations
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallRows
+public import SP1Clean.Proofs.Completeness.WriteObservations
 import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
-import SP1Clean.Proofs.Chips.WritePacket.Formal
+public import SP1Clean.Proofs.Chips.WritePacket.Formal
 
 /-! # Constructing native WRITE packet headers from mixed Sail executions -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen
 
@@ -23,11 +29,11 @@ theorem admissibleExecution_writePacket {limits : ResourceLimits} {image : Progr
       mixedAccessPrefix (policy SP1Prime image) image.program source.realize events cut = some (current, frontier) ∧
       current.sail.get_reg? 12 = some length ∧ WriteObservations.read? current.sail call = some (length, buffer) ∧
       let message := HostCallChip.message (syscallInstruction (p := SP1Prime) frontier call)
-      let input := WritePacket.populate message (bitVecToWord length)
+      let input := WritePacket.populate message (Word.ofBitVec64 length)
       (∀ data hint, WritePacket.circuit.ProverAssumptions input data hint) ∧
       input.call = message ∧ Address.toNat input.header.clock = call.clock ∧
-      input.header.descriptor = bitVecToWord call.arg1 ∧ input.header.address = bitVecToWord call.arg2 ∧
-      input.read.value = bitVecToWord length := by
+      input.header.descriptor = Word.ofBitVec64 call.arg1 ∧ input.header.address = Word.ofBitVec64 call.arg2 ∧
+      input.read.value = Word.ofBitVec64 length := by
   obtain ⟨current, _, frontier, length, buffer, reached, _, x12, read, _⟩ :=
     WriteObservations.of_admissibleExecution execution present code
   obtain ⟨before, incoming, next, _, same, step, _, _, _, fits, _⟩ :=
@@ -42,11 +48,11 @@ theorem admissibleExecution_writePacket {limits : ResourceLimits} {image : Progr
     have small : before.clock < 2 ^ 48 := by omega
     let message := HostControl.message (p := SP1Prime) before.clock host
     have word : message.code = #v[2, 0, 0, 0] := by
-      change bitVecToWord host.kind.code = _
+      change Word.ofBitVec64 host.kind.code = _
       rw [kind]
       rfl
     have returns : message.result = message.code := by
-      change bitVecToWord host.result = bitVecToWord host.kind.code
+      change Word.ofBitVec64 host.result = Word.ofBitVec64 host.kind.code
       rw [result, kind]
       rfl
     have limit := pow24_lt_sp1Prime
@@ -59,7 +65,7 @@ theorem admissibleExecution_writePacket {limits : ResourceLimits} {image : Progr
       rw [ZMod.val_natCast_of_lt (by omega)]
       omega
     rw [syscallInstruction_hostMessage]
-    obtain ⟨bounded, joined, timestamp, held⟩ := WritePacket.populate_write message (bitVecToWord length) high low word returns
+    obtain ⟨bounded, joined, timestamp, held⟩ := WritePacket.populate_write message (Word.ofBitVec64 length) high low word returns
     exact ⟨fun _ _ => bounded, joined, timestamp.trans (HostControl.message_clock _ _ small), rfl, rfl, held⟩
 
 end SP1Clean.TraceGen

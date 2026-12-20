@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.ShardMemoryHistory
-import SP1Clean.Export.ShardCoreRecords
+public import SP1Clean.Export.ShardCoreRecords
 
 /-! # Aligning the supervisor's two retirement streams
 
@@ -8,9 +10,11 @@ except the last one. The Global worker performs the refresh just before the
 next active shard. Empty records insert no events on either side.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 private abbrev Piece := Context × List ExecutionEvent
 
@@ -250,7 +254,7 @@ theorem localMemoryHints_of_submitted {image : ProgramImage} {banks : Commitment
 or Global curve point. Each CPU read and register refresh must consume the
 current word and advance its clock. Each padded HINT_READ post must agree with
 the zero-clock initialization credited by the worker. -/
-def checkRetirementHistory (image : ProgramImage) (activity : Activity)
+@[expose] def checkRetirementHistory (image : ProgramImage) (activity : Activity)
     (inputs : List LocalMemoryInput) : Bool :=
   let accesses := inputs.flatMap LocalMemoryInput.touches
   (activity.keys image.loadedWordAddresses).all fun k =>
@@ -326,7 +330,7 @@ the signed message equality. The record bound and definedness of the ordered
 curve scan remain separate obligations. -/
 theorem compileElfCore?_global_sum_of_retirements {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     let pieces := w.shards.map SubmittedShard.piece

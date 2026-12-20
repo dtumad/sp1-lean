@@ -1,11 +1,16 @@
-import SP1Clean.Export.WriteCpuMemory
+module
+
+public import SP1Clean.Export.WriteCpuMemory
 
 /-! # One exhaustive CPU and Memory carrier for the eight-handler native verifier -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding WriteSourceRegistry HostHintReadCPU
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views LocalCore.tables HostLocalCore.tables
 variable {w : EnsembleWitness (assembly image source target final)}
@@ -35,7 +40,7 @@ private theorem ReplayInputs.bounds (h : ReplayInputs w) (loc : MemLoc) :
     (fun ch m => h.boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))) loc
 
 private theorem prior_in_bounds (rows : List (RowFacts SP1Prime)) {r : RowFacts SP1Prime} (row : r ∈ rows)
-    {p : MemoryMsg F × Nat} (inside : p ∈ r.memPulls) : p.1 ∈ pullsAt rows (MemoryMsg.locOf p.1) :=
+    {p : MemoryMsg SP1Field × Nat} (inside : p ∈ r.memPulls) : p.1 ∈ pullsAt rows (MemoryMsg.locOf p.1) :=
   mem_pullsAt.mpr ⟨⟨r,row,p,inside,rfl⟩,rfl⟩
 
 private theorem middle {α : Type*} (left : Multiset α) {xs : Multiset α} (right : Multiset α) {x : α}
@@ -43,11 +48,11 @@ private theorem middle {α : Type*} (left : Multiset α) {xs : Multiset α} (rig
   Multiset.mem_add.mpr (Or.inl (Multiset.mem_add.mpr (Or.inr found)))
 
 private theorem ReplayInputs.prior (h : ReplayInputs w) {r : RowFacts SP1Prime} (row : r ∈ sourceExecutionRows (cpuBoundary w))
-    {p : MemoryMsg F × Nat} (inside : p ∈ r.memPulls) : MemoryClockBounds p.1 := by
+    {p : MemoryMsg SP1Field × Nat} (inside : p ∈ r.memPulls) : MemoryClockBounds p.1 := by
   let loc := MemoryMsg.locOf p.1
-  let finals := Multiset.filter (fun (m : MemoryMsg F) => MemoryMsg.locOf m = loc)
+  let finals := Multiset.filter (fun (m : MemoryMsg SP1Field) => MemoryMsg.locOf m = loc)
     (↑(FinalMemoryEnsemble.records (LocalCore.finalWitness (cpuCore w))) : Multiset _)
-  let refresh := Multiset.filter (fun (m : MemoryMsg F) => MemoryMsg.locOf m = loc)
+  let refresh := Multiset.filter (fun (m : MemoryMsg SP1Field) => MemoryMsg.locOf m = loc)
     (↑((LocalCore.memoryRefreshes (cpuCore w)).map Prod.fst) : Multiset _)
   exact h.bounds loc p.1 (middle finals refresh (prior_in_bounds (sourceExecutionRows (cpuBoundary w)) row inside))
 
@@ -87,7 +92,7 @@ theorem ReplayInputs.wordOwner (h : ReplayInputs w) {event : ExecutionRow SP1Pri
   exact ⟨handler,inHandler,env,live,call,same⟩
 
 private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (valid : image.Valid)
-    (checked : core.Constraints) (program : core.BalancedChannel programChannel.toRaw) {row : SyscallInstrsChip.Inputs F}
+    (checked : core.Constraints) (program : core.BalancedChannel programChannel.toRaw) {row : SyscallInstrsChip.Inputs SP1Field}
     (active : ExecutionRow.syscall row ∈ LocalCore.executionRows core) :
     Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) := by
   simp only [LocalCore.executionRows,List.mem_append,List.mem_map] at active
@@ -100,13 +105,13 @@ private theorem syscall_committed (core : EnsembleWitness (LocalCore.ensemble (p
   exact LocalCore.syscall_program_committed_of_balance valid core checked program physicalMem (of_decide_eq_true real)
 
 /-- The original program ROM fixes every active ECALL row in the complete native assembly. -/
-theorem ReplayInputs.syscall_program (h : ReplayInputs w) (valid : image.Valid) (row : SyscallInstrsChip.Inputs F)
+theorem ReplayInputs.syscall_program (h : ReplayInputs w) (valid : image.Valid) (row : SyscallInstrsChip.Inputs SP1Field)
     (active : ExecutionRow.syscall row ∈ LocalCore.executionRows (cpuCore w)) :
     Semantics.committedInROM (image.toGuestProgram valid) (rowOfMsg (SyscallInstrsChip.programMessage row)) :=
   syscall_committed (cpuCore w) valid h.coreChecked h.fetch active
 
 private theorem ReplayInputs.disjoint (h : ReplayInputs w) {event : ExecutionRow SP1Prime}
-    (active : event ∈ LocalCore.executionRows (cpuCore w)) {msg : MemoryMsg F}
+    (active : event ∈ LocalCore.executionRows (cpuCore w)) {msg : MemoryMsg SP1Field}
     (emitted : msg ∈ (event.facts (cpuBoundary w).data).memPushes) {word : HintReadCoverage.Row (p := SP1Prime)}
     (found : word ∈ wordsAt (cpuBoundary w).data (cpuWords w) event) :
     MemoryMsg.locOf msg ≠ MemoryMsg.locOf (touch word).2 := by

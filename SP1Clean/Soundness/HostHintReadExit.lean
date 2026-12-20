@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostHintReadHostAgreement
+module
+
+public import SP1Clean.Soundness.HostHintReadHostAgreement
 import SP1Clean.Soundness.LocalCoreExit
 import SP1Clean.Math.WordEquality
+import SP1Clean.Soundness.SyscallInputs
 
 /-! # Public Exit values on the installed complete execution
 
@@ -10,6 +13,10 @@ HALT therefore binds the public field to the concrete host's canonical 32-bit ex
 HALT-zero remain distinct in the path. `HostHintReadTerminalAgreement` connects the separate
 terminal receipt's supplied optional status to this same execution.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 

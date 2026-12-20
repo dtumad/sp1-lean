@@ -36,6 +36,20 @@ class LeanOnly(unittest.TestCase):
             with self.subTest(body=body), self.assertRaises(ValueError):
                 list(check_lean_default.indices({**self.sources, "SP1Clean.Bad": body}))
 
+    def test_focused_public_imports(self):
+        sources = {"SP1Clean.Semantics": "public import Sail",
+                   "SP1Clean.Circuits": "public import SP1Clean.Proofs.Chips.Add",
+                   "SP1Clean.Proofs.Chips.Add": "import Clean.Circuit.Basic",
+                   "SP1Clean.Machine": "import SP1Clean.Circuits",
+                   "SP1Clean.Export": "import SP1Clean.Machine\nimport Clean.Backends.Program"}
+        check_lean_default.check_entry_points(sources)
+        for area, dep in (("Semantics", "SP1Clean.Circuits"), ("Proofs.Chips.Add", "Sail"),
+                          ("Circuits", "LeanRV64D.Basic"), ("Machine", "Clean.Backends.Program"),
+                          ("Machine", "SP1Clean.Export"), ("Export", "SP1CleanTest.Core"),
+                          ("Export", "SP1Clean.Core"), ("Export", "SP1Clean.Missing")):
+            with self.subTest(area=area, dep=dep), self.assertRaises(ValueError):
+                check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})
+
     def test_standalone_example_imports(self):
         for example in ("Counter", "Memory"):
             root = f"CleanArkLibTest.{example}"
@@ -76,6 +90,11 @@ class Changes(unittest.TestCase):
         for path in ("lakefile.toml", "lean-toolchain", "scripts/ci/validation.py",
                      "new.file", ".github/workflows/lean_action_ci.yml"):
             self.assertEqual(validation.classify({path}, []), validation.exhaustive())
+
+    def test_inventory_maintenance_keeps_the_full_lean_audit(self):
+        for path in ("scripts/update_nolints.sh", "scripts/check_nolints.py",
+                     "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py"):
+            self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full"))
 
     def test_proof_with_index_and_contract_edits(self):
         proof = "SP1Clean/Export/ElfBootCore.lean"
@@ -149,10 +168,9 @@ class Guard(unittest.TestCase):
         check("raise SystemExit(2)", lambda pid: [(pid, 10)], "exited")
         check("pass", lambda pid: [(pid, 10)], "missing output")
 
-    def test_crash_with_success_exit(self):
-        code = "import sys; sys.stdout.write('stack overflow')"
+    def assert_failed_run(self, code, mode, diagnostic):
         with tempfile.TemporaryDirectory() as directory:
-            stats = "dict(peak_bytes=0, peak_process_bytes=0)"
+            stats = f"dict(mode={mode!r}, peak_bytes=0, peak_process_bytes=0)"
             # Exercise output accounting against an actual pipe without competing for the project lock.
             probe = ("import os,sys,run_bounded as r; "
                      f"r.execute([sys.executable, '-c', {code!r}], os.environ, r.monitor(), "
@@ -160,7 +178,15 @@ class Guard(unittest.TestCase):
             result = subprocess.run([sys.executable, "-c", probe], cwd=directory, capture_output=True,
                                     env={**os.environ, "PYTHONPATH": str(SCRIPTS)})
             self.assertNotEqual(result.returncode, 0)
-            self.assertIn(b"fatal runtime diagnostic", result.stderr)
+            self.assertIn(diagnostic, result.stderr)
+
+    def test_crash_with_success_exit(self):
+        code = "import sys; sys.stdout.write('stack overflow')"
+        self.assert_failed_run(code, "run", b"fatal runtime diagnostic")
+
+    def test_build_needs_a_final_lake_result(self):
+        code = "print('Build completed successfully (2 jobs).\\nStarting another target')"
+        self.assert_failed_run(code, "build", b"incomplete Lake build")
 
 
 if __name__ == "__main__":

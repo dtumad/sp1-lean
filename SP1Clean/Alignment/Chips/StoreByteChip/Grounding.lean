@@ -1,7 +1,13 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Machine.Grounding.Contracts
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # StoreByte instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -21,11 +27,11 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The StoreByte descriptor in the supported Core registry. -/
-def storeByteChipDescriptor : SupportedChip p :=
+@[expose] def storeByteChipDescriptor : SupportedChip p :=
   ⟨.storeByte, StoreByteChip.kind, StoreByteChip.circuit, StoreByteChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeByteChipDescriptor_table :
+private theorem storeByteChipDescriptor_table :
     (storeByteChipDescriptor (p := p)).table =
       (StoreByteChip.component (p := p)) := rfl
 
@@ -42,7 +48,7 @@ theorem storeByteChipDescriptor_ramAccess (input : StoreByteChip.Inputs (ZMod p)
       some (StoreByteChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeByteChipDescriptor_rdGuard :
+private theorem storeByteChipDescriptor_rdGuard :
     (storeByteChipDescriptor (p := p)).rdGuard = .any := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -54,7 +60,7 @@ theorem storeByteChipDescriptor_assumptions_iff
   chipAssumptionsIff storeByte
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeByteAssumptions_env
+private theorem storeByteAssumptions_env
     (env : Environment (ZMod p)) (data : ProverData (ZMod p))
     (base : Word.isU64
       ((circuitRowViewOf StoreByteChip.circuit StoreByteChip.generation
@@ -73,7 +79,7 @@ theorem storeByteAssumptions_env
   · simpa only [StoreByteChip.Inputs.op_c_imm, StoreByteChip.rowView,
       Circuits.Types.ITypeReader.toAdapterView] using immediate
 
-theorem storeByteSpec_of_decoded
+private theorem storeByteSpec_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (h : ((storeByteChipDescriptor (p := p)).decodeRow data physical).chipSpec data) :
     StoreByteChip.Spec
@@ -86,7 +92,7 @@ theorem storeByteSpec_of_decoded
   exact chipSpec_of_literalDescriptor StoreByteChip.kind StoreByteChip.circuit StoreByteChip.generation
     rfl .storeByte data physical h
 
-theorem storeByteAdvanceReady_of_decoded
+private theorem storeByteAdvanceReady_of_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (program : GuestProgram) (state : SailState)
     (h : StoreByteChip.AdvanceReady
@@ -242,12 +248,12 @@ theorem StoreByteChip.mergeFacts
         selected.val ∧
       Word.isU64 input.store_value ∧
       ∀ i : Fin 8,
-        (wordBytes (Word.toBitVec64 input.store_value))[i] =
+        (Word.toBytes (Word.toBitVec64 input.store_value))[i] =
           if i = selected then
-            (wordBytes
+            (Word.toBytes
               (Word.toBitVec64 input.adapter.op_a_memory.prev_value))[0]
           else
-            (wordBytes
+            (Word.toBytes
               (Word.toBitVec64 input.memory_access.prev_value))[i] := by
   obtain ⟨limb, offsetEq, memSelected, merged⟩ :=
     StoreByteChip.limbFacts input selection rmw bit1 bit2
@@ -525,7 +531,7 @@ theorem StoreByteChip.byteBounds_of_mainGuarantees
           Expression.eval env input.register_low_byte) * (256 : ZMod p)⁻¹⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [registerPull, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   have memoryMsgEq : Eval.eval env memoryPull.msg =
       (⟨3, 0, Expression.eval env input.mem_limb_low_byte,
@@ -533,7 +539,7 @@ theorem StoreByteChip.byteBounds_of_mainGuarantees
           Expression.eval env input.mem_limb_low_byte) * (256 : ZMod p)⁻¹⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [memoryPull, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   rw [registerMsgEq] at registerSpec
   rw [memoryMsgEq] at memorySpec
@@ -706,7 +712,7 @@ private theorem storeByteRmw3Constraint_mem
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
 /-- Scalar projections of an evaluated SB input agree with direct expression evaluation.
-`ProvableStruct.eval` deliberately preserves component boundaries, so these four projections are
+`ProvableStruct.Clean.eval` deliberately preserves component boundaries, so these four projections are
 made explicit once instead of repeatedly unfolding the derived structure instance. -/
 private theorem StoreByteChip.evalScalarFields
     (input : Var StoreByteChip.Inputs (ZMod p)) (env : Environment (ZMod p)) :
@@ -722,34 +728,34 @@ private theorem StoreByteChip.evalScalarFields
   let row : Var StoreByteChip.Inputs (ZMod p) :=
     ⟨isReal, state, adapter, memoryAccess, offsetBit, memLimb, memLow,
       registerLow, increment, storeValue⟩
-  have evaluated := ProvableStruct.eval_var_eq_eval env row
+  have evaluated := ProvableStruct.Clean.eval_var_eq_eval env row
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
   · have field := congrArg StoreByteChip.Inputs.mem_limb evaluated
-    simp only [ProvableStruct.eval, ProvableStruct.components,
+    simp only [ProvableStruct.Clean.eval, ProvableStruct.components,
       ProvableStruct.toComponents, ProvableStruct.fromComponents] at field
     change (Eval.eval env row).mem_limb = Eval.eval env memLimb at field
     rw [CircuitType.eval_expr] at field
     exact field.symm
   · have field := congrArg StoreByteChip.Inputs.mem_limb_low_byte evaluated
-    simp only [ProvableStruct.eval, ProvableStruct.components,
+    simp only [ProvableStruct.Clean.eval, ProvableStruct.components,
       ProvableStruct.toComponents, ProvableStruct.fromComponents] at field
     change (Eval.eval env row).mem_limb_low_byte = Eval.eval env memLow at field
     rw [CircuitType.eval_expr] at field
     exact field.symm
   · have field := congrArg StoreByteChip.Inputs.register_low_byte evaluated
-    simp only [ProvableStruct.eval, ProvableStruct.components,
+    simp only [ProvableStruct.Clean.eval, ProvableStruct.components,
       ProvableStruct.toComponents, ProvableStruct.fromComponents] at field
     change (Eval.eval env row).register_low_byte = Eval.eval env registerLow at field
     rw [CircuitType.eval_expr] at field
     exact field.symm
   · have field := congrArg StoreByteChip.Inputs.increment evaluated
-    simp only [ProvableStruct.eval, ProvableStruct.components,
+    simp only [ProvableStruct.Clean.eval, ProvableStruct.components,
       ProvableStruct.toComponents, ProvableStruct.fromComponents] at field
     change (Eval.eval env row).increment = Eval.eval env increment at field
     rw [CircuitType.eval_expr] at field
     exact field.symm
   · have field := congrArg StoreByteChip.Inputs.is_real evaluated
-    simp only [ProvableStruct.eval, ProvableStruct.components,
+    simp only [ProvableStruct.Clean.eval, ProvableStruct.components,
       ProvableStruct.toComponents, ProvableStruct.fromComponents] at field
     change (Eval.eval env row).is_real = Eval.eval env isReal at field
     rw [CircuitType.eval_expr] at field
@@ -803,25 +809,25 @@ theorem StoreByteChip.rawFacts_of_mainConstraints
   simp only [eval_sub, Expression.eval, sub_zero] at increment rmw0 rmw1 rmw2 rmw3
   have evalStore :
       Eval.eval env inputVar.store_value = (Eval.eval env inputVar).store_value := by
-    rw [ProvableStruct.eval_var_eq_eval]
+    rw [ProvableStruct.Clean.eval_var_eq_eval]
     rfl
   have hmapStore := evalStore.trans (congrArg StoreByteChip.Inputs.store_value inputEq)
   rw [CircuitType.eval_var_fields] at hmapStore
   have evalPriorWord :
       Eval.eval env inputVar.memory_access.prev_value =
         (Eval.eval env inputVar).memory_access.prev_value := by
-    rw [ProvableStruct.eval_var_eq_eval]
+    rw [ProvableStruct.Clean.eval_var_eq_eval]
     have hMemory :
-        (ProvableStruct.eval env inputVar).memory_access =
+        (ProvableStruct.Clean.eval env inputVar).memory_access =
           Eval.eval env inputVar.memory_access := rfl
-    rw [hMemory, ProvableStruct.eval_eq_eval]
+    rw [hMemory, ProvableStruct.Clean.eval_eq_eval]
     rfl
   have hmapPrior := evalPriorWord.trans (congrArg
     (fun x : StoreByteChip.Inputs (ZMod p) => x.memory_access.prev_value) inputEq)
   rw [CircuitType.eval_var_fields] at hmapPrior
   have evalOffsetWord :
       Eval.eval env inputVar.offset_bit = (Eval.eval env inputVar).offset_bit := by
-    rw [ProvableStruct.eval_var_eq_eval]
+    rw [ProvableStruct.Clean.eval_var_eq_eval]
     rfl
   have hmapOffset := evalOffsetWord.trans (congrArg StoreByteChip.Inputs.offset_bit inputEq)
   rw [CircuitType.eval_var_fields] at hmapOffset
@@ -972,7 +978,7 @@ theorem StoreByteChip.storeValue_isU64_of_constraints
   obtain ⟨selection, increment, rmw⟩ := rawFacts
   have evalOffsetWord :
       Eval.eval env input.offset_bit = (Eval.eval env input).offset_bit := by
-    rw [ProvableStruct.eval_var_eq_eval]
+    rw [ProvableStruct.Clean.eval_var_eq_eval]
     rfl
   have hmapOffset := evalOffsetWord.trans (congrArg StoreByteChip.Inputs.offset_bit inputEq)
   rw [CircuitType.eval_var_fields] at hmapOffset
@@ -1050,7 +1056,6 @@ theorem StoreByteChip.ramAddressContract :
     simp only [input, offset, addressInput, StoreByteChip.circuit,
       StoreByteChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -1071,7 +1076,7 @@ theorem StoreByteChip.immutableItypeTimestampContract :
       simp only [input, readerInput, StoreByteChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem storeByteChip_viewOf_decoded
+private theorem storeByteChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨storeByteChipDescriptor (p := p), physical⟩ data).view =
@@ -1079,14 +1084,14 @@ theorem storeByteChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded storeByte
 
-theorem storeByteChip_ramAccessOf_decoded
+private theorem storeByteChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨storeByteChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf StoreByteChip.circuit StoreByteChip.generation StoreByteChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded storeByte
 
-theorem storeByteChip_viewClockBounds_env
+private theorem storeByteChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (StoreByteChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -1096,7 +1101,7 @@ theorem storeByteChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv storeByte
 
-theorem storeByteChip_timestampBounds_env
+private theorem storeByteChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -1116,7 +1121,7 @@ theorem storeByteChip_timestampBounds_env
     StoreByteChip.immutableItypeTimestampContract data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeByteChip_isRam_env
+private theorem storeByteChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (StoreByteChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -1127,7 +1132,7 @@ theorem storeByteChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv storeByte (fun input => input.is_real)
 
-theorem storeByteChip_viewClockBounds
+private theorem storeByteChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeByteChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -1136,7 +1141,7 @@ theorem storeByteChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds storeByte
 
-theorem storeByteChip_timestampBounds
+private theorem storeByteChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = storeByteChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -1177,7 +1182,6 @@ theorem storeByteChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
   simp only [ramPriorMessage, ramPushMessage, rtypePriorMessage, rtypeReadBackMessage,
     StoreByteChip.rowView, StoreByteChip.ramAccessView, AddressOperation.alignedValue,
     Circuits.Types.ITypeReader.toAdapterView, StoreByteChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift StoreByte's evaluated six-message list to the folded decoded-row boundary. -/
 theorem storeByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -1189,7 +1193,7 @@ theorem storeByteChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRo
   chipTypedMemoryInteractions p storeByte immutableRamMemoryInteractions
 
 /-- StoreByte instantiates the authenticated immutable RAM/I-type interaction shape. -/
-noncomputable def storeByteChip_immutableRamMemoryInteractionShape :
+@[expose] noncomputable def storeByteChip_immutableRamMemoryInteractionShape :
     ImmutableRamMemoryInteractionShape (storeByteChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by
@@ -1209,7 +1213,6 @@ private theorem storeByteChip_storeMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact storeByteChip_viewClockBounds
   · exact storeByteChip_timestampBounds
   · exact storeByteChip_isRam
@@ -1260,11 +1263,11 @@ private theorem storeByteChip_storeMemoryGroundingData_of_eq
     rw [storeByteChipDescriptor_table] at rowConstraints byteG
     have priorPhysical : Word.isU64
         ((StoreByteChip.component (p := p)).rowInput env).memory_access.prev_value := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at prior
       exact prior
     have realPhysical :
         ((StoreByteChip.component (p := p)).rowInput env).is_real = 1 := by
-      rw [← circuitRowInputOf_eq_component]
+      rw [circuitRowInputOf_eq_component] at realInput
       exact realInput
     have storeValuePhysical : Word.isU64
         ((StoreByteChip.component (p := p)).rowInput env).store_value :=

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.SparseRetirements
-import SP1Clean.Export.WriteMixedSourceRecords
+module
+
+public import SP1Clean.Proofs.Completeness.SparseRetirements
+public import SP1Clean.Export.WriteMixedSourceRecords
 
 /-! # The original Memory publisher tables from finite retirement groups
 
@@ -8,11 +10,13 @@ RAM inputs. Both finalizers use the complete chronological old/new Memory record
 and the incoming sparse snapshot. Every table is built with its real Clean generator.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
 open Export.WriteMixedSourceTables
-
-private abbrev F := ZMod SP1Prime
 
 /-- Retain the order of all three physical projections, with the exact padded word
 inputs and all aliased or repeated Memory transfers at each event. -/
@@ -57,8 +61,8 @@ theorem physical_histories {image : ProgramImage} {source : ExecutionSnapshot} {
 
 /-- The original instruction/ECALL, HINT_READ, refresh and finalizer tables, built from
 the same sparse input pass at the two concrete memory boundaries. -/
-def memorySources? (source : ExecutionSnapshot) (rows : List Retirement) (requested : List Nat)
-    (data : ProverData F) (hint : ProverHint F) :=
+@[expose] def memorySources? (source : ExecutionSnapshot) (rows : List Retirement) (requested : List Nat)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :=
   sourceTables? source.sail.memorySnapshot (rows.map Retirement.instruction) (rows.flatMap Retirement.words)
     (rows.flatMap Retirement.memory) requested data hint
 
@@ -66,7 +70,7 @@ def memorySources? (source : ExecutionSnapshot) (rows : List Retirement) (reques
 arrays are equal to the existing mixed witness for every requested set of opening addresses. -/
 theorem memorySources?_of_release {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (requested : List Nat) (data : ProverData F) (hint : ProverHint F) :
+    (requested : List Nat) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows),
       ∃ groups out, retirements? image source events = some (groups,out) ∧

@@ -1,4 +1,7 @@
-import SP1CleanTest.TraceGenTests.Conformance
+module
+
+public import Mathlib.Algebra.Field.Defs
+public import SP1CleanTest.TraceGenTests.Conformance
 
 /-! # Event → input-column mirrors for the trace-generation conformance layer.
 
@@ -31,6 +34,8 @@ Flattening order matches the `ProvableStruct` derivations field-for-field (`Form
 `Inputs` = `is_real ++ state ++ adapter`; `Circuits/Types/CPUState.lean`; `Circuits/Types/RTypeReader.lean`;
 `Circuits/Types/ALUTypeReader.lean`), which in turn mirror SP1's `repr(C)` column structs. Everything is
 computable and axiom-clean. -/
+
+public section
 
 namespace SP1Clean.TraceGenTests
 
@@ -119,36 +124,36 @@ structure AluTypeOpEventRec where
   opcode : ℕ
 
 /-- Forget the opcode (the input columns are opcode-independent; only the hint reads it). -/
-def AluEventOpRec.toAluEventRec (e : AluEventOpRec) : AluEventRec :=
+@[expose] def AluEventOpRec.toAluEventRec (e : AluEventOpRec) : AluEventRec :=
   ⟨e.clk, e.pc, e.a, e.b, e.c, e.opA, e.opB, e.opC,
    e.tsA, e.prevTsA, e.prevA, e.tsB, e.prevTsB, e.tsC, e.prevTsC⟩
 
 /-- Forget the opcode (the input columns are opcode-independent; only the hint reads it). -/
-def AluTypeOpEventRec.toAluTypeEventRec (e : AluTypeOpEventRec) : AluTypeEventRec :=
+@[expose] def AluTypeOpEventRec.toAluTypeEventRec (e : AluTypeOpEventRec) : AluTypeEventRec :=
   ⟨e.clk, e.pc, e.a, e.b, e.c, e.opA, e.opB, e.opC, e.immC,
    e.tsA, e.prevTsA, e.prevA, e.tsB, e.prevTsB, e.tsC, e.prevTsC⟩
 
 variable {F : Type} [Field F]
 
 /-- A u64 value as its four canonical u16 limbs (little-endian), cast into the field. -/
-def u16Limbs4 (x : ℕ) : List F :=
+@[expose] def u16Limbs4 (x : ℕ) : List F :=
   [x % 65536, (x >>> 16) % 65536, (x >>> 32) % 65536, (x >>> 48) % 65536].map Nat.cast
 
 /-- `RegisterAccessCols` (6 columns): `prev_value` limbs ++ `{prev_low, diff_low_limb}`, per
 `RegisterAccessTimestamp::populate_timestamp`. -/
-def registerAccessPopulate (value prevTs currTs : ℕ) : List F :=
+@[expose] def registerAccessPopulate (value prevTs currTs : ℕ) : List F :=
   let prevLow : ℕ := if prevTs >>> 24 = currTs >>> 24 then prevTs % 16777216 else 0
   let diffLowLimb : ℕ := (currTs % 16777216 - prevLow - 1) % 65536
   u16Limbs4 value ++ [prevLow, diffLowLimb].map Nat.cast
 
 /-- `CPUState` (6 columns): `{clk_high, clk_16_24, clk_0_16}` ++ three pc u16 limbs. -/
-def cpuStatePopulate (clk pc : ℕ) : List F :=
+@[expose] def cpuStatePopulate (clk pc : ℕ) : List F :=
   [clk >>> 24, (clk >>> 16) % 256, clk % 65536,
    pc % 65536, (pc >>> 16) % 65536, (pc >>> 32) % 65536].map Nat.cast
 
 /-- `RTypeReader` (22 columns): `op_a` ++ its access block (a Write: `prev_value = prevA`) ++
 `op_a_0` ++ `op_b` ++ its access block (a Read: `prev_value = b`) ++ `op_c` ++ its block. -/
-def rTypeReaderPopulate (e : AluEventRec) : List F :=
+@[expose] def rTypeReaderPopulate (e : AluEventRec) : List F :=
   (e.opA : F) :: registerAccessPopulate e.prevA e.prevTsA e.tsA
     ++ [if e.opA = 0 then (1 : F) else 0, (e.opB : F)]
     ++ registerAccessPopulate e.b e.prevTsB e.tsB
@@ -157,7 +162,7 @@ def rTypeReaderPopulate (e : AluEventRec) : List F :=
 /-- `ALUTypeReader` (26 columns): `op_a` ++ its access block (a Write) ++ `op_a_0` ++ `op_b` ++ its
 access block (a Read) ++ the `op_c` Word (`u16Limbs4 opC`) ++ the `op_c` access block (on immediate
 rows: `prev_value` copied from the `op_c` Word, both timestamp columns zero) ++ `imm_c`. -/
-def aluTypeReaderPopulate (e : AluTypeEventRec) : List F :=
+@[expose] def aluTypeReaderPopulate (e : AluTypeEventRec) : List F :=
   (e.opA : F) :: registerAccessPopulate e.prevA e.prevTsA e.tsA
     ++ [if e.opA = 0 then (1 : F) else 0, (e.opB : F)]
     ++ registerAccessPopulate e.b e.prevTsB e.tsB
@@ -168,20 +173,20 @@ def aluTypeReaderPopulate (e : AluTypeEventRec) : List F :=
 
 /-- The full 29-column `Inputs` element list for the `RTypeReader` ALU chips
 (Add/Sub/Subw/Mul: `is_real = 1` ++ state ++ adapter), in `ProvableStruct` flattening order. -/
-def rTypeEventInputs (e : AluEventRec) : List F :=
+@[expose] def rTypeEventInputs (e : AluEventRec) : List F :=
   (1 : F) :: (cpuStatePopulate e.clk e.pc ++ rTypeReaderPopulate e)
 
 /-- The full 33-column `Inputs` element list for the `ALUTypeReader` ALU chips
 (Addw/Bitwise/Lt: `is_real = 1` ++ state ++ adapter), in `ProvableStruct` flattening order. -/
-def aluTypeEventInputs (e : AluTypeEventRec) : List F :=
+@[expose] def aluTypeEventInputs (e : AluTypeEventRec) : List F :=
   (1 : F) :: (cpuStatePopulate e.clk e.pc ++ aluTypeReaderPopulate e)
 
 /-- `rTypeEventInputs` on an opcode-carrying event (the opcode feeds only the hint). -/
-def rTypeOpEventInputs (e : AluEventOpRec) : List F :=
+@[expose] def rTypeOpEventInputs (e : AluEventOpRec) : List F :=
   rTypeEventInputs e.toAluEventRec
 
 /-- `aluTypeEventInputs` on an opcode-carrying event (the opcode feeds only the hint). -/
-def aluTypeOpEventInputs (e : AluTypeOpEventRec) : List F :=
+@[expose] def aluTypeOpEventInputs (e : AluTypeOpEventRec) : List F :=
   aluTypeEventInputs e.toAluTypeEventRec
 
 end SP1Clean.TraceGenTests

@@ -11,6 +11,8 @@ signed or zero-extended C operand from the decoded instruction itself.
 
 public section
 
+open Clean
+
 namespace SP1Clean.TraceGen.InstructionEvent
 open Circuit Channels LeanRV64D Semantics
 
@@ -34,7 +36,7 @@ private theorem register_decode {decoded : instruction} {c b a : BitVec 5}
 private theorem zero_bits (a : BitVec 5) : a.toNat = 0 ↔ regidxVal (p := SP1Prime) (.Regidx a) = 0 :=
   packed_zero (.Regidx a)
 
-private theorem word_bits (c : BitVec 5) : wordOfNat (p := SP1Prime) c.toNat = #v[regidxVal (.Regidx c),0,0,0] :=
+private theorem word_bits (c : BitVec 5) : Word.ofNat (p := SP1Prime) c.toNat = #v[regidxVal (.Regidx c),0,0,0] :=
   packed_register_word (.Regidx c)
 
 variable {decoded : instruction} {stamped : List StampedTouch} {clock opcode : ℕ} {pc : BitVec 64} {row : ProgramChip.ProgramRow SP1Field}
@@ -69,12 +71,12 @@ private theorem alu_register_program {e : ALUTypeEvent}
 
 private theorem alu_immediate {rs1 rd : regidx} {imm : BitVec 64} {e : ALUTypeEvent}
     (built : aluImmediateEventOf? stamped clock pc.toNat opcode rs1 rd imm = some e) :
-    (InstructionProgram.alu e).message = operands pc opcode rd rs1 (bitVecToWord imm) 1 := by
+    (InstructionProgram.alu e).message = operands pc opcode rd rs1 (Word.ofBitVec64 imm) 1 := by
   unfold aluImmediateEventOf? at built
   repeat' split at built
   all_goals cases built
   simp only [InstructionProgram.alu,InstructionProgram.Fields.message,aluTypeReaderCols,Circuits.Types.ALUTypeReader.toAdapterView,
-    operands,packed_pc,packed_zero,packed_register,packed_word,Nat.cast_one]
+    operands,packed_pc,packed_zero,packed_register,Word.ofNat_toNat,Nat.cast_one]
 
 /-- The ALU event carries its decoded register or immediate C word, with the original discriminator. -/
 theorem alu_program {e : ALUTypeEvent}

@@ -172,7 +172,6 @@ def install (ens : Ensemble F PublicIO)
         · exact List.mem_append_left _ (registered (closed.interactionProgram_channels (PublicIO := PublicIO) (List.mem_append.mpr (Or.inr source))))
         · exact List.mem_append_right _ (Verifier.checkZeros_channels _ closed.operations.constraints (List.mem_append.mpr (Or.inr checks))) }
 
-
 /-- The assertion adapter supplies its own requirements; the source interactions retain theirs. -/
 theorem program_requirements (ens : Ensemble F PublicIO) (env : Environment F)
     (requirements : closed.operations.FullRequirements env) :
@@ -258,19 +257,15 @@ theorem installed_check_interactions {ens : Ensemble F PublicIO}
     witness.interactionsWith (closed.channel ens) =
       (Verifier.checkZeros (closed.channelName ens) closed.operations.constraints).circuitOperations.interactionValuesWith
         (closed.channel ens) (Environment.fromInput witness.publicInput witness.data) := by
-  have fresh := VerifierChannel.fresh closed.name (closed.withInteractions ens registered)
-  have physical : witness.toTables.interactionsWith (closed.channel ens) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply List.flatMap_eq_nil_iff.mpr
-    intro row _
-    exact fresh.tables table.component
-      (EnsembleWitness.component_mem_tables_of_mem (witness := closed.interactionView witness) member) _
+  have absent : closed.channel ens ∉ (closed.withInteractions ens registered).channels :=
+    VerifierChannel.not_mem closed.name ens
+  have physical : witness.toTables.interactionsWith (closed.channel ens) = [] :=
+    (closed.interactionView witness).tables_silent _ absent
   change (closed.install ens registered).verifierOperations.interactionValuesWith (closed.channel ens)
     (Environment.fromInput witness.publicInput witness.data) ++ _ = _
   have verifierEmpty : (closed.withInteractions ens registered).verifierOperations.interactionValuesWith
       (closed.channel ens) (Environment.fromInput witness.publicInput witness.data) = [] :=
-    fresh.verifier _
+    (closed.withInteractions ens registered).verifier_silent _ absent _
   rw [closed.verifier_interactions ens registered, verifierEmpty, List.nil_append, physical, List.append_nil]
 
 /-- Abstract balance on the new channel enforces exactly the original closed checks. -/
@@ -288,7 +283,7 @@ theorem check_balanced_iff {ens : Ensemble F PublicIO}
 /-- The assertion channel is separate from the existing registry. -/
 theorem channel_not_mem (ens : Ensemble F PublicIO) :
     closed.channel ens ∉ ens.channels :=
-  (VerifierChannel.fresh closed.name ens).unregistered
+  VerifierChannel.not_mem closed.name ens
 
 /-- On any channel other than the fresh assertion channel, installation adds exactly the source
 circuit's literal emissions. The assertion channel contributes no occurrence there, including zero
@@ -371,11 +366,10 @@ theorem balanced_iff {ens : Ensemble F PublicIO}
     {registered : closed.circuit.channels ⊆ ens.channels} (witness : EnsembleWitness (closed.install ens registered)) :
     witness.BalancedChannels ↔ (closed.interactionView witness).BalancedChannels ∧
       closed.Checks witness.data := by
-  have fresh := VerifierChannel.fresh closed.name (closed.withInteractions ens registered)
   have different (selected : RawChannel F) (member : selected ∈ (closed.withInteractions ens registered).channels) :
       closed.channel ens ≠ selected := by
     intro same
-    exact fresh.unregistered (show closed.channel ens ∈ (closed.withInteractions ens registered).channels from same ▸ member)
+    exact closed.channel_not_mem ens (show closed.channel ens ∈ ens.channels from same ▸ member)
   constructor
   · intro balanced
     refine ⟨?_, (closed.check_balanced_iff witness).mp (balanced _ (by simp [install]))⟩

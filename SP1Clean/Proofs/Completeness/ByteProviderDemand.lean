@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.ByteDemandMembership
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Proofs.Completeness.ByteDemandMembership
+public import ToClean.Air.DemandPadding
 
 /-! # Counting and padding the 23 original native Byte lookup providers
 
@@ -8,6 +10,10 @@ row per distinct requested key. A byte pair or a Range operand identifies that k
 bucket, giving a field-independent physical height bound.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.ByteProviderDemand
 open LookupAccessList Air.Flat.WitnessGeneration
 
@@ -15,13 +21,13 @@ open LookupAccessList Air.Flat.WitnessGeneration
 abbrev Id := ByteProviderId ⊕ RangeChip.Width
 
 /-- The original registered circuit for this part of the provider window. -/
-def slot (id : Id) : ProviderTableId := id.elim .byte .range
+@[expose] def slot (id : Id) : ProviderTableId := id.elim .byte .range
 
 /-- Order of the original tables inside the supervisor registry. -/
-def all : List Id := ByteProviderId.all.map .inl ++ RangeChip.allWidths.map .inr
+@[expose] def all : List Id := ByteProviderId.all.map .inl ++ RangeChip.allWidths.map .inr
 
 /-- Released opcode accepted by each of the six byte-specific demand generators. -/
-def operation : ByteProviderId → ByteOpcode
+@[expose] def operation : ByteProviderId → ByteOpcode
   | .u8Range => .U8Range
   | .msb => .MSB
   | .andByte => .AND
@@ -30,31 +36,31 @@ def operation : ByteProviderId → ByteOpcode
   | .ltu => .LTU
 
 /-- The existing complete-message selector used by the canonical provider closure. -/
-def selects : Id → LookupKey → Bool
+@[expose] def selects : Id → LookupKey → Bool
   | .inl op => selByte (operation op).idx
   | .inr width => selRange width
 
 /-- One canonical occurrence per distinct message routed to this physical provider. -/
-def keys (requests : List LookupKey) (id : Id) : List LookupKey := requests.dedup.filter (selects id)
+@[expose] def keys (requests : List LookupKey) (id : Id) : List LookupKey := requests.dedup.filter (selects id)
 
 /-- Aggregate or zero demand cast into this component's original typed row. -/
-def entry : (id : Id) → LookupKey → ℕ → (slot id).Occurrence
+@[expose] def entry : (id : Id) → LookupKey → ℕ → (slot id).Occurrence
   | .inl _ => byteEntryOfKey
   | .inr _ => rangeEntryOfKey
 
 /-- Input that the original demand component obtains when it pads its physical trace. -/
-def padding : (id : Id) → (slot id).Occurrence
+@[expose] def padding : (id : Id) → (slot id).Occurrence
   | .inl _ => ⟨0,0,0⟩
   | .inr _ => ⟨0,0⟩
 
 /-- Physical occurrences include the zero-amount padding at the end of each bucket. -/
-def entries (requests : List LookupKey) (count : LookupKey → ℕ) (id : Id) : List (slot id).Occurrence :=
+@[expose] def entries (requests : List LookupKey) (count : LookupKey → ℕ) (id : Id) : List (slot id).Occurrence :=
   let active := keys requests id
   (active.map fun key => entry id key (count key)) ++
     List.replicate (demandPadding active.length) (padding id)
 
 /-- Original access produced by one of the physical entries in this bucket. -/
-def access : (id : Id) → (slot id).Occurrence → LookupAccess
+@[expose] def access : (id : Id) → (slot id).Occurrence → LookupAccess
   | .inl .u8Range => u8RangeAccess
   | .inl .msb => msbAccess
   | .inl .andByte => andAccess
@@ -112,7 +118,7 @@ private theorem key_eq (id : Id) {x y : LookupKey} (xs : selects id x) (ys : sel
   exact congrArg keyOf same
 
 /-- Bits in the independent operands that determine one complete provider message. -/
-def operandBits : Id → ℕ
+@[expose] def operandBits : Id → ℕ
   | .inl op => if op = .msb then 8 else 16
   | .inr w => w.val
 

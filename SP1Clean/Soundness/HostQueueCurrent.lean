@@ -1,6 +1,12 @@
-import SP1Clean.Soundness.HostQueueCPUReplay
+module
+
+public import SP1Clean.Soundness.HostQueueCPUReplay
 import SP1Clean.Soundness.HostLocalCoreProgram
 import SP1Clean.Soundness.HostHintReadLocalMemory
+public import SP1Clean.Semantics.Transition.EventTime
+import SP1Clean.Soundness.HostHintReadLocalExecution
+public import SP1Clean.Soundness.WritePermissionBalance
+import SP1ToMathlib.ListChronology
 
 /-! # Current host hints derived from installed queue history
 
@@ -9,6 +15,10 @@ determines the current host queue. The installed queue AIR binds that same queue
 frontier. No independent current-head or byte-content premise is supplied by the caller.
 Memory currency and execution of the current call remain the mixed grounding obligations.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostQueueCurrent
 

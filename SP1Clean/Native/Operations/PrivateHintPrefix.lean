@@ -18,7 +18,8 @@ namespace SP1Clean.HostHintQueue.PrivateSource.PublicPrefix
 open Circuit Gadgets Air.Flat Semantics
 variable {n b : Nat}
 
-private def atDistance (n b d : Nat) (xs : Bytes) : FormalAssertion SP1Field (Input n b) :=
+/-- Check a single public buffer at its distance from the FIFO head. -/
+@[expose] def atDistance (n b d : Nat) (xs : Bytes) : FormalAssertion SP1Field (Input n b) :=
   (PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d).lookup.contramap
     (fun q => (q,Clean.const (M := ByteBuffer.Input b) (ByteBuffer.pack b xs)))
     (fun q => (q,ByteBuffer.pack b xs)) (fun env q => by
@@ -49,7 +50,7 @@ private theorem atDistance_spec (q : Input n b SP1Field) (valid : Valid q) (d : 
     rwa [← readAt i index,same] at packed
 
 /-- Wire the claim's FIFO prefix in program order, with its first buffer at the private top. -/
-private def lookups (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
+@[expose] def lookups (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
   FormalAssertion.all (List.ofFn fun i : Fin publicHints.length => atDistance n b i.val publicHints[i.val])
 
 /-- Exactly the original public list is present, with an arbitrary unread private suffix. -/
@@ -75,7 +76,7 @@ private theorem fits_decoded (q : Input n b SP1Field) (valid : Valid q) : Fits n
 
 /-- Reject public inputs that exceed the allocation. Otherwise read each claimed buffer at
 its public distance from the private FIFO head. -/
-def circuit (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
+@[expose] def circuit (n b : Nat) (publicHints : List Bytes) : FormalAssertion SP1Field (Input n b) :=
   if publicHints.length ≤ n && publicHints.all (fun xs => xs.length ≤ b) then lookups n b publicHints
   else FormalAssertion.reject
 
@@ -94,7 +95,8 @@ theorem circuit_spec (q : Input n b SP1Field) (valid : Valid q) (publicHints : L
     simp only [Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true]
     exact ⟨prefixOk.length_le.trans room.1,fun xs mem => room.2 xs (prefixOk.sublist.subset mem)⟩
 
-private instance atDistanceDecidable (q : Input n b SP1Field) (d : Nat) (xs : Bytes) :
+/-- Decide whether the prefix contains the packed bytes at this distance from its end. -/
+scoped instance atDistanceDecidable (q : Input n b SP1Field) (d : Nat) (xs : Bytes) :
     Decidable ((atDistance n b d xs).Spec q) := by
   let rows := PrefixMask.fromEnd SP1Field (ByteBuffer.Input b) n d
   let wanted := ByteBuffer.pack (p := SP1Prime) b xs

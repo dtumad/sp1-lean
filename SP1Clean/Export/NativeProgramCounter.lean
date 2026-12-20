@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Export.ProgramCounterCompilation
+module
+
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Export.ProgramCounterCompilation
 import SP1Clean.Export.WriteObservationBuild
 
 /-! # The public shard with its independently authenticated event ceiling
@@ -9,26 +11,29 @@ assembly. The legacy endpoint-only verifier supplies the original 118 slots. The
 fetch total occupies the additional row in slot 118.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness FixedProgramProvider WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)
 
 /-- The complete WRITE observer slots follow the original registered providers. -/
 theorem observer_tables : (observer ctx).tables =
-    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables ++
+    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables ++
       WriteObservationAssembly.tables ctx.source ctx.target := rfl
 
 private theorem observer_preprocessing : (observer ctx).tables =
-    (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).tables := rfl
+    (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables := rfl
 
 attribute [local irreducible] WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
   WriteObservationAssembly.withCursors WriteObservationAssembly.assembly HostLocalCore.tables LocalCore.tables
 
 private theorem rom_installed : (assembly ctx).tables[6]? = some (Preprocessed.component ctx.image) := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let rom := TableSlot.ofGetElem? (WriteSourceRegistry.program_at ctx.image ctx.source ctx.target final)
   let published := rom.mapIdx WriteSourceRegistry.decorate
   let seen := published.appendLeft (WriteObservationAssembly.tables ctx.source ctx.target)
@@ -36,12 +41,12 @@ private theorem rom_installed : (assembly ctx).tables[6]? = some (Preprocessed.c
   exact (seen.appendLeft [CommitmentDeclaration.source ctx.commitments]).lookup
 
 /-- The original verifier-fixed Program ROM, at its authenticated physical position. -/
-def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.image) :=
-  TableSlot.ofGetElem? (rom_installed ctx)
+@[expose] def programSlot : TableSlot (assembly ctx).tables (Preprocessed.component ctx.image) :=
+  TableSlot.ofGetElem? (i := 6) (by exact rom_installed ctx)
 
 /-- The public installation that checks the actual field-encoded event count against the
 independently chosen natural ceiling in the shard context. -/
-def withEventCounter : Ensemble F SP1PublicIO :=
+@[expose] def withEventCounter : Ensemble SP1Field SP1PublicIO :=
   ProgramCounterInstallation.assembly (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
 
 /-- The accounting uses one physical counter table regardless of the ROM size or event limit. -/
@@ -59,7 +64,7 @@ theorem endpoint_lookup_free : LookupFree (assembly ctx).tables := by
 
 /-- The new public verifier retains every execution, header and declaration fact proved
 by the original verifier. The projection preserves the exact original table occurrences. -/
-theorem endpoint_of_event_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem endpoint_of_event_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withEventCounter ctx).Statement .logUp header heights) :
     ∃ originalHeights, (assembly ctx).Statement .logUp header originalHeights :=
   ProgramCounterInstallation.project_statement _ _ _ (endpoint_lookup_free ctx) accepted

@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Export.WriteAllocationFrontier
-import SP1Clean.Export.WriteAllocationSource
+public import SP1Clean.Export.WriteAllocationSource
 import SP1Clean.Soundness.HintAllocationStore
 
 /-! # The unique persistent node layout of an accepted native segment
@@ -8,9 +10,12 @@ Once bytes have been decoded for each physical node, the incoming queue and the 
 sealed frontier determine the complete extended store, including popped nodes.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
@@ -27,7 +32,7 @@ theorem native_node_pointers_unique (w : EnsembleWitness (native image source ta
 /-- A positive publication identifies the original enabled row, including its reader count.
 All enabled rows are available through the physical inventory even when their count is zero. -/
 theorem PublishedBy.enabled {Input : TypeMap} [ProvableType Input] {Record : Type}
-    {t : Table F} {count : Input F → F} {payload : Input F → Record} {record : Record}
+    {t : Table SP1Field} {count : Input SP1Field → SP1Field} {payload : Input SP1Field → Record} {record : Record}
     (published : PublishedBy t count payload record) :
     ∃ input ∈ enabledInputs (guardedInputs Input t), count input ≠ 0 ∧ payload input = record := by
   obtain ⟨row,member,activity,used,same⟩ := published
@@ -39,7 +44,7 @@ theorem PublishedBy.enabled {Input : TypeMap} [ProvableType Input] {Record : Typ
 /-- Fixed identities, physical tails and the sealed frontier leave exactly one persistent
 store for any supplied payload function. The word cursors determine the physical payloads. -/
 theorem native_store_for_payloads (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (bytes : Step F → Bytes) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (bytes : Step SP1Field → Bytes) :
     let base := (ofList source.host.io.hints).1
     let seen := observed w
     ∃! store : Store, Extends base store ∧ WellFormed store ∧

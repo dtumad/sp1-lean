@@ -1,5 +1,8 @@
-import SP1Clean.Soundness.HostFootprint
-import SP1Clean.Math.SP1Field
+module
+
+meta import SP1Clean.Soundness.HostFootprint
+public import SP1Clean.Soundness.HostFootprint
+public import SP1Clean.Math.SP1Field
 
 /-! # Host byte-slice and aligned-word footprint regressions
 
@@ -8,14 +11,16 @@ defined word observation and equality of failed optional reads. These semantic c
 claim that the pending host AIR tables authenticate an execution.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.HostFootprint
 
 open SP1Clean SP1Clean.Semantics
 open LeanRV64D LeanRV64D
 
-private def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
+def policy : HostPolicy := ⟨⟨fun _ => false, NativeLayout.guestMemory⟩, SP1Prime⟩
 
-private def source (code arg1 arg2 length : BitVec 64) : SailState :=
+def source (code arg1 arg2 length : BitVec 64) : SailState :=
   let regs := (default : SailState).regs.insert Register.x5 code
   let regs := (regs.insert Register.x10 arg1).insert Register.x11 arg2
   { (default : SailState) with
@@ -23,7 +28,7 @@ private def source (code arg1 arg2 length : BitVec 64) : SailState :=
     mem := (∅ : Std.ExtHashMap ℕ (BitVec 8)).insertMany
       ((List.range 96).map fun offset => (65536 + offset, BitVec.ofNat 8 offset)) }
 
-private def footprint (host : HostState) (state : SailState) : Option Semantics.HostFootprint := do
+def footprint (host : HostState) (state : SailState) : Option Semantics.HostFootprint := do
   let execution ← host.run policy (.ofSail state)
   execution.footprint? (.ofSail state)
 
@@ -50,7 +55,7 @@ theorem paddedWriteFootprints :
     footprint { io.hints := [[1, 2, 3, 4, 5, 6, 7, 8]] } (source 241 65536 8 0) =
       some ⟨[5, 10, 11], [8192, 8193]⟩ := by native_decide
 
-private def withByte (state : SailState) (address : ℕ) (byte : BitVec 8) : SailState :=
+def withByte (state : SailState) (address : ℕ) (byte : BitVec 8) : SailState :=
   { state with mem := state.mem.insert address byte }
 
 /-- Outside changes preserve the complete result; changing an observed byte changes public output. -/
@@ -62,7 +67,7 @@ theorem observedDependency :
     (({} : HostState).run policy (.ofSail (source 2 13 65537 3))).map
       (·.effect.state.io.publicOutput) = some [1, 2, 3] := by native_decide
 
-private def partialSource (byte : BitVec 8) : SailState :=
+def partialSource (byte : BitVec 8) : SailState :=
   { (source 2 13 65537 1) with mem := (∅ : Std.ExtHashMap ℕ (BitVec 8)).insert 65537 byte }
 
 /-- Equal failed word reads can conceal different readable bytes. The bridge requires actual
@@ -75,7 +80,7 @@ theorem failedWordsDoNotAuthenticateBytes :
     (({} : HostState).run policy (.ofSail (partialSource 2))).map (·.effect.state.io.publicOutput) =
       some [2] := by native_decide
 
-private def writtenWords : Bool :=
+def writtenWords : Bool :=
   let before := source 241 65536 8 0
   match ({ io.hints := [[1, 2, 3, 4, 5, 6, 7, 8]] } : HostState).run policy (.ofSail before) with
   | none => false

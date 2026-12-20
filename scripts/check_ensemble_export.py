@@ -16,6 +16,7 @@ import tempfile
 from time import monotonic
 
 from check_release_surface import CHIPS
+from lake_build import build_complete
 
 ROOT = Path(__file__).resolve().parents[1]
 RUST_TESTS = {
@@ -247,13 +248,6 @@ def timed_run(command, log, env):
         return run_logged(command, log, env)
     finally:
         write_json(log.with_suffix(".timing.json"), {"seconds": monotonic() - started})
-
-
-def build_complete(output, no_build):
-    """Lake reports a different final status when rebuilding is forbidden."""
-    status = "All targets up-to-date" if no_build else "Build completed successfully"
-    last_line = output.rstrip().rpartition("\n")[2]
-    return re.fullmatch(re.escape(status) + r" \([1-9][0-9]* jobs?\)\.", last_line) is not None
 
 
 def prepare(driver, env, no_build=False):

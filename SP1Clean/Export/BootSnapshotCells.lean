@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootSnapshotBank
-import SP1Clean.Export.BootSnapshotFits
-import ToClean.Air.SlotWiring
+module
+
+public import SP1Clean.Export.BootSnapshotBank
+public import SP1Clean.Export.BootSnapshotFits
+public import ToClean.Air.SlotWiring
 
 /-! # Physical outgoing queue cells
 
@@ -10,12 +12,16 @@ shape. Neither the two private links nor the received multiplicity are
 fixed here. The original component still checks their four channel sites.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootSnapshotCells
 open Air.Flat Circuit Gadgets Semantics HostHintSnapshot BootSnapshotOrder BootSnapshotBank
 variable {m n width : Nat}
 
 /-- The same gate multiplies every field of the physical shape. -/
-def entry (b : PackedRows.Bank Payload m Fp) (i : Fin m) : Shape Fp :=
+@[expose] def entry (b : PackedRows.Bank Payload m SP1Field) (i : Fin m) : Shape SP1Field :=
   let bit := b.1[i.val]
   let r := b.2[i.val]
   ⟨bit, bit * r.first, bit * r.last,
@@ -23,7 +29,7 @@ def entry (b : PackedRows.Bank Payload m Fp) (i : Fin m) : Shape Fp :=
     r.index.map (bit * ·), r.length.map (bit * ·), r.value.map (bit * ·)⟩
 
 private theorem entry_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime)
-    {flags : Vector Fp m} {b : PackedRows.Bank Payload m Fp}
+    {flags : Vector SP1Field m} {b : PackedRows.Bank Payload m SP1Field}
     (ok : PackedRows.Canonical (rows xs) flags b)
     (i : Fin m) (hi : i.val < (inventory (p := SP1Prime) xs).height) :
     entry b i = (fixedShapes (p := SP1Prime) xs)[i.val] := by
@@ -31,24 +37,24 @@ private theorem entry_eq (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime)
   by_cases inside : i.val < (rows xs).length
   · rw [ite_eq_left inside, ok.value i inside, List.getElem?_eq_getElem inside]
     simp only [Option.map_some, Option.getD_some, atOrdinal, one_mul, Vector.map_id']
-  · have off {k : Nat} (a : Vector Fp k) : a.map (fun _ => (0 : Fp)) = 0 := by
+  · have off {k : Nat} (a : Vector SP1Field k) : a.map (fun _ => (0 : SP1Field)) = 0 := by
       ext j h
       simp
     rw [ite_eq_right inside, List.getElem?_eq_none (Nat.le_of_not_gt inside)]
     simp only [Option.map_none, Option.getD_none, Shape.padding, zero_mul, off]
 
 /-- A complete shape prefix followed by the original private suffix. -/
-def cell (s : Shape Fp) (r : Option (Array Fp)) : Prop :=
-  ∃ (links : Links Fp) (count : Fp), r = some (toElements (M := Inputs) (s, links, count)).toArray
+@[expose] def cell (s : Shape SP1Field) (r : Option (Array SP1Field)) : Prop :=
+  ∃ (links : Links SP1Field) (count : SP1Field), r = some (toElements (M := Inputs) (s, links, count)).toArray
 
 /-- All dimensions and slot offsets are public, including the length of the byte tape. -/
-def Installed (coord : fields 3 Fp → Prop) (x : ByteChunks.Input n Fp) (m : Nat)
-    (flags : List Fp) (cells : List (Array Fp)) : Prop :=
-  ∃ (bits : Vector Fp m) (b : PackedRows.Bank Payload m Fp),
+@[expose] def Installed (coord : fields 3 SP1Field → Prop) (x : ByteChunks.Input n SP1Field) (m : Nat)
+    (flags : List SP1Field) (cells : List (Array SP1Field)) : Prop :=
+  ∃ (bits : Vector SP1Field m) (b : PackedRows.Bank Payload m SP1Field),
     bits.toList = flags ∧ Valid coord x bits b ∧ TableSlots.Wired bits cells (fun i => cell (entry b i))
 
 theorem installed_iff (xs : List Bytes) (room : ByteChunks.cost xs ≤ n) (small : n + m < SP1Prime)
-    (input : TableSlots.Input width m Fp) (mask : (PrefixMask.circuit m).Spec input.1) :
+    (input : TableSlots.Input width m SP1Field) (mask : (PrefixMask.circuit m).Spec input.1) :
     Installed BootWordCheck.coordinate (ByteChunks.pack n xs) m
       input.1.toList (input.2.toList.map Vector.toArray) ↔
     WitnessGeneration.Fits (component (p := SP1Prime) xs) ((TableSlots.opened input).map Vector.toArray) := by

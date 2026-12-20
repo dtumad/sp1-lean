@@ -1,6 +1,7 @@
 module
 
-import SP1Clean.FormalModel.Contracts.WriteEffects
+public import Clean.Circuit.Channel
+import ToClean.Circuit.StructEvalLemmas
 
 /-! # Private byte and stream placement state for WRITE
 

@@ -1,4 +1,6 @@
-import SP1Clean.Export.CommitmentReaderLedger
+module
+
+public import SP1Clean.Export.CommitmentReaderLedger
 import SP1Clean.Export.WriteObservationBuild
 
 /-! # Commitment receipts on the public shard witness
@@ -7,30 +9,32 @@ The fixed source appends sixteen physical declaration sites. The two public asse
 verifiers inspect the same input and preserve every previously registered channel ledger.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard
 
 open Circuit Air.Flat Machine Semantics FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-private abbrev declarationChannel := (CommitmentDeclaration.channel (p := SP1Prime)).toRaw
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-  (w : EnsembleWitness (observer ctx)) (data : ProverData F)
+  (w : EnsembleWitness (observer ctx)) (data : ProverData SP1Field)
 
 /-- Install both public checks on the same physical rows, header and canonical data. -/
-def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (assembly ctx) :=
+@[expose] def withStatementChecks (base : EnsembleWitness (withDeclarations ctx)) : EnsembleWitness (assembly ctx) :=
   (ResourceBoundary.checker ctx.limits ctx.source ctx.target).lift
     (ens := (CommitmentBoundary.checker ctx.commitments).install (withDeclarations ctx))
     ((CommitmentBoundary.checker ctx.commitments).lift (ens := withDeclarations ctx) base)
 
-private theorem lift_ledger {base : Ensemble F SP1PublicIO} (check : PublicVerifier F SP1PublicIO)
-    (witness : EnsembleWitness base) (ch : RawChannel F) (member : ch ∈ base.channels) :
+private theorem lift_ledger {base : Ensemble SP1Field SP1PublicIO} (check : PublicVerifier SP1Field SP1PublicIO)
+    (witness : EnsembleWitness base) (ch : RawChannel SP1Field) (member : ch ∈ base.channels) :
     (check.lift witness).interactionsWith ch = witness.interactionsWith ch :=
   (check.project_interactions (check.lift witness) ch (fun equal => check.channel_not_mem base (equal ▸ member))).symm
 
 /-- The two public assertion channels leave the full physical ledger of any registered channel intact. -/
-theorem withStatementChecks_ledger (base : EnsembleWitness (withDeclarations ctx)) (ch : RawChannel F)
+theorem withStatementChecks_ledger (base : EnsembleWitness (withDeclarations ctx)) (ch : RawChannel SP1Field)
     (member : ch ∈ (observer ctx).channels) :
     (withStatementChecks base).interactionsWith ch = base.interactionsWith ch := by
   have retained : ch ∈ (withDeclarations ctx).channels := member
@@ -48,7 +52,7 @@ private theorem checked_tables (base : EnsembleWitness (withDeclarations ctx)) :
 attribute [local irreducible] assembly withDeclarations withStatementChecks
 
 /-- Canonically append the physical declaration source, then apply the statement and resource checks. -/
-def statementWitness : EnsembleWitness (assembly ctx) :=
+@[expose] def statementWitness : EnsembleWitness (assembly ctx) :=
   withStatementChecks (ctx := ctx) (withFundedDeclarations execution w data)
 
 /-- The generated declaration source satisfies its circuit on the canonical 118-table witness. -/
@@ -63,7 +67,7 @@ theorem statementWitness_constraints (checked : w.Constraints) : (statementWitne
     exact (CommitmentReaders.provider_checked execution.1.1 execution.2.2 data).1
   · rw [(declarationLayout ctx).tables]
     apply LookupFree.append (WriteObservationAssembly.preprocessing_lookupFree (image := ctx.image)
-      (source := ctx.source) (target := ctx.target) (final := SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints))
+      (source := ctx.source) (target := ctx.target) (final := ctx.rebasedHintQueue))
     rw [LookupFree.cons_iff]
     refine ⟨?_, LookupFree.nil⟩
     apply Component.lookups_eq_nil_of_main
@@ -74,33 +78,33 @@ theorem statementWitness_header : (statementWitness (ctx := ctx) execution w dat
   (checked_header (ctx := ctx) (withFundedDeclarations execution w data)).trans
     (withFundedDeclarations_header execution w data)
 
-theorem statementWitness_ledger (ch : RawChannel F) (member : ch ∈ (observer ctx).channels) :
+private theorem statementWitness_ledger (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch ++
       (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch :=
   (withStatementChecks_ledger (ctx := ctx) (withFundedDeclarations execution w data) ch member).trans
     (withFundedDeclarations_ledger execution w data ch)
 
 /-- All prior channels except the declaration bus retain exactly their original traffic. -/
-theorem statementWitness_other (ch : RawChannel F) (member : ch ∈ (observer ctx).channels)
-    (different : ch ≠ declarationChannel) :
+theorem statementWitness_other (ch : RawChannel SP1Field) (member : ch ∈ (observer ctx).channels)
+    (different : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw) :
     (statementWitness (ctx := ctx) execution w data).interactionsWith ch = w.interactionsWith ch := by
   rw [statementWitness_ledger execution w data ch member]
   have silent : (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch = [] := by
     apply Table.interactionsWith_nil_of_channel_not_mem
-    change ch ∉ [declarationChannel]
+    change ch ∉ [(CommitmentDeclaration.channel (p := SP1Prime)).toRaw]
     simpa only [List.mem_singleton] using different
   rw [silent, List.append_nil]
 
 /-- A physical enumeration of the observer's declaration reads transports the funded bank result
 to the complete witness, including both public checks and the sixteen-row declaration source. -/
 theorem checked_of_bank_ledger (preset : ctx.limits.LE (.native SP1Prime))
-    (origin : (w.interactionsWith declarationChannel).Perm
+    (origin : (w.interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw).Perm
       (CommitmentReaders.reads execution.1.1 data false ++ CommitmentReaders.reads execution.1.1 data true)) :
-    CheckedLedger ((statementWitness (ctx := ctx) execution w data).interactionsWith declarationChannel)
+    CheckedLedger ((statementWitness (ctx := ctx) execution w data).interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
       (CommitmentReaders.sites execution.1.1) := by
-  have same := origin.append_right ((CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith declarationChannel)
+  have same := origin.append_right ((CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
   have paid := CommitmentReaders.physical_checked execution.1.1 execution.2.2 data preset
-  rw [statementWitness_ledger (ctx := ctx) execution w data declarationChannel (declarations_registered ctx)]
+  rw [statementWitness_ledger (ctx := ctx) execution w data (CommitmentDeclaration.channel (p := SP1Prime)).toRaw (declarations_registered ctx)]
   exact paid.of_perm same
 
 end SP1Clean.Export.NativeShard

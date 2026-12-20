@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostObservedLedger
+module
+
+public import SP1Clean.Soundness.HostObservedLedger
 import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # Extracting the selected physical ordinary-history terminal
@@ -7,6 +9,10 @@ All ordinary rows and terminal inputs have clock high limbs below the sentinel. 
 balanced occurrence permutation on this clock range therefore isolates exactly the physical
 terminal whose normalized outgoing state the verifier requested.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostObserved
 

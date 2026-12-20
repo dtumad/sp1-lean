@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.HostHintRecordSources
-import SP1Clean.Soundness.HostHintReadLocal
+module
+
+public import SP1Clean.Soundness.HostHintRecordSources
+public import SP1Clean.Soundness.HostHintReadLocal
 import SP1Clean.Soundness.HostLocalCoreAuthentication
-import SP1Clean.Native.Operations.HostCommitBoundary
-import SP1Clean.Soundness.OrdinaryObservationResources
+public import SP1Clean.Native.Operations.HostCommitBoundary
+public import SP1Clean.Soundness.OrdinaryObservationResources
 
 /-! # Record authentication in the installed HINT_READ assembly
 
@@ -13,6 +15,10 @@ therefore establishes both local channel guarantees and immutable contents for e
 record. The store here may include future allocations; `HostHintReadLocalExecution` restricts
 bindings to the current frontier using current-head truth and the actual cursor path.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostHintReadLocal
 
@@ -28,7 +34,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
     {tableChannels : ∀ component ∈ ((receiver :: others).map (·.component) ++ (wordResources ++ resources)),
       component.circuit.channels ⊆ HostLocalCore.registry image source (HintReadWordChip.stateChannel.toRaw :: channels)}
 
-theorem auxiliary_record_sources (store : Store)
+private theorem auxiliary_record_sources (store : Store)
     (sources : ∀ component ∈ others.map (·.component) ++ resources,
       HostHintRecordSources.Authenticates store component) :
     ∀ component ∈ (receiver :: others).map (·.component) ++ (wordResources ++ resources),
@@ -67,7 +73,7 @@ private theorem wrapper_word_silent : wordChannel.toRaw ∉
 
 /-- Actual source rows authenticate immutable contents. Dynamic allocations may establish this
 after grounding their inputs; fixed providers derive it directly from local constraints. -/
-def RecordAuthentication (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
+@[expose] def RecordAuthentication (witness : EnsembleWitness (ensemble image source others resources channels names channelNames tableChannels))
     (store : Store) : Prop :=
   ∀ table ∈ HostLocalCore.auxiliaryTables witness,
     table.Authenticates nodeChannel (fun record => record.Valid ∧ record.Binds store) ∧
@@ -321,13 +327,13 @@ theorem word_spec (witness : EnsembleWitness (ensemble image source others resou
     exact word_spec_of_channels _ _ checkedRow byteRow memoryRow wordRow
 
 /-- Source hint records and the two physical bank terminals. -/
-def bankResources (hints : List Bytes) : List (Component (ZMod p)) :=
+@[expose] def bankResources (hints : List Bytes) : List (Component (ZMod p)) :=
   [HostHintQueue.source hints, HostHintQueue.sourceWord hints,
     { circuit := HostCommitBoundary.terminal false, Assumptions := (HostCommitBoundary.terminal false).Assumptions, generation := HostCommitBoundary.terminalGeneration false }, { circuit := HostCommitBoundary.terminal true, Assumptions := (HostCommitBoundary.terminal true).Assumptions, generation := HostCommitBoundary.terminalGeneration true }]
 
 /-- The bank resources and the four ordinary observation tables. The verifier supplies their
 endpoints. -/
-def sourceResources (hints : List Bytes) : List (Component (ZMod p)) :=
+@[expose] def sourceResources (hints : List Bytes) : List (Component (ZMod p)) :=
   bankResources hints ++ Soundness.OrdinaryObservation.tables
 
 /-- Every observation table uses only the Byte channel, the receipt protocol and its links. -/
@@ -373,17 +379,19 @@ private theorem source_auxiliary_names (includeVerify : Bool) (hints : List Byte
     (((receiver (p := p) :: HostCallReceivers.availableFor includeVerify).map
       (fun view : HostLocalHandoff.Receiver (p := p) => view.component) ++
       (wordResources ++ sourceResources hints)).map (fun component : Component (ZMod p) => component.circuit.name)) =
-    ["sp1.native.hint_read", "sp1.native.host_halt", if includeVerify then "sp1.native.enter_or_verify" else "sp1.native.enter",
-      "sp1.native.commit.0", "sp1.native.commit.1", "sp1.native.commit.2",
-      "sp1.native.commit.3", "sp1.native.commit.4", "sp1.native.commit.5",
-      "sp1.native.commit.6", "sp1.native.commit.7", "sp1.native.commit_deferred.0",
-      "sp1.native.commit_deferred.1", "sp1.native.commit_deferred.2", "sp1.native.commit_deferred.3",
-      "sp1.native.commit_deferred.4", "sp1.native.commit_deferred.5", "sp1.native.commit_deferred.6",
-      "sp1.native.commit_deferred.7", "sp1.native.hint_len.nonempty", "sp1.native.hint_len.empty",
+    let digits := ["0", "1", "2", "3", "4", "5", "6", "7"]
+    ["sp1.native.hint_read", "sp1.native.host_halt", if includeVerify then "sp1.native.enter_or_verify" else "sp1.native.enter"] ++
+    digits.map ("sp1.native.commit." ++ ·) ++ digits.map ("sp1.native.commit_deferred." ++ ·) ++
+    ["sp1.native.hint_len.nonempty", "sp1.native.hint_len.empty",
       "sp1.native.hint_read_word.next", "sp1.native.hint_read_word.last", "sp1.native.hint_node.source",
       "sp1.native.hint_word.source", "sp1.native.commit.terminal", "sp1.native.commit_deferred.terminal",
       "sp1.native.ordinary_observation", "sp1.native.ordinary_observation.terminal.empty",
       "sp1.native.ordinary_observation.terminal.nonempty", "sp1.native.ordinary_observation.terminal.any"] := by
+  have digits : (List.ofFn fun i : Fin 8 => toString i.val) =
+      ["0", "1", "2", "3", "4", "5", "6", "7"] := by
+    apply List.map_injective_iff.mpr (show Function.Injective String.toList from fun _ _ h => String.toList_injective h)
+    simp [List.ofFn_succ, Nat.toString_eq_repr, Nat.repr_of_lt]
+  rw [← digits]
   cases includeVerify <;> rfl
 
 private theorem source_auxiliary_fresh (image : ProgramImage) (source : ExecutionSnapshot)
@@ -491,7 +499,7 @@ theorem source_record_authentication {includeVerify : Bool} {extra : List (Compo
   · exact fromComponent ⟨Component.Authenticates.of_silent _ _ _ (silent _ added).1,
       Component.Authenticates.of_silent _ _ _ (silent _ added).2⟩
 
-theorem bank_interface (hints : List Bytes) (includeVerify : Bool := true) :
+private theorem bank_interface (hints : List Bytes) (includeVerify : Bool := true) :
     ExtensionInterface (HostCallReceivers.availableFor (p := p) includeVerify) (bankResources hints) := by
   have sourceSilent (component : Component (ZMod p)) (member : component ∈ bankResources hints)
       (channel : RawChannel (ZMod p)) (node : channel ≠ nodeChannel.toRaw) (word : channel ≠ wordChannel.toRaw)

@@ -22,6 +22,8 @@ grounds it against the program named by the statement; no `LookupAccess` project
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit

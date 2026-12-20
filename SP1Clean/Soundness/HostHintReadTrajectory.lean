@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.HostHintReadGrounding
-import SP1Clean.Soundness.CoreExecutionTrajectory
+module
+
+public import SP1Clean.Soundness.HostHintReadGrounding
+public import SP1Clean.Soundness.CoreExecutionTrajectory
 import SP1Clean.Soundness.HostQueueCurrent
+public import SP1Clean.Proofs.Chips.HostHintLengthChip.Bridge
+import SP1Clean.Soundness.HostLocalCoreProgram
 
 /-! # Hint dispatch on the complete carrier's Sail/host replay
 
@@ -11,6 +15,10 @@ currency. No preceding-replay or running-host premise is supplied to these dispa
 The successor and timed step/frame proofs consume these results in `HostHintReadMemoryEffect`.
 Complete outgoing snapshot agreement remains a whole-shard obligation.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -44,11 +52,11 @@ theorem GroundingCarrier.timeline_events
   exact duration
 
 /-- Replay starts at the complete local source and threads the selected native host policy. -/
-noncomputable def GroundingCarrier.pairedTrajectory (valid : image.Valid)
+@[expose] noncomputable def GroundingCarrier.pairedTrajectory (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : ℕ → Option ExecutionState :=
   ExecutionCarrier.pairedTrajectory carrier ⟨{ readOnly := image.readOnly }, p⟩ (image.toGuestProgram valid) source.realize
 
-noncomputable def GroundingCarrier.trajectory (valid : image.Valid)
+@[expose] noncomputable def GroundingCarrier.trajectory (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness) : Trajectory :=
   fun n => (carrier.pairedTrajectory valid n).map ExecutionState.sail
 
@@ -151,7 +159,7 @@ private theorem length_run [Fact (2 ^ 17 < p)]
     host.run policy context = some (HostHintLengthChip.execution input host) := by
   apply (host.run_eq_some_iff policy context (HostHintLengthChip.execution input host)).mpr
   refine ⟨running, ?_, observed.2.1, observed.2.2, result, rfl⟩
-  simpa only [spec.1, HostHintLengthChip.codeWord, Semantics.toBitVec64_bitVecToWord,
+  simpa only [spec.1, HostHintLengthChip.codeWord, Word.toBitVec64_ofBitVec64,
     HostHintLengthChip.execution] using observed.1
 
 /-- The physical HINT_LEN executes against the actual paired prefix. Its code, arguments,

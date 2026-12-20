@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessInputs
-import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessInputs
+public import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
+import SP1Clean.FormalModel.ShardResources
 
 /-! # Historical capacity of the allocation word table over the whole tape
 
@@ -7,6 +10,8 @@ Each allocating WRITE pays for its own exact padded words by the increase of its
 store. An ordinary event or queue pop cannot erase those words. Thus collecting every WRITE
 at once fits the same historical bound as the final store, even when buffers repeat.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue

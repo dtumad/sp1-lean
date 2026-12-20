@@ -29,6 +29,8 @@ memory bytes as direct hypotheses (in the full system these come from the reader
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.LoadSail
 
@@ -428,6 +430,6 @@ bridge helper. -/
   ramAccess := fun inp cols => some (ramAccessView inp cols)
   chipSpec := fun inp cols data => LoadDoubleChip.Spec inp cols data
   advanceReady := AdvanceReady
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.LoadDoubleChip

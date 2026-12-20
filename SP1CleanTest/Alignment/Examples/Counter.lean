@@ -1,4 +1,7 @@
-import ToClean.Examples.Counter
+module
+
+meta import ToClean.Examples.Counter
+public import ToClean.Examples.Counter
 
 /-! # Executable checks of the complete counter example
 
@@ -7,27 +10,31 @@ State ledger. The universal acceptance equivalence lives in the production modul
 finite regression checks use the separate test/compiler trust boundary.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Alignment.Examples.Counter
 
 open Air.Flat Circuit Air.Flat.CounterExample
 
 /-- Evaluate the actual physical row in isolation, including its fixed lookup. -/
-def checkTransition (row : Array F) : Bool :=
+@[expose] def checkTransition (row : Array F) : Bool :=
   description.checkRow ensemble.tables[0] (Environment.fromArray row (.empty F))
 
 /-- Compile data-only increment events and check the returned physical AIR witness. -/
-def compiledAccepted (initial final count : ℕ) : Bool :=
+@[expose] def compiledAccepted (initial final count : ℕ) : Bool :=
   (compile (initial, final) (List.replicate count Event.increment)).any description.checkWitness
 
 /-- Return State and complete interaction counts, including the four public-check occurrences. -/
-def compiledCount (initial final count : ℕ) : Option (ℕ × ℕ) :=
+@[expose] def compiledCount (initial final count : ℕ) : Option (ℕ × ℕ) :=
   (compile (initial, final) (List.replicate count Event.increment)).map
     (fun witness =>
       let ledger := witness.interactions
       ((ledger.filter (fun interaction => interaction.channel.name == state.name)).length, ledger.length))
 
 /-- Named positive and adversarial checks, each using the compiler or the actual AIR evaluator. -/
-def results : List (String × Bool × Bool) :=
+@[expose] def results : List (String × Bool × Bool) :=
   [("compile-2-to-5", true, compiledAccepted 2 5 3),
    ("empty-0-to-0", true, compiledAccepted 0 0 0),
    ("empty-15-to-15", true, compiledAccepted 15 15 0),
@@ -70,7 +77,7 @@ theorem wrapNeedsLookup :
   native_decide
 
 /-- Print actual compiled rows and the complete positive/negative regression results. -/
-def main : IO Unit := do
+@[expose] def main : IO Unit := do
   IO.println "Counter over ZMod 97: executable fixture checks, not proof certificates"
   for (name, expected, actual) in results do
     IO.println s!"{if expected == actual then "PASS" else "FAIL"} {name}: expected {expected}, actual {actual}"

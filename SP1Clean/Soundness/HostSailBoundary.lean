@@ -1,5 +1,7 @@
-import SP1Clean.Native.Operations.SailBoundary
-import SP1Clean.Soundness.HostFinalMemorySoundness
+module
+
+public import SP1Clean.Native.Operations.SailBoundary
+public import SP1Clean.Soundness.HostFinalMemorySoundness
 
 /-! # Install the supplied Sail frame above the complete Memory boundary
 
@@ -9,6 +11,10 @@ ledger. Dynamic nextPC/retirement binding and complete host agreement remain ope
 does not yet fill the end-to-end shard target.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostSailBoundary
 
 open Circuit Air.Flat Semantics Channels
@@ -16,7 +22,7 @@ open Circuit Air.Flat Semantics Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Bind the public endpoint and preserved Sail fields to the same target as the Memory checks. -/
-def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
+@[expose] def ensemble (image : ProgramImage) (source target : ExecutionSnapshot)
     (final : HostHintQueue.State (ZMod p))
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -33,7 +39,7 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot}
 variable [registration : HostFinalMemory.Registration image source (FinalMemoryChecks.checkTables target.sail.memorySnapshot) others resources channels]
 
 /-- The Memory proof view retains every physical table, row, lookup environment and public field. -/
-def baseWitness (witness : EnsembleWitness (ensemble image source target final others resources channels names)) :
+@[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final others resources channels names)) :
     EnsembleWitness (HostFinalMemory.ensemble image source target.sail.memorySnapshot final target.host
       others resources channels names registration) := (SailBoundary.checker source target).project witness
 

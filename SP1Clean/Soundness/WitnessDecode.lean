@@ -18,6 +18,8 @@ from that circuit's `Input` and `Output`, so no cast from an unrelated flat `Com
 
 public section
 
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit

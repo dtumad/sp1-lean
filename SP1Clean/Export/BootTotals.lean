@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootQueueCounts
+module
+
+public import SP1Clean.Export.BootQueueCounts
 
 /-! # Accumulating field counts beyond the field characteristic
 
@@ -7,20 +9,21 @@ not be. Lift each count separately and use the checked three-limb
 adder throughout. The list length and addition schedule are public.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootTotals
 open BootQueueCounts
-private abbrev Fp := ZMod SP1Prime
 
 /-- The range check on each operand excludes field aliases.
 The empty sum reuses the initial limbs directly. -/
-def Accumulate (coordinate : fields 3 Fp → Prop) (add : AddressSum.Inputs Fp → Prop)
-    (base : fields 3 Fp) : List Fp → fields 3 Fp → Prop
+@[expose] def Accumulate (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+    (base : fields 3 SP1Field) : List SP1Field → fields 3 SP1Field → Prop
   | [], out => out = base
   | x :: xs, out => ∃ a rest, (coordinate a ∧ BootWordKey.scalar a = x) ∧
       Accumulate coordinate add base xs rest ∧ add ⟨rest, a, out⟩
 
 /-- A checked addition on canonical limbs fixes all three result limbs. -/
-theorem add_iff (a b : Nat) (small : a+b < 2^48) (out : fields 3 Fp) :
+theorem add_iff (a b : Nat) (small : a+b < 2^48) (out : fields 3 SP1Field) :
     AddressSum.Spec ⟨Address.ofNat a, Address.ofNat b, out⟩ ↔
       out = Address.ofNat (a+b) := by
   constructor
@@ -34,9 +37,9 @@ theorem add_iff (a b : Nat) (small : a+b < 2^48) (out : fields 3 Fp) :
 
 /-- A bound on the total suffices for every intermediate addition. -/
 theorem accumulate_iff (base : Nat) (xs : List Nat) (small : ∀ x ∈ xs, x < SP1Prime)
-    (fits : base + xs.sum < 2^48) (out : fields 3 Fp) :
+    (fits : base + xs.sum < 2^48) (out : fields 3 SP1Field) :
     Accumulate BootWordCheck.coordinate AddressSum.Spec (Address.ofNat base)
-      (xs.map (fun x : Nat => (x : Fp))) out ↔ out = Address.ofNat (base + xs.sum) := by
+      (xs.map (fun x : Nat => (x : SP1Field))) out ↔ out = Address.ofNat (base + xs.sum) := by
   induction xs generalizing out with
   | nil => simp [Accumulate]
   | cons x xs ih =>
@@ -58,10 +61,10 @@ theorem ofNat_injective {x y : Nat} (hx : x < 2^48) (hy : y < 2^48) :
   simpa only [Address.toNat_ofNat _ hx, Address.toNat_ofNat _ hy] using congrArg Address.toNat eq
 
 /-- A nonnegative slack enforces a public upper bound in the three-limb adder. -/
-def Bounded (add : AddressSum.Inputs Fp → Prop) (limit : Nat) (a : fields 3 Fp) : Prop :=
+@[expose] def Bounded (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) : Prop :=
   ∃ slack, add ⟨a, slack, Address.ofNat limit⟩
 
-theorem bounded_iff {limit : Nat} (small : limit < 2^48) (a : fields 3 Fp) :
+theorem bounded_iff {limit : Nat} (small : limit < 2^48) (a : fields 3 SP1Field) :
     Bounded AddressSum.Spec limit a ↔ ∃ k ≤ limit, a = Address.ofNat k := by
   constructor
   · rintro ⟨slack, bounded, _, _, eq⟩
@@ -75,8 +78,8 @@ theorem bounded_iff {limit : Nat} (small : limit < 2^48) (a : fields 3 Fp) :
     exact ⟨_, ok⟩
 
 /-- Compare the two nonnegative totals, avoiding field subtraction on a signed delta. -/
-def Delta (coordinate : fields 3 Fp → Prop) (add : AddressSum.Inputs Fp → Prop)
-    (limit base : Nat) (debit credit : List Fp) (out : fields 3 Fp) : Prop :=
+@[expose] def Delta (coordinate : fields 3 SP1Field → Prop) (add : AddressSum.Inputs SP1Field → Prop)
+    (limit base : Nat) (debit credit : List SP1Field) (out : fields 3 SP1Field) : Prop :=
   base ≤ limit ∧ Bounded add limit out ∧ ∃ total,
     Accumulate coordinate add out debit total ∧
     Accumulate coordinate add (Address.ofNat base) credit total
@@ -86,9 +89,9 @@ and both endpoints must fit the public allowance. -/
 theorem delta_iff {limit base result : Nat} {ds cs : List Nat}
     (fits : limit + ds.sum < 2^48) (fits' : limit + cs.sum < 2^48)
     (small : ∀ d ∈ ds, d < SP1Prime) (small' : ∀ c ∈ cs, c < SP1Prime)
-    (balanced : result + ds.sum = base + cs.sum) (out : fields 3 Fp) :
+    (balanced : result + ds.sum = base + cs.sum) (out : fields 3 SP1Field) :
     Delta BootWordCheck.coordinate AddressSum.Spec limit base
-      (ds.map (fun x : Nat => (x : Fp))) (cs.map (fun x : Nat => (x : Fp))) out ↔
+      (ds.map (fun x : Nat => (x : SP1Field))) (cs.map (fun x : Nat => (x : SP1Field))) out ↔
       base ≤ limit ∧ result ≤ limit ∧ out = Address.ofNat result := by
   rw [Delta, bounded_iff (by omega)]
   refine and_congr_right fun room => ?_
@@ -107,13 +110,13 @@ theorem delta_iff {limit base result : Nat} {ds cs : List Nat}
     exact congrArg Address.ofNat balanced
 
 /-- The boundary charge adds the eight-byte Sail output length word exactly once. -/
-def Charge (add : AddressSum.Inputs Fp → Prop) (limit : Nat)
-    (ram host out : fields 3 Fp) : Prop :=
+@[expose] def Charge (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat)
+    (ram host out : fields 3 SP1Field) : Prop :=
   Bounded add limit out ∧ ∃ partialCost,
     add ⟨ram, host, partialCost⟩ ∧ add ⟨partialCost, Address.ofNat 8, out⟩
 
 theorem charge_iff {limit ram host : Nat} (small : limit ≤ 2^29+124)
-    (mem : ram ≤ limit) (io : host ≤ limit) (out : fields 3 Fp) :
+    (mem : ram ≤ limit) (io : host ≤ limit) (out : fields 3 SP1Field) :
     Charge AddressSum.Spec limit (Address.ofNat ram) (Address.ofNat host) out ↔
       ram + host + 8 ≤ limit ∧ out = Address.ofNat (ram + host + 8) := by
   have first : ram + host < 2^48 := by omega

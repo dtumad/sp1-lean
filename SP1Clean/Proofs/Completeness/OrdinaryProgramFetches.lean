@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.ProgramOperandProjection
+module
+
+public import SP1Clean.Proofs.Completeness.ProgramOperandProjection
 import SP1Clean.Proofs.Completeness.CompiledProgramOpcode
-import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
+public import SP1Clean.Proofs.Completeness.ReleaseInstructionRows
 
 /-! # The generated ordinary instruction at each mixed ROM fetch
 
@@ -8,6 +10,8 @@ The chronological compiler and the release validity proof identify the same even
 same tape position. Its complete Program request and opcode therefore come from the
 instruction actually decoded from the fixed image.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MixedProgramFetches
 open Semantics Machine Soundness FormalModel.Shard

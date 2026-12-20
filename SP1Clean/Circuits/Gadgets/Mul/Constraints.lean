@@ -127,12 +127,10 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main where
     simp only [main, circuit_norm, seval, U16toU8OperationSafe.circuit, U16MSBOperation.circuit,
       List.cons_subset, List.nil_subset, List.mem_singleton, and_self]
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := by
   rfl
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := by
   rfl

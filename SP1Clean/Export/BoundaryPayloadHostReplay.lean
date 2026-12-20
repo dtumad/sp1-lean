@@ -1,7 +1,10 @@
-import SP1Clean.Export.BoundaryPayloadHostPorts
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostPorts
 import SP1Clean.Export.NativeHintPayloadCuts
 import SP1Clean.Export.SpatialExecutionEndpoint
 import SP1Clean.Export.BoundaryPayloadCarrier
+import SP1Clean.Export.SpatialReadAuthentication
 
 /-! # Host payload on the physical native verifier at every execution cut
 
@@ -9,10 +12,13 @@ Only the two original enabled host headers contribute. Every signed change is
 joined to the retiring CPU clock and the same native memory and host replay.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Machine Semantics Semantics.HintQueue Soundness BoundaryPayload WriteEffects
   WriteObservationAssembly HostHintReadCPU
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
@@ -24,7 +30,7 @@ private theorem cut_arithmetic {now start debit writes : ℤ} (paid : now + debi
 private theorem native_changes {image : ProgramImage} {source target : ExecutionSnapshot}
     {host : EnsembleWitness (native image source target)} (ok : host.Constraints) (room : host.InteractionsFit .logUp)
     (paid : ExternalSourcesOpen host) {valid : image.Valid} {c : GroundingCarrier (cpuBoundary host)}
-    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    {ds : List (Dispatch SP1Field)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
     {last : ExecutionState} {store : Store} (execution : NativeRealizedExecution host valid c paths last)
     (writes : SailWrites host valid c ds paths position) (tape : ObservedWriteTape host store ds)
     (reads : ∀ d ∈ ds, RealizedWriteInput paths image source target store d) {n : ℕ} (within : n ≤ c.ordered.length)
@@ -58,7 +64,7 @@ the entire signed change in the encoded host state at each cut, including the fi
 theorem host_payload_at_cuts (w : EnsembleWitness (prior ctx)) (checked : w.Constraints) (fit : w.InteractionsFit .logUp)
     (raw : w.Balanced .logUp) {valid : ctx.image.Valid}
     {c : GroundingCarrier (cpuBoundary (hostObserver ctx (HintPeaks.readWitness ctx w)))}
-    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    {ds : List (Dispatch SP1Field)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
     {last : ExecutionState} {store : Store}
     (execution : NativeRealizedExecution (hostObserver ctx (HintPeaks.readWitness ctx w)) valid c paths last)
     (writes : SailWrites (hostObserver ctx (HintPeaks.readWitness ctx w)) valid c ds paths position)

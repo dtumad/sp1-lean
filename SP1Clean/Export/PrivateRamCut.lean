@@ -1,5 +1,7 @@
-import SP1Clean.Export.PrivateRamEdge
-import SP1Clean.Semantics.Memory.MemoryTable
+module
+
+public import SP1Clean.Export.PrivateRamEdge
+public import SP1Clean.Semantics.Memory.MemoryTable
 
 /-! # Change points over the closed RAM endpoint window
 
@@ -7,6 +9,10 @@ The native interval payload can name zero and the exclusive upper endpoint. Neit
 is an interior change. Interior queries bind their exact field address to an authenticated
 pair of adjacent bytes. The same circuit accepts all three cases.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -28,9 +34,10 @@ provable_struct_eval_lemmas Cut
 abbrev CutInput (n : Nat) := ProvablePair (Opening n) Cut
 
 /-- Canonical representation of a RAM endpoint in the physical four-limb layout. -/
-def pointWord (a : Nat) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 a)
+@[expose] def pointWord (a : Nat) : Word (ZMod p) := Word.ofBitVec64 (BitVec.ofNat 64 a)
 
-private def Routed (c : Cut (ZMod p)) : Prop :=
+/-- Sentinels carry a zero bit. Other points use the edge ending at their own address. -/
+@[expose] def Routed (c : Cut (ZMod p)) : Prop :=
   if c.point = pointWord 0 ∨ c.point = pointWord (2^48) then c.bit = 0
   else c.point = c.edge.after.address ∧ c.bit = c.edge.changed
 
@@ -44,7 +51,7 @@ private theorem route {pt after lo hi : Word (ZMod p)} {z m eq bit changed : ZMo
   split_ifs <;> simp_all
 
 /-- A total change-point assertion for the two boundary sentinels and every interior byte. -/
-def cutCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (CutInput n) where
+@[expose] def cutCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (CutInput n) where
   main x := do
     assertion (edgeCircuit s n) (x.1,x.2.edge)
     let z ← Gadgets.IsEqual.circuit (α := Word) (x.2.point,const (M := Word) (pointWord 0))
@@ -85,9 +92,9 @@ theorem cut_sound (s : MemorySnapshot) {n : Nat} {x : CutInput n (ZMod p)} (h : 
   next sentinel =>
     rcases sentinel with left | right
     · rw [left,point_val (by decide),routed]
-      exact ⟨isU64_bitVecToWord _,by decide,by simp⟩
+      exact ⟨Word.isU64_ofBitVec64 _,by decide,by simp⟩
     · rw [right,point_val (by decide),routed]
-      exact ⟨isU64_bitVecToWord _,le_rfl,by simp⟩
+      exact ⟨Word.isU64_ofBitVec64 _,le_rfl,by simp⟩
   next interior =>
     rw [routed.1,routed.2]
     exact ⟨actual.1,actual.2.1.le,cut⟩
@@ -106,6 +113,16 @@ def populateCut (t : MemorySnapshot) (a : Nat) : Cut (ZMod p) :=
   let label := fun k => if k ∈ t.memory.changePoints (2^48) then (1 : ZMod p) else 0
   ⟨pointWord a,label a,⟨populate t (pointWord (b-1)),populate t (pointWord b),label b⟩⟩
 
+omit [Fact (2^17 < p)] in
+/-- The auxiliary edge chosen for a sentinel leaves the requested point intact. -/
+theorem populateCut_point (t : MemorySnapshot) (a : Nat) :
+    (populateCut (p := p) t a).point = pointWord a := by rfl
+
+omit [Fact (2^17 < p)] in
+/-- The generated bit records membership at the requested address, including both sentinels. -/
+theorem populateCut_bit (t : MemorySnapshot) (a : Nat) :
+    (populateCut (p := p) t a).bit = if a ∈ t.memory.changePoints (2^48) then 1 else 0 := by rfl
+
 /-- Every native endpoint, including the upper sentinel, has a passing certificate
 with its original change bit and the same public source and capacities. -/
 theorem cut_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch? t n = some slots)
@@ -115,7 +132,7 @@ theorem cut_complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
   have next : Word.toNat (pointWord (p := p) (representative a)) = representative a := point_val (by omega)
   constructor
   · have checked := edge_complete s t opened (pointWord (p := p) (representative a - 1)) (pointWord (representative a))
-      (isU64_bitVecToWord _) (isU64_bitVecToWord _) (by rw [next]; exact bounds.2) (by rw [next,prev]; omega)
+      (Word.isU64_ofBitVec64 _) (Word.isU64_ofBitVec64 _) (by rw [next]; exact bounds.2) (by rw [next,prev]; omega)
     rw [next] at checked
     exact checked
   · change Routed (populateCut t a)

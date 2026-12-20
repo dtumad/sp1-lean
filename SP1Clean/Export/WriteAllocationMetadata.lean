@@ -1,23 +1,29 @@
-import SP1Clean.Export.WriteAllocationWalks
+module
+
+public import SP1Clean.Export.WriteAllocationWalks
 import SP1Clean.Proofs.Operations.WriteMetadataRows
+import SP1Clean.Export.WriteObservationByte
 
 /-! # Authenticated endpoint metadata for actual allocating WRITE calls and nodes -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
-private theorem not_supply {a : F} (r : Record F) (bit : IsBool a) : ¬(recordChannel.pulledIfValue a r).Push := by
+private theorem not_supply {a : SP1Field} (r : Record SP1Field) (bit : IsBool a) : ¬(recordChannel.pulledIfValue a r).Push := by
   intro push
   rcases bit with rfl | rfl
   · exact push.1 rfl
   · exact push.2 rfl rfl
 
-private theorem dispatch_no_push (t : Table F) (installed : t.component = dispatchComponent) (ok : t.Constraints)
-    (funded : t.ChannelGuarantees Channels.byteChannel.toRaw) (P : Record F → Prop) : t.Authenticates recordChannel P := by
+private theorem dispatch_no_push (t : Table SP1Field) (installed : t.component = dispatchComponent) (ok : t.Constraints)
+    (funded : t.ChannelGuarantees Channels.byteChannel.toRaw) (P : Record SP1Field → Prop) : t.Authenticates recordChannel P := by
   intro row mem i occurrence positive
   have localOk := ok row mem
   have bytes := funded row mem
@@ -35,8 +41,8 @@ private theorem dispatch_no_push (t : Table F) (installed : t.component = dispat
   obtain ⟨r,_,rfl⟩ := List.mem_map.mp occurrence
   exact (not_supply _ bit positive).elim
 
-private theorem step_no_push (t : Table F) (installed : t.component = stepComponent) (ok : t.Constraints)
-    (funded : t.ChannelGuarantees Channels.byteChannel.toRaw) (P : Record F → Prop) : t.Authenticates recordChannel P := by
+private theorem step_no_push (t : Table SP1Field) (installed : t.component = stepComponent) (ok : t.Constraints)
+    (funded : t.ChannelGuarantees Channels.byteChannel.toRaw) (P : Record SP1Field → Prop) : t.Authenticates recordChannel P := by
   intro row mem i occurrence positive
   have localOk := ok row mem
   have bytes := funded row mem
@@ -61,7 +67,7 @@ private theorem step_no_push (t : Table F) (installed : t.component = stepCompon
 /-- A real physical unit metadata read resolves to its public endpoint query and bounded
 value. The only supplier is the verifier table. -/
 theorem native_metadata_record (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Record F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Record SP1Field)
     (read : recordChannel.pulledValue r ∈ (observed w).interactionsWith recordChannel.toRaw) :
     r.Binds (.fromEndpoints source.host target.host) := by
   let seen := observed w
@@ -86,7 +92,7 @@ theorem native_metadata_record (w : EnsembleWitness (assembly image source targe
 /-- Every active hook allocation reads its authentic public hint length, even when the
 buffer is empty and there are no occupied data blocks to request. -/
 theorem native_returned_length (w : EnsembleWitness (assembly image source target final)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Step F) (mem : r ∈ (allocationInputs (observed w)).2)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (r : Step SP1Field) (mem : r ∈ (allocationInputs (observed w)).2)
     (hook : r.direct = 0) :
     ∃ bytes, (StreamKey.returned (Address.toNat r.reply) (Address.toNat r.index)).contents
       (.fromEndpoints source.host target.host) = some bytes ∧ bytes.length = Address.toNat r.length := by
@@ -112,7 +118,7 @@ theorem native_returned_length (w : EnsembleWitness (assembly image source targe
     rw [enabled,hook,sub_zero,one_mul]; rfl
   have owned := (native_metadata_record w checked fit raw data.1.metadata paid).lookup
   have coords : data.1.metadata.query? = some (.length (.returned (Address.toNat data.1.reply) (Address.toNat data.1.index))) := by
-    simp only [Record.query?,Step.metadata,show (4 : F).val = 4 by decide,ZMod.val_zero]; rfl
+    simp only [Record.query?,Step.metadata,show (4 : SP1Field).val = 4 by decide,ZMod.val_zero]; rfl
   rw [coords,Option.bind_some] at owned
   exact Option.map_eq_some_iff.mp owned
 

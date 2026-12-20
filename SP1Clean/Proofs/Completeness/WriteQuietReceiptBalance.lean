@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
 import SP1Clean.Proofs.Completeness.WriteQuietPacketReads
 
 /-! # Complete quiet WRITE receipts at the original packet cuts
@@ -8,11 +10,13 @@ exactly the untouched subset of the existing packet-word reads, preserving multi
 and the original packet clock in each complete message.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteProbe.QuietOpening
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
-
-private abbrev F := ZMod SP1Prime
 
 /-- Every emitted quiet read corresponds to a physical word in its original packet, with
 the same key, clock and four value limbs. The permutation accounts for repeated receipts. -/
@@ -21,7 +25,7 @@ theorem compiled_receipts {image : ProgramImage} {source target : ExecutionSnaps
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let touched := QuietWordIntervals.touchedCells stream

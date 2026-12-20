@@ -1,17 +1,22 @@
-import SP1Clean.Export.WriteCpuGrounding
-import SP1Clean.Export.WriteRealizedTranscript
+module
+
+public import SP1Clean.Export.WriteCpuGrounding
+public import SP1Clean.Export.WriteRealizedTranscript
 
 /-! # Positions of observed WRITE calls on the complete CPU timeline -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- The dispatcher and its original CPU row agree on the complete ECALL message. Its
 incoming State cut uses exactly the timestamp that authenticated x12 and each RAM byte. -/
-def DispatchAt {w : EnsembleWitness (assembly image source target final)} (carrier : GroundingCarrier (cpuBoundary w))
-    (pos : Fin carrier.ordered.length) (d : Dispatch F) : Prop :=
+@[expose] def DispatchAt {w : EnsembleWitness (assembly image source target final)} (carrier : GroundingCarrier (cpuBoundary w))
+    (pos : Fin carrier.ordered.length) (d : Dispatch SP1Field) : Prop :=
   carrier.timeline.start pos.val = Address.toNat d.request.header.clock ∧
     ∃ input, carrier.ordered[pos.val] = .syscall input ∧
       let call := HostCallChip.message input
@@ -19,7 +24,7 @@ def DispatchAt {w : EnsembleWitness (assembly image source target final)} (carri
         call.arg2 = d.request.header.address ∧ call.result = call.code
 
 private theorem dispatch_pos {w : EnsembleWitness (assembly image source target final)} (carrier : GroundingCarrier (cpuBoundary w))
-    {d : Dispatch F} (origin : DispatchOrigin w d) : ∃ pos, DispatchAt carrier pos d := by
+    {d : Dispatch SP1Field} (origin : DispatchOrigin w d) : ∃ pos, DispatchAt carrier pos d := by
   obtain ⟨_,packet,_,header,spec,_,env,live,call⟩ := origin
   let input := HostCallLedger.input env
   have sys : ExecutionRow.syscall input ∈ LocalCore.executionRows (cpuCore w) := by
@@ -34,8 +39,8 @@ private theorem dispatch_pos {w : EnsembleWitness (assembly image source target 
   have time := native_carrier_clock carrier pos
   change StateMsg.timeNat (carrier.ordered[n].edge _).1 = carrier.timeline.start n at time
   rw [eq] at time
-  have clock := congrArg (fun msg : HostCallChip.Message F => clkNat msg.clk_high msg.clk_low) call
-  have hclock := congrArg (fun h : WritePacket.Header F => Address.toNat h.clock) header
+  have clock := congrArg (fun msg : HostCallChip.Message SP1Field => clkNat msg.clk_high msg.clk_low) call
+  have hclock := congrArg (fun h : WritePacket.Header SP1Field => Address.toNat h.clock) header
   refine ⟨pos,time.symm.trans (clock.trans (spec.2.trans hclock)),input,eq,?_,?_,?_,?_⟩
   · exact congrArg HostCallChip.Message.code call
   · exact (congrArg HostCallChip.Message.arg1 call).trans (congrArg WritePacket.Header.descriptor header)
@@ -45,7 +50,7 @@ private theorem dispatch_pos {w : EnsembleWitness (assembly image source target 
 /-- Every chronological WRITE is located at a unique genuine CPU step, strictly increasing
 with the dispatcher index. Empty tapes and zero-length transfers use the same statement. -/
 theorem ObservedWriteTape.cpu_positions {w : EnsembleWitness (native image source target)}
-    {store : Store} {ds : List (Dispatch F)} (tape : ObservedWriteTape w store ds)
+    {store : Store} {ds : List (Dispatch SP1Field)} (tape : ObservedWriteTape w store ds)
     (carrier : GroundingCarrier (cpuBoundary w)) :
     ∃ position : Fin ds.length → Fin carrier.ordered.length, StrictMono position ∧
       ∀ i, DispatchAt carrier (position i) ds[i.val] ∧ ∀ j, DispatchAt carrier j ds[i.val] → j = position i := by

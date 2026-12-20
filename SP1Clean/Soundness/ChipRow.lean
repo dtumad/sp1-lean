@@ -5,25 +5,20 @@ import SP1Clean.Semantics.Sail.SailWrap
 import SP1Clean.Math.Word
 public import SP1Clean.Soundness.RowEffectDefs
 
-/-! # `ChipKind` / `ChipRow` — the heterogeneous trace row, dispatched by *value*
+/-! # Heterogeneous instruction rows
 
-A single ordered trace mixing rows of different chips. Every row is projected once into the
-chip-agnostic `Trace.RowView`; a `ChipRow` maps to its `RowView` via `ChipRow.view`, and one
-`List (ChipRow …)` yields one homogeneous list for the grounding and execution layers.
+A chip packages its input and column types, projections, specification and
+Sail step proof. A `ChipRow` carries an input and its committed columns for
+exactly that chip. All rows project to `Trace.RowView`, whose active selector
+is the one gating the chip's bus emissions.
 
-A `ChipKind` is a **structure of functions**: a chip registers one value (its `Inputs`/`Cols` type maps,
-the projections, and its `advance` proof), a `ChipRow` names its kind by value, and the capstone
-dispatches the target-execution step generically via `r.kind.advance` — no `cases`, no central edit. Adding
-a chip touches no file here; it defines its `kind` next to its Sail bridge (`Chips/<Op>Bridge.lean`).
-
-`ChipKind`/`ChipRow` are parameterized **explicitly** by `(p : ℕ) [Fact p.Prime] [Fact (2^17 < p)]`:
-auto-generalizing `p` from a `variable` block breaks inference of the dependent `kind` field at use sites.
-
-`view.is_real` is the **input** selector (`inp.is_real`): the chip commits it into the `is_real` column and
-gates every bus emission by it, and it is exactly what the chip `Spec`'s gated identity and the Sail bridge
-key on — so the bus gating, the semantic clause, and the Sail step all reference one selector. -/
+The field modulus and its bounds are explicit parameters so Lean can infer
+the dependent fields at construction sites.
+-/
 
 public section
+
+open Clean
 
 open LeanRV64D
 namespace SP1Clean.Soundness
@@ -58,24 +53,13 @@ structure ChipKind (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] where
     fun _ _ => none
   /-- The per-row in-circuit contract — the chip's verified `Spec` (e.g. `AddChip.Spec`). -/
   chipSpec : Inputs (ZMod p) → Cols (ZMod p) → ProverData (ZMod p) → Prop
-  /-- **The chip-specific "row is ready to advance" bundle** (SC Phase 4): the extra facts the trace
-  dispatcher supplies per chip beyond the uniform refinement + `Spec` — the reader-passthrough
-  well-formedness (`cols = main inp`, i.e. `inp.adapter = cols.adapter`), the routing invariant (`op_a ≠ 0`
-  for register-writing chips, or the active-operation flag for multi-op chips), and any pc-limb bounds not
-  already in the `Spec`. Defaults to `True`; each migrated chip overrides it with exactly what its `advance`
-  proof consumes. Folds the chip's own read/decode preconditions internally. -/
-  advanceReady : Inputs (ZMod p) → Cols (ZMod p) → Semantics.GuestProgram → SailState → Prop :=
-    fun _ _ _ _ => True
-  /-- **The chip's uniform `advance` obligation** (SC Phase 4 — the semantic model core): in a state `s`
-  refining this row (`SailConfigured`, ROM loaded, the committed pc, and the operand-value bound) with the
-  program-bus decode (`decodedInROM`) and the chip's `advanceReady` bundle, one real Sail `try_step`
-  produces the row's committed `RowEffect` (the PC write + the `op_a` register write + ROM/config
-  preservation). The grounding engine fires it at every real decoded row (`RowWiring.advance_at` →
-  `stepFact_of_advance`, `Soundness/GroundingAdapter.lean`). `Option (PLift …)`
-  retained from the incremental migration. Every member of the current 25-chip registry is `some`, proved
-  by `allChipKinds_migrated`; there is no fallback semantic path. `PLift` lifts the obligation `Prop` into
-  a `Type` that `Option` accepts. -/
-  advance : Option (PLift (∀ (inp : Inputs (ZMod p)) (cols : Cols (ZMod p)) (data : ProverData (ZMod p))
+  /-- The remaining row facts used by this chip's step proof. The grounding
+  contract derives them from the actual constraints, decode and memory pulls. -/
+  advanceReady : Inputs (ZMod p) → Cols (ZMod p) → Semantics.GuestProgram → SailState → Prop
+  /-- Every chip descriptor proves a real Sail step and its complete row effect.
+  The proof is required when the descriptor is constructed, including for x0
+  destinations and instructions that update RAM. -/
+  advance : ∀ (inp : Inputs (ZMod p)) (cols : Cols (ZMod p)) (data : ProverData (ZMod p))
       (prog : Semantics.GuestProgram) (s : SailState),
     (view inp cols).is_real = 1 →
     chipSpec inp cols data →
@@ -84,7 +68,7 @@ structure ChipKind (p : ℕ) [Fact p.Prime] [Fact (2 ^ 17 < p)] where
     Soundness.ValueOperandsBound (view inp cols) s →
     Semantics.decodedInROM prog (programAccess (view inp cols)).toRow →
     advanceReady inp cols prog s →
-    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (view inp cols) s s')) := none
+    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (view inp cols) s s'
 
 /-- A committed trace row: a chip `kind` together with that chip's inputs + committed column struct. The
 dependent `inputs`/`cols` fields take their types from `kind`, so a `List (ChipRow p)` freely interleaves

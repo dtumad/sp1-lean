@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.InstructionOpcode
-import SP1Clean.Soundness.StoreWritePolicy
+module
+
+public import SP1Clean.Soundness.InstructionOpcode
+public import SP1Clean.Soundness.StoreWritePolicy
 
 /-! # Write permission for the supported instruction registry
 
@@ -8,6 +10,10 @@ their exact decoded byte intervals with the intervals authorized by the native p
 The result concerns incoming Sail operands, including stores that leave memory unchanged.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Semantics LeanRV64D
@@ -15,7 +21,7 @@ open Semantics LeanRV64D
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Committed non-store opcodes require no memory-write permission. -/
-theorem Semantics.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
+theorem _root_.SP1Clean.Semantics.decodedInROM.permittedAt_of_nonstore {program : GuestProgram}
     {row : ProgramChip.ProgramRow (ZMod p)} (decoded : decodedInROM program row)
     {source : SailState} (pc : source.regs.get? Register.PC = some (pcBitsOfRow row))
     (readOnly : ℕ → Bool)

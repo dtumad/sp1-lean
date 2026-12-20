@@ -26,7 +26,8 @@ abbrev Query (nodes bytes : Nat) := ProvablePair (Input nodes bytes) WordRecord
 /-- A source message and its signed field multiplicity. -/
 abbrev WeightedWord := ProvablePair WordRecord field
 
-private def positions (nodes bytes : Nat) : List (Fin nodes × Fin (bytes / 8 + 1)) :=
+/-- Every candidate word offset for every allocated hint buffer, in lookup order. -/
+def positions (nodes bytes : Nat) : List (Fin nodes × Fin (bytes / 8 + 1)) :=
   (List.finRange nodes).flatMap fun i => (List.finRange (bytes / 8 + 1)).map (i, ·)
 
 private theorem mem_positions (i : Fin nodes) (j : Fin (bytes / 8 + 1)) : (i,j) ∈ positions nodes bytes := by
@@ -73,7 +74,8 @@ private theorem eval_candidate (env : Environment SP1Field) (q : Input nodes byt
       simpa only [circuit_norm] using congrArg (fun flags => (eval env q.1)[i.val] * wordActive flags j.val) head
     · rfl
 
-private def wordRows (nodes bytes : Nat) :
+/-- The tagged lookup rows shared by word queries and weighted publications. -/
+def wordRows (nodes bytes : Nat) :
     FiniteLookup.TaggedRows SP1Field (Input nodes bytes) WordRecord (positions nodes bytes).length where
   wires q i := candidate .const q (positions nodes bytes)[i.val]
   values q i := candidate id q (positions nodes bytes)[i.val]
@@ -110,7 +112,7 @@ theorem lookupCircuit_spec (x : Query nodes bytes SP1Field) :
 abbrev SourcePorts (nodes bytes count : Nat) := ProvablePair (Input nodes bytes) (ProvableVector WeightedWord count)
 
 /-- Authenticate only the weighted word publications when a sibling checks the shared FIFO. -/
-def wordPublications (nodes bytes count : Nat) : FormalAssertion SP1Field (SourcePorts nodes bytes count) :=
+@[expose] def wordPublications (nodes bytes count : Nat) : FormalAssertion SP1Field (SourcePorts nodes bytes count) :=
   (wordRows nodes bytes).publications count
 
 /-- Exact membership condition on the weighted word channel. -/

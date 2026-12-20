@@ -1,7 +1,9 @@
-import SP1Clean.Export.BootWordKey
-import SP1Clean.Native.Operations.AddressSum
-import SP1Clean.Native.Operations.WordOrder
-import ToClean.Air.PackedProvider
+module
+
+public import SP1Clean.Export.BootWordKey
+public import SP1Clean.Native.Operations.AddressSum
+public import SP1Clean.Native.Operations.WordOrder
+public import ToClean.Air.PackedProvider
 
 /-! # Checking the physical order of incoming hint words
 
@@ -12,32 +14,36 @@ inactive rows are arbitrary. The compact channel can then recover the
 ordered native inventory without transmitting the original address limbs.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootWordCheck
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey
 
 variable {m : Nat}
 
 /-- A three-limb slack witnesses the distance to the largest field representative. -/
-def coordinate (a : fields 3 Fp) : Prop :=
-  ∃ slack : fields 3 Fp, (AddressSum.circuit (p := SP1Prime)).Spec
+@[expose] def coordinate (a : fields 3 SP1Field) : Prop :=
+  ∃ slack : fields 3 SP1Field, (AddressSum.circuit (p := SP1Prime)).Spec
     ⟨a, slack, Address.ofNat (SP1Prime - 1)⟩
 
 /-- Mask the limbs before range checking so an inactive key is always zero. -/
-def keys (w : Fp) (r : WordRecord Fp) : Prop :=
+@[expose] def keys (w : SP1Field) (r : WordRecord SP1Field) : Prop :=
   coordinate (r.pointer.map (w * ·)) ∧ coordinate (r.index.map (w * ·))
 
 /-- If the second row is inactive, compare zero to a word of four unit limbs.
 Otherwise the prefix property ensures both keys are active. -/
-def pair (b : PackedRows.Bank WordRecord m Fp) (i : Fin (m-1)) : ProvablePair Word Word Fp :=
+@[expose] def pair (b : PackedRows.Bank WordRecord m SP1Field) (i : Fin (m-1)) : ProvablePair Word Word SP1Field :=
   let w := b.1[i.val+1]
   ((rank b.2[i.val]).map (w * ·), (rank b.2[i.val+1]).map (fun x => w*x + (1-w)))
 
 /-- Every addition and comparison is indexed by the public capacity. -/
-def check (b : PackedRows.Bank WordRecord m Fp) : Prop :=
+@[expose] def check (b : PackedRows.Bank WordRecord m SP1Field) : Prop :=
   (∀ i : Fin m, keys b.1[i.val] b.2[i.val]) ∧
   ∀ i : Fin (m-1), (WordOrder.circuit true).Spec (pair b i)
 
-theorem coordinate_iff (a : fields 3 Fp) :
+theorem coordinate_iff (a : fields 3 SP1Field) :
     coordinate a ↔ Address.Bounded a ∧ Address.toNat a < SP1Prime := by
   have limit : SP1Prime - 1 < 2^48 := by decide
   constructor
@@ -54,8 +60,8 @@ theorem coordinate_iff (a : fields 3 Fp) :
     rw [Address.ofNat_toNat ha, same] at add
     exact ⟨Address.ofNat k, add⟩
 
-private theorem keys_off (r : WordRecord Fp) : keys 0 r := by
-  have off (a : fields 3 Fp) : a.map ((0 : Fp) * ·) = Address.ofNat 0 := by
+private theorem keys_off (r : WordRecord SP1Field) : keys 0 r := by
+  have off (a : fields 3 SP1Field) : a.map ((0 : SP1Field) * ·) = Address.ofNat 0 := by
     rw [Address.ofNat_zero]
     ext i hi
     simp
@@ -65,7 +71,7 @@ private theorem keys_off (r : WordRecord Fp) : keys 0 r := by
   rw [keys, off, off]
   exact ⟨valid, valid⟩
 
-private theorem keys_iff (b : PackedRows.Bank WordRecord m Fp) {k : Nat}
+private theorem keys_iff (b : PackedRows.Bank WordRecord m SP1Field) {k : Nat}
     (flags : ∀ i : Fin m, b.1[i.val] = if i.val < k then 1 else 0) :
     (∀ i : Fin m, keys b.1[i.val] b.2[i.val]) ↔
       ∀ i : Fin m, i.val < k → Small b.2[i.val] := by
@@ -78,7 +84,7 @@ private theorem keys_iff (b : PackedRows.Bank WordRecord m Fp) {k : Nat}
   · rw [ite_eq_right live]
     exact iff_of_true (keys_off _) (fun h => (live h).elim)
 
-private theorem pair_iff (b : PackedRows.Bank WordRecord m Fp) {k : Nat}
+private theorem pair_iff (b : PackedRows.Bank WordRecord m SP1Field) {k : Nat}
     (flags : ∀ i : Fin m, b.1[i.val] = if i.val < k then 1 else 0)
     (small : ∀ i : Fin m, i.val < k → Small b.2[i.val]) (i : Fin (m-1)) :
     (WordOrder.circuit true).Assumptions (pair b i) ∧
@@ -96,21 +102,21 @@ private theorem pair_iff (b : PackedRows.Bank WordRecord m Fp) {k : Nat}
   · have same : pair b i = (Vector.replicate 4 0, Vector.replicate 4 1) := by
       apply Prod.ext <;> ext j hj <;> simp [pair, tag, live]
     rw [same]
-    have good : (Word.isU64 (Vector.replicate 4 (0 : Fp)) ∧
-        Word.isU64 (Vector.replicate 4 (1 : Fp))) ∧
-        Word.toNat (Vector.replicate 4 (0 : Fp)) < Word.toNat (Vector.replicate 4 (1 : Fp)) := by
+    have good : (Word.isU64 (Vector.replicate 4 (0 : SP1Field)) ∧
+        Word.isU64 (Vector.replicate 4 (1 : SP1Field))) ∧
+        Word.toNat (Vector.replicate 4 (0 : SP1Field)) < Word.toNat (Vector.replicate 4 (1 : SP1Field)) := by
       norm_num [Word.isU64, Word.toNat, ZMod.val_one]
     exact ⟨good.1, iff_of_true good.2 (fun h => (live h).elim)⟩
 
 /-- The two key checks per row discharge the unsigned comparator's assumptions. -/
-theorem assumptions (b : PackedRows.Bank WordRecord m Fp) (mask : (PrefixMask.circuit m).Spec b.1)
+theorem assumptions (b : PackedRows.Bank WordRecord m SP1Field) (mask : (PrefixMask.circuit m).Spec b.1)
     (bounds : ∀ i : Fin m, keys b.1[i.val] b.2[i.val]) (i : Fin (m-1)) :
     (WordOrder.circuit true).Assumptions (pair b i) := by
   obtain ⟨k, _, flags⟩ := mask
   exact (pair_iff b flags ((keys_iff b flags).mp bounds) i).1
 
 /-- The checked physical bank describes a strictly increasing list of canonical keys. -/
-theorem check_spec (b : PackedRows.Bank WordRecord m Fp) (mask : (PrefixMask.circuit m).Spec b.1) :
+theorem check_spec (b : PackedRows.Bank WordRecord m SP1Field) (mask : (PrefixMask.circuit m).Spec b.1) :
     check b ↔ (∀ r ∈ PackedRows.selected (b.1.toList.zip b.2.toList), Small r) ∧
       (PackedRows.selected (b.1.toList.zip b.2.toList)).Pairwise follows := by
   obtain ⟨k, fit, flags⟩ := mask
@@ -128,7 +134,7 @@ theorem check_spec (b : PackedRows.Bank WordRecord m Fp) (mask : (PrefixMask.cir
     have all : ∀ i : Fin m, i.val < k → Small b.2[i.val] := fun i h => small _ h
     exact ⟨all, fun i => (pair_iff b flags all i).2.mpr (adj i.val)⟩
 
-private theorem recover {xs ys : List (WordRecord Fp)}
+private theorem recover {xs ys : List (WordRecord SP1Field)}
     (left : ∀ x ∈ xs, Small x) (right : ∀ y ∈ ys, Small y)
     (same : (xs.map compact).Perm (ys.map compact)) : xs ⊆ ys := by
   intro x hx
@@ -137,7 +143,7 @@ private theorem recover {xs ys : List (WordRecord Fp)}
 
 /-- Ordering and a permutation of the seven-cell messages recover complete word records. -/
 theorem check_iff (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime)
-    (b : PackedRows.Bank WordRecord m Fp) (mask : (PrefixMask.circuit m).Spec b.1) :
+    (b : PackedRows.Bank WordRecord m SP1Field) (mask : (PrefixMask.circuit m).Spec b.1) :
     check b ∧ ((PackedRows.selected (b.1.toList.zip b.2.toList)).map compact).Perm
       ((sourceWordRows (p := SP1Prime) xs).map compact) ↔
     PackedRows.selected (b.1.toList.zip b.2.toList) = sourceWordRows (p := SP1Prime) xs := by

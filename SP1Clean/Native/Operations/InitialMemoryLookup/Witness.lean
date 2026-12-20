@@ -57,11 +57,11 @@ private theorem containsFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMo
   have low := lessThanFE_eval ctx address ((interval.encode (p := p)).lower.map FExpr.const)
     value (interval.encode (p := p)).lower evaluates
     (by intro i hi; simp only [Vector.getElem_map, FExprOver.eval])
-    bounded (isU64_bitVecToWord _)
+    bounded (Word.isU64_ofBitVec64 _)
   have high := lessThanFE_eval ctx address ((interval.encode (p := p)).upper.map FExpr.const)
     value (interval.encode (p := p)).upper evaluates
     (by intro i hi; simp only [Vector.getElem_map, FExprOver.eval])
-    bounded (isU64_bitVecToWord _)
+    bounded (Word.isU64_ofBitVec64 _)
   have endpoints := interval.encode_endpoints (p := p) lower upper
   change (!(lessThanFE address _).eval ctx && (lessThanFE address _).eval ctx) = _
   rw [low, high, endpoints.1, endpoints.2]
@@ -86,7 +86,7 @@ private theorem containsFE_congr (ctx ctx' : Ctx (ZMod p))
   simp only [containsFE, lessThanFE, BExprOver.eval, low 0, low 1, high 0, high 1]
 
 /-- Select one fixed-row field, defaulting to zero outside every interval. -/
-@[expose] def selectFE (address : Word (FExpr (ZMod p)))
+def selectFE (address : Word (FExpr (ZMod p)))
     (field : MemoryInterval → ZMod p) : List MemoryInterval → FExpr (ZMod p)
   | [] => 0
   | interval :: rest => .ite (containsFE address interval) (.const (field interval))

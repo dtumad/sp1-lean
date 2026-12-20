@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.CommitmentStatement
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import ToClean.Circuit.StaticTable
 
 /-! # Immutable commitment declarations
@@ -46,7 +46,7 @@ provable_struct_eval_lemmas Row
 /-- A row fixed by the public statement, including its actual rolling flag. -/
 @[expose] def encode {p : ℕ} [Fact p.Prime] (statement : CommitmentStatement) (deferred : Bool) (slot : Fin 8) : Row (ZMod p) :=
   ⟨(if deferred then 1 else 0 : ℕ), (slot.val : ℕ),
-    Semantics.bitVecToWord (((statement.bank deferred)[slot]).setWidth 64),
+    Word.ofBitVec64 (((statement.bank deferred)[slot]).setWidth 64),
     (if (if deferred then statement.commitDeferred else statement.commit) then 1 else 0)⟩
 
 /-- Both complete banks are fixed even when an execution declares only a subset of slots. -/

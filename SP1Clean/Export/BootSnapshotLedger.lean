@@ -1,13 +1,20 @@
-import SP1Clean.Export.BootHintSource
+module
+
+public import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.BoundaryPayloadSourceCells
 import SP1Clean.Export.SpatialHostBoundaryChecks
 import SP1Clean.Export.SnapshotMembershipRegistry
+import ToClean.Air.TableEvaluation
 
 /-! # Outgoing snapshot membership in the complete boot ensemble
 
 The register and RAM checkers each have one private bank. Projecting away the
 resource and payload tables preserves their full signed ledgers and row arrays.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Soundness NativeShard NativeShard.SpatialReads
@@ -55,9 +62,8 @@ private theorem ordered_rows (w : EnsembleWitness (Payload.assembly ctx)) (i : F
     ⟨i.val,by rw [SpatialReads.withEventCounter_count]; omega⟩
   have priorRows := Payload.read_cells ctx prior ⟨i.val,by omega⟩ other
   let j : Fin (Payload.prior ctx).tables.length := ⟨i.val,by rw [HintPeaks.table_count]; omega⟩
-  have markedRows := (Payload.preserved ctx).rows ((Payload.appended ctx).project w) j
-  have finalRows := (Payload.appended ctx).rows w ⟨j.val,(Payload.preserved ctx).length ▸ j.isLt⟩
-  exact orderedRows.trans (eventRows.trans (readRows.trans (priorRows.trans (markedRows.trans finalRows))))
+  have finalRows := (Payload.preserved ctx).project_rows (Payload.appended ctx) w j
+  exact orderedRows.trans (eventRows.trans (readRows.trans (priorRows.trans finalRows)))
 
 /-- For every raw 130-table witness, the entire outgoing register or RAM membership
 ledger consists of the original reader pulls followed by the corresponding bank. -/

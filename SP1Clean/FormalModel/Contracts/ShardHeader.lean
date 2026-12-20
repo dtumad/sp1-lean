@@ -24,16 +24,16 @@ and the segment exit and commitment statement in their released public formats. 
   init_clk_16_24 := (initClk / 2 ^ 16 % 2 ^ 8 : ℕ)
   init_clk_24_32 := (initClk / 2 ^ 24 % 2 ^ 8 : ℕ)
   init_clk_32_48 := (initClk / 2 ^ 32 % 2 ^ 16 : ℕ)
-  init_pc0 := (bitVecToWord initPc)[0]
-  init_pc1 := (bitVecToWord initPc)[1]
-  init_pc2 := (bitVecToWord initPc)[2]
+  init_pc0 := (Word.ofBitVec64 initPc)[0]
+  init_pc1 := (Word.ofBitVec64 initPc)[1]
+  init_pc2 := (Word.ofBitVec64 initPc)[2]
   final_clk_0_16 := (finalClk % 2 ^ 16 : ℕ)
   final_clk_16_24 := (finalClk / 2 ^ 16 % 2 ^ 8 : ℕ)
   final_clk_24_32 := (finalClk / 2 ^ 24 % 2 ^ 8 : ℕ)
   final_clk_32_48 := (finalClk / 2 ^ 32 % 2 ^ 16 : ℕ)
-  final_pc0 := (bitVecToWord finalPc)[0]
-  final_pc1 := (bitVecToWord finalPc)[1]
-  final_pc2 := (bitVecToWord finalPc)[2]
+  final_pc0 := (Word.ofBitVec64 finalPc)[0]
+  final_pc1 := (Word.ofBitVec64 finalPc)[1]
+  final_pc2 := (Word.ofBitVec64 finalPc)[2]
   exit_code := exit
   is_execution_shard := if initClk = finalClk then 0 else 1
   committed_value_digest := CommitmentBoundary.committed statement
@@ -83,6 +83,6 @@ theorem ofExecution_limbBounds : (ofExecution (p := p) source target statement).
   unfold LimbBounds
   repeat' apply And.intro
   all_goals apply limb
-  all_goals first | exact BitVec.isLt _ | exact Nat.mod_lt _ (by decide)
+  all_goals exact Nat.mod_lt _ (by decide)
 
 end SP1Clean.SP1StateBoundary

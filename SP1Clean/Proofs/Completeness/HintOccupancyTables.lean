@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Operations.HintOccupancyPhysical
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Operations.HintOccupancyPhysical
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Compiled suffix table and the two complete physical ledgers
 
@@ -8,16 +10,19 @@ guarded parent reads and counted child publications recovers exactly their activ
 signed sum, even when a child's reader count is zero.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics WitnessGeneration
-private abbrev F := ZMod SP1Prime
 variable (limits : ResourceLimits)
 
 /-- Compile the independently padded physical receiver table. -/
-def compiledTable (rows : List (Step F)) (data : ProverData F) (fit : demandHeight rows.length ≤ UInt64.size) : Table F :=
+@[expose] def compiledTable (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit : demandHeight rows.length ≤ UInt64.size) : Table SP1Field :=
   Table.ofInputs (stepComponent limits) (guardedRows rows) data ((guardedRows_length rows).trans_le fit) (fun _ => trivial)
 
-theorem compiledTable_valid (rows : List (Step F)) (data : ProverData F) (fit)
+theorem compiledTable_valid (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit)
     (checked : ∀ r ∈ rows, r.Valid limits) :
     (compiledTable limits rows data fit).Constraints ∧ (compiledTable limits rows data fit).Guarantees := by
   apply Table.ofInputs_valid
@@ -26,7 +31,7 @@ theorem compiledTable_valid (rows : List (Step F)) (data : ProverData F) (fit)
 private theorem distinct : (nodeTicket (p := SP1Prime)).toRaw ≠ (channel (p := SP1Prime)).toRaw :=
   fun eq => (by decide : "sp1.native.hint_suffix_node" ≠ "sp1.native.hint_suffix_occupancy") (congrArg RawChannel.name eq)
 
-theorem compiled_ticket_sites (rows : List (Step F)) (data : ProverData F) (fit) :
+theorem compiled_ticket_sites (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) :
     (compiledTable limits rows data fit).interactionsWith nodeTicket.toRaw = (guardedRows rows).map (fun r => nodeTicket.pulledIfValue r.2 r.1.node) := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger (stepComponent limits) (guardedRows rows) data ((guardedRows_length rows).trans_le fit) (fun _ => trivial)
@@ -36,10 +41,10 @@ theorem compiled_ticket_sites (rows : List (Step F)) (data : ProverData F) (fit)
   exact ⟨rfl,rfl⟩
 
 /-- The occupancy ledger contains two physical sites on every padded row. -/
-def Step.occupancySites (r : Step F × F) : List (Interaction F) :=
+@[expose] def Step.occupancySites (r : Step SP1Field × SP1Field) : List (Interaction SP1Field) :=
   [channel.pulledIfValue r.2 r.1.parent,channel.emittedValue (r.2*r.1.readers) r.1.child]
 
-theorem compiled_occupancy_sites (rows : List (Step F)) (data : ProverData F) (fit) :
+private theorem compiled_occupancy_sites (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) :
     (compiledTable limits rows data fit).interactionsWith channel.toRaw = (guardedRows rows).flatMap Step.occupancySites := by
   apply Table.ofInputs_ledger (stepComponent limits) (guardedRows rows) data ((guardedRows_length rows).trans_le fit) (fun _ => trivial)
   intro env
@@ -47,13 +52,13 @@ theorem compiled_occupancy_sites (rows : List (Step F)) (data : ProverData F) (f
   simp [Step.values,Step.occupancySites,Channel.pulledIfValue,Channel.emittedValue,distinct,Component.rowInput]
   exact ⟨⟨rfl,rfl⟩,rfl,rfl⟩
 
-theorem compiled_occupancy_count (rows : List (Step F)) (data : ProverData F) (fit) :
+theorem compiled_occupancy_count (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) :
     ((compiledTable limits rows data fit).interactionsWith channel.toRaw).length = 2 * demandHeight rows.length := by
   rw [compiled_occupancy_sites,List.length_flatMap]
   change (((guardedRows rows).map fun _ => 2).sum) = _
   simp [guardedRows_length,Nat.mul_comm]
 
-private theorem split_sum {α : Type} (rows : List α) (get put : α → Interaction F) (m : Array F) :
+private theorem split_sum {α : Type} (rows : List α) (get put : α → Interaction SP1Field) (m : Array SP1Field) :
     balanceOf (rows.flatMap (fun r => [get r,put r])) m = balanceOf (rows.map get) m + balanceOf (rows.map put) m := by
   induction rows with
   | nil => simp [balanceOf]
@@ -63,7 +68,7 @@ private theorem split_sum {α : Type} (rows : List α) (get put : α → Interac
 
 /-- The complete signed contribution of the two interleaved sites equals that of all
 real parent reads followed by all real counted children. -/
-theorem compiled_occupancy_sum (rows : List (Step F)) (data : ProverData F) (fit) (m : Array F) :
+theorem compiled_occupancy_sum (rows : List (Step SP1Field)) (data : ProverData SP1Field) (fit) (m : Array SP1Field) :
     balanceOf ((compiledTable limits rows data fit).interactionsWith channel.toRaw) m =
       balanceOf ((rows.map Step.parent).map channel.pulledValue ++ rows.map (fun r => channel.emittedValue r.readers r.child)) m := by
   have inactive : balanceOf (Step.occupancySites 0) m = 0 := by

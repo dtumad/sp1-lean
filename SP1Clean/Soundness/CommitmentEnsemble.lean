@@ -1,10 +1,12 @@
-import SP1Clean.Native.Operations.CommitmentStatement
-import SP1Clean.Native.Operations.CommitmentBoundary
+module
+
+public import SP1Clean.Native.Operations.CommitmentStatement
+public import SP1Clean.Native.Operations.CommitmentBoundary
 import SP1Clean.Proofs.Operations.CommitmentStatement
-import SP1Clean.Semantics.Host.BankReplay
-import ToClean.Air.Authentication
-import ToClean.Air.EnsembleProjection
-import ToClean.Air.LookupFree
+public import SP1Clean.Semantics.Host.BankReplay
+public import ToClean.Air.Authentication
+public import ToClean.Air.EnsembleProjection
+public import ToClean.Air.LookupFree
 
 /-! # Installing the immutable commitment statement
 
@@ -21,6 +23,10 @@ and its verifier is silent on them, the balanced provider authenticates every re
 declared execution agrees with the immutable statement (`Declared.agrees`).
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.CommitmentEnsemble
 
 open Circuit Air.Flat Semantics
@@ -29,7 +35,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Every actual commitment call names the slot and word of a declaration requested in the
 witness ledger. It does not assert that any declaration occurs. -/
-def Declared {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble (ZMod p) PublicIO}
+@[expose] def Declared {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble (ZMod p) PublicIO}
     (witness : EnsembleWitness ens) (events : List Machine.ExecutionEvent) : Prop :=
   ∀ (deferred : Bool) (call : Machine.CoreSyscallEvent), .syscall call ∈ events →
     call.rawCode = (bankKind deferred).code →
@@ -78,7 +84,7 @@ theorem agrees [Fact (2 ^ 17 < p)] (declared : Declared witness events) (stateme
 end Declared
 
 /-- Append the provider, retaining every original row, channel occurrence and table position. -/
-def withSource (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
+@[expose] def withSource (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
     (fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name))
     (declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels := by assumption) :
     Ensemble (ZMod p) SP1PublicIO where
@@ -98,14 +104,14 @@ def withSource (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1Pu
   verifier_channels := base.verifier_channels
 
 /-- Public bytes, deferred elements and flags are bound to the same fixed provider. -/
-def install (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
+@[expose] def install (statement : CommitmentStatement) (base : Ensemble (ZMod p) SP1PublicIO)
     (fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name))
     (declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels := by assumption) :
     Ensemble (ZMod p) SP1PublicIO :=
   (CommitmentBoundary.checker statement).install (withSource statement base fresh declarations)
 
 /-- Forget the statement checks and the appended provider, retaining every original physical row. -/
-def project {statement : CommitmentStatement} {base : Ensemble (ZMod p) SP1PublicIO}
+@[expose] def project {statement : CommitmentStatement} {base : Ensemble (ZMod p) SP1PublicIO}
     {fresh : (CommitmentDeclaration.source (p := p) statement).circuit.name ∉ base.tables.map (·.circuit.name)}
     {declarations : CommitmentDeclaration.channel.toRaw ∈ base.channels}
     (witness : EnsembleWitness (install statement base fresh declarations)) : EnsembleWitness base :=

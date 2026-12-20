@@ -1,5 +1,8 @@
-import SP1Clean.Export.SparseObserverByte
-import SP1Clean.Export.WriteJointObservation
+module
+
+public import SP1Clean.Export.SparseObserverByte
+public import SP1Clean.Export.WriteJointObservation
+public import SP1Clean.FormalModel.ShardHeader
 
 /-! # Executable original supervisor and all nineteen native observation tables
 
@@ -8,17 +11,20 @@ fresh allocation funding, and closing immutable cursor. The observer's real Byte
 enter the original 23-bucket data generator before one canonical ensemble is assembled.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Export WriteSourceRegistry
 open WriteGeneratedByteClients WriteEffects WriteEffects.Witness WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- The 98 original tables with funded providers, and the 19 observers producing part of their demand. -/
 structure ObservedRows where
   /-- All original arrays with the complete observer-aware Byte funding. -/
   original : OriginalRows
   /-- The original 19 native observation components in their installed suffix order. -/
-  suffix : List (Table F)
+  suffix : List (Table SP1Field)
   /-- Chronological sparse inputs retained for the ordered Memory and resource extensions. -/
   retirements : List Retirement
   /-- The actual last allocation state and per-address access frontier. -/
@@ -26,10 +32,10 @@ structure ObservedRows where
 
 /-- The declared target queue token of the observed supervisor. Its outgoing reader and seal
 supply the real private head, allocation frontier and timestamp on the observation side. -/
-def targetToken (target : ExecutionSnapshot) : HostHintQueue.State F := HostHintQueueBoundary.initial target.host.io.hints
+@[expose] def targetToken (target : ExecutionSnapshot) : HostHintQueue.State SP1Field := HostHintQueueBoundary.initial target.host.io.hints
 
 private def observerTables (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (entries : List Entry)
-    (packets : List WriteObservations.Packet) (out : SparseQueue.Cursor) (family : Origin → Table F) (data : ProverData F) : Option (List (Table F)) :=
+    (packets : List WriteObservations.Packet) (out : SparseQueue.Cursor) (family : Origin → Table SP1Field) (data : ProverData SP1Field) : Option (List (Table SP1Field)) :=
   match sixTables? entries ctx.source.host ctx.target.host with
   | none => none
   | some six => do
@@ -41,18 +47,18 @@ private def observerTables (ctx : InstalledAssembly.Context) (events : List Exec
 
 /-- Build every observation component around the same funded allocation word table. -/
 def observationTables? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (groups : List Retirement)
-    (out : SparseQueue.Cursor) (family : Origin → Table F) (data : ProverData F) : Option (List (Table F)) :=
+    (out : SparseQueue.Cursor) (family : Origin → Table SP1Field) (data : ProverData SP1Field) : Option (List (Table SP1Field)) :=
   observerTables ctx events (writeEntries groups (freshReads ctx.source ctx.target groups out).readers)
     (observedPackets groups) out family data
 
 /-- Compile the observer alongside its own original supervisor, using a single sparse pass and
 the actual Byte demands of both pieces. -/
-def observed? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option ObservedRows :=
-  let data := ProverData.empty F
+@[expose] def observed? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) : Option ObservedRows :=
+  let data := ProverData.empty SP1Field
   match retirements? ctx.image ctx.source events with
   | none => none
   | some (groups,out) => do
-    let family ← clientFamily? ctx.image ctx.source ctx.target events groups out.1 data (.empty F)
+    let family ← clientFamily? ctx.image ctx.source ctx.target events groups out.1 data (.empty SP1Field)
     let suffix ← observationTables? ctx events groups out.1 family data
     let original ← fundFamily? ctx (targetToken ctx.target) family (observerByteRows suffix) data
     return ⟨original,suffix,groups,out⟩
@@ -67,16 +73,16 @@ theorem observationTables?_of_cuts {ctx : InstalledAssembly.Context} {events : L
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) {groups : List Retirement} {out : SparseQueue.Cursor × AccessFrontier}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) {groups : List Retirement} {out : SparseQueue.Cursor × AccessFrontier}
     (ending : AtCut ctx.image ctx.source events events.length out) (len : groups.length = events.length)
     (cuts : ∀ i event, events[i]? = some event → ∃ r, groups[i]? = some r ∧ Retirement.At ctx.image ctx.source events rows i event r)
     {packets : List WriteObservations.Packet} (samePackets : observedPackets groups = packets)
-    {front : List (Table F)} (builtFront : WriteProbe.Counted.readFront? (WriteMixedSourceTables.compiledSource run routed data hint packets)
+    {front : List (Table SP1Field)} (builtFront : WriteProbe.Counted.readFront? (WriteMixedSourceTables.compiledSource run routed data hint packets)
       (WriteBuffer.packetRows events packets) data = some front)
     {entries : List Entry} (written : native? ctx.image ctx.source events (HintQueueReaders.freshDemand run.1).readers = some entries)
     {six : SixTables entries ctx.source.host ctx.target.host} (builtSix : sixTables? entries ctx.source.host ctx.target.host = some six)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    {plan : Table F} (builtPlan : sliceTable? ctx.source.host ctx.target.host entries data = some plan) :
+    {plan : Table SP1Field} (builtPlan : sliceTable? ctx.source.host ctx.target.host entries data = some plan) :
     let metadata := Metadata.table run.1 (HintQueueReaders.freshDemand run.1).readers written data
     let hints := WriteObservationAssembly.outgoingTables (ctx := ctx) run.1 data
     observationTables? ctx events groups out.1 (reference run routed data hint packets) data = some
@@ -97,14 +103,14 @@ theorem observationTables?_of_cuts {ctx : InstalledAssembly.Context} {events : L
   rfl
 
 /-- The physical registration, canonical cells and signed observation receipts for the emitted rows. -/
-def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
+@[expose] def ObservedRows.Correct {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (made : ObservedRows) : Prop :=
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := execution.1.mono bounds
     let finish := targetToken ctx.target
-    let data := ProverData.empty F
-    let hint := ProverHint.empty F
+    let data := ProverData.empty SP1Field
+    let hint := ProverHint.empty SP1Field
     retirements? ctx.image ctx.source events = some (made.retirements,made.outgoing) ∧
     made.original.tables.map Table.component = (base ctx.image ctx.source ctx.target finish).tables ∧
       ∃ (rows : List MixedCompiledRow)
@@ -132,8 +138,8 @@ theorem observed?_of_statement {ctx : InstalledAssembly.Context} {events : List 
   let bounds := InstalledAssembly.nativeBounds preset
   let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events := execution.1.mono bounds
   let finish := targetToken ctx.target
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨rows,routed,packets,received,front,builtFront,frontReg,entries,written,_,_,_,six,checkedSix,_,cap,_,plan,builtPlan,_,_,_,_,_,_,_,prepared,installation⟩ :=
     WriteObservationAssembly.native_observation_allocation (ctx := ctx) execution preset data hint
   obtain ⟨otherRows,otherRoute,otherCount⟩ := admissibleExecution_routeMixedRows run.1

@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledAssembly
+module
+
+public import SP1Clean.Export.InstalledAssembly
 
 /-! # Generation inputs cannot supply uncommitted program metadata
 
@@ -7,6 +9,10 @@ canonical data therefore cannot inherit that entry from witness-generation input
 applies to every witness of this inventory, independently of generation or semantic validity.
 Program-binding consumers must use an authenticated boundary.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.CanonicalAssembly
 
@@ -42,7 +48,7 @@ theorem uncommittedInitialPcAbsent {context : Context}
 /-- A nonempty generation-time entry cannot become committed data without a physical table. -/
 theorem seedCannotChooseCommittedData {context : Context}
     (witness : EnsembleWitness (assembly context))
-    (generationData : ProverData Fp) (nonempty : generationData.tables "sp1.pc_start" 3 ≠ #[]) :
+    (generationData : ProverData SP1Field) (nonempty : generationData.tables "sp1.pc_start" 3 ≠ #[]) :
     witness.data ≠ generationData := by
   intro same
   apply nonempty

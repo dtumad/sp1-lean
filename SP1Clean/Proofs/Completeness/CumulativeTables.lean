@@ -130,8 +130,8 @@ private theorem terminalInputs_fixed {n : ℕ} (limits totals : Vector ℕ n) (f
   let c := terminalComponent names limits fits
   let rows := terminalInputs (p := p) limits totals
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) ((terminalInputs_length limits totals).le.trans fits.le)
-    (terminalInputs_fixed names limits totals fits own _) (c.inputData_consistent rows data)
+  Table.build c rows own (.empty _) (by exact (terminalInputs_length limits totals).le.trans fits.le)
+    (by exact terminalInputs_fixed names limits totals fits own _) (c.inputData_consistent rows data)
 
 theorem terminalTable_height {n : ℕ} (limits totals : Vector ℕ n) (fits : n < UInt64.size) (data : ProverData (ZMod p)) :
     (terminalTable names limits totals fits data).table.length = n :=
@@ -153,6 +153,6 @@ theorem terminalTable_valid {n : ℕ} (limits totals : Vector ℕ n) (fits : n <
     have := width i
     omega
   unfold terminalTable
-  exact ⟨Table.build_constraints _ _ _ _ _ _ _ (honest _),Table.build_guarantees _ _ _ _ _ _ _ (honest _)⟩
+  exact Table.build_valid _ _ _ _ _ _ _ (honest _)
 
 end SP1Clean.CumulativeBudget

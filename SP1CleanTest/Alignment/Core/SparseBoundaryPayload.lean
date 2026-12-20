@@ -1,7 +1,11 @@
-import SP1Clean.Export.ShardExecutionChain
-import SP1Clean.Export.BoundaryPayloadSchedule
-import SP1Clean.Export.BoundaryPayloadTape
-import SP1CleanTest.Alignment.Core.SparseObservedRows
+module
+
+meta import SP1Clean.Export.ShardExecutionChain
+meta import SP1CleanTest.Alignment.Core.SparseObservedRows
+public import SP1Clean.Export.ShardExecutionChain
+public import SP1Clean.Export.BoundaryPayloadSchedule
+public import SP1Clean.Export.BoundaryPayloadTape
+public import SP1CleanTest.Alignment.Core.SparseObservedRows
 
 /-! # End-to-end execution labels and complete signed payload rows
 
@@ -10,14 +14,17 @@ and writes the same two bytes to stdout. Its zero-valued RAM transfer and host d
 one retirement. An empty shard preserves the original carried memory and host state.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1CleanTest.Alignment.Core.SparseBoundaryPayload
 open Circuit Air.Flat SP1Clean SP1Clean.Machine SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.BoundaryPayload
 open SP1Clean.Export.NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)
-private abbrev F := ZMod SP1Prime
 
-private def summaries (table : Table F) : List (Nat × Nat × Nat × Nat) :=
+private def summaries (table : Table SP1Field) : List (Nat × Nat × Nat × Nat) :=
   table.table.map fun cells =>
     let row := valueFromOffset Retirement 0 (table.environment cells)
     (Address.toNat row.clock, Address.toNat row.count, Address.toNat row.change.amounts.consumed,
@@ -47,7 +54,7 @@ example : checkCase [] [0,0,0,0,1] [] 0 [.ordinary] = true := by native_decide
 
 /-- Split through the hint and WRITE traffic, checking every shard's compiler output and complete
 boundary. The first cut and the last two cuts exercise identity shards at both ends of the tape. -/
-def checkPartition (_ : Unit) : Bool := Id.run do
+@[expose] def checkPartition (_ : Unit) : Bool := Id.run do
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   let cuts := [0,3,6,100,0]
@@ -71,6 +78,5 @@ def checkPartition (_ : Unit) : Bool := Id.run do
   return pieces.map (fun piece => piece.2.length) == [0,3,6,4,0,0] && shards.length == pieces.length &&
     pieces.flatMap Prod.snd == events && prior.equivalent target &&
     (Payload.compilePartition? ctx events.reverse [3]).isNone
-
 
 end SP1CleanTest.Alignment.Core.SparseBoundaryPayload

@@ -67,7 +67,7 @@ private lemma MemoryEvent.toLoadByteInputs_selected_byte (e : MemoryEvent) :
       = ((loadByteSelected e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 private lemma MemoryEvent.toLoadByteInputs_prev_value (e : MemoryEvent) :
-    (e.toLoadByteInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+    (e.toLoadByteInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 private lemma MemoryEvent.toLoadByteInputs_is_lb (e : MemoryEvent) :
     (e.toLoadByteInputs (p := p)).is_lb = if e.opcode = 29 then 1 else 0 := rfl
@@ -121,7 +121,7 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed)
     simp only [highByte, MemoryEvent.toLoadByteInputs_selected_limb,
       MemoryEvent.toLoadByteInputs_low_byte]
     rw [hcast, add_sub_cancel_left, mul_assoc, mul_inv_cancel₀ val_256_ne_zero, mul_one]
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, wordOfNat_isU64 _,
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, Word.isU64_ofNat _,
     ?_, ?_, ?_, iTypeReaderCols_op_a_0_eq_zero hi.opA_ne_zero, ?_, ?_, ?_, ?_, ?_, ?_,
     ⟨?_, ?_, ?_, ?_⟩, ?_,
     cpuState_spec e.clk e.pc hi.clk_mod _ _ _,

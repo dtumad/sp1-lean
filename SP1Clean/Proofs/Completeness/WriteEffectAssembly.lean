@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Completeness.WriteEffectTables
-import SP1Clean.Proofs.Completeness.WriteCollectedEffects
+module
+
+public import SP1Clean.Proofs.Completeness.WriteEffectTables
+public import SP1Clean.Proofs.Completeness.WriteCollectedEffects
 import ToClean.Air.GuardedLedger
+public import SP1Clean.Proofs.Completeness.WriteBufferTables
+import ToClean.Air.PublicVerifier
 
 /-! # Physical WRITE effect handoffs on a single chronological collection
 
@@ -8,24 +12,27 @@ The buffer, classifier, word decoder, dispatcher and placement tables use the sa
 retains its complete signed physical ledger. Its occurrence count is exactly twice the padded common demand height.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects.Witness
 open Air.Flat Circuit Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- The full two-table interaction ledger for an effect receipt, at its canonical demand height. -/
-structure EffectJoin (channel : RawChannel F) (sender receiver : Table F) (height : Nat) : Prop where
+structure EffectJoin (channel : RawChannel SP1Field) (sender receiver : Table SP1Field) (height : Nat) : Prop where
   /-- Both tables retain one occurrence per occupied or padded row. -/
   count : (sender.interactionsWith channel ++ receiver.interactionsWith channel).length = 2 * height
   /-- Every complete serialized payload has zero signed sum. -/
   signed : LogUpBalanced (sender.interactionsWith channel ++ receiver.interactionsWith channel)
   /-- The native field count fits before using signed balance for physical matching. -/
-  fits : (Balance.logUp (F := F)).fits (sender.interactionsWith channel ++ receiver.interactionsWith channel).length = true
+  fits : (Balance.logUp (F := SP1Field)).fits (sender.interactionsWith channel ++ receiver.interactionsWith channel).length = true
   /-- Every active pull matches an active push on the original channel. -/
   matched : BalancedInteractions (sender.interactionsWith channel ++ receiver.interactionsWith channel)
 
 private theorem join {A B : Type} [Zero A] [Zero B] {M : TypeMap} [ProvableType M]
-    (ch : Channel F M) (as : List A) (bs : List B) (send : A → M F) (recv : B → M F)
-    {left right : Table F} {height : Nat}
+    (ch : Channel SP1Field M) (as : List A) (bs : List B) (send : A → M SP1Field) (recv : B → M SP1Field)
+    {left right : Table SP1Field} {height : Nat}
     (puts : left.interactionsWith ch.toRaw = (WitnessGeneration.guardedRows as).map (fun r => ch.pushedIfValue r.2 (send r.1)))
     (gets : right.interactionsWith ch.toRaw = (WitnessGeneration.guardedRows bs).map (fun r => ch.pulledIfValue r.2 (recv r.1)))
     (same : as.map send = bs.map recv) (size : WitnessGeneration.demandHeight as.length = height)
@@ -38,7 +45,7 @@ private theorem join {A B : Type} [Zero A] [Zero B] {M : TypeMap} [ProvableType 
     intro msg
     rw [puts,gets,balanceOf_append,WitnessGeneration.guarded_push_sum ch as send,WitnessGeneration.guarded_pull_sum ch bs recv,same,← balanceOf_append]
     exact ch.logUp_unit_of_perm (List.Perm.refl _) msg
-  have fit : (Balance.logUp (F := F)).fits (left.interactionsWith ch.toRaw ++ right.interactionsWith ch.toRaw).length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits (left.interactionsWith ch.toRaw ++ right.interactionsWith ch.toRaw).length = true := by
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n,count] using small
   exact ⟨count,signed,fit,Balance.logUp.balancedInteractions_of_balanced _ fit signed⟩
 
@@ -58,31 +65,31 @@ structure EffectFits (events : List ExecutionEvent) (entries : List Entry) (stre
   groups : WitnessGeneration.demandHeight (entries.flatMap (Entry.placementGroups streams)).length ≤ UInt64.size
 
 /-- Constraints, channel guarantees, exact height and physical identity of an emitted effect component. -/
-def EffectTableChecked (t : Table F) (component : Component F) (height : Nat) : Prop :=
+@[expose] def EffectTableChecked (t : Table SP1Field) (component : Component SP1Field) (height : Nat) : Prop :=
   t.component = component ∧ t.Constraints ∧ t.Guarantees ∧ t.length = height
 
-private theorem request_checked (rows : List (Request F)) (data : ProverData F) (fit)
+private theorem request_checked (rows : List (Request SP1Field)) (data : ProverData SP1Field) (fit)
     (honest : ∀ r ∈ rows, (Request.Valid) r) :
     EffectTableChecked (requestTable rows data fit) requestComponent (WitnessGeneration.demandHeight rows.length) := by
-  let padded := WitnessGeneration.guardedRows (F := F) rows
+  let padded := WitnessGeneration.guardedRows (F := SP1Field) rows
   have size : padded.length = WitnessGeneration.demandHeight rows.length := WitnessGeneration.guardedRows_length rows
   have good := Table.ofInputs_valid (requestComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)
     (WitnessGeneration.guardedRows_all (Request.Valid) honest)
   exact ⟨rfl,good.1,good.2,(Table.ofInputs_length (requestComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)).trans size⟩
 
-private theorem octet_checked (rows : List (WordRow F)) (data : ProverData F) (fit)
-    (honest : ∀ r ∈ rows, (fun r : WordRow F => r.read.value.isU64) r) :
+private theorem octet_checked (rows : List (WordRow SP1Field)) (data : ProverData SP1Field) (fit)
+    (honest : ∀ r ∈ rows, (fun r : WordRow SP1Field => r.read.value.isU64) r) :
     EffectTableChecked (octetTable rows data fit) wordComponent (WitnessGeneration.demandHeight rows.length) := by
-  let padded := WitnessGeneration.guardedRows (F := F) rows
+  let padded := WitnessGeneration.guardedRows (F := SP1Field) rows
   have size : padded.length = WitnessGeneration.demandHeight rows.length := WitnessGeneration.guardedRows_length rows
   have good := Table.ofInputs_valid (wordComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)
-    (WitnessGeneration.guardedRows_all (fun r : WordRow F => r.read.value.isU64) honest)
+    (WitnessGeneration.guardedRows_all (fun r : WordRow SP1Field => r.read.value.isU64) honest)
   exact ⟨rfl,good.1,good.2,(Table.ofInputs_length (wordComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)).trans size⟩
 
-private theorem dispatch_checked (rows : List (Dispatch F)) (data : ProverData F) (fit)
+private theorem dispatch_checked (rows : List (Dispatch SP1Field)) (data : ProverData SP1Field) (fit)
     (honest : ∀ r ∈ rows, (Dispatch.Valid) r) :
     EffectTableChecked (dispatchTable rows data fit) dispatchComponent (WitnessGeneration.demandHeight rows.length) := by
-  let padded := WitnessGeneration.guardedRows (F := F) rows
+  let padded := WitnessGeneration.guardedRows (F := SP1Field) rows
   have size : padded.length = WitnessGeneration.demandHeight rows.length := WitnessGeneration.guardedRows_length rows
   have good := Table.ofInputs_valid (dispatchComponent (p := SP1Prime)) padded data (size.trans_le fit) (fun _ => trivial)
     (WitnessGeneration.guardedRows_all (Dispatch.Valid) honest)
@@ -90,8 +97,8 @@ private theorem dispatch_checked (rows : List (Dispatch F)) (data : ProverData F
 
 /-- The three generated effect tables and their four complete native joins. The left and right endpoints are the
 same span, aligned word, and grouped placement tables used by the other native constructions. -/
-def EffectFits.Realized {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
-    (bounds : EffectFits events entries streams) (data : ProverData F) : Prop :=
+@[expose] def EffectFits.Realized {events : List ExecutionEvent} {entries : List Entry} {streams : WriteStreams}
+    (bounds : EffectFits events entries streams) (data : ProverData SP1Field) : Prop :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events (inputs entries).packets
   let spans := WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data bounds.spans
   let words := WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data bounds.words
@@ -110,7 +117,7 @@ def EffectFits.Realized {events : List ExecutionEvent} {entries : List Entry} {s
 effect tables. Each of the four handoffs meets the field count bound on the full native preset. -/
 theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
-    {entries : List Entry} (emitted : native? image source events readers = some entries) (data : ProverData F) :
+    {entries : List Entry} (emitted : native? image source events readers = some entries) (data : ProverData SP1Field) :
     let streams := WriteStreams.fromEndpoints source.host target.host
     ∃ bounds : EffectFits events entries streams, bounds.Realized data := by
   intro streams
@@ -150,7 +157,7 @@ theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSn
     obtain ⟨d,original,rfl⟩ := List.mem_map.mp mem
     obtain ⟨e,used,rfl⟩ := List.mem_map.mp original
     exact reqValid _ used
-  let wordHonest := fun (r : WordRow F) => r.read.value.isU64
+  let wordHonest := fun (r : WordRow SP1Field) => r.read.value.isU64
   have decoderHonest : ∀ r ∈ decoders, wordHonest r := by
     intro r mem
     obtain ⟨e,_,used⟩ := List.mem_flatMap.mp mem
@@ -180,7 +187,7 @@ theorem native_effect_tables {image : ProgramImage} {source target : ExecutionSn
 
 /-- A full native execution supplies its own collector result and all observer tables on that single result. -/
 theorem native_collector_effect_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData SP1Field) :
     ∃ entries, native? image source events readers = some entries ∧
       ∃ bounds : EffectFits events entries (.fromEndpoints source.host target.host), bounds.Realized data := by
   obtain ⟨entries,emitted,_⟩ := native_inputs run readers

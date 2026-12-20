@@ -14,6 +14,8 @@ channel. Its selectors identify the provider that can generate the requested row
 at any multiplicity, including zero. The installed provider family stays unchanged.
 -/
 
+open Clean
+
 namespace SP1CleanTest.Core.Gadgets
 
 open Circuit SP1Clean

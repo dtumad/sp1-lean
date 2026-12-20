@@ -1,6 +1,10 @@
+module
+
 import SP1Clean.Soundness.MemorySnapshotRealization
-import SP1Clean.Soundness.HostHintReadFinalMemory
-import SP1Clean.Semantics.Memory.MemoryFinalCheck
+public import SP1Clean.Soundness.HostHintReadFinalMemory
+public import SP1Clean.Semantics.Memory.MemoryFinalCheck
+import SP1Clean.Soundness.HostHintReadExit
+import SP1Clean.Soundness.HostHintReadTerminalAgreement
 
 /-! # Finite outgoing-memory checks against the installed CPU replay
 
@@ -13,6 +17,10 @@ The check still has to be enforced by the native boundary circuits. These are im
 lemmas for that binding, not an added caller premise of the released execution theorem, and not
 a complete outgoing Sail/host snapshot certificate.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -37,7 +45,7 @@ variable [sourceRegistration : HostFinalMemory.Registration image source extra H
     (HostHintReadLocal.sourceResources source.host.io.hints)}
 
 /-- Decode every original final-record occurrence; no record is discarded or filled in. -/
-noncomputable def finalMemoryValues
+@[expose] noncomputable def finalMemoryValues
     (witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames) : List (MemLoc × BitVec 64) :=
   (FinalMemoryEnsemble.records
     (LocalCore.finalWitness (HostLocalCore.localWitness (HostHintQueueBoundary.projected witness)))).map
@@ -112,7 +120,7 @@ theorem GroundingCarrier.checkFinal_iff (valid : image.Valid)
     exact MemLoc.busAddress_lt_two_pow_48 (records.1 message present).1
 
 /-- The physical CPU State walk whose ordered row labels are precisely the replayed machine tape. -/
-def PhysicalEventOrder (data : ProverData (ZMod p)) (header : SP1PublicIO (ZMod p))
+@[expose] def PhysicalEventOrder (data : ProverData (ZMod p)) (header : SP1PublicIO (ZMod p))
     (inventory : List (ExecutionRow p)) (events : List Machine.ExecutionEvent) : Prop :=
   ∃ ordered : List (ExecutionRow p), ordered.Perm inventory ∧
     Multiset.Walk.IsWalk (ExecutionRow.canonEdge data) (initialBoundaryStateMessage header)

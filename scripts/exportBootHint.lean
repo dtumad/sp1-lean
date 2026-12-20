@@ -1,3 +1,4 @@
+import SP1Clean.Math.SP1Field
 import SP1Clean.Export.BootHintSource
 import SP1Clean.Export.PrivateHintRead
 import SP1CleanTest.Alignment.Core.BootExecution
@@ -8,7 +9,6 @@ Setup sees only the bounds, the row variant and the public address layout. -/
 
 open Lean Clean Backends.Circom Air.Flat SP1Clean Semantics FormalModel HostHintQueue
 open SP1CleanTest.Core.BootExecution
-private abbrev Fp := ZMod SP1Prime
 private abbrev nodes := 2
 private abbrev bytes := 8
 private def chip := Soundness.HintReadCoverage.component (p := SP1Prime) true
@@ -20,12 +20,12 @@ private def names := publicNames ++ (List.range nodes).map (fun i => s!"node{i}"
     (List.range headerChip.width).map (fun i => s!"header{i}")
 
 private structure Sample where
-  address : Array Fp
-  opening : PrivateSource.Input nodes bytes Fp
-  row : Array Fp
-  header : Array Fp
+  address : Array SP1Field
+  opening : PrivateSource.Input nodes bytes SP1Field
+  row : Array SP1Field
+  header : Array SP1Field
 
-private def Sample.fields (s : Sample) : Array Fp :=
+private def Sample.fields (s : Sample) : Array SP1Field :=
   s.address ++ (toElements (M := PrivateSource.Input nodes bytes) s.opening).toArray ++ s.row ++ s.header
 
 /-- Change the guest's immediate HINT_READ length for the empty and aligned cases. -/
@@ -34,7 +34,7 @@ private def guest (length : Nat) (publicHints : List Bytes) : BootClaim :=
   {claim with image.rom := claim.image.rom.set 1 (claim.image.entry + 4, arg), publicInputs.hints := publicHints}
 
 private def activeRow? (Payload : TypeMap) [ProvableType Payload] (name : String)
-    (tables : List (Air.Flat.Table Fp)) : Option (Array Fp) :=
+    (tables : List (Air.Flat.Table SP1Field)) : Option (Array SP1Field) :=
   match tables.find? (·.component.circuit.name == name) with
   | none => none
   | some t => t.table.find? fun a => (valueFromOffset (ProvablePair Payload field) 0 (.fromArray a t.data)).2 == 1
@@ -45,7 +45,7 @@ private def fromWitness? (length : Nat) {c : BootClaim} (w : Export.BootExecutio
   guard (PrivateSource.hints x.1 == c.publicInputs.hints ++ w.hints)
   let cells ← activeRow? HintReadWordChip.Inputs chip.circuit.name w.rows.tables
   let header ← activeRow? HostHintReadChip.Inputs headerChip.circuit.name w.rows.tables
-  let row := (valueFromOffset HintReadWordChip.RowInput 0 (.fromArray cells (.empty Fp))).1
+  let row := (valueFromOffset HintReadWordChip.RowInput 0 (.fromArray cells (.empty SP1Field))).1
   let wanted := toElements (row.step true).word
   guard (x.2.any fun e => e.2 != 0 && toElements e.1 == wanted)
   let loc := Address.ofNat (p := SP1Prime) (0x20000 + length / 8 * 8)
@@ -77,7 +77,7 @@ def main (args : List String) : IO UInt32 := do
   unless zero.address == one.address && one.address == unread.address && zero.row != one.row do
     throw (IO.userError "expected different native writes at one public address")
   let withQueue (s q : Sample) := {s with opening := q.opening}
-  let withBuffer (s : Sample) (buf : Gadgets.ByteBuffer.Input bytes Fp) : Sample :=
+  let withBuffer (s : Sample) (buf : Gadgets.ByteBuffer.Input bytes SP1Field) : Sample :=
     {s with opening := (s.opening.1,s.opening.2.set 0 buf)}
   let first := one.opening.2[0]
   let cases := [("zero",zero.fields,true), ("one",one.fields,true), ("unread",unread.fields,true),

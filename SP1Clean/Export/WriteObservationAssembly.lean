@@ -1,14 +1,17 @@
-import SP1Clean.Export.WriteSourceInstallation
-import SP1Clean.Native.Operations.HintQueueSeal
-import SP1Clean.Proofs.Chips.WritePacket.Ledger
-import SP1Clean.Proofs.Operations.WriteProbeLedger
-import SP1Clean.Proofs.Operations.WriteDispatch
-import SP1Clean.Proofs.Operations.WriteAllocation
-import SP1Clean.Proofs.Operations.WriteAllocationWords
-import SP1Clean.Proofs.Operations.WriteGroup
-import SP1Clean.Native.Operations.WriteCursorBoundary
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Proofs.Completeness.WriteStreamExecution
+module
+
+public import SP1Clean.Export.WriteSourceInstallation
+public import SP1Clean.Native.Operations.HintQueueSeal
+public import SP1Clean.Proofs.Chips.WritePacket.Ledger
+public import SP1Clean.Proofs.Operations.WriteProbeLedger
+public import SP1Clean.Proofs.Operations.WriteDispatch
+public import SP1Clean.Proofs.Operations.WriteAllocation
+public import SP1Clean.Proofs.Operations.WriteAllocationWords
+public import SP1Clean.Proofs.Operations.WriteGroup
+public import SP1Clean.Native.Operations.WriteCursorBoundary
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Proofs.Completeness.WriteStreamExecution
+public import SP1Clean.Native.Operations.WriteSliceSource
 
 /-! # Physical WRITE packet and effect inputs in the native supervisor
 
@@ -20,16 +23,18 @@ checks the target hint transcript. Allocating calls share its queue state and is
 contents demand per genuinely fresh persistent node.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness WriteProbe Channels
 open WriteSourceRegistry
 open scoped Classical
 
-private abbrev F := ZMod SP1Prime
-
 /-- The local WRITE declarations after the read-back channel on the original sources. -/
-def channels : List (RawChannel F) :=
+@[expose] def channels : List (RawChannel SP1Field) :=
   [versionChannel.toRaw, readChannel.toRaw, WritePacket.channel.toRaw, WriteBuffer.channel.toRaw,
    WriteBuffer.effectHeaderChannel.toRaw, WriteBuffer.wordChannel.toRaw, WriteEffects.requestChannel.toRaw,
    WriteEffects.octetsChannel.toRaw, WriteEffects.recordChannel.toRaw, WriteEffects.positionChannel.toRaw,
@@ -38,7 +43,7 @@ def channels : List (RawChannel F) :=
    WriteAllocation.cursorChannel.toRaw, WriteAllocation.contentsChannel.toRaw, WriteAllocation.Words.cursorChannel.toRaw]
 
 /-- Packet and preprocessing components in physical order. -/
-def tables (source target : ExecutionSnapshot) : List (Component F) :=
+@[expose] def tables (source target : ExecutionSnapshot) : List (Component SP1Field) :=
   [ReadbackSupply.component, WriteProbe.component, WritePacket.component, WriteBuffer.spanComponent,
     WriteBuffer.wordComponent, WriteEffects.requestComponent, WriteEffects.wordComponent,
     WriteEffects.streamComponent source.host target.host, WriteEffects.dispatchComponent, WriteEffects.groupComponent,
@@ -46,7 +51,7 @@ def tables (source target : ExecutionSnapshot) : List (Component F) :=
     WriteEffects.blockComponent source.host target.host, WriteEffects.planComponent, WriteEffects.closeComponent source target,
     WriteAllocation.openComponent, WriteAllocation.stepComponent, WriteAllocation.Words.seedComponent, WriteAllocation.Words.wordComponent]
 
-private def protocols : List (RawChannel F) :=
+private def protocols : List (RawChannel SP1Field) :=
   HostCallChip.channel.toRaw :: byteChannel.toRaw :: readbackChannel.toRaw :: HostHintQueue.nodeChannel.toRaw ::
   HostHintQueue.wordChannel.toRaw :: HostHintQueue.stateChannel.toRaw :: channels
 
@@ -60,15 +65,15 @@ private def protocolSlots : List (List (Fin protocols.length)) :=
    [16,3,4,16,3,4],[5,16,5,16],[20],[19],[17,21],[18,5,22,22,5],[1,22,14,14,3,23,22],
    [23,24],[24,20,20,4,24]]
 
-private def registeredChannel (i : Fin protocols.length) : RawChannel F := protocols[i.val]'(by exact i.isLt)
+private def registeredChannel (i : Fin protocols.length) : RawChannel SP1Field := protocols[i.val]'(by exact i.isLt)
 
 private theorem suffix_channels (source target : ExecutionSnapshot) :
     (tables source target).map (·.circuit.channels) = protocolSlots.map (List.map registeredChannel) := by
   rfl
 
-private theorem tables_registered (source target : ExecutionSnapshot) (c : Component F) (member : c ∈ tables source target) :
+private theorem tables_registered (source target : ExecutionSnapshot) (c : Component SP1Field) (member : c ∈ tables source target) :
     c.circuit.channels ⊆ protocols := by
-  have found := List.mem_map_of_mem (f := fun t : Component F => t.circuit.channels) member
+  have found := List.mem_map_of_mem (f := fun t : Component SP1Field => t.circuit.channels) member
   rw [suffix_channels] at found
   obtain ⟨slots,_,declaration⟩ := List.mem_map.mp found
   intro ch used
@@ -77,10 +82,10 @@ private theorem tables_registered (source target : ExecutionSnapshot) (c : Compo
   exact List.getElem_mem ..
 
 /-- Every protocol used by an observer table checks its message at any shared prover data. -/
-theorem observer_guarantees_setData {source target : ExecutionSnapshot} {c : Component F}
-    (registered : c ∈ tables source target) (i : Interaction F) (used : i.channel ∈ c.circuit.channels)
-    {old fresh : ProverData F} (valid : i.Guarantees old) : i.Guarantees fresh := by
-  have transfer : ∀ ch ∈ protocols, ∀ (v : Interaction F), v.channel = ch → v.Guarantees old → v.Guarantees fresh := by
+theorem observer_guarantees_setData {source target : ExecutionSnapshot} {c : Component SP1Field}
+    (registered : c ∈ tables source target) (i : Interaction SP1Field) (used : i.channel ∈ c.circuit.channels)
+    {old fresh : ProverData SP1Field} (valid : i.Guarantees old) : i.Guarantees fresh := by
+  have transfer : ∀ ch ∈ protocols, ∀ (v : Interaction SP1Field), v.channel = ch → v.Guarantees old → v.Guarantees fresh := by
     repeat' refine List.forall_mem_cons.mpr ⟨?_, ?_⟩
     all_goals first
       | exact fun _ mem => False.elim (List.not_mem_nil mem)
@@ -115,7 +120,7 @@ theorem effect_lookupFree (source target : ExecutionSnapshot) : LookupFree ((tab
   · exact Guarded.main_lookups WriteAllocation.Words.seedCircuit WriteAllocation.Words.seedSupported input offset
   · exact Guarded.main_lookups WriteAllocation.Words.wordCircuit WriteAllocation.Words.wordSupported input offset
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 private abbrev decorated := withSources image source target final
 
@@ -216,7 +221,7 @@ private theorem protocols_registered : protocols ⊆ channels ++ (decorated imag
     exact List.mem_append_left _ (List.Mem.head _)
   rcases List.mem_cons.mp member with rfl | added
   · exact List.mem_append_right _ (List.Mem.head _)
-  · have original (q : RawChannel F) (h : q ∈ HostFinalMemory.sourceChannels target.sail.memorySnapshot) :
+  · have original (q : RawChannel SP1Field) (h : q ∈ HostFinalMemory.sourceChannels target.sail.memorySnapshot) :
         q ∈ (base image source target final).channels := by
       change _ ∈ _ ++ [_]
       apply List.mem_append_left
@@ -235,13 +240,13 @@ private theorem protocols_registered : protocols ⊆ channels ++ (decorated imag
 
 /-- The installed packet and effect inputs extend the genuine supervisor at its queue
 boundary. All component channels occur in the registered physical protocol. -/
-def preprocessing : Ensemble F SP1PublicIO :=
-  let old := decorated image source target final
+@[expose] def preprocessing : Ensemble SP1Field SP1PublicIO :=
+  let old := withSources image source target final
   { old with
     tables := old.tables ++ tables source target
     channels := channels ++ old.channels
-    unique_names := freshTables image source target final
-    unique_channel_names := freshChannels image source target final
+    unique_names := by exact freshTables image source target final
+    unique_channel_names := by exact freshChannels image source target final
     verifier_channels := fun _ used => List.mem_append_right _ (old.verifier_channels used)
     tables_channels := by
       intro c member ch used
@@ -252,11 +257,11 @@ def preprocessing : Ensemble F SP1PublicIO :=
 /-- The 98 supervisor components retain their positions; the packet, effect and outgoing queue tables follow. -/
 theorem table_count : (preprocessing image source target final).tables.length = 117 := by
   change ((withSources image source target final).tables ++ tables source target).length = _
-  rw [List.length_append, WriteSourceRegistry.tables_eq, List.length_mapIdx, base_length]
+  rw [List.length_append, withSources_length]
   rfl
 
 /-- Read an observation component at its physical suffix position without consulting a name or a hint. -/
-def slot (index : Fin 19) : TableSlot (preprocessing image source target final).tables
+@[expose] def slot (index : Fin 19) : TableSlot (preprocessing image source target final).tables
     (tables source target)[index.val] :=
   (TableSlot.ofIndex (tables source target) ⟨index.val, index.isLt⟩).appendRight
     (withSources image source target final).tables
@@ -265,7 +270,7 @@ def slot (index : Fin 19) : TableSlot (preprocessing image source target final).
 theorem slot_index (index : Fin 19) :
     (slot image source target final index).index.val = 98 + index.val := by
   change (withSources image source target final).tables.length + index.val = _
-  rw [WriteSourceRegistry.tables_eq, List.length_mapIdx, base_length]
+  rw [withSources_length]
 
 private theorem slot_at (index : Fin 19) :
     (preprocessing image source target final).tables[98 + index.val]? = some (tables source target)[index.val] := by
@@ -292,7 +297,7 @@ theorem allocation_word_slots :
 
 /-- The public verifier emits the initial cursor and consumes the expected final ticket.
 The singleton close table checks the intervening physical terminal cursor. -/
-def withCursors : Ensemble F SP1PublicIO :=
+@[expose] def withCursors : Ensemble SP1Field SP1PublicIO :=
   (WriteEffects.cursorEndpoint source target).withInteractions (preprocessing image source target final) (by
     intro ch used
     change ch ∈ [WriteEffects.closeChannel.toRaw,WriteEffects.cursorChannel.toRaw] at used
@@ -303,7 +308,7 @@ def withCursors : Ensemble F SP1PublicIO :=
 
 /-- The public verifier physically emits and consumes these two fixed receipts, including
 when no WRITE occurs. Every pre-existing verifier occurrence retains its order. -/
-theorem withCursors_ledger (env : Environment F) (ch : RawChannel F) :
+theorem withCursors_ledger (env : Environment SP1Field) (ch : RawChannel SP1Field) :
     (withCursors image source target final).verifierOperations.interactionValuesWith ch env =
       (preprocessing image source target final).verifierOperations.interactionValuesWith ch env ++
       [WriteEffects.cursorChannel.pushedValue (WriteEffects.initialCursor source.clock),
@@ -316,23 +321,23 @@ theorem withCursors_ledger (env : Environment F) (ch : RawChannel F) :
   exact WriteEffects.cursorBoundary_values _ _ 0 _ ch
 
 /-- Install both public stream consistency and the actual two cursor occurrences. -/
-def assembly : Ensemble F SP1PublicIO :=
+@[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
   (WriteEffects.checker source.host target.host).install (withCursors image source target final)
 
 /-- The public checker enforces exact ordered endpoint deltas and representable fixed records. -/
-theorem statement_iff (header : SP1PublicIO F) (heights : List ℕ) :
+theorem statement_iff (header : SP1PublicIO SP1Field) (heights : List ℕ) :
     (assembly image source target final).Statement .logUp header heights ↔
       (withCursors image source target final).Statement .logUp header heights ∧
         WriteEffects.boundarySpec source.host target.host :=
   (WriteEffects.checker source.host target.host).statement_iff _
-    (by change 2 < ringChar F; rw [ZMod.ringChar_zmod_n]; decide)
+    (by change 2 < ringChar SP1Field; rw [ZMod.ringChar_zmod_n]; decide)
     (fun _ => WriteEffects.boundarySpec source.host target.host)
     (WriteEffects.checker_checks source.host target.host) header heights
 
 /-- Every native resource-admissible mixed execution discharges the installed endpoint checker. -/
 theorem statement_iff_of_execution {events : List Machine.ExecutionEvent}
     (run : FormalModel.Shard.AdmissibleExecution (ResourceLimits.native SP1Prime)
-      SP1Prime image source target events) (header : SP1PublicIO F) (heights : List ℕ) :
+      SP1Prime image source target events) (header : SP1PublicIO SP1Field) (heights : List ℕ) :
     (assembly image source target final).Statement .logUp header heights ↔
       (withCursors image source target final).Statement .logUp header heights := by
   rw [statement_iff, and_iff_left (WriteEffects.admissible_streams run)]
@@ -340,7 +345,7 @@ theorem statement_iff_of_execution {events : List Machine.ExecutionEvent}
 /-- At the shard boundary the public target queue is rebased to the following shard's canonical
 incoming representation. The seal row supplies the actual last access clock and both private
 pointers. The public statement needs only the two complete snapshots and program image. -/
-def native (image : ProgramImage) (source target : ExecutionSnapshot) : Ensemble F SP1PublicIO :=
+@[expose] def native (image : ProgramImage) (source target : ExecutionSnapshot) : Ensemble SP1Field SP1PublicIO :=
   assembly image source target (SP1Clean.HostHintQueueBoundary.initial target.host.io.hints)
 
 end SP1Clean.Export.WriteObservationAssembly

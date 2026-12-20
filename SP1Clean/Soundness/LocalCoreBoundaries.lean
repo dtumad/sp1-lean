@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.LocalCoreEnsemble
+module
+
+public import SP1Clean.Soundness.LocalCoreEnsemble
 import SP1Clean.Soundness.CoreTables
 
 /-! # Source-boundary facts from the actual local-shard AIR
@@ -9,6 +11,10 @@ source-value authentication, distinct locations, the exact Memory ledger, and ca
 endpoints. No provider-specification or source-memory-truth premise is accepted by these results.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -16,7 +22,7 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The source inventory is a proof view of the physical assembly, with no replaced rows. -/
-def sourceWitness {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] def sourceWitness {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     EnsembleWitness ((SnapshotMemoryEnsemble.inventory (p := p) source.sail.memorySnapshot).ensemble
       (PublicIO := SP1PublicIO) (afterSourceTables image source)
@@ -52,7 +58,7 @@ theorem sourceTables_spec_of_channels {image : ProgramImage} {source : Execution
   obtain ⟨id, _, rfl⟩ := List.mem_map.mp viewMem
   exact SnapshotMemoryEnsemble.view_spec source.sail.memorySnapshot id _ checked byte register ram
 
-theorem sourceTables_spec {image : ProgramImage} {source : ExecutionSnapshot}
+private theorem sourceTables_spec {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source))
     (constraints : witness.Constraints) (balanced : witness.BalancedChannels) :
     ∀ table ∈ (sourceWitness witness).tables.take (SnapshotMemoryEnsemble.inventory (p := p) source.sail.memorySnapshot).views.length,
@@ -90,7 +96,7 @@ theorem verifier_source_interactions (env : Environment (ZMod p)) :
       Operations.interactionsWith, OrderedBoundary.channel, SnapshotMemoryEnsemble.channelName,
       OrderedFinalProvider.channelName, stateChannel, byteChannel, exitChannel, circuit_norm]
   rw [Operations.interactionValuesWith, original]
-  simp only [List.map_cons, List.map_nil, Channel.eval_pushed, Channel.eval_pulled, ProvableType.eval_const]
+  simp only [List.map_cons, List.map_nil, Channel.eval_pushed, Channel.eval_pulled, ProvableType.Clean.eval_const]
 
 theorem sourceWitness_interactions {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :

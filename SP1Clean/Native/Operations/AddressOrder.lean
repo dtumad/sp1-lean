@@ -58,7 +58,8 @@ private theorem gap_iff (strict : Bool) (lower upper : ZMod p)
       rw [ZMod.val_sub (by omega),addOne]
       omega
 
-private def adjusted {F : Type} [Sub F] [One F] (strict : Bool) (gap : F) : F :=
+/-- Strict order checks the difference minus one. Non-strict order checks the difference. -/
+@[expose] def adjusted {F : Type} [Sub F] [One F] (strict : Bool) (gap : F) : F :=
   if strict then gap - 1 else gap
 
 omit [Fact (2 ^ 17 < p)] in
@@ -67,7 +68,7 @@ private theorem eval_adjusted (strict : Bool) (env : Environment (ZMod p)) (gap 
   cases strict <;> simp [adjusted, circuit_norm]
 
 /-- Select the highest differing limb and range-check its ordered difference. -/
-@[circuit_norm] def orderMain (strict : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
+@[expose, circuit_norm] def orderMain (strict : Bool) (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let sameHigh ← Gadgets.IsZeroField.circuit (input.lower[2] - input.upper[2])
   let sameMiddle ← Gadgets.IsZeroField.circuit (input.lower[1] - input.upper[1])
   let gap := ((1 : Expression (ZMod p)) - sameHigh) * (input.upper[2] - input.lower[2]) +

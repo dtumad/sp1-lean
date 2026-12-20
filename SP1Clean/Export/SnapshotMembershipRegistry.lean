@@ -1,6 +1,9 @@
-import SP1Clean.Export.SnapshotMembershipCapacity
+module
+
+public import SP1Clean.Export.SnapshotMembershipCapacity
 import SP1Clean.Export.SpatialReadLedgerRegistry
 import SP1Clean.Export.WriteSupervisorInventory
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
 
 /-! # Physical participants in the four snapshot membership protocols
 
@@ -8,23 +11,25 @@ In each address space the unique dynamic reader precedes the immutable bank. The
 source reader carries its additional gap multiplicity; the target reader is the checker.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.SnapshotMembership
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen Channels
 open WriteSourceRegistry WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 /-- Physical reader and bank positions in the ordered and spatial registries. -/
-def clientIndex (closing ram : Bool) := if closing then WriteMixedFixedResources.position (.check ram) else if ram then 1 else 0
+@[expose] def clientIndex (closing ram : Bool) := if closing then WriteMixedFixedResources.position (.check ram) else if ram then 1 else 0
 /-- The regenerated fixed-bank role selected at each endpoint. -/
-def bankRole (closing : Bool) : SnapshotClients.Role := if closing then .target else .source
+@[expose] def bankRole (closing : Bool) : SnapshotClients.Role := if closing then .target else .source
 /-- Position of the immutable bank belonging to this reader. -/
-def bankIndex (closing ram : Bool) := WriteMixedFixedResources.position ((bankRole closing).resource ram)
+@[expose] def bankIndex (closing ram : Bool) := WriteMixedFixedResources.position ((bankRole closing).resource ram)
 
-private def quiet (k : String) (c : Component F) := !(c.circuit.channels.map RawChannel.name).contains k
+private def quiet (k : String) (c : Component SP1Field) := !(c.circuit.channels.map RawChannel.name).contains k
 
-private theorem silent {ctx : InstalledAssembly.Context} {closing ram : Bool} {c : Component F}
+private theorem silent {ctx : InstalledAssembly.Context} {closing ram : Bool} {c : Component SP1Field}
     (off : quiet (name closing ram) c = true) : channel ctx closing ram ∉ c.circuit.channels := by
   intro used
   have same := List.mem_map_of_mem (f := RawChannel.name) used
@@ -35,9 +40,9 @@ private theorem silent {ctx : InstalledAssembly.Context} {closing ram : Bool} {c
 
 private def names := [name false false,name false true,name true false,name true true]
 
-private def quietAll (c : Component F) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
+private def quietAll (c : Component SP1Field) := (c.circuit.channels.map RawChannel.name).all (!names.contains ·)
 
-private theorem all_silent {ctx : InstalledAssembly.Context} {closing ram : Bool} {c : Component F}
+private theorem all_silent {ctx : InstalledAssembly.Context} {closing ram : Bool} {c : Component SP1Field}
     (off : quietAll c = true) : channel ctx closing ram ∉ c.circuit.channels := by
   intro used
   have found := List.all_eq_true.mp off _ (List.mem_map_of_mem (f := RawChannel.name) used)
@@ -91,7 +96,7 @@ private theorem fixed (ctx : InstalledAssembly.Context) (closing ram : Bool) (id
 
 private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (inside : 6 ≤ n)
     (closing ram : Bool) (nc : n ≠ clientIndex closing ram) (nb : n ≠ bankIndex closing ram)
-    {c : Component F} (atSlot : (base ctx.image ctx.source ctx.target (finish ctx)).tables[n]? = some c) :
+    {c : Component SP1Field} (atSlot : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[n]? = some c) :
     channel ctx closing ram ∉ c.circuit.channels := by
   exact supervisorCases inside atSlot
     (fun i c => i ≠ clientIndex closing ram → i ≠ bankIndex closing ram → channel ctx closing ram ∉ c.circuit.channels)
@@ -99,7 +104,7 @@ private theorem original_scope (ctx : InstalledAssembly.Context) {n : ℕ} (insi
     (fixed ctx closing ram) (fun id _ _ => all_silent (control id)) (fun i _ _ => all_silent (byte _)) nc nb
 
 private theorem early (ctx : InstalledAssembly.Context) (closing ram : Bool) (i : Fin 6) (nc : i.val ≠ clientIndex closing ram)
-    (c : Component F) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
+    (c : Component SP1Field) (located : (OrderedGaps.assembly ctx).tables[i.val]? = some c) :
     channel ctx closing ram ∉ c.circuit.channels := by
   let s := ctx.source.sail.memorySnapshot
   have head : ((OrderedGaps.assembly ctx).tables.take 6)[i.val]? = some c := by rw [List.getElem?_take_of_lt i.isLt,located]
@@ -116,7 +121,7 @@ private theorem early (ctx : InstalledAssembly.Context) (closing ram : Bool) (i 
 /-- Every physical table outside the registered reader and its bank is silent. -/
 theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (closing ram : Bool)
     (nc : n ≠ clientIndex closing ram) (nb : n ≠ bankIndex closing ram)
-    {c : Component F} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
+    {c : Component SP1Field} (located : (OrderedGaps.assembly ctx).tables[n]? = some c) :
     channel ctx closing ram ∉ c.circuit.channels := by
   by_cases inside : n < 6
   · exact early ctx closing ram ⟨n,inside⟩ nc c located
@@ -130,13 +135,13 @@ theorem outside (ctx : InstalledAssembly.Context) {n : ℕ} (closing ram : Bool)
     exact all_silent (List.all_eq_true.mp all _ obs)
   · exact all_silent rfl
 
-private theorem core_silent {ch : RawChannel F} (closing ram : Bool) (named : ch.name = name closing ram) (env : Environment F) :
+private theorem core_silent {ch : RawChannel SP1Field} (closing ram : Bool) (named : ch.name = name closing ram) (env : Environment SP1Field) :
     (LocalCore.boundaryVerifier (p := SP1Prime)).circuitOperations.interactionValuesWith ch env = [] := by
   rw [Operations.interactionValuesWith,List.map_eq_nil_iff]
   apply List.filter_eq_nil_iff.mpr
   intro a used eq
   simp only [decide_eq_true_eq] at eq
-  have seen := List.mem_map_of_mem (f := fun a : AbstractInteraction F => a.channel.name) used
+  have seen := List.mem_map_of_mem (f := fun a : AbstractInteraction SP1Field => a.channel.name) used
   change a.channel.name ∈ _ at seen
   rw [eq,named] at seen
   simp only [LocalCore.boundaryVerifier,sp1StateVerifierProgram,OrderedBoundaryVerifier.verifierProgram,
@@ -146,12 +151,12 @@ private theorem core_silent {ch : RawChannel F} (closing ram : Bool) (named : ch
 
 /-- Snapshot membership is checked in the physical tables; the public verifier has no
 membership message on any of the four private channels. -/
-theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : Environment F) :
+theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : Environment SP1Field) :
     (OrderedGaps.assembly ctx).verifierOperations.interactionValuesWith (channel ctx closing ram) env = [] := by
-  let ch : RawChannel F := channel ctx closing ram
-  let pre := preprocessing ctx.image ctx.source ctx.target (finish ctx)
-  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target (finish ctx)
-  have away (c : RawChannel F) (ne : c.name ≠ name closing ram) : c ≠ ch :=
+  let ch : RawChannel SP1Field := channel ctx closing ram
+  let pre := preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target ctx.rebasedHintQueue
+  have away (c : RawChannel SP1Field) (ne : c.name ≠ name closing ram) : c ≠ ch :=
     ne_of_apply_ne RawChannel.name (by change c.name ≠ (channel ctx closing ram).name; rw [channel_name]; exact ne)
   have core : ch ∈ HostLocalCore.registry (p := SP1Prime) ctx.image ctx.source
       (HintReadWordChip.stateChannel.toRaw :: HostFinalMemory.sourceChannels ctx.target.sail.memorySnapshot) := by
@@ -167,7 +172,7 @@ theorem verifier (ctx : InstalledAssembly.Context) (closing ram : Bool) (env : E
     · exact List.mem_of_getElem? (i := 45) rfl
     · exact List.mem_of_getElem? (i := 46) rfl
   rw [public_verifier_values ctx ch env inPre (away _ (by cases closing <;> cases ram <;> decide)) (away _ (by cases closing <;> cases ram <;> decide))]
-  change (HostObserved.ensemble ctx.image ctx.source ctx.target (finish ctx)).verifierOperations.interactionValuesWith ch env = []
+  change (HostObserved.ensemble ctx.image ctx.source ctx.target ctx.rebasedHintQueue).verifierOperations.interactionValuesWith ch env = []
   rw [HostObserved.verifier_interactions,ite_eq_right (away _ (by cases closing <;> cases ram <;> decide)).symm,List.append_nil]
   change ((SailBoundary.checker ctx.source ctx.target).install orig).verifierOperations.interactionValuesWith ch env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ orig env _ (List.mem_append_left _ (List.mem_append_left _ (List.mem_append_left _ core)))]

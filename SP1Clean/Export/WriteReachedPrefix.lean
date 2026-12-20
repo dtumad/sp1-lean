@@ -1,17 +1,22 @@
+module
+
 import SP1Clean.Export.WriteCpuVersions
-import SP1Clean.Export.WriteCpuDispatch
+public import SP1Clean.Export.WriteCpuDispatch
 
 /-! # Physical WRITE reads on the actual source-rooted paired Sail and host replay -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 
 /-- The grounded step and frame facts already established at positions strictly before a
 cut. This induction invariant has no obligation concerning the current step or later steps. -/
-def PrefixSteps (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : Nat) : Prop :=
+@[expose] def PrefixSteps (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) (n : Nat) : Prop :=
   ∀ i : Fin c.rows.length, i.val < n →
     let traj := c.trajectory valid
     let program := image.toGuestProgram valid
@@ -65,8 +70,7 @@ private theorem sail_byte {paths : MemoryPaths} {time : Nat} {s : SailState}
   have value : ramWord64? s cell.baseAddr = some word := eq.symm.trans found
   let index : Fin 8 := ⟨address % 8,Nat.mod_lt _ (by decide)⟩
   have actual := byte_of_ramWord64?_eq_some value index
-  have packed (v : BitVec 64) (i : Fin 8) : (wordBytes v)[i] = v.extractLsb' (8 * i.val) 8 := by fin_cases i <;> rfl
-  rw [packed,RamCell.baseAddr_toNat,key,show address / 8 * 8 + index.val = address by dsimp [index]; omega] at actual
+  rw [Word.getElem_toBytes,RamCell.baseAddr_toNat,key,show address / 8 * 8 + index.val = address by dsimp [index]; omega] at actual
   exact actual
 
 /-- At an actual WRITE, successful prefix grounding gives the interpreter's literal x12 and
@@ -75,7 +79,7 @@ theorem RealizedMemoryReplay.sail_write_buffer {w : EnsembleWitness (native imag
     (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
     (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
+    {i : Fin c.ordered.length} {d : Dispatch SP1Field} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
     ∃ current bytes, c.pairedTrajectory valid i.val = some current ∧ paths.writeBytes? image source d = some bytes ∧
       current.sail.get_reg? 12 = some d.request.header.length.toBitVec64 ∧
@@ -103,7 +107,7 @@ theorem RealizedMemoryReplay.sail_write_execution {w : EnsembleWitness (native i
     (replay : RealizedMemoryReplay w paths) (inputs : ReplayInputs w) (coverage : DispatchReadCoverage w)
     (authentic : ReceiptsAuthentic w paths)
     (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid)
-    {i : Fin c.ordered.length} {d : Dispatch F} (physical : d ∈ physicalDispatches (observed w))
+    {i : Fin c.ordered.length} {d : Dispatch SP1Field} (physical : d ∈ physicalDispatches (observed w))
     (position : DispatchAt c i d) (earlier : PrefixSteps c valid i.val) :
     ∃ current bytes, c.pairedTrajectory valid i.val = some current ∧ paths.writeBytes? image source d = some bytes ∧
       ∀ effect, current.host.executeKind (FormalModel.Shard.policy SP1Prime image) (.ofSail current.sail) .write

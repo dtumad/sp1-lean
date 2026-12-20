@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootInstructionCapacity
-import SP1Clean.Export.BootByteCapacity
-import SP1Clean.Export.BootControlRows
+module
+
+public import SP1Clean.Export.BootInstructionCapacity
+public import SP1Clean.Export.BootByteCapacity
+public import SP1Clean.Export.BootControlRows
 
 /-! # Instruction, control and lookup-provider tables in the boot proof
 
@@ -8,9 +10,12 @@ A single physical registry supplies the component, row position and public heigh
 each arithmetic block. Its slots refer to the same tables used by the native ledgers.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTableRows
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 
 /-- A registered instruction, Byte/Range provider or refresh and host control table. -/
 inductive Family where
@@ -19,26 +24,26 @@ inductive Family where
   | control (id : BootControlRows.Kind)
 
 /-- The physical registry in the order of the submitted table arrays. -/
-def families : List Family :=
+@[expose] def families : List Family :=
   InstructionChipId.all.map .instruction ++ (List.finRange 23).map .byteProvider ++ BootControlRows.all.map .control
 
 theorem mem_families (f : Family) : f ∈ families := by
   cases f <;> simp [families,InstructionChipId.mem_all]
 
 /-- The original installed component, including any additional publications. -/
-def component : Family → Component Fp
+@[expose] def component : Family → Component SP1Field
   | .instruction id => BootInstructionRows.component id
   | .byteProvider j => BootByteRows.component j
   | .control id => BootControlRows.component id
 
 /-- Typed position in the complete assembly at any choice of private endpoint. -/
-def slot (ctx : InstalledAssembly.Context) : (f : Family) → TableSlot (Payload.assembly ctx).tables (component f)
+@[expose] def slot (ctx : InstalledAssembly.Context) : (f : Family) → TableSlot (Payload.assembly ctx).tables (component f)
   | .instruction id => BootInstructionRows.slot ctx id
   | .byteProvider j => BootByteRows.slot ctx j
   | .control id => BootControlRows.slot ctx id
 
 /-- Position in the opening before its first reconstructed provider. -/
-def position : Family → Fin 86
+@[expose] def position : Family → Fin 86
   | .instruction id => ⟨WriteSourceRegistry.position (.ordinary id),by
       have small : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
       change 7 + InstructionChipId.all.idxOf id < 86
@@ -50,7 +55,7 @@ theorem slot_position (ctx : InstalledAssembly.Context) (f : Family) : (slot ctx
   cases f <;> rfl
 
 /-- Public capacities for the release theorem. -/
-def releaseCapacity (c : BootClaim) : Family → Nat
+@[expose] def releaseCapacity (c : BootClaim) : Family → Nat
   | .instruction _ => WitnessGeneration.demandHeight c.limits.events
   | .byteProvider j => BootByteRows.releaseHeight j
   | .control id => BootControlRows.releaseHeight c.limits id
@@ -64,7 +69,7 @@ theorem compiled_opening_fits {c : BootClaim} {hs : List Bytes} {w : OpenedWitne
   | control id => exact BootControlRows.compiled_opening_fits preset built id
 
 /-- Local predicates that still require native verification at the chosen physical slots. -/
-def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (ids : List Family := families) :=
+@[expose] def remaining (ctx : InstalledAssembly.Context) (w : EnsembleWitness (Payload.assembly ctx)) (ids : List Family := families) :=
   EnsembleCheck.exceptTables (BootProviderRows.remaining ctx w) (ids.map fun f => (slot ctx f).table w)
 
 /-- The native boot verifier can delegate the registered local checks to one Clean assertion,

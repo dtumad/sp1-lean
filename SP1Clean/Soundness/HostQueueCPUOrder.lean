@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostHintQueueHistory
+module
+
+public import SP1Clean.Soundness.HostHintQueueHistory
 import SP1ToMathlib.ListChronology
 
 /-! # Queue history in CPU event order
@@ -10,6 +12,10 @@ This uses the extended witness's own balance; it does not project away host Memo
 assume successful host replay. WRITE/hook queue edges are outside the present handler registry.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostQueueCPUOrder
 
 open Circuit Air.Flat Semantics HostHintQueue HostQueueOrder HostHintReadLocal NativeCore
@@ -18,12 +24,12 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
 /-- The complete handoff read from the same physical queue-handler row. -/
-def call (row : Row (p := p)) : HostCallChip.Message (ZMod p) :=
+@[expose] def call (row : Row (p := p)) : HostCallChip.Message (ZMod p) :=
   match row.1 with
   | none => (HostHintReadCoverage.input row.2).call
   | some _ => (valueFromOffset HostHintLengthChip.Inputs 0 row.2).call
 
-def eventTime (row : Row (p := p)) : ℕ := time (edge row).2
+@[expose] def eventTime (row : Row (p := p)) : ℕ := time (edge row).2
 
 private theorem read_edge (env : Environment (ZMod p)) :
     edge (none, env) = ((HostHintReadCoverage.input env).previous, (HostHintReadCoverage.input env).next) := rfl
@@ -193,7 +199,7 @@ theorem clocks_sublist
   exact List.mem_map.mpr ⟨.syscall (HostCallLedger.input env), cpuExhaustive.mem_iff.mpr physical, clock⟩
 
 /-- Queue events selected by an actual CPU prefix, preserving the queue path's physical rows. -/
-noncomputable def beforeCPU (data : ProverData (ZMod p)) (prior : List (ExecutionRow p))
+@[expose] noncomputable def beforeCPU (data : ProverData (ZMod p)) (prior : List (ExecutionRow p))
     (path : List (Row (p := p))) : List (Row (p := p)) :=
   path.filter (fun row => decide (eventTime row ∈ prior.map (fun cpu => StateMsg.timeNat (cpu.edge data).1)))
 
@@ -235,7 +241,7 @@ theorem current_at_cpu (data : ProverData (ZMod p))
 
 /-- Before each queue syscall, its current bytes/frontier are determined by queue events in the
 preceding CPU prefix. This does not assume or assert that the complete host replay succeeds. -/
-def CurrentQueues (data : ProverData (ZMod p)) (hints : List Bytes) (upper : HintQueue.Store)
+@[expose] def CurrentQueues (data : ProverData (ZMod p)) (hints : List Bytes) (upper : HintQueue.Store)
     (cpu : List (ExecutionRow p)) (path : List (Row (p := p))) : Prop :=
   ∀ prior event rest, cpu = prior ++ event :: rest →
     ∀ row ∈ path, StateMsg.timeNat (event.edge data).1 = eventTime row →
@@ -243,7 +249,7 @@ def CurrentQueues (data : ProverData (ZMod p)) (hints : List Bytes) (upper : Hin
         HintQueue.replay? ((beforeCPU data prior path).map HostQueueHistory.event) hints = some current ∧
         (edge row).1.Binds store current
 
-theorem currentQueues_of_order (data : ProverData (ZMod p))
+private theorem currentQueues_of_order (data : ProverData (ZMod p))
     {hints : List Bytes} {final : State (ZMod p)} {upper : HintQueue.Store}
     {path : List (Row (p := p))} {cpu : List (ExecutionRow p)}
     (history : HostHintQueueHistory.History hints final upper path)

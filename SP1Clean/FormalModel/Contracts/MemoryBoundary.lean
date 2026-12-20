@@ -43,7 +43,7 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Authentication also preserves the caller's semantic query address. This clause lets a
 composed row constructor choose its ordered key before executing the provider's witnesses. -/
-def InitialAtSpec (image : ProgramImage) (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def InitialAtSpec (image : ProgramImage) (query : ℕ) (message : MemoryMsg (ZMod p)) : Prop :=
   InitialSpec image message ∧ Word.toNat (address message) = query
 
 theorem InitialSpec.canonical {image : ProgramImage} {message : MemoryMsg (ZMod p)}

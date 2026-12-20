@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShardCommitmentChain
-import SP1Clean.FormalModel.Contracts.StockExecutionChain
+module
+
+public import SP1Clean.Export.ShardCommitmentChain
+public import SP1Clean.FormalModel.Contracts.StockExecutionChain
 
 /-! # Native execution endpoints in released Core records
 
@@ -8,38 +10,40 @@ cumulative exit code, including on empty shards following that HALT. Both come f
 the same authenticated host endpoints. PC and timestamp use the released limb orders.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockExecutionChain
-open InstalledAssembly (Context LocalStatement Fp)
+open InstalledAssembly (Context LocalStatement)
 
 /-- The three PC limbs in the verifying key and shard proof. -/
-def corePc (pc : BitVec 64) : SP1Word48 Fp :=
-  let word := Semantics.bitVecToWord (p := SP1Prime) pc
+@[expose] def corePc (pc : BitVec 64) : SP1Word48 SP1Field :=
+  let word := Word.ofBitVec64 (p := SP1Prime) pc
   #v[word[0],word[1],word[2]]
 
-private def coreClock (n : Nat) : SP1Timestamp Fp :=
+private def coreClock (n : Nat) : SP1Timestamp SP1Field :=
   #v[(n / 2^32 % 2^16 : Nat), (n / 2^24 % 2^8 : Nat), (n / 2^16 % 2^8 : Nat), (n % 2^16 : Nat)]
 
 private theorem clock_value (n : Nat) (bound : n < 2^48) : (coreClock n).toNat = n := by
   have limb (k : Nat) {d : Nat} (pos : 0 < d) (small : d ≤ SP1Prime) :
-      ((k % d : Nat) : Fp).val = k % d := ZMod.val_natCast_of_lt ((Nat.mod_lt _ pos).trans_le small)
+      ((k % d : Nat) : SP1Field).val = k % d := ZMod.val_natCast_of_lt ((Nat.mod_lt _ pos).trans_le small)
   simp [SP1Timestamp.toNat, coreClock, limb _ (by decide : 0 < 65536) (by decide),
     limb _ (by decide : 0 < 256) (by decide)]
   omega
 
 /-- Project a complete state to the three fields checked at a Core shard cut. -/
-def coreCoordinates (s : ExecutionState) : Coordinates Fp :=
-  ⟨corePc ((s.sail.regs.get? LeanRV64D.Register.PC).getD 0), coreClock s.clock, ((s.host.exitCode.getD 0).toNat : Fp)⟩
+def coreCoordinates (s : ExecutionState) : Coordinates SP1Field :=
+  ⟨corePc ((s.sail.regs.get? LeanRV64D.Register.PC).getD 0), coreClock s.clock, ((s.host.exitCode.getD 0).toNat : SP1Field)⟩
 
 /-- Read the same projection directly from a finite snapshot without constructing the Sail RAM map. -/
-def snapshotCoordinates (s : ExecutionSnapshot) : Coordinates Fp :=
-  ⟨corePc s.pc, coreClock s.clock, ((s.host.exitCode.getD 0).toNat : Fp)⟩
+def snapshotCoordinates (s : ExecutionSnapshot) : Coordinates SP1Field :=
+  ⟨corePc s.pc, coreClock s.clock, ((s.host.exitCode.getD 0).toNat : SP1Field)⟩
 
 private theorem snapshotCoordinates_eq (s : ExecutionSnapshot) : snapshotCoordinates s = coreCoordinates s.realize := rfl
 
 /-- Populate the Core execution fields on the same records used for commitment publication. -/
-def withCoordinates (base : LocalStatement → SP1PublicValues Fp) (s : LocalStatement) : SP1PublicValues Fp :=
+@[expose] def withCoordinates (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
   let src := snapshotCoordinates s.context.source
   let dst := snapshotCoordinates s.context.target
   { base s with pc_start := src.pc, initial_timestamp := src.timestamp, prev_exit_code := src.exitCode
@@ -47,7 +51,7 @@ def withCoordinates (base : LocalStatement → SP1PublicValues Fp) (s : LocalSta
                 is_first_execution_shard := if s.context.source.clock = 1 ∧ s.context.target.clock ≠ 1 then 1 else 0 }
 
 private theorem valid_record {s : LocalStatement} {es : List ExecutionEvent} (facts : ExecutionFacts s.context s.header es)
-    (base : LocalStatement → SP1PublicValues Fp) :
+    (base : LocalStatement → SP1PublicValues SP1Field) :
     localValid (withExecutionBit (withCoordinates base) s) = true := by
   have timestampEq : coreClock s.context.source.clock = coreClock s.context.target.clock ↔
       s.context.source.clock = s.context.target.clock := by
@@ -77,13 +81,13 @@ private theorem valid_record {s : LocalStatement} {es : List ExecutionEvent} (fa
 
 private theorem timestampHalves (s : ExecutionSnapshot) (small : s.clock < 2^48) :
     clockHalves (snapshotCoordinates s).timestamp =
-      (((s.clock / 2^24 : Nat) : Fp), ((s.clock % 2^24 : Nat) : Fp)) := by
+      (((s.clock / 2^24 : Nat) : SP1Field), ((s.clock % 2^24 : Nat) : SP1Field)) := by
   let n := s.clock
   change n < 2^48 at small
   have hi : n / 2^24 % 2^8 + 2^8 * (n / 2^32 % 2^16) = n / 2^24 := by omega
   have lo : n % 2^16 + 2^16 * (n / 2^16 % 2^8) = n % 2^24 := by omega
-  have h := congrArg (fun k : Nat => (k : Fp)) hi
-  have l := congrArg (fun k : Nat => (k : Fp)) lo
+  have h := congrArg (fun k : Nat => (k : SP1Field)) hi
+  have l := congrArg (fun k : Nat => (k : SP1Field)) lo
   push_cast at h l
   exact Prod.ext h l
 
@@ -100,7 +104,7 @@ private theorem clockSumNeOne (s : ExecutionSnapshot) (small : s.clock < 2^48)
     let t := clockHalves (snapshotCoordinates s).timestamp
     t.1 + t.2 - 1 ≠ 0 := by
   rw [timestampHalves s small]
-  change ((s.clock/2^24 : Nat) : Fp) + ((s.clock%2^24 : Nat) : Fp) - 1 ≠ 0
+  change ((s.clock/2^24 : Nat) : SP1Field) + ((s.clock%2^24 : Nat) : SP1Field) - 1 ≠ 0
   have total : s.clock / 2^24 + s.clock % 2^24 < SP1Prime := by
     have : 2*2^24 < SP1Prime := by decide
     omega
@@ -121,7 +125,7 @@ private theorem ticks_multiple (es : List ExecutionEvent) : (es.map ExecutionEve
 /-- Every verified native execution shard supplies the timestamps and auxiliaries accepted by
 the released public-values AIR, including empty shards and crossings of a 24-bit boundary. -/
 theorem timestampAir_of_execution {s : LocalStatement} {es : List ExecutionEvent}
-    (facts : ExecutionFacts s.context s.header es) (base : LocalStatement → SP1PublicValues Fp) :
+    (facts : ExecutionFacts s.context s.header es) (base : LocalStatement → SP1PublicValues SP1Field) :
     timestampAir (finalizeTimestamps (withExecutionBit (withCoordinates base) s)) = true := by
   let src := s.context.source
   let dst := s.context.target
@@ -131,7 +135,7 @@ theorem timestampAir_of_execution {s : LocalStatement} {es : List ExecutionEvent
       src.clock = dst.clock := by
     constructor
     · intro halves
-      have sizes := congrArg (fun t : Fp × Fp => (t.1.val,t.2.val)) halves
+      have sizes := congrArg (fun t : SP1Field × SP1Field => (t.1.val,t.2.val)) halves
       change ((_,_) : Nat × Nat) = (_,_) at sizes
       rw [clockValues dst right,clockValues src left] at sizes
       obtain ⟨hi,lo⟩ := Prod.mk.inj sizes
@@ -162,7 +166,7 @@ theorem timestampAir_of_execution {s : LocalStatement} {es : List ExecutionEvent
 
 private theorem scan_native {image : ProgramImage} {banks : CommitmentStatement} {source target : ExecutionSnapshot}
     {shards : List LocalStatement} (accepted : AcceptedChain image banks source shards target)
-    (base : LocalStatement → SP1PublicValues Fp) (seen : Bool) :
+    (base : LocalStatement → SP1PublicValues SP1Field) (seen : Bool) :
     let records := FormalModel.StockCommitmentChain.attach banks seen (shards.map (withExecutionBit (withCoordinates base)))
     scan (coreCoordinates source.realize) records = some (coreCoordinates target.realize) := by
   induction shards generalizing source seen with
@@ -184,7 +188,7 @@ private theorem scan_native {image : ProgramImage} {banks : CommitmentStatement}
 
 private theorem first_count {image : ProgramImage} {banks : CommitmentStatement} {source target : ExecutionSnapshot}
     {shards : List LocalStatement} (accepted : AcceptedChain image banks source shards target)
-    (base : LocalStatement → SP1PublicValues Fp) (seen : Bool) (started : 1 ≤ source.clock) :
+    (base : LocalStatement → SP1PublicValues SP1Field) (seen : Bool) (started : 1 ≤ source.clock) :
     let records := FormalModel.StockCommitmentChain.attach banks seen (shards.map (withExecutionBit (withCoordinates base)))
     firstCount records + (if target.clock = 1 then 1 else 0) = if source.clock = 1 then 1 else 0 := by
   induction shards generalizing source seen with
@@ -202,11 +206,11 @@ private theorem first_count {image : ProgramImage} {banks : CommitmentStatement}
     let records := FormalModel.StockCommitmentChain.attach banks (seen || s.header.is_execution_shard == 1)
       (rest.map (withExecutionBit (withCoordinates base)))
     change firstCount records + _ = _ at suffix
-    have head (v : SP1PublicValues Fp) (vs : List (SP1PublicValues Fp)) :
+    have head (v : SP1PublicValues SP1Field) (vs : List (SP1PublicValues SP1Field)) :
         firstCount (v :: vs) = firstCount vs + (if v.is_first_execution_shard = 1 then 1 else 0) := by
       by_cases flag : v.is_first_execution_shard = 1 <;> simp [firstCount, flag]
     simp only [List.map_cons, FormalModel.StockCommitmentChain.attach, head]
-    change firstCount records + (if (if s.context.source.clock = 1 ∧ s.context.target.clock ≠ 1 then (1 : Fp) else 0) = 1
+    change firstCount records + (if (if s.context.source.clock = 1 ∧ s.context.target.clock ≠ 1 then (1 : SP1Field) else 0) = 1
       then 1 else 0) + _ = _
     rw [same]
     by_cases first : s.context.source.clock = 1 <;> by_cases last : s.context.target.clock = 1 <;>
@@ -216,18 +220,18 @@ private theorem first_count {image : ProgramImage} {banks : CommitmentStatement}
 actual realized endpoints, even when the first or last shard is empty. -/
 theorem AcceptedChain.core_coordinates {image : ProgramImage} {banks : CommitmentStatement}
     {source target : ExecutionSnapshot} {shards : List LocalStatement}
-    (accepted : AcceptedChain image banks source shards target) (base : LocalStatement → SP1PublicValues Fp) :
+    (accepted : AcceptedChain image banks source shards target) (base : LocalStatement → SP1PublicValues SP1Field) :
     scan (coreCoordinates source.realize) (coreCommitments banks shards (withCoordinates base)) =
       some (coreCoordinates target.realize) := scan_native accepted base false
 
 /-- Check every submitted coordinate pair against its native source and target. Comparing the
 two lists also checks their lengths, including duplicate identity cuts. -/
-def opensCoordinates (shards : List LocalStatement) (records : List (SP1PublicValues Fp)) : Bool :=
+@[expose] def opensCoordinates (shards : List LocalStatement) (records : List (SP1PublicValues SP1Field)) : Bool :=
   shards.map (fun s => (snapshotCoordinates s.context.source, snapshotCoordinates s.context.target)) ==
     records.map (fun v => (incoming v, outgoing v))
 
 private theorem opens_attach {banks : CommitmentStatement} (shards : List LocalStatement)
-    (base : LocalStatement → SP1PublicValues Fp) (seen : Bool) :
+    (base : LocalStatement → SP1PublicValues SP1Field) (seen : Bool) :
     opensCoordinates shards
       (FormalModel.StockCommitmentChain.attach banks seen (shards.map (withExecutionBit (withCoordinates base)))) = true := by
   induction shards generalizing seen with
@@ -239,23 +243,23 @@ private theorem opens_attach {banks : CommitmentStatement} (shards : List LocalS
 
 /-- The shared submitted field arrays must pass the Core loops and open the native endpoints.
 The commitments may be published according to any schedule accepted by Core. -/
-def checkCoreOpenings (layout : SP1PublicValuesLayout) (entry : SP1Word48 Fp) (experimental : Bool)
+@[expose] def checkCoreOpenings (layout : SP1PublicValuesLayout) (entry : SP1Word48 SP1Field) (experimental : Bool)
     (banks : CommitmentStatement) (shards : List LocalStatement) (tapes : List (List ExecutionEvent))
-    (raw : List (Array Fp)) : Bool :=
+    (raw : List (Array SP1Field)) : Bool :=
   (raw.mapM (SP1PublicValues.decode? layout)).any fun records =>
     opensCoordinates shards records && checkRecords entry experimental records && FormalModel.StockCommitmentChain.check banks tapes records
 
 /-- An opening identifies both coordinates of each submitted record with that native shard's
 finite snapshots. The shared decoding fixes the order, lengths and commitment stream. -/
-theorem checkCoreOpenings_iff (layout : SP1PublicValuesLayout) (entry : SP1Word48 Fp) (experimental : Bool)
+theorem checkCoreOpenings_iff (layout : SP1PublicValuesLayout) (entry : SP1Word48 SP1Field) (experimental : Bool)
     (banks : CommitmentStatement) (shards : List LocalStatement) (tapes : List (List ExecutionEvent))
-    (raw : List (Array Fp)) :
+    (raw : List (Array SP1Field)) :
     checkCoreOpenings layout entry experimental banks shards tapes raw = true ↔ ∃ records,
       raw.mapM (SP1PublicValues.decode? layout) = some records ∧
       List.Forall₂ (fun (s : LocalStatement) v => snapshotCoordinates s.context.source = incoming v ∧
         snapshotCoordinates s.context.target = outgoing v) shards records ∧
       checkRecords entry experimental records = true ∧ FormalModel.StockCommitmentChain.check banks tapes records = true := by
-  have opens (records : List (SP1PublicValues Fp)) : opensCoordinates shards records = true ↔
+  have opens (records : List (SP1PublicValues SP1Field)) : opensCoordinates shards records = true ↔
       List.Forall₂ (fun (s : LocalStatement) v => snapshotCoordinates s.context.source = incoming v ∧
         snapshotCoordinates s.context.target = outgoing v) shards records := by
     simp only [opensCoordinates, beq_iff_eq]
@@ -270,7 +274,7 @@ nonzero guest status through any subsequent empty shards. -/
 theorem AcceptedChain.check_boot_coordinates {image : ProgramImage} {banks : CommitmentStatement}
     {source target : ExecutionSnapshot} {shards : List LocalStatement} {input : HostInputs} {exit : BitVec 32}
     (accepted : AcceptedChain image banks source shards target) (begins : source.realize = image.executionBoot input)
-    (stopped : target.host.exitCode = some exit) (base : LocalStatement → SP1PublicValues Fp) (experimental : Bool) :
+    (stopped : target.host.exitCode = some exit) (base : LocalStatement → SP1PublicValues SP1Field) (experimental : Bool) :
     check (corePc image.entry) experimental (coreCommitments banks shards (withCoordinates base)) =
       (experimental || exit.toNat == 0) := by
   obtain ⟨tapes, _, trace, _⟩ := accepted.soundness
@@ -284,7 +288,7 @@ theorem AcceptedChain.check_boot_coordinates {image : ProgramImage} {banks : Com
   have small : exit.toNat < SP1Prime := by
     rw [← operand, BitVec.toNat_setWidth, Nat.mod_eq_of_lt bound.2]
     exact bound.1
-  have code : ((exit.toNat : Fp) = 0) ↔ exit.toNat = 0 := by
+  have code : ((exit.toNat : SP1Field) = 0) ↔ exit.toNat = 0 := by
     refine ⟨fun eq => ?_, fun eq => by rw [eq, Nat.cast_zero]⟩
     simpa [ZMod.val_natCast_of_lt small] using congrArg ZMod.val eq
   have startClk : source.clock = 1 := congrArg ExecutionState.clock begins
@@ -300,13 +304,13 @@ theorem AcceptedChain.check_boot_coordinates {image : ProgramImage} {banks : Com
     rw [begins]
     change Coordinates.mk (corePc ((image.initialSailState.regs.get? LeanRV64D.Register.PC).getD 0)) _ _ = _
     rw [image.initialSailState_pc]
-    change Coordinates.mk (corePc image.entry) (coreClock 1) ((0 : Nat) : Fp) = boot (corePc image.entry)
+    change Coordinates.mk (corePc image.entry) (coreClock 1) ((0 : Nat) : SP1Field) = boot (corePc image.entry)
     simp [coreClock, boot]
   have scanEq := accepted.core_coordinates base
   rw [bootEq] at scanEq
   have haltWord : corePc haltPc = #v[1,0,0] := by decide
   have endCode : target.realize.host.exitCode = some exit := stopped
-  have exitEq : (((exit.toNat : Fp) == 0) = (exit.toNat == 0)) := by
+  have exitEq : (((exit.toNat : SP1Field) == 0) = (exit.toNat == 0)) := by
     apply Bool.eq_iff_iff.mpr
     simpa only [beq_iff_eq] using code
   simp [check, unique, scanEq, coreCoordinates, parked, haltWord, endCode, exitEq]
@@ -317,7 +321,7 @@ theorem compile_partition_core_execution (ctx : Context) (events : List Executio
     (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {input : HostInputs} {exit : BitVec 32}
     (begins : ctx.source.realize = ctx.image.executionBoot input) (stopped : ctx.target.host.exitCode = some exit)
-    (base : LocalStatement → SP1PublicValues Fp) (experimental : Bool) :
+    (base : LocalStatement → SP1PublicValues SP1Field) (experimental : Bool) :
     ∃ shards, compilePartition? ctx events cuts = some shards ∧
       AcceptedChain ctx.image ctx.commitments ctx.source shards ctx.target ∧
       (sp1Machine SP1Prime ctx.image).Trace ctx.source.realize events ctx.target.realize ∧

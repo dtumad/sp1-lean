@@ -36,8 +36,6 @@ namespace SP1Clean.SailDecode
 
 open Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 
-set_option linter.unusedSimpArgs false
-
 /-- Keep the decoder's large continuation folded while exposing a bind rewrite. -/
 theorem free_bind_eq_bind {α β : Type} (m : SailM α) (f : α → SailM β) :
     FreeM.bind m f = m >>= f := rfl
@@ -71,10 +69,9 @@ theorem ceZicfilp_bind_apply {α : Type} (s : SailState) (hs : s.isInitialized)
     simp only [BitVec.toNat_ofNat] at h2 ⊢
     omega
   show (runSail ((currentlyEnabled extension.Ext_Zicfilp >>= k) : SailM α)) s = (runSail (k false)) s
-  simp only [andM, orM, toBool, currentlyEnabled.eq_def, get_xLPE, hartSupports.eq_def, _get_Seccfg_MLPE,
+  simp only [andM, toBool, currentlyEnabled.eq_def, get_xLPE, hartSupports.eq_def, _get_Seccfg_MLPE,
     bool_bit_backwards, pure_bind, bind_assoc,
-    run_readReg_bind_of_isInitialized s _ hs, hpriv', hmlpe,
-    Bool.true_and, Bool.and_false, Bool.false_and, ite_false]
+    run_readReg_bind_of_isInitialized s _ hs, hpriv', hmlpe]
   rfl
 
 /-! ## The concrete ECALL walk -/
@@ -113,8 +110,8 @@ theorem ceM_apply (s : SailState) (hs : s.isInitialized)
     (hmisa : _get_Misa_M (s.regs.get Register.misa (hs Register.misa)) = 1#1) :
     runSail (currentlyEnabled extension.Ext_M) s = EStateM.Result.ok true s := by
   show (runSail (currentlyEnabled extension.Ext_M)) s = .ok true s
-  simp only [andM, orM, toBool, currentlyEnabled.eq_def, hartSupports.eq_def, pure_bind, bind_assoc,
-    run_readReg_bind_of_isInitialized s _ hs, hmisa, Bool.true_and, beq_self_eq_true]
+  simp only [andM, toBool, currentlyEnabled.eq_def, hartSupports.eq_def, pure_bind,
+    run_readReg_bind_of_isInitialized s _ hs, hmisa, beq_self_eq_true]
   rfl
 
 /-- `currentlyEnabled Ext_Zmmul` reduces to `currentlyEnabled Ext_M` (`hartSupports Ext_Zmmul` is a
@@ -123,8 +120,8 @@ theorem ceZmmul_apply (s : SailState) (hs : s.isInitialized)
     (hmisa : _get_Misa_M (s.regs.get Register.misa (hs Register.misa)) = 1#1) :
     runSail (currentlyEnabled extension.Ext_Zmmul) s = EStateM.Result.ok true s := by
   show (runSail (currentlyEnabled extension.Ext_Zmmul)) s = .ok true s
-  simp only [andM, orM, toBool, currentlyEnabled.eq_def, hartSupports.eq_def, pure_bind, bind_assoc,
-    run_readReg_bind_of_isInitialized s _ hs, hmisa, Bool.true_and, Bool.false_or,
+  simp only [andM, orM, toBool, currentlyEnabled.eq_def, hartSupports.eq_def, pure_bind,
+    run_readReg_bind_of_isInitialized s _ hs, hmisa,
     beq_self_eq_true]
   rfl
 

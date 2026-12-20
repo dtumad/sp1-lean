@@ -22,6 +22,8 @@ adapter columns. `advance` is the four-way flag-dispatched transition. -/
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.ShiftRightSail
 
@@ -109,8 +111,9 @@ theorem execute_SHIFTIWOP_pure_srliw (x y : BitVec 64) :
     Advance.execute_SHIFTIWOP_pure x (y.setWidth 5) sopw.SRLIW = RV64.srlw y x := by
   simp only [Advance.execute_SHIFTIWOP_pure, RV64.srlw, sign_extend,
     Sail.BitVec.signExtend, Sail.shift_bits_right, Sail.BitVec.extractLsb]
-  congr 2
-  all_goals bv_decide
+  rw [BitVec.extractLsb'_extractLsb'_of_le (show 0 + 5 ≤ 32 by decide),
+    BitVec.setWidth_eq_extractLsb' (show 5 ≤ 64 by decide)]
+  rfl
 
 /-- The five-bit Sail `SRAIW` pure part agrees with the chip's shared word arithmetic-right shift. -/
 theorem execute_SHIFTIWOP_pure_sraiw (x y : BitVec 64) :
@@ -372,6 +375,6 @@ adapter register read-backs `op_b_memory.prev_value`/`op_c_memory.prev_value`. -
      (cols.is_sra = 1 ∧ cols.is_srl = 0 ∧ cols.is_srlw = 0 ∧ cols.is_sraw = 0) ∨
      (cols.is_srlw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_sraw = 0) ∨
      (cols.is_sraw = 1 ∧ cols.is_srl = 0 ∧ cols.is_sra = 0 ∧ cols.is_srlw = 0))
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.ShiftRightChip

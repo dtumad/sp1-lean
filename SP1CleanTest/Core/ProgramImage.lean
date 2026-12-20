@@ -1,12 +1,17 @@
-import SP1Clean.Semantics.Execution.Boot
+module
+
+meta import SP1Clean.Semantics.Execution.Boot
+public import SP1Clean.Semantics.Execution.Boot
 
 /-! # Finite program-image validation regressions -/
+
+public section
 
 namespace SP1CleanTest.Core.ProgramImage
 
 open SP1Clean.Semantics
 
-private def image : ProgramImage :=
+def image : ProgramImage :=
   ⟨[(65536, 0x00000073)], 65536, [(65536, 0x73), (65540, 42)]⟩
 
 example : image.check.isSome = true := by native_decide
@@ -17,7 +22,7 @@ private theorem image_valid : image.Valid := by native_decide
 registers. -/
 theorem checkedImage_boot :
     SP1Clean.Semantics.SailConfigured image.initialSailState ∧
-      SP1Clean.Semantics.RomLoaded (image.toGuestProgram image_valid) image.initialSailState ∧
+      SP1Clean.Semantics.RomLoaded (image.toGuestProgram (by exact image_valid)) image.initialSailState ∧
       SP1Clean.Machine.RegistersZero image.initialSailState :=
   ⟨image.initialSailState_configured, image.initialSailState_romLoaded image_valid,
     image.initialSailState_registersZero⟩

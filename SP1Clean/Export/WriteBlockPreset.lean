@@ -1,5 +1,9 @@
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.WriteBlockCapacity
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.WriteBlockCapacity
+import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Full physical WRITE block matching at the fixed-provider preset
 
@@ -8,6 +12,10 @@ allocation table. The two endpoints pay for the fixed block source, including th
 request left at the target by every consumed hook reply. These charges bound all occurrences
 before applying Clean's signed-to-matching theorem.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation WriteEffects WriteEffects.Witness
@@ -68,12 +76,12 @@ theorem fixedProviderPreset_write_blocks_fit {ctx : Context} {events : List Exec
     (run : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE fixedProviderPreset) (readers : Readers)
     {entries : List Witness.Entry} (collected : Witness.native? ctx.image ctx.source events readers = some entries)
-    {placements words fixed : Table Fp}
+    {placements words fixed : Table SP1Field}
     (checked : Witness.CombinedBlocksChecked ctx.source.host ctx.target.host
       (entries.flatMap (Witness.Entry.placementGroups (.fromEndpoints ctx.source.host ctx.target.host))).length
       (Witness.inputs entries).words.length placements words fixed) :
     let ledger := placements.interactionsWith blockChannel.toRaw ++ words.interactionsWith blockChannel.toRaw ++ fixed.interactionsWith blockChannel.toRaw
-    ledger.length ≤ 7*2^27 ∧ (Balance.logUp (F := Fp)).fits ledger.length = true ∧ BalancedInteractions ledger := by
+    ledger.length ≤ 7*2^27 ∧ (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger := by
   let native := run.mono (nativeBounds preset)
   obtain ⟨actual,built,_,observed,_⟩ := native_inputs native readers
   cases Option.some.inj (collected.symm.trans built)
@@ -89,7 +97,7 @@ theorem fixedProviderPreset_write_blocks_fit {ctx : Context} {events : List Exec
   intro ledger
   have total : ledger.length ≤ 7*2^27 := by rw [show ledger.length = _ from checked.occurrences]; omega
   have below := total.trans_lt (show 7*2^27 < SP1Prime by decide)
-  have fit : (Balance.logUp (F := Fp)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simpa only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n] using below
   exact ⟨total,fit,Balance.logUp.balancedInteractions_of_balanced ledger fit checked.signed⟩
 

@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.CoreRowTransport
-import SP1Clean.Soundness.CoreExecutionEvents
-import SP1Clean.Semantics.Execution.ExecutionReplay
+module
+
+public import SP1Clean.Soundness.CoreRowTransport
+public import SP1Clean.Soundness.CoreExecutionEvents
+public import SP1Clean.Semantics.Execution.ExecutionReplay
+public import SP1Clean.Semantics.Transition.EventTime
 
 /-! # Stateful replay shared by complete execution carriers
 
@@ -9,6 +12,10 @@ state; alignment and additional host Memory touches leave the tape unchanged. Th
 agrees with the semantic event timeline, including the administrative extension beyond the tape.
 These identities do not assume that replay succeeds.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.NativeCore
 
@@ -20,7 +27,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   {initialFrontier physicalFinal : MemLoc → Option (MemoryMsg (ZMod p))}
 
 /-- The semantic labels of every actual event occurrence in the derived order. -/
-noncomputable def ExecutionCarrier.events
+@[expose] noncomputable def ExecutionCarrier.events
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal) :
     List Machine.ExecutionEvent := carrier.ordered.map ExecutionRow.event
 
@@ -38,7 +45,7 @@ theorem ExecutionCarrier.ordered_at
   ordered_at_of_alignment facts carrier.aligned carrier.stateWalk
     (fun row member => (carrier.rowOK row member).timeGap) (carrier.exhaustive.mem_iff.mpr member) atIndex
 
-theorem ExecutionCarrier.event_at
+private theorem ExecutionCarrier.event_at
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
     {event : ExecutionRow p} (member : event ∈ inventory) {n : ℕ}
     (atIndex : StateMsg.timeNat (facts event).statePull = carrier.timeline.start n) :
@@ -61,12 +68,12 @@ theorem ExecutionCarrier.time_of_ordered_at
     (fun row member => (carrier.rowOK row member).timeGap) (List.getElem?_eq_getElem leftBound))
 
 /-- The actual full source initializes replay; no intermediate host state is chosen by a row. -/
-noncomputable def ExecutionCarrier.pairedTrajectory
+@[expose] noncomputable def ExecutionCarrier.pairedTrajectory
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
     (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState) : ℕ → Option ExecutionState :=
   executionTrajectory policy program source carrier.events
 
-noncomputable def ExecutionCarrier.trajectory
+@[expose] noncomputable def ExecutionCarrier.trajectory
     (carrier : ExecutionCarrier facts inventory incoming outgoing initialFrontier physicalFinal)
     (policy : HostPolicy) (program : Semantics.GuestProgram) (source : ExecutionState) : Trajectory :=
   fun n => (carrier.pairedTrajectory policy program source n).map ExecutionState.sail

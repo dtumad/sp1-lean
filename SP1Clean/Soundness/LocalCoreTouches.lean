@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreOrder
+module
+
+public import SP1Clean.Soundness.LocalCoreOrder
 import SP1Clean.Soundness.LocalCoreRowBalance
-import SP1Clean.Soundness.CoreTouches
+public import SP1Clean.Soundness.CoreTouches
 
 /-! # Aligned touches of the local shard assembly
 
@@ -10,6 +12,10 @@ changing its State edge, fetch, or complete Memory multiset. Prior-record timest
 conditional in this local interface; `LocalCoreMemoryOrder` discharges them from Memory balance
 and eliminates the actual refresh rows.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.LocalCore
 

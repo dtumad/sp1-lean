@@ -22,15 +22,16 @@ open Circuit Gadgets
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 
-private def lanes {α : Type} (a b c d : α × α) : Vector α 8 :=
+/-- The same little-endian lane layout for octet values and circuit expressions. -/
+@[expose] def lanes {α : Type} (a b c d : α × α) : Vector α 8 :=
   #v[a.1,a.2,b.1,b.2,c.1,c.2,d.1,d.2]
 
 /-- The exact eight field-valued octets in guest-address order. -/
-def decode (w : Word (ZMod p)) : Vector (ZMod p) 8 :=
+@[expose] def decode (w : Word (ZMod p)) : Vector (ZMod p) 8 :=
   lanes (UInt16Octets.decode w[0]) (UInt16Octets.decode w[1]) (UInt16Octets.decode w[2]) (UInt16Octets.decode w[3])
 
 /-- Split each limb once. All eight outputs are expressions in the 64 local bit cells. -/
-def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) := do
+@[expose] def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) := do
   let a ← UInt16Octets.circuit WordRangeCheck.two_pow_sixteen_lt w[0]
   let b ← UInt16Octets.circuit WordRangeCheck.two_pow_sixteen_lt w[1]
   let c ← UInt16Octets.circuit WordRangeCheck.two_pow_sixteen_lt w[2]
@@ -39,7 +40,7 @@ def main (w : Var Word (ZMod p)) : Circuit (ZMod p) (Var (fields 8) (ZMod p)) :=
 
 /-- A canonical unsigned word is precisely the input needed to generate the local bits.
 The circuit itself authenticates both the limb bounds and the eight decoded values. -/
-def circuit : GeneralFormalCircuit (ZMod p) Word (fields 8) where
+@[expose] def circuit : GeneralFormalCircuit (ZMod p) Word (fields 8) where
   main := main
   computableWitnesses := by computable_witnesses [lanes,UInt16Octets.circuit,UInt16Octets.main,UInt16Octets.half,Utils.Bits.fieldFromBitsExpr]
   Spec w out _ := w.isU64 ∧ out = decode w

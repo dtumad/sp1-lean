@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.SP1Ensemble
-public import SP1Clean.Soundness.BumpDecode
+public import SP1Clean.Soundness.SystemDecode
 public import SP1ToMathlib.RankedGrounding
 import SP1Clean.Soundness.TypedSelectors
 public import SP1Clean.Semantics.Transition.MicroTime
@@ -14,6 +14,8 @@ projection with the emitted messages.
 -/
 
 public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness
 
@@ -692,25 +694,6 @@ theorem DecodedInstructionRow.stateInteractions_eq_of_mem
         (statePushMessage (decoded.toChipRow data))] :=
   decoded.stateInteractions_eq data (decoded.stateEmissionShape_of_mem tables decodedMem)
 
-/-- The 27 state-silent provider/boundary tables — the 26 non-bump providers plus the
-MemoryBump table at position 51 — contribute no State interactions.  This follows from their
-declared circuit channels, so it is independent of their physical row contents. The StateBump,
-Halt and syscall tables at positions 52–54 are excluded: their per-row
-pull/push pairs join the typed State decomposition explicitly. -/
-theorem witness_providerStateInteractions_eq_nil
-    (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    ((witness.tables.drop instructionTableCount).take stateSilentProviderTableCount).flatMap
-        (typedTableInteractionsWith · stateChannel) = [] := by
-  rw [List.flatMap_eq_nil_iff]
-  intro table tableMem
-  apply List.map_eq_nil_iff.mp
-  rw [typedTableInteractionsWith_raw]
-  apply Table.interactionsWith_nil_of_channel_not_mem
-  refine sp1ProviderTables_stateChannel_not_mem table.component ?_
-  have h := List.mem_map_of_mem (f := (·.component)) tableMem
-  rw [List.map_take, List.map_drop, witness.tables_map_component] at h
-  exact h
-
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the final-boundary State projection. -/
 private theorem eval_finalBoundaryStateMessage (env : Environment (ZMod p))
@@ -750,7 +733,7 @@ theorem stateVerifier_stateInteractions
           input.init_pc2⟩] := by
   have inputEval : Eval.eval (Environment.fromInput input data)
       (varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)) = input :=
-    ProvableType.eval_fromInput_varFromOffset_zero input data
+    ProvableType.Clean.eval_fromInput_varFromOffset_zero input data
   have finalEval : Eval.eval (Environment.fromInput input data)
       (⟨(varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)).final_clk_high,
         (varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)).final_clk_low,
@@ -848,19 +831,9 @@ theorem typedEnsembleStateInteractions_eq
     witness.data.publicEnvironment = _ at verifier
   rw [typedEnsembleInteractionsWith_partition, verifier,
     decodedWitnessStateInteractions_eq]
-  rw [show witness.tables.drop 25 =
-      (witness.tables.drop 25).take 27 ++ witness.tables.drop 52 from by
-    simpa [instructionTableCount, stateSilentProviderTableCount, stateBumpIndex] using
-      tables_drop25_split witness]
-  have providerNil : ((witness.tables.drop 25).take 27).flatMap
-      (typedTableInteractionsWith · stateChannel) = [] := by
-    simpa [instructionTableCount, stateSilentProviderTableCount] using
-      witness_providerStateInteractions_eq_nil witness
-  have stateTail : witness.tables.drop 52 =
-      [stateBumpTable witness, haltTable witness, syscallInstrsTable witness] := by
-    simpa [stateBumpIndex, instructionTableCount, stateSilentProviderTableCount] using
-      tables_drop_stateBumpIndex witness
-  rw [List.flatMap_append, providerNil, List.nil_append, stateTail, List.flatMap_cons,
+  rw [providerInteractions_eq_suffix witness stateChannel _ sp1ProviderTables_stateChannel_not_mem,
+    ← show stateBumpIndex = instructionTableCount + stateSilentProviderTableCount from rfl,
+    tables_drop_stateBumpIndex, List.flatMap_cons,
     List.flatMap_cons, List.flatMap_cons, List.flatMap_nil, List.append_nil,
     stateBumpTable_typedState, haltTable_typedState, syscallInstrsTable_typedState]
 
@@ -967,7 +940,7 @@ theorem witness_haltRows_selectorBinary
       (haltRow witness.data row).is_real = 0 ∨
         (haltRow witness.data row).is_real = 1 := by
   have tableMem : haltTable witness ∈ witness.tables :=
-    List.getElem_mem (haltIndex_lt_tablesLength witness)
+    haltTableSlot.table_mem witness
   have tableConstraints : (haltTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem
@@ -993,7 +966,7 @@ theorem witness_syscallInstrsRows_selectorBinary
       (syscallInstrsRow witness.data row).is_real = 0 ∨
         (syscallInstrsRow witness.data row).is_real = 1 := by
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
-    List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
+    syscallInstrsTableSlot.table_mem witness
   have tableConstraints : (syscallInstrsTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem
@@ -1020,7 +993,7 @@ theorem witness_syscallInstrsRows_haltSelectorBinary
       (syscallInstrsRow witness.data row).is_halt = 0 ∨
         (syscallInstrsRow witness.data row).is_halt = 1 := by
   have tableMem : syscallInstrsTable witness ∈ witness.tables :=
-    List.getElem_mem (syscallInstrsIndex_lt_tablesLength witness)
+    syscallInstrsTableSlot.table_mem witness
   have tableConstraints : (syscallInstrsTable witness).Constraints :=
     constraints _ tableMem
   intro row rowMem

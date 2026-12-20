@@ -25,36 +25,44 @@ def bytesValue (bytes : Vector (BitVec 8) 8) : BitVec 64 :=
 theorem bytesValue_extract (bytes : Vector (BitVec 8) 8) (i : Fin 8) :
     (bytesValue bytes).extractLsb' (8 * i.val) 8 = bytes[i] := by
   fin_cases i <;> simp only [bytesValue]
-  · rw [BitVec.extractLsb'_append_eq_right]
+  all_goals
+    repeat rw [BitVec.extractLsb'_append_eq_of_le (by omega)]
+    try rw [BitVec.extractLsb'_append_eq_right]
     simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_right]
-    simp
-  · rw [BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega),
-      BitVec.extractLsb'_append_eq_of_le (by omega), BitVec.extractLsb'_append_eq_of_le (by omega)]
-    simp
+
+/-- Little-endian bytes of a complete word to install. -/
+def toBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
+  Vector.ofFn fun i => word.extractLsb' (8 * i.val) 8
+
+/-- Decoding the eight little-endian bytes of a word recovers the original word. -/
+theorem bytesValue_toBytes (word : BitVec 64) : bytesValue (toBytes word) = word := by
+  apply BitVec.eq_of_getLsbD_eq
+  intro n hn
+  let i : Fin 8 := ⟨n / 8, by omega⟩
+  have h := congrArg (fun b : BitVec 8 => b.getLsbD (n % 8)) (bytesValue_extract (toBytes word) i)
+  have small : n % 8 < 8 := Nat.mod_lt _ (by decide)
+  simpa only [toBytes, Fin.getElem_fin, Vector.getElem_ofFn, BitVec.getLsbD_extractLsb',
+    small, decide_true, Bool.true_and, show 8 * i.val + n % 8 = n by dsimp [i]; omega] using h
+
+/-- A byte of a word is the corresponding little-endian slice. -/
+theorem getElem_toBytes (word : BitVec 64) (index : Fin 8) :
+    (toBytes word)[index] = word.extractLsb' (8 * index.val) 8 := by
+  rw [toBytes, Fin.getElem_fin, Vector.getElem_ofFn]
+
+/-- Packing and unpacking a byte vector preserves every lane. -/
+theorem toBytes_bytesValue (bytes : Vector (BitVec 8) 8) : toBytes (bytesValue bytes) = bytes := by
+  apply Vector.ext
+  intro i hi
+  exact (getElem_toBytes _ ⟨i, hi⟩).trans (bytesValue_extract _ _)
+
+/-- Two byte vectors with the same packed value agree on all eight lanes. -/
+theorem bytesValue_injective : Function.Injective bytesValue :=
+  Function.LeftInverse.injective toBytes_bytesValue
+
+/-- Read a packed word back into its original bytes. -/
+theorem eq_toBytes_of_bytesValue_eq {bytes : Vector (BitVec 8) 8} {word : BitVec 64}
+    (packed : bytesValue bytes = word) : bytes = toBytes word :=
+  bytesValue_injective (packed.trans (bytesValue_toBytes word).symm)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.CoreTouches
+module
+
+public import SP1Clean.Soundness.CoreTouches
 
 /-! # Shared Memory clock bounds and physical refresh chronology
 
@@ -7,6 +9,10 @@ of source values and initialization policy. Assemblies obtain consumed-record bo
 own source/push/refresh balance before applying the physical refresh comparison.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
@@ -14,7 +20,7 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Both limbs of a Memory record represent genuine 24-bit clocks. -/
-def MemoryClockBounds (message : MemoryMsg (ZMod p)) : Prop :=
+@[expose] def MemoryClockBounds (message : MemoryMsg (ZMod p)) : Prop :=
   MemoryMsg.ClkBound message ∧ message.clk_high.val < 2 ^ 24
 
 theorem walk_rank_bound {α V : Type*} (edge : α → V × V) (rank : V → ℕ)

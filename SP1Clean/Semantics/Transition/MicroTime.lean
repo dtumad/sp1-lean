@@ -1,12 +1,12 @@
 module
 
-public import SP1Clean.Semantics.Execution.SailStep
+public import SP1Clean.Semantics.ISA.ProgramCounter
 public import SP1Clean.Circuits.Channels.BusMessages
 
 /-! # Ordinary-window micro-time
 
-This module is the proved register/RAM interpretation used by the current ordinary-row grounding
-theorem. New whole-machine statements use `Machine.SP1MachineModel.schedule`; the fixed eight-tick
+This module defines clock windows and register and RAM addresses. The interpreter
+reads a location in `Semantics.Memory.SailMemory`. New whole-machine statements use `Machine.SP1MachineModel.schedule`; the fixed eight-tick
 definitions here remain an explicitly scoped compatibility layer until timed grounding is generalized.
 
 - `clkNat` — the ℕ-decoded bus clock (`clk_high · 2^24 + clk_low`, the split every State/Memory message
@@ -29,7 +29,6 @@ Reading a location's content at a micro-time from a trajectory (`microValue`) li
 
 namespace SP1Clean.Semantics
 
-open Sail LeanRV64D LeanRV64D.Functions
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ}
@@ -48,7 +47,7 @@ def MemoryMsg.timeNat (m : MemoryMsg (ZMod p)) : ℕ := clkNat m.clk_high m.clk_
 
 /-- The 3-limb pc recombined as the Sail 64-bit pc. -/
 def pcBits (pc0 pc1 pc2 : ZMod p) : BitVec 64 :=
-  BitVec.ofNat 64 (pc0.val + pc1.val * 2 ^ 16 + pc2.val * 2 ^ 32)
+  pcBitsOfVals pc0.val pc1.val pc2.val
 
 /-- A State message's pc, using the same recombination as the official-Sail row bridge. -/
 def StateMsg.pcBits (m : StateMsg (ZMod p)) : BitVec 64 :=
@@ -156,23 +155,6 @@ theorem MemoryMsg.locOf_register [Fact p.Prime] [Fact (2 ^ 17 < p)]
     have := index.isLt; have := Fact.out (p := 2 ^ 17 < p); omega
   simp only [ZMod.val_natCast, Nat.mod_eq_of_lt indexLtP, index.isLt, true_and, ite_true,
     BitVec.ofNat_toNat, BitVec.setWidth_eq]
-
-/-- The 8-byte little-endian RAM word at `a` (the Memory bus's value granularity). -/
-def ramWord64? (s : SailState) (a : BitVec 64) : Option (BitVec 64) := do
-  let b0 ← s.mem.get? a.toNat
-  let b1 ← s.mem.get? (a.toNat + 1)
-  let b2 ← s.mem.get? (a.toNat + 2)
-  let b3 ← s.mem.get? (a.toNat + 3)
-  let b4 ← s.mem.get? (a.toNat + 4)
-  let b5 ← s.mem.get? (a.toNat + 5)
-  let b6 ← s.mem.get? (a.toNat + 6)
-  let b7 ← s.mem.get? (a.toNat + 7)
-  pure (b7 ++ b6 ++ b5 ++ b4 ++ b3 ++ b2 ++ b1 ++ b0)
-
-/-- A Sail state's content at a location: the 64-bit register value, or the 8-byte RAM word. -/
-def locContent (s : SailState) : MemLoc → Option (BitVec 64)
-  | .reg i => s.get_reg? i
-  | .ram cell => ramWord64? s cell.baseAddr
 
 /-! ## The location content at a micro-time
 

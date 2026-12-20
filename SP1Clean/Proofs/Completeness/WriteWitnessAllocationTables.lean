@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationTableHandoff
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
-import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationTableHandoff
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+public import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
 
 /-! # Physical allocation tables for the actual mixed WRITE collector
 
@@ -9,15 +11,17 @@ persistent store pays for their active words, including retired nodes and the pa
 every aligned or empty buffer.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteAllocation
 open Circuit Air.Flat Semantics HintQueue Machine TraceGen FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-
 /-- Real component constraints, guarantees and the three internal protocol balances of four
 once-padded WRITE allocation tables. -/
-def PhysicalTables (openings : List (Open F)) (nodes : List (Step F)) (seeds : List (Contents F))
-    (words : List (Words.Row F)) (data : ProverData F) : Prop :=
+@[expose] def PhysicalTables (openings : List (Open SP1Field)) (nodes : List (Step SP1Field)) (seeds : List (Contents SP1Field))
+    (words : List (Words.Row SP1Field)) (data : ProverData SP1Field) : Prop :=
   ∃ hc hn hs hw,
     let call := openTable openings data hc
     let steps := stepTable nodes data hn
@@ -30,14 +34,14 @@ def PhysicalTables (openings : List (Open F)) (nodes : List (Step F)) (seeds : L
     LogUpBalanced (starts.interactionsWith Words.cursorChannel.toRaw ++ body.interactionsWith Words.cursorChannel.toRaw)
 
 /-- Specialize the physical construction to one collected allocation batch. -/
-def BatchRows.Tables (r : BatchRows) (data : ProverData F) : Prop :=
+@[expose] def BatchRows.Tables (r : BatchRows) (data : ProverData SP1Field) : Prop :=
   let nodes := r.nodes.map NodeRows.step
   PhysicalTables [r.opening] nodes (nodes.map Step.contents) (r.nodes.flatMap NodeRows.words) data
 
 /-- A generated allocation opening and all its actual node/seed/word rows have valid physical
 tables and closed private ledgers. The total word bound is on the immutable post-call store. -/
 theorem Batch.rows_tables (batch : Batch) (previous clock : Nat) (before after : Store × Nat)
-    (readers : Readers) (data : ProverData F) (issued : batch.Publishes clock before after.1)
+    (readers : Readers) (data : ProverData SP1Field) (issued : batch.Publishes clock before after.1)
     (valid : (batch.openRow previous clock before.1 before.2).Valid)
     (first : (batch.openRow previous clock before.1 before.2).first = batch.cursorAt clock before.2 before.1.size 0)
     (last : (batch.openRow previous clock before.1 before.2).last =
@@ -48,14 +52,14 @@ theorem Batch.rows_tables (batch : Batch) (previous clock : Nat) (before after :
   let rows := batch.rows previous clock before readers
   let steps := batch.steps clock before.1 before.2 readers.nodes
   let pairs := steps.zip batch.buffers.reverse
-  let build := fun x : Step F × Bytes => nodeRows readers x.1 x.2
+  let build := fun x : Step SP1Field × Bytes => nodeRows readers x.1 x.2
   have mapped : rows.nodes = pairs.map build := List.map_uncurry_zip_eq_zipWith.symm
   have eqSteps : rows.nodes.map NodeRows.step = steps := by
     rw [mapped,List.map_map]
     exact List.map_fst_zip (by simp [steps,Batch.steps_length])
   have payloads : pairs.map Prod.snd = batch.buffers.reverse :=
     List.map_snd_zip (by simp [steps,Batch.steps_length])
-  have facts (x : Step F × Bytes) (mem : x ∈ pairs) :
+  have facts (x : Step SP1Field × Bytes) (mem : x ∈ pairs) :
       x.1.Valid ∧ x.1.contents.length = Address.ofNat x.2.length ∧ x.2 ∈ batch.buffers := by
     obtain ⟨i,atRow⟩ := List.mem_iff_getElem?.mp mem
     obtain ⟨step,bytes⟩ := List.getElem?_zip_eq_some.mp atRow
@@ -103,8 +107,8 @@ theorem Batch.rows_tables (batch : Batch) (previous clock : Nat) (before after :
     have raw := batch_cursor [rows] BatchRows.opening (fun a => a.nodes.map NodeRows.step)
       (fun a member => List.mem_singleton.mp member ▸ chain) data hc (by simpa only [List.flatMap_singleton] using hn)
     simpa only [List.map_cons,List.map_nil,List.flatMap_singleton,rows] using raw
-  · let br := fun (x : Step F × Bytes) (i : Nat) => readers.blocks (Words.populate x.1.contents x.2 i 0 0).direct
-    let wr := fun (x : Step F × Bytes) (i : Nat) => readers.words (Words.populate x.1.contents x.2 i 0 0).word
+  · let br := fun (x : Step SP1Field × Bytes) (i : Nat) => readers.blocks (Words.populate x.1.contents x.2 i 0 0).direct
+    let wr := fun (x : Step SP1Field × Bytes) (i : Nat) => readers.words (Words.populate x.1.contents x.2 i 0 0).word
     have seedEq : (rows.nodes.map NodeRows.step).map Step.contents = pairs.map (fun x => x.1.contents) := by
       rw [mapped,List.map_map,List.map_map]
       rfl
@@ -119,11 +123,10 @@ theorem Batch.rows_tables (batch : Batch) (previous clock : Nat) (before after :
 end SP1Clean.WriteAllocation
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
-private abbrev F := ZMod SP1Prime
 
 private theorem tables_at {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
-    (data : ProverData F) {event : ExecutionEvent} {cut : Nat} (present : events[cut]? = some event)
+    (data : ProverData SP1Field) {event : ExecutionEvent} {cut : Nat} (present : events[cut]? = some event)
     {entry : Entry} (emitted : position image source events readers event cut = some entry) :
     ∀ rows ∈ entry.allocation, rows.Tables data := by
   have active := (native_position_active run readers present).1
@@ -156,7 +159,7 @@ private theorem tables_at {image : ProgramImage} {source target : ExecutionSnaps
 WRITE in order, with all three local balance identities. Its native resource profile pays for
 the complete padded word walk, including every empty node. -/
 theorem native_allocation_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData SP1Field) :
     ∃ entries, native? image source events readers = some entries ∧
       ∀ entry ∈ entries, ∀ rows ∈ entry.allocation, rows.Tables data := by
   obtain ⟨built,_⟩ := native_collect run readers

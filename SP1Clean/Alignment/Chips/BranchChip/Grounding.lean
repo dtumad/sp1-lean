@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # Branch instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -62,7 +68,7 @@ theorem branchChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst branchChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset BranchChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset BranchChip.Inputs 0) : BranchChip.Inputs (ZMod p)) =
       ((BranchChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset BranchChip.Inputs 0 env
   obtain ⟨sourceA, sourceB⟩ := operands
@@ -167,7 +173,6 @@ theorem branchChip_readiness :
 /-- Branch's residue for the immutable I-type constructor. -/
 theorem branchChip_immutableITypeGroundingData :
     ImmutableITypeChipGroundingData (branchChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := branchChip_immutableItypeMemoryInteractionShape
   viewClockBounds := branchChip_viewClockBounds
   timestampBounds := branchChip_activeTimestampBounds

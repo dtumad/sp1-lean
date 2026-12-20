@@ -1,8 +1,12 @@
-import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
-import SP1CleanTest.Core.InitialMemoryLookup
+module
+
+meta import SP1Clean.Soundness.LocalCoreBoundaries
+meta import SP1CleanTest.Core.InitialMemoryLookup
+public import SP1Clean.Proofs.Chips.OrderedSnapshotProvider
+public import SP1CleanTest.Core.InitialMemoryLookup
 import SP1Clean.Soundness.SnapshotMemoryEnsemble
 import SP1Clean.Soundness.FinalMemoryEnsemble
-import SP1Clean.Soundness.LocalCoreBoundaries
+public import SP1Clean.Soundness.LocalCoreBoundaries
 
 /-! # Initial/final records and ordered-key AIR regressions
 
@@ -11,55 +15,57 @@ lookup, and validate every nonzero Byte interaction against the byte-op semantic
 ordering interactions are retained for the separate whole-ensemble balance argument.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.MemoryBoundary
 
 open Circuit SP1Clean SP1Clean.Semantics
 
-private abbrev Fp := ZMod SP1Prime
-
-private def image : ProgramImage :=
+def image : ProgramImage :=
   ⟨[(65536, 0x00000013)], 65536, [(65543, 171), (131071, 255)]⟩
 
-private instance byteDecidable (op : ByteOpcode) (a b c : Fp) : Decidable (op.constrain a b c) := by
+private instance byteDecidable (op : ByteOpcode) (a b c : SP1Field) : Decidable (op.constrain a b c) := by
   cases op <;> unfold ByteOpcode.constrain <;> infer_instance
 
-private def byteValid (values : List Fp) : Bool :=
+private def byteValid (values : List SP1Field) : Bool :=
   match values with
   | [opcode, a, b, c] =>
     [ByteOpcode.AND, .OR, .XOR, .U8Range, .LTU, .MSB, .Range].any fun op =>
-      opcode == (op.idx : Fp) && decide (op.constrain a b c)
+      opcode == (op.idx : SP1Field) && decide (op.constrain a b c)
   | _ => false
 
-private def evaluate {Input : TypeMap} [ProvableType Input]
-    (program : Var Input Fp → Circuit Fp (Var Channels.MemoryMsg Fp))
-    (input : Input Fp) : Bool × List Fp :=
+def evaluate {Input : TypeMap} [ProvableType Input]
+    (program : Var Input SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field))
+    (input : Input SP1Field) : Bool × List SP1Field :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let bytes := (FlatOperation.interactions operations).all fun interaction =>
     interaction.channel.name != "SP1Byte" || env interaction.mult == 0 ||
       byteValid (interaction.msg.map env).toList
   (InitialMemoryLookup.localConstraints image.initialMemory (2 ^ 48) env operations && bytes,
-    (toElements (ProvableType.eval env (circuit.output (size Input)))).toList)
+    (toElements (Clean.eval env (circuit.output (size Input)))).toList)
 
-private def word (address : ℕ) : Word Fp := bitVecToWord (BitVec.ofNat 64 address)
+private def word (address : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 address)
 
 /-- The image's memory as a local source snapshot, with zero registers. -/
 private def snapshot : MemorySnapshot := ⟨Vector.replicate 32 0, image.initialMemory⟩
 
-private def initChannel : String := Soundness.SnapshotMemoryEnsemble.channelName
+def initChannel : String := Soundness.SnapshotMemoryEnsemble.channelName
 
-private def initRam := OrderedSnapshotProvider.ramCircuit (p := SP1Prime) initChannel snapshot
+def initRam := OrderedSnapshotProvider.ramCircuit (p := SP1Prime) initChannel snapshot
 
-private def initRegister := OrderedSnapshotProvider.registerCircuit (p := SP1Prime) initChannel snapshot
+def initRegister := OrderedSnapshotProvider.registerCircuit (p := SP1Prime) initChannel snapshot
 
-private def ramInput (previous address current : ℕ) :
-    OrderedSnapshotProvider.Inputs Word Fp :=
+def ramInput (previous address current : ℕ) :
+    OrderedSnapshotProvider.Inputs Word SP1Field :=
   (⟨word address,
     OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
-private def registerInput (previous index current : ℕ) :
-    OrderedSnapshotProvider.Inputs SnapshotRegisterProvider.Inputs Fp :=
+def registerInput (previous index current : ℕ) :
+    OrderedSnapshotProvider.Inputs SnapshotRegisterProvider.Inputs SP1Field :=
   (⟨⟨index, word 0⟩, OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
 /-- Equal/reversed links and reserved or misaligned RAM fail the AIR. An out-of-range register
@@ -71,12 +77,12 @@ theorem rejectsInvalidBoundaryRows :
      (evaluate initRam.main (ramInput 0 65537 65538)).1] =
       [false, false, false, false] := by native_decide
 
-private def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
-    (program : Var Input Fp → Circuit Fp (Var Output Fp)) (input : Input Fp)
+def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableType Output]
+    (program : Var Input SP1Field → Circuit SP1Field (Var Output SP1Field)) (input : Input SP1Field)
     (channelName : String := initChannel) :
-    Bool × List (List Fp × Fp) :=
+    Bool × List (List SP1Field × SP1Field) :=
   let circuit := program (varFromOffset Input 0)
-  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   let operations := (circuit.operations (size Input)).toFlat
   let interactions := FlatOperation.interactions operations
   let bytes := interactions.all fun interaction =>
@@ -86,23 +92,23 @@ private def controlRow {Input Output : TypeMap} [ProvableType Input] [ProvableTy
     (interactions.filter (fun interaction => interaction.channel.name == channelName)).map
       (fun interaction => ((interaction.msg.map env).toList, (interaction.eval env).signedMult)))
 
-private def controlValid (rows : List (Bool × List (List Fp × Fp))) : Bool :=
+def controlValid (rows : List (Bool × List (List SP1Field × SP1Field))) : Bool :=
   let interactions := rows.flatMap Prod.snd
   rows.all Prod.fst && decide (interactions.length < SP1Prime) &&
     interactions.all fun (message, _) =>
       ((interactions.filter (fun interaction => interaction.1 == message)).map Prod.snd).sum == 0
 
-private def verifierRow : Bool × List (List Fp × Fp) :=
+def verifierRow : Bool × List (List SP1Field × SP1Field) :=
   controlRow (OrderedBoundaryVerifier.circuit initChannel
     (Soundness.OrderedMemoryEnsemble.startKey (p := SP1Prime))
     Soundness.OrderedMemoryEnsemble.endKey).main ()
 
-private def terminalRow (previous : ℕ) : Bool × List (List Fp × Fp) :=
+def terminalRow (previous : ℕ) : Bool × List (List SP1Field × SP1Field) :=
   controlRow (OrderedBoundaryEnd.circuit initChannel
     (Soundness.OrderedMemoryEnsemble.endKey (p := SP1Prime))).main
       (OrderedBoundaryEnd.populate (word previous) Soundness.OrderedMemoryEnsemble.endKey)
 
-private def initRegisterRow (previous index : ℕ) :=
+def initRegisterRow (previous index : ℕ) :=
   controlRow initRegister.main (registerInput previous index (index + 1))
 
 /-- info: exportable ✓ (128 witness cells) -/
@@ -134,26 +140,26 @@ theorem rejectsMalformedInventories :
      controlValid [verifierRow, terminalRow (2 ^ 48 + 1)]] =
        [false, false, false, false, false] := by native_decide
 
-private def finalRecord (address value clock : ℕ) : Channels.MemoryMsg Fp :=
-  ⟨((clock / 4 : ℕ) : Fp), ((clock % 4 : ℕ) : Fp), (word address)[0], (word address)[1], (word address)[2],
+def finalRecord (address value clock : ℕ) : Channels.MemoryMsg SP1Field :=
+  ⟨((clock / 4 : ℕ) : SP1Field), ((clock % 4 : ℕ) : SP1Field), (word address)[0], (word address)[1], (word address)[2],
     word value⟩
 
-private def finalInput (previous address current value clock : ℕ) :
-    OrderedMemoryProvider.RowInput Channels.MemoryMsg Fp :=
+def finalInput (previous address current value clock : ℕ) :
+    OrderedMemoryProvider.RowInput Channels.MemoryMsg SP1Field :=
   (⟨finalRecord address value clock, OrderedBoundary.populate (word previous) (word current)⟩, 1)
 
-private def finalVerifierRow :=
+def finalVerifierRow :=
   controlRow (OrderedBoundaryVerifier.circuit OrderedFinalProvider.channelName
     (Soundness.OrderedMemoryEnsemble.startKey (p := SP1Prime))
     Soundness.OrderedMemoryEnsemble.endKey).main () OrderedFinalProvider.channelName
 
-private def finalTerminalRow (previous : ℕ) :=
+def finalTerminalRow (previous : ℕ) :=
   controlRow (OrderedBoundaryEnd.circuit OrderedFinalProvider.channelName
     (Soundness.OrderedMemoryEnsemble.endKey (p := SP1Prime))).main
       (OrderedBoundaryEnd.populate (word previous) Soundness.OrderedMemoryEnsemble.endKey)
       OrderedFinalProvider.channelName
 
-private def finalRegisterRow (previous index : ℕ) :=
+def finalRegisterRow (previous index : ℕ) :=
   controlRow OrderedFinalProvider.registerCircuit.main
     (finalInput previous index (index + 1) 9 16) OrderedFinalProvider.channelName
 
@@ -235,11 +241,11 @@ theorem pairedMemoryBoundary :
       controlValid [initial, final value 8], controlValid [initial, final value 0, final value 0]] =
       [true, false, false, false] := by native_decide
 
-private def finalMemoryFlags (program : Var Channels.MemoryMsg Fp → Circuit Fp (Var Channels.MemoryMsg Fp)) :
-    List (Fp × Bool) :=
+def finalMemoryFlags (program : Var Channels.MemoryMsg SP1Field → Circuit SP1Field (Var Channels.MemoryMsg SP1Field)) :
+    List (SP1Field × Bool) :=
   let input := finalRecord 0 0 0
   let circuit := program (varFromOffset Channels.MemoryMsg 0)
-  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (circuit.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   ((FlatOperation.interactions (circuit.operations (size Channels.MemoryMsg)).toFlat).filter
     (fun interaction => interaction.channel.name == "SP1Memory")).map
       (fun interaction => (env interaction.mult, interaction.direction == .pull))
@@ -250,7 +256,7 @@ theorem finalizersUseUnitMemoryPulls :
     finalMemoryFlags FinalRegisterProvider.main = [(1, true)] ∧
       finalMemoryFlags FinalRamProvider.main = [(1, true)] := by native_decide
 
-private def bootPublic : SP1PublicIO Fp where
+private def bootPublic : SP1PublicIO SP1Field where
   init_clk_0_16 := 1
   init_clk_16_24 := 0
   init_clk_24_32 := 0
@@ -272,8 +278,8 @@ private def bootPublic : SP1PublicIO Fp where
   commitSyscall := 0
   commitDeferredSyscall := 0
 
-private def checkedVerifierRow (ledger : List (Interaction Fp)) (checkName name : String) :
-    Bool × List (List Fp × Fp) :=
+private def checkedVerifierRow (ledger : List (Interaction SP1Field)) (checkName name : String) :
+    Bool × List (List SP1Field × SP1Field) :=
   let bytes := ledger.all fun interaction =>
     interaction.channel.name != "SP1Byte" || byteValid interaction.msg.toList
   let checks := ledger.filter fun interaction => interaction.channel.name == checkName
@@ -282,21 +288,21 @@ private def checkedVerifierRow (ledger : List (Interaction Fp)) (checkName name 
   (bytes && checked, (ledger.filter (fun interaction => interaction.channel.name == name)).map
     (fun interaction => (interaction.msg.toList, interaction.signedMult)))
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := { registers := (configuredState 65536).regs, memory := image.initialMemory }
   host := {}
   clock := 17
 
-private def localPublic : SP1PublicIO Fp :=
+def localPublic : SP1PublicIO SP1Field :=
   { bootPublic with init_clk_0_16 := 17, final_clk_0_16 := 25 }
 
-private def localVerifierLedger (snapshot : ExecutionSnapshot) (pi : SP1PublicIO Fp) :=
-  let env := Environment.fromInput pi (.empty Fp)
+def localVerifierLedger (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :=
+  let env := Environment.fromInput pi (.empty SP1Field)
   (Soundness.LocalCore.ensemble image snapshot).verifierOperations.interactions.map
     (AbstractInteraction.eval env)
 
-private def localVerifierRow (snapshot : ExecutionSnapshot) (pi : SP1PublicIO Fp) :
-    Bool × List (List Fp × Fp) :=
+def localVerifierRow (snapshot : ExecutionSnapshot) (pi : SP1PublicIO SP1Field) :
+    Bool × List (List SP1Field × SP1Field) :=
   checkedVerifierRow (localVerifierLedger snapshot pi)
     (Soundness.LocalCore.sourceChannel (p := SP1Prime) image snapshot).name
     Soundness.SnapshotMemoryEnsemble.channelName

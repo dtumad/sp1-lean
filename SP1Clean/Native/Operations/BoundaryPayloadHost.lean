@@ -59,11 +59,10 @@ provable_struct_eval_lemmas Host
 /-- Multiply every limb by a physical activity selector. -/
 @[expose] def Host.scaleLength {F} [Mul F] (s : F) (a : fields 3 F) : fields 3 F := #v[s*a[0],s*a[1],s*a[2]]
 
-private def choose {F} [Add F] [Sub F] [Mul F] (s : F) (x y : fields 3 F) : fields 3 F :=
-  #v[y[0]+s*(x[0]-y[0]), y[1]+s*(x[1]-y[1]), y[2]+s*(x[2]-y[2])]
-
 /-- HINT_READ stamps its two original 24-bit bus limbs. WRITE supplies three native clock limbs. -/
-def Host.header {F} [Add F] [Sub F] [Mul F] [Zero F] [OfNat F 256] [OfNat F 65536] (r : Host F) : HostHeader F :=
+@[expose] def Host.header {F} [Add F] [Sub F] [Mul F] [Zero F] [OfNat F 256] [OfNat F 65536] (r : Host F) : HostHeader F :=
+  let choose (s : F) (x y : fields 3 F) : fields 3 F :=
+    #v[y[0]+s*(x[0]-y[0]), y[1]+s*(x[1]-y[1]), y[2]+s*(x[2]-y[2])]
   ⟨r.hint,choose r.hint #v[r.clock.low24,r.clock.high24,0] r.clock.address,r.route,r.length⟩
 
 /-- RAM uses kind zero, WRITE uses one and HINT_READ uses two. -/
@@ -100,13 +99,13 @@ omit [Fact (2^24 < p)] in
 /-- The raw HINT_READ header uses its two original bus clock limbs. -/
 theorem Host.header_hint (r : Host (ZMod p)) (read : r.hint = 1) :
     r.header = ⟨1,#v[r.clock.low24,r.clock.high24,0],r.route,r.length⟩ := by
-  simp [Host.header,choose,read,circuit_norm]
+  simp [Host.header,read,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 /-- The original WRITE header already uses the three-limb canonical clock. -/
 theorem Host.header_write (r : Host (ZMod p)) (write : r.hint = 0) :
     r.header = ⟨0,r.clock.address,r.route,r.length⟩ := by
-  simp only [Host.header,choose,write,zero_mul,add_zero]
+  simp only [Host.header,write,zero_mul,add_zero]
   congr 1
 
 /-- The clock, actual byte length, and both nonwrapping signed contributions are determined locally. -/
@@ -118,7 +117,7 @@ omit [Fact (2^24 < p)] in
 /-- Evaluating the published host header commutes with choosing its physical clock encoding. -/
 theorem Host.eval_header (env : Environment (ZMod p)) (r : Var Host (ZMod p)) :
     ProvableStruct.Clean.eval env r.header = (eval env r).header := by
-  simp only [Host.header,choose,ClockParts.low24,ClockParts.high24,ClockParts.address,circuit_norm]
+  simp only [Host.header,ClockParts.low24,ClockParts.high24,ClockParts.address,circuit_norm]
 
 omit [Fact (2^24 < p)] in
 private theorem eval_spent (env : Environment (ZMod p)) (r : Var Host (ZMod p)) (g : Var DispatchFlags (ZMod p)) :
@@ -137,7 +136,7 @@ private theorem eval_asWord (env : Environment (ZMod p)) (a : fields 3 (Expressi
   name := (headerChannel (p := p)).name
   main := hostMain
   elaborated := hostElaborated
-  computableWitnesses := by computable_witnesses [Host.spent,Host.made,Host.header,Host.receipt,Host.scaleLength,choose,
+  computableWitnesses := by computable_witnesses [Host.spent,Host.made,Host.header,Host.receipt,Host.scaleLength,
     ClockParts.low24,ClockParts.high24,ClockParts.address,DispatchFlags.hook,Address.asWord]
   Spec r _ _ := r.Valid
   ProverAssumptions r _ _ := r.Valid

@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootHintShape
-import SP1Clean.Native.Operations.HintOccupancySource
-import ToClean.Air.StaticProviderCells
+module
+
+public import SP1Clean.Export.BootHintShape
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import ToClean.Air.StaticProviderCells
 
 /-! # Suffix receipts from the checked incoming node bank
 
@@ -10,49 +12,52 @@ lengths in pointer order. The shared node bank supplies both eligibility
 and length. Its tape offsets run in the opposite direction.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootHintSuffix
 open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue HintNodeOccupancy BootHintShape
 
-private abbrev Fp := ZMod SP1Prime
 variable {m q width : Nat}
 
 /-- Shift real nodes by one to include the empty root. The index can also be
 the first slot beyond the suffix capacity, to detect a truncated inventory. -/
-def tag (bank : Bank m) : Nat → Fp
+@[expose] def tag (bank : Bank m) : Nat → SP1Field
   | 0 => 1
   | j+1 => if h : j < m then bank.tags[j] else 0
 
 /-- A node beyond the bank contributes zero bytes. -/
-def increment (bank : Bank m) (j : Nat) : fields 3 Fp :=
+@[expose] def increment (bank : Bank m) (j : Nat) : fields 3 SP1Field :=
   if h : j < m then bank.spans[j].bytes else Address.ofNat 0
 
 /-- Gate the previous total so the first padding row resets the sum to zero. -/
-def step (bank : Bank m) (bytes : Vector (fields 3 Fp) q) : Fin q → AddressSum.Inputs Fp
+@[expose] def step (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) : Fin q → AddressSum.Inputs SP1Field
   | ⟨0, h⟩ => ⟨Address.ofNat 0, Address.ofNat 0, bytes[0]'h⟩
   | ⟨j+1, h⟩ => ⟨(bytes[j]'(Nat.lt_of_succ_lt h)).map (tag bank (j+1) * ·),
       increment bank j, bytes[j+1]'h⟩
 
 /-- Pointer and node count coincide at every real root, including zero. -/
-def entry (bank : Bank m) (bytes : Vector (fields 3 Fp) q) (i : Fin q) :
-    StaticTable.Entry Receipt Fp :=
+@[expose] def entry (bank : Bank m) (bytes : Vector (fields 3 SP1Field) q) (i : Fin q) :
+    StaticTable.Entry Receipt SP1Field :=
   let bit := tag bank i.val
   let ptr := (Address.ofNat (p := SP1Prime) i.val).map (bit * ·)
   ⟨⟨ptr, ⟨ptr, bytes[i.val]⟩⟩, bit⟩
 
 /-- The suffix capacity is independent of the public capacity of the node bank. -/
-def Valid (add : AddressSum.Inputs Fp → Prop) (bank : Bank m) (flags : Vector Fp q)
-    (bytes : Vector (fields 3 Fp) q) : Prop :=
+@[expose] def Valid (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (flags : Vector SP1Field q)
+    (bytes : Vector (fields 3 SP1Field) q) : Prop :=
   (tag bank q = 0 ∧
     TablePadding.Equations (flags, Vector.ofFn fun i => tag bank i.val)) ∧
   ∀ i : Fin q, add (step bank bytes i)
 
 /-- Supply one byte total and the original provider multiplicity at each slot. -/
-def Installed (add : AddressSum.Inputs Fp → Prop) (bank : Bank m) (q : Nat)
-    (flags : List Fp) (rows : List (Array Fp)) : Prop :=
-  ∃ (bits : Vector Fp q) (bytes : Vector (fields 3 Fp) q), ∃ counts, bits.toList = flags ∧
+@[expose] def Installed (add : AddressSum.Inputs SP1Field → Prop) (bank : Bank m) (q : Nat)
+    (flags : List SP1Field) (rows : List (Array SP1Field)) : Prop :=
+  ∃ (bits : Vector SP1Field q) (bytes : Vector (fields 3 SP1Field) q), ∃ counts, bits.toList = flags ∧
     Valid add bank bits bytes ∧ StaticTable.Wired bits (entry bank bytes) counts rows
 
-variable {ns : List Nat} {nodeFlags : Vector Fp m} {bank : Bank m}
+variable {ns : List Nat} {nodeFlags : Vector SP1Field m} {bank : Bank m}
 
 private theorem tag_at (ok : Canonical ns nodeFlags bank) (i : Nat) :
     tag bank i = if i < ns.length + 1 then 1 else 0 := by
@@ -67,7 +72,7 @@ private theorem tag_at (ok : Canonical ns nodeFlags bank) (i : Nat) :
     · have outside : ¬ j < ns.length := fun hj => h (hj.trans_le ok.1)
       rw [dite_eq_right h, ite_eq_right outside]
 
-private theorem shape_iff (ok : Canonical ns nodeFlags bank) (flags : Vector Fp q) :
+private theorem shape_iff (ok : Canonical ns nodeFlags bank) (flags : Vector SP1Field q) :
     (tag bank q = 0 ∧ TablePadding.Equations (flags, Vector.ofFn fun i => tag bank i.val)) ↔
       2 ^ Nat.clog 2 (ns.length + 1) ≤ q ∧
         ∀ i : Fin q, flags[i.val] = if i.val < 2 ^ Nat.clog 2 (ns.length + 1) then 1 else 0 := by
@@ -89,12 +94,12 @@ private theorem shape_iff (ok : Canonical ns nodeFlags bank) (flags : Vector Fp 
     have full : ns.length + 1 ≤ q := (Nat.le_pow_clog (by decide : 1 < 2) _).trans room
     exact ⟨by rw [tag_at ok, ite_eq_right (Nat.not_lt.mpr full)], _, full, real, room, mask⟩
 
-private theorem off (x : fields 3 Fp) : x.map ((0 : Fp) * ·) = Address.ofNat 0 := by
+private theorem off (x : fields 3 SP1Field) : x.map ((0 : SP1Field) * ·) = Address.ofNat 0 := by
   rw [Address.ofNat_zero]
   ext i hi
   simp
 
-private def offsets (ns : List Nat) (q : Nat) : Vector (fields 3 Fp) q :=
+private def offsets (ns : List Nat) (q : Nat) : Vector (fields 3 SP1Field) q :=
   Vector.ofFn fun i =>
     if i.val ≤ ns.length then Address.ofNat (ns.reverse.take i.val).sum else Address.ofNat 0
 
@@ -131,10 +136,10 @@ private theorem checked (ok : Canonical ns nodeFlags bank) (small : ns.sum < 2^4
         ite_eq_right (show ¬ j+1 ≤ ns.length from live)]
       exact AddressSum.spec_ofNat 0 0 (by decide)
 
-private theorem unique {xs ys : Vector (fields 3 Fp) q}
+private theorem unique {xs ys : Vector (fields 3 SP1Field) q}
     (left : ∀ i, AddressSum.Spec (step bank xs i)) (right : ∀ i, AddressSum.Spec (step bank ys i)) :
     xs = ys := by
-  have same {a b c d : fields 3 Fp} (x : AddressSum.Spec ⟨a,b,c⟩) (y : AddressSum.Spec ⟨a,b,d⟩) :
+  have same {a b c d : fields 3 SP1Field} (x : AddressSum.Spec ⟨a,b,c⟩) (y : AddressSum.Spec ⟨a,b,d⟩) :
       c = d := by
     have eq : Address.toNat c = Address.toNat d := x.2.2.2.trans y.2.2.2.symm
     exact (Address.ofNat_toNat x.2.2.1).symm.trans
@@ -192,13 +197,13 @@ private theorem at_index (xs : List Bytes) (fit : SourceEncodable xs)
     rw [StaticTable.fixedEntry, dite_eq_right outside, entry, bit, ite_eq_right live]
     simp only [off, offsets, Vector.getElem_ofFn, List.length_map,
       ite_eq_right (show ¬ i.val ≤ xs.length by omega)]
-    exact congrArg (fun r => StaticTable.Entry.mk r (0 : Fp)) zero
+    exact congrArg (fun r => StaticTable.Entry.mk r (0 : SP1Field)) zero
 
 /-- The checked node bank determines every fixed suffix cell. The physical
 provider's counts remain free, including for unused roots and padding. -/
 theorem installed_iff (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48)
     (ok : Canonical (xs.map List.length) nodeFlags bank)
-    (input : TableSlots.Input width q Fp) (mask : (PrefixMask.circuit q).Spec input.1) :
+    (input : TableSlots.Input width q SP1Field) (mask : (PrefixMask.circuit q).Spec input.1) :
     Installed AddressSum.Spec bank q input.1.toList (input.2.toList.map Vector.toArray) ↔
       WitnessGeneration.Fits (HintNodeOccupancy.source xs) ((TableSlots.opened input).map Vector.toArray) := by
   have enc : SourceEncodable xs := ⟨(Nat.le_add_right _ _).trans_lt fit, (Nat.le_add_left _ _).trans_lt fit⟩
@@ -210,7 +215,7 @@ theorem installed_iff (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48)
     rw [List.length_map] at padded
     rw [StaticTable.height, length_table xs enc, ← padded]
     exact ⟨fun ⟨_, h⟩ => h.1, fun h => ⟨_, h, sums⟩⟩
-  have cells (bytes : Vector (fields 3 Fp) q) (h : Valid AddressSum.Spec bank input.1 bytes)
+  have cells (bytes : Vector (fields 3 SP1Field) q) (h : Valid AddressSum.Spec bank input.1 bytes)
       (i : Fin q) (_ : i.val < (table xs).height) : entry bank bytes i = (table xs).fixedEntry i.val := by
     rw [unique h.2 sums]
     exact at_index xs enc ok i

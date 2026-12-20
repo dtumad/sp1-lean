@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShardMemoryAllocation
-import SP1Clean.Export.ShardMemoryOrigins
+module
+
+public import SP1Clean.Export.ShardMemoryAllocation
+public import SP1Clean.Export.ShardMemoryOrigins
 
 /-! # MemoryLocal histories of the actual submitted shards
 
@@ -8,9 +10,13 @@ register files. Apply the clock invariant to these inputs in physical record ord
 This accounts for address occurrences before the Global curve contributions are built.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 private theorem retirements_of_batches {image : ProgramImage} {pieces batches}
     (made : stockBatches? image pieces = some batches) (p : Context × List ExecutionEvent) (hp : p ∈ pieces) :

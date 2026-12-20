@@ -1,6 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadChainCompleteness
+module
+
+public import SP1Clean.Export.BoundaryPayloadChainCompleteness
 import SP1Clean.Proofs.Completeness.ShardCut
-import Mathlib.Data.List.SplitLengths
+public import Mathlib.Data.List.SplitLengths
 
 /-! # Compiling a partition of one admitted execution
 
@@ -9,13 +11,15 @@ boundary. The final shard takes the remaining events. Zero lengths and cuts at o
 the end produce valid empty shards at their actual boundary.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics FormalModel.Shard Machine
 open InstalledAssembly (Context LocalStatement)
 
 /-- Replay each requested prefix to construct adjacent local contexts over the original image,
 resource limits and commitment statement. -/
-def partition? (ctx : Context) (events : List ExecutionEvent) : List Nat → Option (List (Context × List ExecutionEvent))
+@[expose] def partition? (ctx : Context) (events : List ExecutionEvent) : List Nat → Option (List (Context × List ExecutionEvent))
   | [] => some [(ctx,events)]
   | length :: rest => do
     let middle ← ExecutionSnapshot.replayNative? (policy SP1Prime ctx.image) ctx.image.program ctx.source (events.take length)
@@ -38,7 +42,7 @@ theorem partition_tapes {ctx : Context} {events : List ExecutionEvent} {lengths 
     simp [ih built,List.drop_drop]
 
 /-- Compile the public header and heights of each shard at the boundaries found by sparse replay. -/
-def compilePartition? (ctx : Context) (events : List ExecutionEvent) (lengths : List Nat) : Option (List LocalStatement) :=
+@[expose] def compilePartition? (ctx : Context) (events : List ExecutionEvent) (lengths : List Nat) : Option (List LocalStatement) :=
   (partition? ctx events lengths).bind (List.mapM compileLocal?)
 
 /-- The constructed segments jointly cover the original tape and inherit its public

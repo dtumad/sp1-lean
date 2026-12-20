@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.SubChip.Bridge
+public import SP1Clean.Alignment.Chips.SubChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Sub — circuit-grounding contracts
@@ -8,6 +10,10 @@ Small structural facts that cross Sub's completed Clean circuit boundary.  Arith
 in `SubChip.Spec`; these lemmas expose only the input/output adapter passthrough and the physical
 non-`x0` routing assertion used by the whole-machine grounding layer.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -34,7 +40,7 @@ private theorem subInputOpA0_eq_zero_of_mainConstraints
 theorem SubChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ((SubChip.component (p := p)).rowInput env).adapter =
       ((SubChip.component (p := p)).rowOutput env).adapter := by
-  have inputEq : Eval.eval env (varFromOffset SubChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset SubChip.Inputs 0) : SubChip.Inputs (ZMod p)) =
       ((SubChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset SubChip.Inputs 0 env
   have outputEq : Eval.eval env

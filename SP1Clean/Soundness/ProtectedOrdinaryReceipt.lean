@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.OrdinaryStateReceipt
-import SP1Clean.Proofs.Chips.ProtectedStore
+module
+
+public import SP1Clean.Soundness.OrdinaryStateReceipt
+public import SP1Clean.Proofs.Chips.ProtectedStore
 
 /-! # Ordinary receipts retain the installed store protection
 
@@ -8,6 +10,10 @@ Every other instruction composes the original registered circuit. The symbolic p
 decoder are exactly those of `OrdinaryStateReceipt`; no execution or row inventory is duplicated.
 This is the producer registry for mixed installation, not a new whole-chip Rust anchor.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.ProtectedOrdinaryReceipt
 
@@ -23,7 +29,7 @@ local instance (id : InstructionChipId) : ProvableType (supportedChipFor (p := p
   (supportedChipFor (p := p) id).kind.provableCols
 
 /-- The existing protected instruction circuit, with the original input/output representation. -/
-def provider (id : InstructionChipId) : GeneralFormalCircuit (ZMod p)
+@[expose] def provider (id : InstructionChipId) : GeneralFormalCircuit (ZMod p)
     (supportedChipFor (p := p) id).kind.Inputs (supportedChipFor (p := p) id).kind.Cols :=
   match id with
   | .storeByte => ProtectedStore.byte
@@ -33,7 +39,7 @@ def provider (id : InstructionChipId) : GeneralFormalCircuit (ZMod p)
   | other => (supportedChipFor other).circuit
 
 /-- Add the ordinary successor receipt after all original checks and write-permission requests. -/
-def component (id : InstructionChipId) : Component (ZMod p) :=
+@[expose] def component (id : InstructionChipId) : Component (ZMod p) :=
   { generation := (supportedChipFor id).generation, circuit := InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id), Assumptions := (InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id)).Assumptions }
 
 /-- Permission requests do not change the original output cells. -/
@@ -132,6 +138,13 @@ theorem lookups (id : InstructionChipId) : (component (p := p) id).operations.lo
 theorem width (id : InstructionChipId) : (component (p := p) id).width =
     ({ generation := (supportedChipFor id).generation, circuit := provider id, Assumptions := (provider id).Assumptions } : Component (ZMod p)).width := Receipt.width _ _ (fun _ _ => trivial) _
 
+/-- The receipt adds no fixed cells and preserves the original generation schedule. -/
+theorem fixedRowsMatch (id : InstructionChipId) : (component (p := p) id).FixedRowsMatch =
+    ({ generation := (supportedChipFor id).generation, circuit := provider id,
+       Assumptions := (provider id).Assumptions } : Component (ZMod p)).FixedRowsMatch :=
+  Component.fixedRowsMatch_eq (supportedChipFor id).generation
+    (InstructionReceipt.circuit (provider id) (OrdinaryStateReceipt.projection id)) (provider id)
+
 /-- In particular, every write-permission occurrence survives, including disabled requests. -/
 theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
     (different : selected ≠ InstructionReceipt.channel.toRaw) :
@@ -140,14 +153,10 @@ theorem interactions (id : InstructionChipId) (selected : RawChannel (ZMod p))
   Receipt.interactions _ _ (fun _ _ => trivial) _ selected different
 
 /-- Publish receipts on the protected table's existing rows, preserving their layout. -/
-def construct (id : InstructionChipId) (original : Table (ZMod p))
+@[expose] def construct (id : InstructionChipId) (original : Table (ZMod p))
     (registered : original.component = { generation := (supportedChipFor id).generation, circuit := provider id, Assumptions := (provider id).Assumptions }) : Table (ZMod p) :=
   original.withComponent (component id) (by rw [registered]; exact width id)
-    (by
-      rw [registered]
-      funext rows
-      dsimp only [component, Component.FixedRowsMatch]
-      cases (supportedChipFor (p := p) id).generation <;> rfl)
+    (by rw [registered]; exact fixedRowsMatch id)
     (by rw [registered]; rfl) (by rw [registered]; rfl)
 
 /-- Construction preserves all protected local checks at the same ensemble data. -/

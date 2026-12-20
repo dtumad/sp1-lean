@@ -1,7 +1,14 @@
-import SP1Clean.Export.NativeCpuPermissions
-import SP1Clean.Soundness.HostHintReadInstructionExecution
+module
+
+public import SP1Clean.Export.NativeCpuPermissions
+public import SP1Clean.Soundness.HostHintReadInstructionExecution
+import SP1Clean.Export.NativeCpuStepInputs
 
 /-! # Native CPU grounding and normal retirement for every ordinary instruction -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry

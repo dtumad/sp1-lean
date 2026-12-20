@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import SP1Clean.Semantics.Transition.Truth
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import SP1Clean.Semantics.Transition.Truth
 import SP1Clean.Proofs.Sail.InstructionDecode
 import ToClean.Air.ChannelClosure
 
@@ -9,6 +11,10 @@ The checked image computes the complete fixed table. Its circuit contract and th
 Sail decoder theorem establish actual ROM meaning, independently of prover data and lookup
 multiplicity. This bridge needs no decoder certificate or semantic provider-validity premise.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.FixedProgramProvider.Preprocessed
 

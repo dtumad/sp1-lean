@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryHistory
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryHistory
 import SP1Clean.Proofs.Completeness.UntouchedMemory
-import SP1Clean.Proofs.Completeness.MemoryRecordExecution
+public import SP1Clean.Proofs.Completeness.MemoryRecordExecution
+import SP1Clean.Soundness.Grounding.MemoryCell
 
 /-! # Handoffs on the full generated mixed Memory tape
 
@@ -9,14 +12,14 @@ register refreshes, and the padded HINT_READ destinations. The complete run star
 boundary's genesis frontier.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Semantics Machine FormalModel.Shard MemoryHistoryAccess
 
-private abbrev F := ZMod SP1Prime
-
 /-- Complete intermediate location image after ECALL register retirement and before its host RAM transfers. -/
-def afterRegisters (source target : SailState) : LocationValues
+@[expose] def afterRegisters (source target : SailState) : LocationValues
   | .reg r => target.get_reg? r
   | .ram cell => locContent source (.ram cell)
 
@@ -44,7 +47,7 @@ theorem syscall_register_values {p : HostPolicy} {program : GuestProgram} {sourc
 
 /-- The physical handler word consumes and posts the actual Sail word and frontier timestamp at its canonical destination cell. -/
 theorem hint_word_endpoints {request : HintReadTransfers.Request} {index : ℕ} {frontier after : AccessFrontier}
-    {source target : SailState} {store : HintQueue.Store} {entry : Bool × HintReadWordChip.RowInput F}
+    {source target : SailState} {store : HintQueue.Store} {entry : Bool × HintReadWordChip.RowInput SP1Field}
     (span : HintReadSpan.Domain request.address request.bytes.length) (pos : index < HintQueue.wordCount request.bytes)
     (atWord : request.WordAt index frontier after source target store)
     (found : (request.rows frontier source)[index]? = some entry) :

@@ -1,7 +1,9 @@
-import SP1Clean.Export.WriteBoundaryBuild
-import SP1Clean.Proofs.Completeness.MixedMemorySelection
+module
+
+public import SP1Clean.Export.WriteBoundaryBuild
+public import SP1Clean.Proofs.Completeness.MixedMemorySelection
 import SP1Clean.Proofs.Completeness.UntouchedMemory
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
 
 /-! # Funding actual WRITE requests from the authenticated source snapshot
 
@@ -11,19 +13,21 @@ including ordinary register writeback and the full padded HINT_READ span. The tw
 Memory finalizers therefore cover the actual read, with the same field limbs and the same clock.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteBoundaryBuild
 
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen Soundness WriteProbe WriteBuffer WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 /-- Every repeated x12 and word request is passed to the sparse compiler in tape order.
 The boundary's existing ordered key inventory performs the physical deduplication. -/
-def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
+@[expose] def demandKeys (events : List ExecutionEvent) (packets : List WriteObservations.Packet) : List ℕ :=
   (readDemand (packetRows (p := SP1Prime) events packets)).map fun entry => Address.toNat entry.2.key
 
 theorem mem_demandKeys {events : List ExecutionEvent} {packets : List WriteObservations.Packet}
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     Address.toNat read.key ∈ demandKeys events packets :=
   List.mem_map.mpr ⟨(cut, read), member, rfl⟩
 
@@ -45,9 +49,9 @@ theorem readDemand_heldAt {image : ProgramImage} {source target : ExecutionSnaps
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets)) :
     ∃ call loc, events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧ ValidKey loc.busAddress ∧
-      read = ⟨Address.ofNat loc.busAddress, Address.ofNat call.clock, Semantics.bitVecToWord
+      read = ⟨Address.ofNat loc.busAddress, Address.ofNat call.clock, Word.ofBitVec64
         (MemoryHistoryAccess.heldAt (source.sail.memorySnapshot.read loc) call.clock
           (memoryHistoryAt (MixedMemoryHistory.stream image source events rows) loc))⟩ := by
   obtain ⟨call, current, frontier, loc, present, write, time, atCut, legal, key, clock, bounded, observed⟩ :=
@@ -55,8 +59,8 @@ theorem readDemand_heldAt {image : ProgramImage} {source target : ExecutionSnaps
   have word := MixedMemoryHistory.heldAt_cut run routed atCut loc (valid_location loc legal)
   refine ⟨call, loc, present, write, legal, ?_⟩
   rw [time]
-  have encoded := Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _)
-    ((Option.some.inj (observed.symm.trans word)).trans (Semantics.toBitVec64_bitVecToWord _).symm)
+  have encoded := Word.eq_of_toBitVec64_eq bounded (Word.isU64_ofBitVec64 _)
+    ((Option.some.inj (observed.symm.trans word)).trans (Word.toBitVec64_ofBitVec64 _).symm)
   cases read
   congr
 
@@ -66,10 +70,10 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     {limits : ResourceLimits} (run : AdmissibleExecution limits SP1Prime image source target events)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (stream : List MemoryHistoryAccess) (canonical : MemoryAddressesCanonical stream)
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries stream).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
     (installed : FinalRows raw source.sail.memorySnapshot stream requested canonical data hint) :
     ∃ current frontier loc, mixedAccessPrefix (policy SP1Prime image) image.program source.realize events cut = some (current, frontier) ∧
@@ -84,9 +88,9 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
   · right
     have framed := admissibleExecution_untouched run atCut loc zero
     have snapshot := run.1.1.memory.locContent loc location
-    have word : read.value = Semantics.bitVecToWord (source.sail.memorySnapshot.read loc) :=
-      Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _) ((Option.some.inj
-        (observed.symm.trans (framed.trans snapshot))).trans (Semantics.toBitVec64_bitVecToWord _).symm)
+    have word : read.value = Word.ofBitVec64 (source.sail.memorySnapshot.read loc) :=
+      Word.eq_of_toBitVec64_eq bounded (Word.isU64_ofBitVec64 _) ((Option.some.inj
+        (observed.symm.trans (framed.trans snapshot))).trans (Word.toBitVec64_ofBitVec64 _).symm)
     obtain ⟨seen, old, replay, atCut', _⟩ := admissibleExecution_mixedAccessPrefix run cut
     cases Option.some.inj (atCut'.symm.trans atCut)
     obtain ⟨middle, left, right⟩ := run.1.2.split cut
@@ -99,7 +103,7 @@ private theorem readDemand_sparse_source {image : ProgramImage} {source target :
     have sameLoc := MemLoc.busAddress_injective_of_canonical (valid_location other (matchKey.symm ▸ legal)) location matchKey
     rw [sameLoc] at covers
     refine ⟨record, live, ?_⟩
-    have same : read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Semantics.bitVecToWord (source.sail.memorySnapshot.read loc)⟩ := by
+    have same : read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Word.ofBitVec64 (source.sail.memorySnapshot.read loc)⟩ := by
       cases read
       congr
     exact same.symm ▸ covers
@@ -112,9 +116,9 @@ private theorem sparse_read_of_rows {image : ProgramImage} {source target : Exec
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ} (wanted : Address.toNat read.key ∈ requested)
     (installed : FinalRows raw source.sail.memorySnapshot _ requested (MixedMemoryHistory.canonical run routed) data hint) :
     ∃ record ∈ Counted.live (AccessInventory.records raw), Counted.Covers record read := by
@@ -135,10 +139,10 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow} (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (endQueue : HostHintQueue.State F)
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (endQueue : HostHintQueue.State SP1Field)
     (fresh : Address.toNat read.key ∉ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (suffix : List (Table F)) (registered) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (suffix : List (Table SP1Field)) (registered) :
     let w := build image source target endQueue (MixedMemoryHistory.stream image source events rows) (demandKeys events packets) (MixedMemoryHistory.canonical run routed)
       data hint header suffix registered
     ∃ record ∈ Counted.live (AccessInventory.records (WriteSourceRegistry.raw w)), Counted.Covers record read :=
@@ -147,14 +151,14 @@ theorem compiled_sparse_read {image : ProgramImage} {source target : ExecutionSn
 
 /-- The original mixed table occurrence which will supply a packet read before its event
 replaces that word. The bounds use the displaced record time and its true incoming CPU clock. -/
-def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (rows : List MixedCompiledRow) (cut : ℕ) (read : Read F) : Prop :=
+@[expose] def CompiledPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
+    (rows : List MixedCompiledRow) (cut : ℕ) (read : Read SP1Field) : Prop :=
   ∃ (i : Fin rows.length) (before : ExecutionState) (a : MemoryHistoryAccess) (call : CoreSyscallEvent),
       events[cut]? = some (.syscall call) ∧ call.rawCode = SyscallKind.write.code ∧
       executionTrajectory (policy SP1Prime image) image.program source.realize events i.val = some before ∧
       a ∈ MixedMemoryHistory.batch image source events rows i ∧ ValidKey a.loc.busAddress ∧
       a.previous ≤ call.clock ∧ call.clock ≤ before.clock ∧ before.clock < 2 ^ 48 ∧
-      read = ⟨Address.ofNat a.loc.busAddress, Address.ofNat call.clock, Semantics.bitVecToWord a.pulled⟩
+      read = ⟨Address.ofNat a.loc.busAddress, Address.ofNat call.clock, Word.ofBitVec64 a.pulled⟩
 
 /-- Each read of each actual WRITE is already funded by a live installed finalizer, or it is
 precisely the prior word of an actual compiled row at a clock covered by that row. This includes
@@ -165,8 +169,8 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (data : ProverData F) (hint : ProverHint F) (raw : AccessInventory.Source → Table F)
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (raw : AccessInventory.Source → Table SP1Field)
     {requested : List ℕ}
     (present : Address.toNat read.key ∈ (memoryInitialEntries (MixedMemoryHistory.stream image source events rows)).map MemRecordEntry.addr ∨
       Address.toNat read.key ∈ requested)
@@ -186,9 +190,9 @@ theorem read_source_of_rows {image : ProgramImage} {source target : ExecutionSna
   have locEq := MemLoc.busAddress_injective_of_canonical (whereAt ▸ MixedMemoryHistory.canonical run routed r inTape) canonical equal
   have touched : loc ∈ touchedMemoryLocations tape := locEq ▸ used
   have encoded (v : BitVec 64) (held : locContent current.sail loc = some v) :
-      read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Semantics.bitVecToWord v⟩ := by
-    have value := Word.eq_of_toBitVec64_eq bounded (Semantics.isU64_bitVecToWord _)
-      ((Option.some.inj (observed.symm.trans held)).trans (Semantics.toBitVec64_bitVecToWord _).symm)
+      read = ⟨Address.ofNat loc.busAddress, Address.ofNat current.clock, Word.ofBitVec64 v⟩ := by
+    have value := Word.eq_of_toBitVec64_eq bounded (Word.isU64_ofBitVec64 _)
+      ((Option.some.inj (observed.symm.trans held)).trans (Word.toBitVec64_ofBitVec64 _).symm)
     cases read
     congr
   rcases MixedMemoryHistory.select_at_cut run routed atCut loc touched with later | finished
@@ -214,9 +218,9 @@ theorem compiled_read_source {image : ProgramImage} {source target : ExecutionSn
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (member : (cut, read) ∈ readDemand (packetRows events packets))
-    (endQueue : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F)
-    (suffix : List (Table F)) (registered) :
+    {cut : ℕ} {read : Read SP1Field} (member : (cut, read) ∈ readDemand (packetRows events packets))
+    (endQueue : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field)
+    (suffix : List (Table SP1Field)) (registered) :
     let stream := MixedMemoryHistory.stream image source events rows
     let w := build image source target endQueue stream (demandKeys events packets) (MixedMemoryHistory.canonical run routed)
       data hint header suffix registered

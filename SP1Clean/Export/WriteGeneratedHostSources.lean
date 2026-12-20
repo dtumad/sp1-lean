@@ -1,8 +1,10 @@
+module
+
 import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Export.WriteRefreshTables
-import SP1Clean.Proofs.Completeness.MixedMemorySyscall
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
-import SP1Clean.Proofs.Completeness.WriteSourceCoverage
+public import SP1Clean.Export.WriteRefreshTables
+public import SP1Clean.Proofs.Completeness.MixedMemorySyscall
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
+public import SP1Clean.Proofs.Completeness.WriteSourceCoverage
 
 /-! # Original WRITE predecessors from the generated mixed instruction tables
 
@@ -11,15 +13,17 @@ receipt in its actual physical producer. These are statements about the generate
 at any evaluation data, as required when installing them in a common supervisor.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
 /-- The actual native receipt for the predecessor of a canonical mixed access. -/
-def compiledReadback (base : ℕ) (access : MemoryHistoryAccess) : Readback F :=
+@[expose] def compiledReadback (base : ℕ) (access : MemoryHistoryAccess) : Readback SP1Field :=
   AccessSupply.atClock ((base / 2 ^ 24 : ℕ), (base % 2 ^ 24 : ℕ)) access.pulledEntry.toMemoryMsg
 
 /-- A scheduled receipt covers every representable cut within its clipped predecessor
@@ -27,7 +31,7 @@ interval. Both fields of the requested value and address are the original encode
 theorem compiledReadback_covers {base cut : ℕ} {access : MemoryHistoryAccess}
     (legal : ValidKey access.loc.busAddress) (lower : access.previous ≤ cut) (upper : cut ≤ base) (fits : base < 2 ^ 48) :
     Counted.Covers (compiledReadback base access)
-      ⟨Address.ofNat access.loc.busAddress, Address.ofNat cut, Semantics.bitVecToWord access.pulled⟩ := by
+      ⟨Address.ofNat access.loc.busAddress, Address.ofNat cut, Word.ofBitVec64 access.pulled⟩ := by
   simpa only [compiledReadback, MemoryHistoryAccess.pulledEntry, MemoryHistoryAccess.busAddress,
     BitVec.ofNat_toNat, BitVec.setWidth_eq] using
     Counted.covers_compiled_entry (p := SP1Prime) access.pulledEntry base cut legal lower upper fits
@@ -37,7 +41,7 @@ positive full receipt in the compiled original instruction table. -/
 theorem generated_ecall (compiled : List MixedCompiledRow) (frontier : AccessFrontier) (call : CoreSyscallEvent)
     (position : MixedCompiledRow.syscall frontier call.clock call ∈ compiled) (phase : activeClockPhase call.clock)
     {access : MemoryHistoryAccess} (used : access ∈ MixedMemoryHistory.instruction (.syscall frontier call.clock call))
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     ∃ cells ∈ (MixedSyscallTable.table compiled data hint fit).table,
       (1, compiledReadback call.clock access) ∈ rowRecords (.host .ecall) (Environment.fromArray cells evaluation) := by
   let row := syscallInstruction (p := SP1Prime) frontier call
@@ -62,8 +66,8 @@ theorem generated_ecall (compiled : List MixedCompiledRow) (frontier : AccessFro
 supplies its original RAM predecessor from the correct continuing/final physical table. -/
 theorem generated_hint {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
-    {entry : Bool × HintReadWordChip.RowInput F} (used : entry ∈ HintReadTransfers.history image source events)
-    (data evaluation : ProverData F) (fit) :
+    {entry : Bool × HintReadWordChip.RowInput SP1Field} (used : entry ∈ HintReadTransfers.history image source events)
+    (data evaluation : ProverData SP1Field) (fit) :
     let ram := entry.2.1.ram
     let original := HintReadTransfers.wordTable entry.1 (HintReadTransfers.history image source events) data fit
     ∃ cells ∈ original.table, (1, AccessSupply.atClock (ram.clk_high, ram.clockLow) ram.prior) ∈
@@ -88,7 +92,7 @@ theorem generated_hint {image : ProgramImage} {source target : ExecutionSnapshot
 WRITE source directly from its own physical row. -/
 theorem generated_refresh (registers : List MemoryBumpEvent) (states : List StateBumpEvent)
     {event : MemoryBumpEvent} (used : event ∈ registers)
-    (data evaluation : ProverData F) (mh sh) :
+    (data evaluation : ProverData SP1Field) (mh sh) :
     let original := (InstalledAssembly.bumpTables registers states data mh sh).1
     ∃ cells ∈ original.table, (1, InstalledAssembly.refreshEventReceipt event) ∈
       rowRecords .refresh (Environment.fromArray cells evaluation) := by

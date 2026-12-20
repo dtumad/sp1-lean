@@ -1,7 +1,12 @@
-import SP1Clean.Export.BoundaryPayloadHostPorts
-import SP1Clean.Export.BoundaryPayloadHostHeaders
+module
+
+public import SP1Clean.Export.BoundaryPayloadHostPorts
+public import SP1Clean.Export.BoundaryPayloadHostHeaders
 import SP1Clean.Export.SpatialHostResourceSoundness
-import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+import Mathlib.Tactic.IntervalCases
+import SP1Clean.Export.NativeHintWordCharges
+import SP1Clean.Export.SpatialResourceSoundness
 
 /-! # Constructing host receivers from the original accepted publishers
 
@@ -10,17 +15,20 @@ length is paid by the corresponding original resource meter, and its incoming cl
 descriptor supply the encoding required by the signed host receiver.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Channels Machine Semantics Soundness NativeCore WriteEffects BoundaryPayload
   WriteObservationAssembly HostHintReadCPU HostHintReadLocal
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing WriteObservationAssembly.assembly
   SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
-private theorem hint_encoded {r : HostHintReadChip.Inputs F} (spec : HostHintReadChip.Spec r)
+private theorem hint_encoded {r : HostHintReadChip.Inputs SP1Field} (spec : HostHintReadChip.Spec r)
     (fits : Address.toNat (HostSources.hint r).length + 8 < 2^48) : (HostSources.hint r).Encoded := by
   have stamp : ClockOrder.Spec r.clock := spec.2.2.2.2.2.2.1
   have limbs : r.call.arg2.isU64 := by
@@ -36,7 +44,7 @@ private theorem hint_encoded {r : HostHintReadChip.Inputs F} (spec : HostHintRea
 private theorem hint_origin {image : ProgramImage} {source target : ExecutionSnapshot}
     {host : EnsembleWitness (native image source target)} (ok : host.Constraints)
     (room : host.InteractionsFit .logUp) (paid : ExternalSourcesOpen host)
-    (c : GroundingCarrier (cpuBoundary host)) (env : Environment F)
+    (c : GroundingCarrier (cpuBoundary host)) (env : Environment SP1Field)
     (member : env ∈ HostHintReadCoverage.activeEnvs (handlerTable (nativeHost host)) (handlerTable (nativeHost host)).data) :
     let r := HostHintReadCoverage.input env
     HostHintReadChip.Spec r ∧ Word.toNat r.call.arg2 ∈ c.events.filterMap HintReadDemand.length? ∧
@@ -84,8 +92,8 @@ theorem host_record_inputs (w : EnsembleWitness (prior ctx)) (checked : w.Constr
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (limits : ctx.limits.LE (.native SP1Prime))
     (c : GroundingCarrier (cpuBoundary (hostObserver ctx (HintPeaks.readWitness ctx w))))
-    {h : HostHeader F} (member : h ∈ hostRecords ctx w) :
-    h.Encoded ∧ (h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : F)) ∧
+    {h : HostHeader SP1Field} (member : h ∈ hostRecords ctx w) :
+    h.Encoded ∧ (h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field)) ∧
     Address.toNat h.length ≤ (if h.hint = 1 then ctx.limits.writeBytes else ctx.limits.readBytes) ∧
     ∃ i : Fin c.ordered.length, hostClock h = c.timeline.start i := by
   let read := HintPeaks.readWitness ctx w
@@ -110,7 +118,7 @@ theorem host_record_inputs (w : EnsembleWitness (prior ctx)) (checked : w.Constr
   · obtain ⟨d,here,rfl⟩ := List.mem_map.mp write
     have valid := (physical_dispatch_valid host ok room paid d here).1
     have metered : d.request.header.length.toNat ≤ physicalReadBytes host :=
-      List.le_sum_of_mem (List.mem_map_of_mem (f := fun r : Dispatch F => r.request.header.length.toNat) here)
+      List.le_sum_of_mem (List.mem_map_of_mem (f := fun r : Dispatch SP1Field => r.request.header.length.toNat) here)
     have small := metered.trans (physical_read_bytes_bound ctx read rOK rFit rPaid)
     rw [valid.guest_length,← valid.2.2.1] at small
     have ceiling : ctx.limits.readBytes ≤ 2130706432 := limits.2.2.1
@@ -128,19 +136,19 @@ theorem host_record_inputs (w : EnsembleWitness (prior ctx)) (checked : w.Constr
       simpa only [eq] using (atCall ⟨k,hi⟩).1.1.symm
 
 /-- The physical receiver checks each limb used by the chronological signed-prefix sums. -/
-theorem host_receipt_limbs {r : Host F} (valid : r.Valid) :
+theorem host_receipt_limbs {r : Host SP1Field} (valid : r.Valid) :
     Address.Bounded r.receipt.source.clock ∧ Address.Bounded r.receipt.consumed ∧ Address.Bounded r.receipt.produced :=
   ⟨r.clock.address_bounded valid.2.2.1,valid.2.2.2.2.1.2.2.1,valid.2.2.2.2.2.2.2.1⟩
 
-private theorem receipt_clock (r : Host F) (valid : r.Valid) :
+private theorem receipt_clock (r : Host SP1Field) (valid : r.Valid) :
     Address.toNat r.receipt.source.clock = hostClock r.header := by
   rcases valid.2.1 with write | read
   · simp only [Host.receipt,Host.header_write r write,hostClock,zero_ne_one,ite_false]
   · simpa only [Host.receipt,Host.header_hint r read,hostClock,ite_true,circuit_norm]
       using r.clock.time valid.2.2.1
 
-private theorem receipt_amounts (r : Host F) (valid : r.Valid)
-    (classify : r.hint = 0 → ∃ fd, r.route = ((WriteRoute.ofDescriptor fd).tag : F)) :
+private theorem receipt_amounts (r : Host SP1Field) (valid : r.Valid)
+    (classify : r.hint = 0 → ∃ fd, r.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field)) :
     Address.toNat r.receipt.consumed + Address.toNat r.receipt.produced ≤ Address.toNat r.length + 8 := by
   change r.change.consumed + r.change.produced ≤ _
   rcases valid.2.1 with write | read
@@ -158,7 +166,7 @@ theorem host_receiver_inputs (w : EnsembleWitness (prior ctx)) (checked : w.Cons
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp)
     (limits : ctx.limits.LE (.native SP1Prime))
     (c : GroundingCarrier (cpuBoundary (hostObserver ctx (HintPeaks.readWitness ctx w))))
-    {h : HostHeader F} (member : h ∈ hostRecords ctx w) :
+    {h : HostHeader SP1Field} (member : h ∈ hostRecords ctx w) :
     let r := Host.fromHeader h
     r.Valid ∧ r.header = h ∧ r.active = 1 ∧
     Address.toNat r.receipt.consumed + Address.toNat r.receipt.produced < SP1Prime + 8 ∧

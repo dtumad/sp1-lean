@@ -3,7 +3,7 @@ module
 public import SP1Clean.FormalModel.Contracts.BoundedWord
 public import SP1Clean.Native.Operations.WordRangeCheck
 public import SP1Clean.Circuits.Gadgets.LtUnsigned
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 
 /-! # A native unsigned constant-bound check
 
@@ -18,16 +18,16 @@ open Clean
 
 namespace SP1Clean.BoundedWord
 
-open Circuit SP1Clean.Semantics
+open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-@[expose] def limit (bound : ℕ) : Word (ZMod p) := bitVecToWord (BitVec.ofNat 64 bound)
+@[expose] def limit (bound : ℕ) : Word (ZMod p) := Word.ofBitVec64 (BitVec.ofNat 64 bound)
 
 private theorem limit_value (bound : ℕ) (fits : bound < 2 ^ 64) :
     Word.toNat (limit (p := p) bound) = bound := by
-  rw [limit, ← Word.toBitVec64_toNat (isU64_bitVecToWord _),
-    toBitVec64_bitVecToWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
+  rw [limit, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _),
+    Word.toBitVec64_ofBitVec64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt fits]
 
 @[expose] def populate (bound : ℕ) (value : Word (ZMod p)) : Inputs (ZMod p) :=
   ⟨value, LtOperationUnsigned.populate value (limit bound)⟩
@@ -49,7 +49,7 @@ theorem soundness (bound : ℕ) (fits : bound < 2 ^ 64) :
   circuit_proof_start [WordRangeCheck.circuit, WordRangeCheck.Assumptions, WordRangeCheck.Spec]
   simp only [Vector.map_id'] at h_holds
   obtain ⟨valueBound, compare, one⟩ := h_holds
-  have limitBound : Word.isU64 (limit (p := p) bound) := isU64_bitVecToWord _
+  have limitBound : Word.isU64 (limit (p := p) bound) := Word.isU64_ofBitVec64 _
   have result := (LtOperationUnsigned.result_semantic
     (compare ⟨fun _ => ⟨valueBound, limitBound⟩, Or.inr rfl⟩) rfl).1
   dsimp only at result
@@ -66,7 +66,7 @@ theorem completeness (bound : ℕ) (fits : bound < 2 ^ 64) :
     ProverAssumptions, Spec]
   simp only [Vector.map_id']
   obtain ⟨⟨valueBound, boundValue⟩, comparisonEq⟩ := h_assumptions
-  have limitBound : Word.isU64 (limit (p := p) bound) := isU64_bitVecToWord _
+  have limitBound : Word.isU64 (limit (p := p) bound) := Word.isU64_ofBitVec64 _
   have compare := LtOperationUnsigned.spec_populate (b := input_value) (cc := limit (p := p) bound) valueBound limitBound
   have result := (LtOperationUnsigned.result_semantic compare rfl).1
   rw [← comparisonEq] at compare result

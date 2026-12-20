@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootProviders
-import SP1Clean.Export.BootSnapshotCapacity
+module
+
+public import SP1Clean.Export.BootProviders
+public import SP1Clean.Export.BootSnapshotCapacity
 import SP1Clean.Export.FixedRamCapacity
 import SP1Clean.Semantics.Memory.ChangeCapacity
 
@@ -11,11 +13,15 @@ The public image and release boundary budget therefore bound all three RAM alloc
 before the verifier sees the hint suffix or final snapshot.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootProviders
 open Circuit Air.Flat Semantics FormalModel Machine BootExecution
 
 /-- Capacity covering the whole release profile for this public image and boundary budget. -/
-def releaseCapacity (c : BootClaim) : RamCapacity :=
+@[expose] def releaseCapacity (c : BootClaim) : RamCapacity :=
   let live := c.limits.boundaryBytes - 125
   let slots := 2 ^ Nat.clog 2 (2 * live + 1)
   ⟨32 + (c.image.memorySnapshot.memory.supportBelow (2^48)).card + live,slots,slots⟩
@@ -42,16 +48,18 @@ theorem release_fits {c : BootClaim} (w : OpenedWitness c) (checked : w.native.c
     apply Nat.clog_mono_right
     exact rows.trans (by change 2 * _ + 1 ≤ 2 * live + 1; omega)
   refine ⟨?_,?_,PrivateRamPublications.requests_length_le _⟩
-  · change (StaticTable.fundedMembershipPorts MemoryIntervalRow ram).length ≤ _
+  · rw [OpenedWitness.toHintOpening_ramPorts]
+    change (StaticTable.fundedMembershipPorts MemoryIntervalRow ram).length ≤ _
     refine (List.length_filter_le ..).trans ?_
     simpa only [StaticTable.membershipPorts,List.length_map] using ports
-  · apply (MemorySnapshot.openPatch?_isSome ..).mpr
+  · rw [OpenedWitness.toHintOpening_endpoint]
+    apply (MemorySnapshot.openPatch?_isSome ..).mpr
     have changes := MemorySnapshot.changes_length_le_support c.image.memorySnapshot t.sail.memorySnapshot
     change _ ≤ 32 + _ + (t.sail.memory.supportBelow (2^48)).card at changes
     exact changes.trans (Nat.add_le_add_left liveBound _)
 
 /-- The public release dimensions for the immutable hint word provider. -/
-def releaseHintWords (c : BootClaim) := 2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8)
+@[expose] def releaseHintWords (c : BootClaim) := 2 ^ Nat.clog 2 ((c.limits.boundaryBytes - 125) / 8)
 
 /-- Compiling the whole bounded claim with one public provider setup succeeds exactly for
 private inputs that execute. All arithmetic certificates come from the compiler. -/

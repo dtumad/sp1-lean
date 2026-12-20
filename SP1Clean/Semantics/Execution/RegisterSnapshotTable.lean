@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Memory.MemorySnapshot
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import ToClean.Circuit.StaticTable
 
 /-! # Fixed register rows from a finite source snapshot
@@ -29,7 +29,7 @@ namespace MemorySnapshot
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 def registerRow (snapshot : MemorySnapshot) (index : BitVec 5) : RegisterSnapshotRow (ZMod p) :=
-  ⟨index.toNat, bitVecToWord (snapshot.read (.reg index))⟩
+  ⟨index.toNat, Word.ofBitVec64 (snapshot.read (.reg index))⟩
 
 @[irreducible] def registerTable (snapshot : MemorySnapshot) : StaticTable (ZMod p) RegisterSnapshotRow :=
   StaticTable.ofRows "sp1.native.source_registers"
@@ -63,7 +63,7 @@ theorem registerTable_sound (snapshot : MemorySnapshot) (row : RegisterSnapshotR
       Word.toBitVec64 row.value = snapshot.read (.reg (BitVec.ofNat 5 row.index.val)) := by
   obtain ⟨index, rfl⟩ := (snapshot.registerTable_spec row).mp member
   rw [snapshot.registerRow_index]
-  exact ⟨index.isLt, isU64_bitVecToWord _, by simp [registerRow, toBitVec64_bitVecToWord]⟩
+  exact ⟨index.isLt, Word.isU64_ofBitVec64 _, by simp [registerRow, Word.toBitVec64_ofBitVec64]⟩
 
 end MemorySnapshot
 

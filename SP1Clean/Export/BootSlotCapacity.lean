@@ -1,10 +1,12 @@
 /-
 Authors: Devon Tuma
 -/
+module
+
 import SP1Clean.Export.BootSlotAllocation
 import SP1Clean.Export.BootSlotOriginal
 import SP1Clean.Export.BootSlotStreams
-import SP1Clean.Export.BootSlotPayload
+public import SP1Clean.Export.BootSlotPayload
 
 /-! # A public physical slot budget for all 130 boot tables
 
@@ -14,6 +16,10 @@ against the entire layout, including all provider positions and terminals.
 Independent maxima apply to storage. They do not give a bound on a sum of
 channel occurrences at simultaneous maximum occupancy.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Machine FormalModel SlotCapacity
@@ -36,7 +42,10 @@ private def registry : List Rule :=
    outgoing,queueSeal,blocks,plan,close,effect 2,effect 3,effect 4,effect 5,declarations,packet 5,quiet,eventCounter,charges,totals,suffix,fresh] ++
   (List.finRange 5).map receiver
 
-private theorem ordered : registry.map Rule.position = List.range 130 := by decide +kernel
+private theorem ordered : registry.map Rule.position = List.range 130 := by
+  simp only [registry, List.map_append, List.map_cons, List.map_nil, List.map_map, Function.comp_def,
+    packet_position, effect_position, publisher_position, receiver_position]
+  decide +kernel
 
 private theorem count : registry.length = 130 := by
   simpa only [List.length_map,List.length_range] using congrArg List.length ordered
@@ -52,19 +61,21 @@ oversized input limits outside the admitted release preset. -/
 def releaseSlotBudget (c : BootClaim) : Vector Nat 130 :=
   ⟨(registry.map (fun rule => min UInt64.size (rule.height c))).toArray,by simp only [List.size_toArray,List.length_map,count]⟩
 
+private theorem releaseSlotBudget_at (c : BootClaim) (i : Fin 130) (rule : Rule)
+    (found : registry[i.val]? = some rule) :
+    (releaseSlotBudget c)[i.val] = min UInt64.size (rule.height c) := by
+  apply Option.some.inj
+  rw [← Vector.getElem?_eq_getElem i.isLt, ← Vector.getElem?_toList]
+  change (registry.map (fun rule => min UInt64.size (rule.height c)))[i.val]? = _
+  rw [List.getElem?_map, found, Option.map_some]
+
 /-- Initial hints charge eight bytes per word. Even the largest release
 boundary leaves the padded word provider at most `2^26` slots. -/
 theorem releaseSlotBudget_hintWords (c : BootClaim)
     (preset : c.limits.LE InstalledAssembly.fixedProviderPreset) :
     (releaseSlotBudget c)[87] ≤ 2^26 := by
-  have registered : registry[87]? = some (hint true) := by rfl
-  have cell : (releaseSlotBudget c).toList[87]? =
-      some (min UInt64.size (BootProviders.releaseHintWords c)) := by
-    change (registry.map (fun rule => min UInt64.size (rule.height c)))[87]? = _
-    rw [List.getElem?_map, registered]
-    rfl
-  have eq : (releaseSlotBudget c)[87] = min UInt64.size (BootProviders.releaseHintWords c) := by
-    simpa using cell
+  have eq : (releaseSlotBudget c)[87] = min UInt64.size (BootProviders.releaseHintWords c) :=
+    releaseSlotBudget_at c 87 (hint true) rfl
   rw [eq]
   refine (min_le_right _ _).trans ?_
   have bound : c.limits.boundaryBytes ≤ 2^29 + 124 := preset.2.2.2.2.2.2.2.2.2.1
@@ -73,23 +84,13 @@ theorem releaseSlotBudget_hintWords (c : BootClaim)
   omega
 
 /-- The outgoing word walk has the same maximum padded height as the incoming registry. -/
-theorem releaseSlotBudget_snapshot (c : BootClaim) : (releaseSlotBudget c)[108] = 2^26 := by
-  have registered : registry[108]? = some outgoing := by rfl
-  have cell : (releaseSlotBudget c).toList[108]? = some (2^26) := by
-    change (registry.map (fun rule => min UInt64.size (rule.height c)))[108]? = _
-    rw [List.getElem?_map, registered]
-    rfl
-  simpa using cell
+theorem releaseSlotBudget_snapshot (c : BootClaim) : (releaseSlotBudget c)[108] = 2^26 :=
+  releaseSlotBudget_at c 108 outgoing rfl
 
 /-- The block provider has enough room for every stream in the release
 preset and its separate four-site compaction ledger fits the field. -/
-theorem releaseSlotBudget_blocks (c : BootClaim) : (releaseSlotBudget c)[110] = 2^27 := by
-  have registered : registry[110]? = some blocks := by rfl
-  have cell : (releaseSlotBudget c).toList[110]? = some (2^27) := by
-    change (registry.map (fun rule => min UInt64.size (rule.height c)))[110]? = _
-    rw [List.getElem?_map, registered]
-    rfl
-  simpa using cell
+theorem releaseSlotBudget_blocks (c : BootClaim) : (releaseSlotBudget c)[110] = 2^27 :=
+  releaseSlotBudget_at c 110 blocks rfl
 
 theorem releaseSlotBudget_bounded (c : BootClaim) : ∀ n ∈ (releaseSlotBudget c).toList, n ≤ UInt64.size := by
   intro n member

@@ -167,7 +167,7 @@ theorem HostExecution.matchesStates {host : HostState} {policy : HostPolicy} {so
   have observed := (host.run_eq_some_iff policy (.ofSail source) execution).mp run
   refine ⟨atPc, observed.2.1, observed.2.2.1, observed.2.2.2.1, ?_, ?_⟩
   · simp only [toEvent, apply, Std.ExtDHashMap.get?_insert_self]
-  · simp [toEvent, apply, SailState.get_reg?]
+  · simp [toEvent, apply, SailState.get_reg?, Std.ExtDHashMap.get?_insert]
 
 /-- ROM preservation follows from execution's checked write plan, including all hint padding. -/
 theorem HostExecution.preserves_readOnly {host : HostState} {policy : HostPolicy} {source : SailState}

@@ -254,9 +254,11 @@ public import SP1Clean.Math.EvalVec
 public import SP1Clean.Math.Gate
 public import SP1Clean.Math.HWord
 public import SP1Clean.Math.MulCarryChain
+public import SP1Clean.Math.ShiftAmount
 public import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Math.FieldBounds
 public import SP1Clean.Math.Word
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Math.WordEquality
 public import SP1Clean.Machine.Ledger.BalanceBridge
 public import SP1Clean.Circuits.Channels.BusMessages
@@ -328,7 +330,7 @@ public import SP1Clean.Semantics.Host.HostTape
 public import SP1Clean.Semantics.Host.HostReceiptProfile
 public import SP1Clean.Semantics.Host.HostTerminal
 public import SP1Clean.Semantics.ISA.InstructionBytes
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 public import SP1Clean.Semantics.ISA.InstructionDecode
 public import SP1Clean.Semantics.Execution.InstructionFetch
 public import SP1Clean.Semantics.Memory.InstructionWrite
@@ -401,6 +403,8 @@ public import SP1Clean.Semantics.Sail.SailRun
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Semantics.Transition.AccessPlan
 public import SP1Clean.Semantics.Transition.AccessSchedule
+public import SP1Clean.Semantics.ISA.ProgramProjection
+public import SP1Clean.Semantics.ISA.MemoryDecode
 public import SP1Clean.Semantics.ISA.Decode
 public import SP1Clean.Semantics.Transition.DurationTime
 public import SP1Clean.Semantics.Transition.EventTime
@@ -718,6 +722,7 @@ public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Row
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sll
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Soundness.Sllw
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Complete
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Logical
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Core
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Defs
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Dispatch
@@ -725,6 +730,7 @@ public import SP1Clean.Proofs.Chips.ShiftRightChip.Flags
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Math
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
+public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate.Congr
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Row
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sra
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Soundness.Sraw

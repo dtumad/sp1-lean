@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.LocalCoreTouches
+module
+
+public import SP1Clean.Soundness.LocalCoreTouches
+import SP1Clean.Soundness.FetchDiscriminant
 
 /-! # Row-local word ranges from the physical Memory and Byte ledgers
 
@@ -6,6 +9,10 @@ Ordinary components derive each push requirement by their checked bundled circui
 ECALL independently range-checks the fresh x5 result. Its two remaining pushes and
 all legacy HALT pushes carry original register words.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.LocalCore
 

@@ -1,33 +1,40 @@
-import SP1Clean.Export.InstalledHintRows
-import SP1Clean.Export.ImmutableQueueFunding
+module
+
+public import SP1Clean.Export.InstalledHintRows
+public import SP1Clean.Export.ImmutableQueueFunding
+public import SP1Clean.Export.WriteMixedControlTables
+import ToClean.Air.TableEvaluation
 
 /-! # Immutable node and word funding on the joint observation witness -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteSourceRegistry WriteMixedSourceTables
 open HostHintQueue WriteEffects.Witness
 
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
     {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet) (header : SP1PublicIO F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet) (header : SP1PublicIO SP1Field)
     (remaining : WriteMixedControlTables.Remaining image source target finish)
-    (suffix : List (Table F)) (reg : suffix.map Table.component = tables source target)
+    (suffix : List (Table SP1Field)) (reg : suffix.map Table.component = tables source target)
 
 attribute [local irreducible] base withSources ofExecution
 
 /-- The projected original host slot preserves a compiled table's whole channel ledger at
 final data whenever its component and physical row array agree. -/
 theorem built_hint_host_ledger (w : EnsembleWitness (base image source target finish))
-    (i : Fin 35) (t : Table F) (comp : (hintHostComponents source target)[i.val] = t.component)
-    (atSlot : (w.tables.map Table.table)[(63 : Nat) + i.val]? = some t.table) (ch : RawChannel F) :
+    (i : Fin 35) (t : Table SP1Field) (comp : (hintHostComponents source target)[i.val] = t.component)
+    (atSlot : (w.tables.map Table.table)[(63 : Nat) + i.val]? = some t.table) (ch : RawChannel SP1Field) :
     (hintHostTable (build w suffix reg) i).interactionsWith ch = t.interactionsWith ch := by
   have cells := Option.some.inj ((built_hint_host_rows w suffix reg i).symm.trans atSlot)
   exact Table.interactionsWith_eq_of_rows _ _ _ cells
-    (congrArg (fun c : Component F => c.operations.interactionsWith ch) ((hintHostTable_component _ _).trans comp))
+    (congrArg (fun c : Component SP1Field => c.operations.interactionsWith ch) ((hintHostTable_component _ _).trans comp))
 
 private theorem word_rows (last : Bool) :
     let fixed := WriteMixedControlTables.install run routed data remaining
@@ -63,7 +70,7 @@ theorem installed_immutable_ledgers {entries : List Entry} (s : SixTables entrie
       (HintHandlers.transferTable run.1 false data).interactionsWith ch ++ (HintHandlers.transferTable run.1 true data).interactionsWith ch := by
   intro fixed host w full ts
   let pre := build w suffix reg
-  have port (ch : RawChannel F) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
+  have port (ch : RawChannel SP1Field) (which : ch = nodeChannel.toRaw ∨ ch = wordChannel.toRaw) :
       full.interactionsWith ch = pre.interactionsWith ch := by
     apply withPublicChecks_ledger _ _ (immutable_registered ch which)
     rcases which with rfl | rfl <;> decide
@@ -82,7 +89,7 @@ theorem installed_immutable_ledgers {entries : List Entry} (s : SixTables entrie
   have snap := build_slot_ledger w suffix reg 10 _ snapshotAt
   have freshN := build_slot_ledger w suffix reg 16 _ nodeAt
   have freshW := build_slot_ledger w suffix reg 18 _ wordAt
-  have quiet {t : Table F} {ch : RawChannel F} (absent : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
+  have quiet {t : Table SP1Field} {ch : RawChannel SP1Field} (absent : ch.name ∉ t.component.circuit.channels.map RawChannel.name) :
       t.interactionsWith ch = [] := t.interactionsWith_nil_of_channel_not_mem (fun mem => absent (List.mem_map_of_mem mem))
   have noWords : (s.nodes data).interactionsWith wordChannel.toRaw = [] := quiet (of_decide_eq_true rfl)
   have noNodes : (s.words data).interactionsWith nodeChannel.toRaw = [] := quiet (of_decide_eq_true rfl)

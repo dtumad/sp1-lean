@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Proofs.Completeness.SparseTape
-import SP1CleanTest.Core.SparseTape
+public import SP1CleanTest.Core.SparseTape
 
 /-! # The mixed sparse regression realizes an encoded official path -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Core.SparseTape
 open SP1Clean SP1Clean.Semantics SP1CleanTest.Core.SparseTape

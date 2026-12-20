@@ -1,10 +1,16 @@
-import SP1Clean.Export.WriteDispatchWalk
+module
+
+public import SP1Clean.Export.WriteDispatchWalk
+public import SP1Clean.Export.WriteAllocationCalls
 
 /-! # Unique WRITE dispatchers and their own complete placement walks -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
@@ -14,11 +20,11 @@ theorem native_dispatch_clocks (w : EnsembleWitness (native image source target)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     ((physicalDispatches (observed w)).map (fun d => Address.toNat d.request.header.clock)).Nodup := by
   obtain ⟨_,path,all,_,times,_,_⟩ := native_dispatch_chronology w ok fit raw
-  exact (all.map (fun d : Dispatch F => Address.toNat d.request.header.clock)).nodup_iff.mp (times.imp Nat.ne_of_lt)
+  exact (all.map (fun d : Dispatch SP1Field => Address.toNat d.request.header.clock)).nodup_iff.mp (times.imp Nat.ne_of_lt)
 
 /-- Every active dispatcher is valid, and a route requesting allocation supplies a physical allocating row. -/
 theorem physical_dispatch_valid (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (mem : d ∈ physicalDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (mem : d ∈ physicalDispatches (observed w)) :
     d.Valid ∧ (d.flags.direct+d.flags.hook = 1 → d ∈ allocatingDispatches (observed w)) := by
   obtain ⟨r,kept,rfl⟩ := List.mem_map.mp mem
   obtain ⟨present,one⟩ := List.mem_filter.mp kept
@@ -30,7 +36,7 @@ theorem physical_dispatch_valid (w : EnsembleWitness (native image source target
 
 /-- An allocating ticket comes from an active physical dispatcher. -/
 theorem allocating_dispatch_active (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (mem : d ∈ allocatingDispatches (observed w)) :
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (mem : d ∈ allocatingDispatches (observed w)) :
     d ∈ physicalDispatches (observed w) := by
   have gate := ((native_allocation_tickets w ok fit raw).2 d mem).2
   obtain ⟨r,kept,rfl⟩ := List.mem_map.mp mem
@@ -40,7 +46,7 @@ theorem allocating_dispatch_active (w : EnsembleWitness (native image source tar
   exact List.mem_map.mpr ⟨r,List.mem_filter.mpr ⟨present,decide_eq_true active⟩,rfl⟩
 
 /-- The checked dispatcher selects tag 14 exactly for the one-hot direct route. -/
-theorem direct_shape {d : Dispatch F} (v : d.Valid) :
+theorem direct_shape {d : Dispatch SP1Field} (v : d.Valid) :
     (d.flags.direct = 1 ↔ d.flags.sink = 14) ∧
     (d.flags.direct = 1 → d.flags = ⟨0,0,0,0,1⟩) := by
   rw [v.1]
@@ -54,8 +60,8 @@ theorem direct_shape {d : Dispatch F} (v : d.Valid) :
     revert impossible
     decide
 
-private theorem walk_key {groups : List (WriteEffects.Group F)} {start finish : Placement F}
-    (walk : Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) start finish groups) :
+private theorem walk_key {groups : List (WriteEffects.Group SP1Field)} {start finish : Placement SP1Field}
+    (walk : Multiset.Walk.IsWalk (fun g : WriteEffects.Group SP1Field => (g.previous,g.next)) start finish groups) :
     finish.clock = start.clock ∧ finish.sink = start.sink ∧ finish.owner = start.owner := by
   induction groups generalizing start with
   | nil => change start = finish at walk; simp [walk]
@@ -68,9 +74,9 @@ private theorem walk_key {groups : List (WriteEffects.Group F)} {start finish : 
 /-- Every actual dispatcher has its own complete placement walk to the finish it declared.
 The full position multiset and incoming ECALL clock identify the owner of every endpoint. -/
 theorem native_dispatch_placement (w : EnsembleWitness (native image source target)) (ok : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch F) (md : d ∈ physicalDispatches (observed w)) :
-    ∃ groups : List (WriteEffects.Group F),
-      Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags) groups ∧
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (d : Dispatch SP1Field) (md : d ∈ physicalDispatches (observed w)) :
+    ∃ groups : List (WriteEffects.Group SP1Field),
+      Multiset.Walk.IsWalk (fun g : WriteEffects.Group SP1Field => (g.previous,g.next)) (d.start d.flags) (d.finish d.flags) groups ∧
       ∀ g ∈ groups,g ∈ placementSteps (observed w) := by
   let seen := observed w
   let calls := physicalDispatches seen

@@ -1,11 +1,18 @@
-import SP1Clean.Soundness.LocalCoreExit
-import SP1Clean.Soundness.CoreExecutionEvents
+module
+
+public import SP1Clean.Soundness.LocalCoreExit
+public import SP1Clean.Soundness.CoreExecutionEvents
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Recovering the source of a nonzero public Exit
 The sole emitted Exit can come from HALT padding, a real legacy HALT, or a selected syscall
 instruction. Padding emits zero. Both remaining cases contribute a parked event to the
 physical CPU inventory.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.LocalCore
 open Circuit Air.Flat Channels Semantics NativeCore

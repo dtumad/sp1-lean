@@ -1,6 +1,11 @@
-import Clean.Air.Balance
-import SP1CleanTest.Alignment.Support.ProgramDecodeExamples
-import SP1CleanTest.Core.NonVacuityReal
+module
+
+meta import Clean.Air.Balance
+meta import SP1CleanTest.Alignment.Support.ProgramDecodeExamples
+meta import SP1CleanTest.Core.NonVacuityReal
+public import Clean.Air.Balance
+public import SP1CleanTest.Alignment.Support.ProgramDecodeExamples
+public import SP1CleanTest.Core.NonVacuityReal
 
 /-! # Independent-audit regression: one committed-window ADD row
 
@@ -16,6 +21,10 @@ shard), and the per-family `decodedInROM` satisfiability by the 18 examples in
 exact interaction list below makes the provider/boundary content of a real row visible.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Audit.OneAddNativePremises
 
 open Air.Flat Circuit
@@ -24,23 +33,23 @@ open LeanRV64D
 
 /-- `ADD x1, x2, x3` at the first legal committed code address. The source values are `100` and
 `23`; the destination receives `123`. -/
-def event : AluEventRec :=
+@[expose] def event : AluEventRec :=
   { clk := 9, pc := 0x10000, a := 123, b := 100, c := 23, opA := 1, opB := 2, opC := 3,
     tsA := 13, prevTsA := 0, prevA := 0, tsB := 12, prevTsB := 0, tsC := 11, prevTsC := 0 }
 
-def inputs : List (ZMod SP1Prime) := rTypeEventInputs event
+@[expose] def inputs : List (ZMod SP1Prime) := rTypeEventInputs event
 
-def environment : Environment (ZMod SP1Prime) :=
+@[expose] def environment : Environment (ZMod SP1Prime) :=
   chipEnvironment AddChip.Inputs AddChip.main inputs
 
-def operations : Operations (ZMod SP1Prime) :=
+@[expose] def operations : Operations (ZMod SP1Prime) :=
   chipOperations AddChip.Inputs AddChip.main inputs
 
 /-- A stable, decidable projection of Clean's heterogeneous evaluated interaction. -/
-def interactionView (interaction : Interaction (ZMod SP1Prime)) : String × Nat × List Nat :=
+@[expose] def interactionView (interaction : Interaction (ZMod SP1Prime)) : String × Nat × List Nat :=
   (interaction.channel.name, interaction.signedMult.val, interaction.msg.toList.map ZMod.val)
 
-def interactionViews : List (String × Nat × List Nat) :=
+@[expose] def interactionViews : List (String × Nat × List Nat) :=
   (operations.interactionValues environment).map interactionView
 
 /-- The committed-window row still satisfies every flattened Add-chip constraint, including its

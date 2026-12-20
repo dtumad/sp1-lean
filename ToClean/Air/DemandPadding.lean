@@ -6,7 +6,8 @@ public import Clean.Air.WitnessGeneration
 
 Clean computes each table's target height and appends the missing rows. These lemmas expose the
 same computation on a natural active count, including the empty table, and bound its result for
-constructors which must supply a physical row-index bound.
+constructors which must supply a physical row-index bound. Row projections retain the full suffix
+unless each disabled row selects the empty list.
 -/
 
 @[expose] public section
@@ -25,6 +26,15 @@ theorem ComponentState.targetHeight_of_demand {F : Type} [FiniteField F] (state 
     {mode} (generation : state.component.generation = .demand mode) :
     state.targetHeight = demandHeight state.rows.size := by
   simp [ComponentState.targetHeight, generation, demandHeight, Array.isEmpty]
+
+/-- Identify the demand mode from the installed component without inspecting the
+scheduler's row index, multiplicities or mutable message map. -/
+theorem ComponentState.targetHeight_of_component {F : Type} [FiniteField F]
+    {state : ComponentState F} {c : Component F} (installed : state.component = c)
+    {mode} (generation : c.generation = .demand mode) :
+    state.targetHeight = demandHeight state.rows.size := by
+  subst c
+  exact state.targetHeight_of_demand generation
 
 private theorem nextPowerOfTwoAux_bounds (target fuel power : ℕ) (positive : 0 < power)
     (enough : target ≤ power + fuel) (upper : power ≤ 2 * target) :
@@ -74,5 +84,36 @@ theorem add_demandPadding (active : ℕ) : active + demandPadding active = deman
   have bounds := demandHeight_bounds active
   unfold demandPadding
   omega
+
+/-- The ordered input of a demand table. The caller supplies the actual disabled
+row of its generation mode. Empty demand produces an empty table. -/
+def demandRows {R : Type*} (rows : List R) (padding : R) : List R :=
+  rows ++ List.replicate (demandPadding rows.length) padding
+
+/-- The height counts every disabled row. -/
+theorem demandRows_length {R : Type*} (rows : List R) (padding : R) :
+    (demandRows rows padding).length = demandHeight rows.length := by
+  simp only [demandRows, List.length_append, List.length_replicate, add_demandPadding]
+
+/-- Extend a row predicate through padding by checking the disabled row once. -/
+theorem demandRows_all {R : Type*} (rows : List R) (padding : R) (P : R → Prop)
+    (real : ∀ r ∈ rows, P r) (pad : P padding) : ∀ r ∈ demandRows rows padding, P r := by
+  intro r mem
+  rcases List.mem_append.mp mem with old | new
+  · exact real r old
+  · exact (List.eq_of_mem_replicate new) ▸ pad
+
+/-- A row-by-row observation keeps every padding occurrence, even at zero weight. -/
+theorem demandRows_map {R A : Type*} (rows : List R) (padding : R) (f : R → A) :
+    (demandRows rows padding).map f =
+      rows.map f ++ List.replicate (demandPadding rows.length) (f padding) := by
+  rw [demandRows, List.map_append, List.map_replicate]
+
+/-- Dropping padding preserves the complete ordered list when it emits no selected values. -/
+theorem demandRows_flatMap {R A : Type*} (rows : List R) (padding : R) (emit : R → List A)
+    (silent : emit padding = []) :
+    (demandRows rows padding).flatMap emit = rows.flatMap emit := by
+  rw [demandRows, List.flatMap_append, List.flatMap_replicate, silent]
+  simp
 
 end Clean.Air.Flat.WitnessGeneration

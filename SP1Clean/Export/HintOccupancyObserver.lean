@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyTickets
+module
+
+public import SP1Clean.Export.HintOccupancyTickets
 import SP1Clean.Export.HintOccupancyStore
 import SP1Clean.Export.SpatialAllocationSoundness
 
@@ -9,14 +11,17 @@ WRITE observer. This joins the two new raw ledgers to the existing unique physic
 store, including all historical allocations.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HintNodeOccupancy WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
 /-- Reconstruct the 123-table read observer from a peak-checked witness. -/
-def readWitness (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+@[expose] def readWitness (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   HostResources.readObserver ctx (HostResources.allocationObserver ctx (project ctx w))
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
@@ -28,23 +33,12 @@ private theorem allocator_cells (w : EnsembleWitness (assembly ctx)) :
     ((slot ctx.image ctx.source ctx.target _ 16).table (observed host)).table =
       ((markedAllocator ctx).table markedWitness).table := by
   intro host markedWitness
-  let projected := project ctx w
-  let old := HostResources.allocationObserver ctx projected
-  let read := readWitness ctx w
-  have first := HostResources.observer_rows ctx read 16
-  have second := HostResources.readObserver_rows ctx old ⟨114,by rw [withEventCounter_count]; decide⟩
-  have third := HostResources.allocationObserver_rows ctx projected ⟨114,by rw [HostResources.table_count]; decide⟩
+  have read := HostResources.allocation_read_rows ctx (project ctx w) 114
     (by change (109 : ℕ) ≠ 114; decide)
-  have fourth := congrArg (fun ts => ts[114]?) ((preserved ctx).arrays markedWitness)
-  have last := (markedAllocator ctx).rows_lookup markedWitness
-  change (read.tables.map Table.table)[114]? = (old.tables.map Table.table)[114]? at second
-  change (old.tables.map Table.table)[114]? = (projected.tables.map Table.table)[114]? at third
-  change (projected.tables.map Table.table)[114]? = (markedWitness.tables.map Table.table)[114]? at fourth
-  have joined := second.trans (third.trans (fourth.trans last))
-  rw [List.getElem?_map,List.getElem?_eq_getElem (show 114 < read.tables.length by rw [← read.same_length,withCumulativeResources_count]; decide),Option.map_some] at joined
-  exact first.trans (Option.some.inj joined)
+  have marked := (preserved ctx).rows markedWitness (allocator ctx).index
+  exact (HostResources.observer_rows ctx (readWitness ctx w) 16).trans (read.trans marked)
 
-private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table F} (cells : a.table = b.table) :
+private theorem guarded_eq (I : TypeMap) [ProvableType I] {a b : Table SP1Field} (cells : a.table = b.table) :
     guardedInputs I a = guardedInputs I b := by
   unfold guardedInputs
   rw [cells]

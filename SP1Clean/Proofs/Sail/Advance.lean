@@ -3,20 +3,16 @@ module
 import SP1Clean.Semantics.Sail.SailMemoryExecute
 import SP1Clean.Semantics.Sail.SailControlExecute
 public import SP1Clean.Semantics.Sail.SailArithmeticExecute
-public import SP1Clean.Soundness.RowEffectDefs
-public import SP1Clean.Semantics.ISA.RV64
-public import SP1Clean.Semantics.Sail.SailPure
 import SP1Clean.Semantics.Sail.SailExecuteDispatch
+public import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.Decode
 
-/-! # Phase 4 — the uniform per-chip `advance` (Sail-step obligation)
+/-! # From decoded instructions to Sail steps
 
-The generic composition wiring the Phase-3 `try_step` reduction ladder (`Semantics/Sail/SailStepReduction.lean`)
-into each chip's Sail-step obligation (`ChipKind.advance`, `Soundness/ChipRow.lean`):
-`RefinesAt → OperandsBound → ∃ s', SailStep s s' ∧ RowEffect prog row s s'`.
-
-The load-bearing goal is **uniformity**: one `sp1Effect` (a function of the committed `RowView`), one
-generic `advance_write_core` proof, and thin per-chip adapters — replacing the 25 bespoke per-chip
-Sail-step predicates so the audit surface is a single statement. -/
+Each proof connects a decoded row to an execute-stage result and applies the
+retirement lemmas. The register destination determines whether to commit the
+result or discard it. Both cases establish the same full row transition.
+-/
 
 public section
 
@@ -30,285 +26,98 @@ open SP1Clean.SailMem
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The row's committed next-pc as a 64-bit value — data-dependent (straight-line `pc+4` or the control-flow
-target), read uniformly off the RowView's `next_pc` limbs via `sndPcOf (stateAccess v)`. -/
-@[expose] def sndPcBV (v : Trace.RowView (ZMod p)) : BitVec 64 := sndPcOf (stateAccess v)
+/-! ## Register destinations -/
 
-/-- The row's `rd` register index, inverting the committed `op_a = (rd.toNat : ZMod p)` (canonical for a
-real row where `rd.toNat < 32 < p`). -/
-@[expose] def rdOf (v : Trace.RowView (ZMod p)) : regidx := .Regidx (BitVec.ofNat 5 v.adapter.op_a.val)
+/-- The adapter either commits the computed value to a nonzero register or
+discards the result. The latter case makes no claim about a write value. -/
+private inductive Writeback (r : Trace.RowView (ZMod p)) (value : BitVec 64) : Prop where
+  | commit (live : r.adapter.op_a ≠ 0) (writes : r.commit.writesReg = true)
+      (result : Word.toBitVec64 r.rdWrite = value)
+  | discard (zero : r.adapter.op_a = 0) (silent : r.commit.writesReg = false)
 
-/-- **The single uniform SP1 chip effect** (a function of the committed `RowView`): commit the next-pc, then
-write `rd = op_a` with the committed `rdWrite`. Every register-writing family's `sp1_<op>` equals
-`sp1Effect (view inp cols)` (x0-destination is a definitional no-op via `wX_bits x0 = pure ()`). -/
-def sp1Effect (v : Trace.RowView (ZMod p)) : SailM Unit := do
-  set_next_pc (sndPcBV v)
-  wX_bits (rdOf v) (Word.toBitVec64 v.rdWrite)
-
-/-- The control-flow effect (branches): commit the next-pc only, no register write. -/
-def sp1Effect_ctrl (v : Trace.RowView (ZMod p)) : SailM Unit := set_next_pc (sndPcBV v)
-
-/-! ## Pilot algebra (fetch + operand leaves) -/
-
-/-- **L4 — the ADD execute identity.** The RV64 `ADD` semantics (`RV64.add rs2 rs1 = rs1 + rs2`) equal the
-pure R-type execute value (`execute_RTYPE_pure op1 op2 ADD = op1 + op2`); the bridge tying a chip's `Spec`
-result to the value `rtype_execute_reaches` writes. -/
-theorem rv64add_eq_execute_RTYPE_pure (a b : BitVec 64) :
-    RV64.add b a = execute_RTYPE_pure a b rop.ADD := by
-  simp [RV64.add, execute_RTYPE_pure]
-
-/-- **L5 — `rdOf` inverts the committed `op_a`.** When the committed destination column `op_a = (rd.toNat)`
-for a genuine `rd : BitVec 5`, the `BitVec.ofNat 5 op_a.val` in `rdOf` recovers `rd` exactly (the register
-index is canonical because `rd.toNat < 32 < p`). -/
-theorem ofNat_val_eq_of_cast {rd : BitVec 5} {op_a : ZMod p} (hrd : (rd.toNat : ZMod p) = op_a) :
-    BitVec.ofNat 5 op_a.val = rd := by
-  rw [← hrd]
-  have hp : (2:ℕ) ^ 17 < p := Fact.out
-  rw [ZMod.val_natCast_of_lt (by have := rd.isLt; omega)]
-  simp [BitVec.ofNat_toNat]
-
-/-- **L3 — the straight-line pc bridge.** For a row whose committed `next_pc` is the low-limb `+4`
-(`#v[pc[0]+4, pc[1], pc[2]]`), the row's committed send pc is the receive pc plus four: `sndPcOf = rcvPcOf +
-4`. Needs the low pc limb `< 2^16` (from the reader `Spec`, via `DecodeBounds`) so `pc[0]+4` does not wrap
-the field, and `BitVec.ofNat`'s additivity carries the `+4` out. This is the `RowEffect.pc` content for the
-whole straight-line (`pc+4`) family. -/
-theorem sndPc_straightline (r : Trace.RowView (ZMod p))
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h0 : (r.state.pc[0]).val < 2 ^ 16) :
-    sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + 4#64 := by
-  have hp : (2:ℕ) ^ 17 < p := Fact.out
-  have hv4 : (4 : ZMod p).val = 4 := val_4_zmod_p
-  have e0 : (r.state.pc[0] + 4 : ZMod p).val = (r.state.pc[0]).val + 4 := by
-    rw [ZMod.val_add, hv4, Nat.mod_eq_of_lt (by omega)]
-  simp only [sndPcOf, rcvPcOf, stateAccess, pcBitsOfVals, hstraight,
-    Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero, List.getElem_cons_succ, e0]
-  rw [show (r.state.pc[0]).val + 4 + (r.state.pc[1]).val * 2 ^ 16 + (r.state.pc[2]).val * 2 ^ 32
-        = ((r.state.pc[0]).val + (r.state.pc[1]).val * 2 ^ 16 + (r.state.pc[2]).val * 2 ^ 32) + 4 from by ring,
-     BitVec.ofNat_add]
-
-/-! ## The execute-stage bridge (per family) -/
-
-private theorem retirement_counter {source post next : SailState} (initialized : post.isInitialized)
-    {increment : Bool} (flag : post.regs.get? Register.minstret_increment = some increment)
-    (prior : post.regs.get? Register.minstret = source.regs.get? Register.minstret)
-    (retired : next.regs.get? Register.minstret = (post.regs.get? Register.minstret).map
-      (fun value => if (true && post.regs.get Register.minstret_increment (initialized _)) = true
-        then BitVec.addInt value 1 else value)) :
-    next.regs.get? Register.minstret = (source.regs.get? Register.minstret).map
-      (fun value => if increment then BitVec.addInt value 1 else value) := by
-  have flagValue : post.regs.get Register.minstret_increment (initialized _) = increment := by
-    rw [Std.ExtDHashMap.get?_eq_some_get (initialized _)] at flag
-    exact Option.some.inj flag
-  rw [retired, flagValue, prior]
-  simp only [Bool.true_and]
-
-/-! ## Per-chip `advance` composition helpers -/
-
-/-- **Register read-back.** The value `wX_bits`/`execute` writes to a non-`x0` register `rd` reads back
-through `get_reg?` — the `bitVecToRegidxVal`/`reg_idx_must_64` casts cancel. This is the `RowEffect.regs`
-rd-write clause.
-
-The two `▸` casts are cancelled **explicitly** (`eqRec_eq_cast` → `cast_eq_iff_heq` →
-`cast_heq`) rather than by `grind`: `grind` has to whnf through `reg_idx_must_64`'s 31-arm
-`match` on `Register`, and that single call was the sole owner of this file's former file-scope
-heartbeat ceiling — the same dependent-cast hazard `Semantics/Sail/SailWrap.lean` documents at its
-`acLt` fix. -/
-theorem get_reg?_writeBack (s : SailState) (rd : BitVec 5) (rd_ne : rd ≠ 0#5) (v : BitVec 64) :
-    SailState.get_reg? ({s with regs := s.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd v)}) rd
-      = some v := by
-  simp only [SailState.get_reg?, Std.ExtDHashMap.get?_insert_self, ite_eq_right (show ¬(rd = 0) from rd_ne),
-    bitVecToRegidxVal]
-  simp only [eqRec_eq_cast]
-  apply cast_eq_iff_heq.mpr
-  congr 1
-  · exact reg_idx_must_64 rd
-  · exact cast_heq _ v
-
-/-- `reg_idx_to_Register` is injective on **nonzero** indices — it collides only at `0#5`/`31#5` (both map
-to `x31`, the default arm), and `x0` is hardwired-`some 0` in `get_reg?` so that collision is inert. -/
-theorem reg_idx_to_Register_ne (idx rd : BitVec 5) (hi : idx ≠ 0#5) (hr : rd ≠ 0#5) (hne : idx ≠ rd) :
-    reg_idx_to_Register rd ≠ reg_idx_to_Register idx := by
-  revert idx rd; decide
-
-/-- **The shared straight-line register-writing core.** Instruction-agnostic: the execute stage writes
-*only* `rd` (leaving `nextPC = pc+4`), so this covers the whole straight-line register-writing family
-(R-type, I-type, U-type, AluX0, loads-into-registers). From the audit-surface facts (config `cfg`, ROM via
-`hfetch`, the committed pc, the fetched-word decode to `I`, `rd ≠ x0`, the `Spec`-derived write `value`),
-one real `try_step` realizes the row's `RowEffect`. The **execute** enters as a hypothesis `hexec` (over any
-state agreeing with `s` on the register file), so each family plugs in its own execute-reaches lemma
-(`rtype_execute_reaches`/`itype_execute_reaches`/…) — the ladder and complete `RowEffect` are
-shared. The only per-chip inputs to a wrapper are `I`, `value`/`hexec`, and `hval`. -/
-theorem advance_write_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (rd : BitVec 5) (value : BitVec 64) (pc : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.isInitialized →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)})
-    (hrd_ne : rd ≠ 0#5) (hrd_a : (rd.toNat : ZMod p) = r.adapter.op_a)
-    (hval : Word.toBitVec64 r.rdWrite = value)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hwrites : r.commit.writesReg = true)
-    (hnomem : r.commit.memWrite = none) :
+/-- The decoded destination controls both Sail's write and the adapter's write flag.
+Fetch the instruction once, carry the register frame through the step, and select
+the correct retirement proof after interpreting the destination. -/
+private theorem advance_value {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (rd : BitVec 5) {w : BitVec 32} {I : instruction} {value : BitVec 64}
+    (cfg : SailConfigured s) (rom : RomLoaded prog s)
+    (pc : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (fetch : prog.fetchWord (rcvPcOf (stateAccess r)) = some w)
+    (decode : ∀ sc, SailConfigured sc → runSail (ext_decode w) sc = .ok I sc)
+    (dst : r.adapter.op_a = (rd.toNat : ZMod p))
+    (step : ∀ t : SailState, (∀ idx : BitVec 5, t.get_reg? idx = s.get_reg? idx) →
+      t.regs.get? Register.PC = some (rcvPcOf (stateAccess r)) → t.mem = s.mem → SailConfigured t →
+      runSail (execute I) t = .ok (ExecutionResult.Retire_Success ())
+        (if rd = 0#5 then t else
+          {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)}))
+    (result : Writeback r value)
+    (straight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (low : (r.state.pc[0]).val < 2 ^ 16) (noMem : r.commit.memWrite = none) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hrdreg : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → R ≠ reg_idx_to_Register rd := by
-    rintro R (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
-      (unfold reg_idx_to_Register; split <;> decide)
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  -- the ladder state `s_a` agrees with `s` on the whole register file (only nextPC/minstret were inserted),
-  -- so the family's `hexec` applies.
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  -- `s_a`'s PC is `s`'s PC (the `nextPC`/`minstret` inserts leave `Register.PC` untouched), so a
-  -- pc-dependent execute (`AUIPC`, the jump links) reads the committed pc through `hexec`'s pc-frame.
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hinit_sa
-  set s'' := ({s_a with regs := s_a.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)})
-    with hs''_def
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  -- the s'' → s register frame off the touched set
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      R ≠ reg_idx_to_Register rd → s''.regs.get? R = s.regs.get? R := fun R pending h1 h2 h3 => by
-    rw [hs''_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h3 (beq_iff_eq.mp hc).symm),
-      hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active'' : s''.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)
-      (hrdreg Register.hart_state (by tauto))]; exact cfg.active
-  have hinit'' : SailState.isInitialized s'' := by
-    rw [hs''_def]; exact SailState.isInitialized_insert s_a hinit_sa _ _
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s'' (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active'' hinit''
-  -- the s_final → s config-register frame
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide) (hrdreg R hR)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hs''_def, hsa_def, hs'_def]
-  have increment : s''.regs.get? Register.minstret_increment = some b := by
-    simp only [hs''_def, hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.minstret_increment) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hs''_def, hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.mip) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next (gpr rd)),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit'' increment (hframe_s Register.minstret (by decide) (by decide) (by decide) (by unfold reg_idx_to_Register; split <;> decide)) retired⟩ }⟩
-  · -- pc
-    rw [hPCf]
-    have hnp : s''.regs.get? Register.nextPC = some npv := by
-      rw [hs''_def, Std.ExtDHashMap.get?_insert,
-        dite_eq_right (by unfold reg_idx_to_Register; split <;> decide), hsa_def,
-        Std.ExtDHashMap.get?_insert_self]
-    have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-      have h1 : s'.regs.get? Register.PC = some pc := by
-        rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-      rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-      exact (Option.some.injEq _ _).mp h1
-    rw [hnp]; congr 1
-    rw [hnpv_def, hgetPC, sndPc_straightline r hstraight hpc0, ← hrcv]
-    simp [BitVec.addInt]
-  · -- regs (this is a register-writing chip, `hwrites : commit.writesReg = true` → the write + frame pair)
-    rw [ite_eq_left hwrites]
-    refine ⟨?_, ?_⟩
-    · -- the op_a write
-      intro idx hidx
-      obtain rfl : idx = rd := (ofNat_val_eq_of_cast hidx).symm.trans (ofNat_val_eq_of_cast hrd_a)
-      rw [hxf idx, hs''_def, get_reg?_writeBack s_a idx hrd_ne _, ← hval]
-    · -- the frame off op_a
-      intro idx hidx
-      rw [hxf idx]
-      by_cases h0 : idx = 0#5
-      · subst h0; simp [SailState.get_reg?]
-      · have hidxrd : idx ≠ rd := fun heq => hidx (by rw [heq]; exact hrd_a)
-        rw [hs''_def, SailState.get_reg?_insert_of_ne (reg_idx_to_Register_ne idx rd h0 hrd_ne hidxrd),
-          hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-          SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  · -- cfg
-    exact SailConfigured.congr cfg hinitf hcfg_frame
+  have ready := fetchReady_of_romLoaded prog s _ w rom fetch pc
+  have decoded : ∀ t : SailState, SailConfigured t →
+      runSail (ext_decode (w.extractLsb' 24 8 ++ w.extractLsb' 16 8 ++
+        w.extractLsb' 8 8 ++ w.extractLsb' 0 8)) t = .ok I t := by
+    rw [word_reassemble]
+    exact decode
+  cases result with
+  | commit live writes eq =>
+    have nonzero : rd ≠ 0#5 := by
+      intro h
+      apply live
+      simp [dst, h]
+    refine advance_load_core I rd value _ _ _ _ _ cfg pc rfl ready decoded ?_
+      nonzero dst.symm eq straight low writes noMem
+    intro t regs pc' mem _ config
+    have executed := step t regs (pc'.trans pc) mem config
+    rwa [ite_eq_right nonzero] at executed
+  | discard zero silent =>
+    have isZero : rd = 0#5 := by
+      apply regidx_bv_inj (p := p)
+      rw [← dst, zero]
+      simp
+    refine advance_load_x0_core I _ _ _ _ _ cfg pc rfl ready decoded ?_ straight low silent noMem
+    intro t regs pc' mem _ config
+    have executed := step t regs (pc'.trans pc) mem config
+    rwa [ite_eq_left isZero] at executed
+
+omit [Fact (2 ^ 17 < p)] in
+/-- Reading an operand through its committed four-limb register index. -/
+private theorem read_register {s : SailState} {x : BitVec 5} {v : BitVec 64}
+    {a : Word (ZMod p)} {flag : ZMod p}
+    (bound : ∀ i : BitVec 5, flag = 0 → (i.toNat : ZMod p) = a[0] → s.get_reg? i = some v)
+    (register : flag = 0) (index : a = #v[(x.toNat : ZMod p), 0, 0, 0]) :
+    s.get_reg? x = some v := by
+  apply bound x register
+  rw [index]
+  rfl
+
+/-- The two source words of a register operation come from the memory ledger
+and remain available when the configured machine enters the execute stage. -/
+private theorem advance_registers {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (rs2 rs1 rd : BitVec 5) {w : BitVec 32} {I : instruction} {value : BitVec 64}
+    (cfg : SailConfigured s) (rom : RomLoaded prog s)
+    (pc : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (fetch : prog.fetchWord (rcvPcOf (stateAccess r)) = some w)
+    (decode : ∀ sc, SailConfigured sc → runSail (ext_decode w) sc = .ok I sc)
+    (dst : r.adapter.op_a = (rd.toNat : ZMod p))
+    (bound : ValueOperandsBound r s) (b : r.adapter.imm_b = 0) (c : r.adapter.imm_c = 0)
+    (left : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0])
+    (right : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0])
+    (step : ∀ t : SailState,
+      t.get_reg? rs1 = some (Word.toBitVec64 r.adapter.op_b_memory.prev_value) →
+      t.get_reg? rs2 = some (Word.toBitVec64 r.adapter.op_c_memory.prev_value) →
+      runSail (execute I) t = .ok (ExecutionResult.Retire_Success ())
+        (if rd = 0#5 then t else
+          {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)}))
+    (result : Writeback r value)
+    (straight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (low : (r.state.pc[0]).val < 2 ^ 16) (noMem : r.commit.memWrite = none) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_value rd cfg rom pc fetch decode dst ?_ result straight low noMem
+  intro t frame _ _ _
+  exact step t ((frame rs1).trans (read_register bound.1 b left))
+    ((frame rs2).trans (read_register bound.2 c right))
 
 /-- **The R-type chip `advance` — RowView-generic, one call per chip.** For any straight-line R-type row
 `r` refined by `s` (config + ROM + the committed pc), the Memory-bus value bound (`ValueOperandsBound`),
@@ -336,27 +145,9 @@ theorem advance_of_rtype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
     decodesRType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.RTYPE (.Regidx rs2, .Regidx rs1, .Regidx rd, op)) rd
-    (execute_RTYPE_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_c_memory.prev_value) op) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := rtype_execute_reaches rs2 rs1 rd op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (rtype_execute_reaches rs2 rs1 rd op _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- **The W-op chip `advance` — RowView-generic, one call per chip and 32-bit W-op** (`AddwChip`/`SubwChip`,
 and the `*W` variants of Shift). The `execute_RTYPEW` twin of `advance_of_rtype`: identical straight-line,
@@ -381,32 +172,14 @@ theorem advance_of_rtypew {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s 
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
     decodesRTypew op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.RTYPEW (.Regidx rs2, .Regidx rs1, .Regidx rd, op)) rd
-    (execute_RTYPEW_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_c_memory.prev_value) op) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := rtypew_execute_reaches rs2 rs1 rd op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (rtypew_execute_reaches rs2 rs1 rd op _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- **The I-type chip `advance` — RowView-generic, one call per chip and immediate ALU op** (`AddiChip`,
 and the immediate forms of Bitwise/Lt). The I-type twin of `advance_of_rtype`: straight-line, one register
 read (`rs1` → `op_b`), and the `op_c` column is the sign-extended immediate (`imm_c = 1`), whose 64-bit
-value the round-trip `toBitVec64_bitVecToWord` recovers. Feeds the shared `advance_write_core` with
+value the round-trip `Word.toBitVec64_ofBitVec64` recovers. Feeds the shared `advance_write_core` with
 `itype_execute_reaches op`; the only per-chip inputs are `op` and the `Spec`-derived write identity `hval`
 (`rdWrite = execute_ITYPE_pure op_b op_c op`). -/
 theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : iop)
@@ -426,34 +199,21 @@ theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesIType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = imm.signExtend 64 := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_ITYPE_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64) op := by
     rw [hval, himmbind]
-  exact advance_write_core (instruction.ITYPE (imm, .Regidx rs1, .Regidx rd, op)) rd
-    (execute_ITYPE_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64) op)
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := itype_execute_reaches imm rs1 rd op (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval' hstraight hpc0 hwrites hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => itype_execute_reaches imm rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.commit hnonX0 hwrites hval') hstraight hpc0 hnomem
 
 /-- The 64-bit shift-immediate `advance`.  Unlike ordinary I-type ALU instructions, Sail represents
 these with `.SHIFTIOP` and a six-bit immediate.  The committed Program operand is still a 64-bit word;
-decode and the `bitVecToWord` round trip recover its low six bits exactly. -/
+decode and the `Word.ofBitVec64` round trip recover its low six bits exactly. -/
 theorem advance_of_shiftitype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (op : sop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -473,37 +233,18 @@ theorem advance_of_shiftitype {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, shamt, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
     decodesShiftIType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by
-    intro h0
-    apply hnonX0
-    rw [hopa', h0]
-    simp
   have himmbind : (Word.toBitVec64 r.adapter.op_c).setWidth 6 = shamt := by
-    rw [show r.adapter.op_c = bitVecToWord (shamt.setWidth 64) from hopc,
-      toBitVec64_bitVecToWord]
+    rw [show r.adapter.op_c = Word.ofBitVec64 (shamt.setWidth 64) from hopc,
+      Word.toBitVec64_ofBitVec64]
     simp
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_SHIFTIOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op := by
     rw [hval, himmbind]
-  exact advance_write_core (instruction.SHIFTIOP (shamt, .Regidx rs1, .Regidx rd, op)) rd
-    (execute_SHIFTIOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op)
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := shiftitype_execute_reaches shamt rs1 rd op
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t ((hframe rs1).trans hrs1)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval' hstraight hpc0 hwrites hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => shiftitype_execute_reaches shamt rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.commit hnonX0 hwrites hval') hstraight hpc0 hnomem
 
 /-- The word shift-immediate `advance`, using Sail's distinct `.SHIFTIWOP` instruction and five-bit
 shift amount. -/
@@ -526,37 +267,18 @@ theorem advance_of_shiftiwtype {prog : GuestProgram} {r : Trace.RowView (ZMod p)
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, shamt, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
     decodesShiftIWType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by
-    intro h0
-    apply hnonX0
-    rw [hopa', h0]
-    simp
   have himmbind : (Word.toBitVec64 r.adapter.op_c).setWidth 5 = shamt := by
-    rw [show r.adapter.op_c = bitVecToWord (shamt.setWidth 64) from hopc,
-      toBitVec64_bitVecToWord]
+    rw [show r.adapter.op_c = Word.ofBitVec64 (shamt.setWidth 64) from hopc,
+      Word.toBitVec64_ofBitVec64]
     simp
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_SHIFTIWOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op := by
     rw [hval, himmbind]
-  exact advance_write_core (instruction.SHIFTIWOP (shamt, .Regidx rs1, .Regidx rd, op)) rd
-    (execute_SHIFTIWOP_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) shamt op)
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := shiftiwtype_execute_reaches shamt rs1 rd op
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t ((hframe rs1).trans hrs1)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval' hstraight hpc0 hwrites hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => shiftiwtype_execute_reaches shamt rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.commit hnonX0 hwrites hval') hstraight hpc0 hnomem
 
 /-- **The ADDIW chip `advance` — RowView-generic** (the immediate branch of `AddwChip`). The `.ADDIW` twin of
 `advance_of_itype`: straight-line, one register read (`rs1` → `op_b`), the `op_c` column the sign-extended
@@ -580,35 +302,22 @@ theorem advance_of_addiw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesADDIW hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
   have himmbind : Word.toBitVec64 r.adapter.op_c = imm.signExtend 64 := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
+    rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from hopc]
+    exact Word.toBitVec64_ofBitVec64 _
   have hval' : Word.toBitVec64 r.rdWrite
       = execute_ADDIW_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64) := by
     rw [hval, himmbind]
-  exact advance_write_core (instruction.ADDIW (imm, .Regidx rs1, .Regidx rd)) rd
-    (execute_ADDIW_pure (Word.toBitVec64 r.adapter.op_b_memory.prev_value) (imm.signExtend 64))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_ADDIW_reaches imm rs1 rd (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval' hstraight hpc0 hwrites hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => execute_ADDIW_reaches imm rs1 rd
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.commit hnonX0 hwrites hval') hstraight hpc0 hnomem
 
 /-- **The U-type chip `advance` — RowView-generic** (`UTypeChip`, LUI/AUIPC). No register reads (`imm_b =
 imm_c = 1`); the write value is the immediate (LUI) or pc-relative (AUIPC), the latter reading the pc through
 the shared core's **pc-frame** `hexec`. The chip supplies `hval` as a function of *the immediate its `op_b`
-column encodes* — the decode (`decodesUType`) hands back that immediate (`op_b = bitVecToWord
+column encodes* — the decode (`decodesUType`) hands back that immediate (`op_b = Word.ofBitVec64
 ((imm.signExtend 64) <<< 12)`), and the chip's `immOf`/`RV64.lui`/`RV64.auipc` facts discharge it. -/
 theorem advance_of_utype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : uop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -619,300 +328,19 @@ theorem advance_of_utype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s :
     (hnonX0 : r.adapter.op_a ≠ 0)
     (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
     (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hval : ∀ imm : BitVec 20, r.adapter.op_b = bitVecToWord ((imm.signExtend 64) <<< 12) →
+    (hval : ∀ imm : BitVec 20, r.adapter.op_b = Word.ofBitVec64 ((imm.signExtend 64) <<< 12) →
       Word.toBitVec64 r.rdWrite = execute_UTYPE_pure op (rcvPcOf (stateAccess r)) imm)
     (hwrites : r.commit.writesReg = true := by rfl)
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, imm, rd, hfetch, hdecw, hopa, hopb⟩ := decodesUType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have hval' := hval imm hopb
-  exact advance_write_core (instruction.UTYPE (imm, .Regidx rd, op)) rd
-    (execute_UTYPE_pure op (rcvPcOf (stateAccess r)) imm) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe hpcf _ => by
-      have := execute_UTYPE_reaches imm rd op (rcvPcOf (stateAccess r)) t (hpcf.trans hpcread)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval' hstraight hpc0 hwrites hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t _ pc _ _ => execute_UTYPE_reaches imm rd op _ t pc)
+    (.commit hnonX0 hwrites (hval imm hopb)) hstraight hpc0 hnomem
 
-/-! ## Jumps (computed `next_pc`) — the `execute` sets `nextPC` itself -/
+/-! ## Multiplication, division and remainder -/
 
-/-- **The jump ladder core** (analog of `advance_write_core`, for computed `next_pc`): the `execute` writes
-`rd := link` **and** `nextPC := target`, so the row's committed send-pc is the target (`htgt : sndPcOf = target`)
-rather than `pc+4`. Everything else — the minstret/fetch/decode/`try_step` ladder, and the register/ROM/config
-frames off `{minstret, nextPC, rd}` — is the same as the straight-line core (an extra `nextPC` peel in the
-`s''` frame). Serves the jump family (`JAL`; `JALR` reuses it). -/
-theorem advance_jump_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (rd : BitVec 5) (target link pc : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc)
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.regs.get? Register.nextPC = some (pc + 4#64) →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with regs := ((t.regs.insert Register.nextPC target).insert
-          (reg_idx_to_Register rd) (bitVecToRegidxVal rd link))})
-    (hrd_ne : rd ≠ 0#5) (hrd_a : (rd.toNat : ZMod p) = r.adapter.op_a)
-    (hval : Word.toBitVec64 r.rdWrite = link)
-    (htgt : sndPcOf (stateAccess r) = target)
-    (hwrites : r.commit.writesReg = true)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hrdreg : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → R ≠ reg_idx_to_Register rd := by
-    rintro R (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
-      (unfold reg_idx_to_Register; split <;> decide)
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-    have h1 : s'.regs.get? Register.PC = some pc := by
-      rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-    rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-    exact (Option.some.injEq _ _).mp h1
-  have hnpc_sa : s_a.regs.get? Register.nextPC = some (pc + 4#64) := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert_self, hnpv_def, hgetPC]
-    simp [BitVec.addInt]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hnpc_sa hinit_sa hcfg_sa
-  set s'' := ({s_a with regs := ((s_a.regs.insert Register.nextPC target).insert
-    (reg_idx_to_Register rd) (bitVecToRegidxVal rd link))}) with hs''_def
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      R ≠ reg_idx_to_Register rd → s''.regs.get? R = s.regs.get? R := fun R pending h1 h2 h3 => by
-    rw [hs''_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h3 (beq_iff_eq.mp hc).symm),
-      Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active'' : s''.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)
-      (hrdreg Register.hart_state (by tauto))]; exact cfg.active
-  have hinit'' : SailState.isInitialized s'' := by
-    rw [hs''_def]
-    exact SailState.isInitialized_insert _ (SailState.isInitialized_insert s_a hinit_sa _ _) _ _
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s'' (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active'' hinit''
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide) (hrdreg R hR)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hs''_def, hsa_def, hs'_def]
-  have increment : s''.regs.get? Register.minstret_increment = some b := by
-    simp only [hs''_def, hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.minstret_increment) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hs''_def, hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.mip) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next (gpr rd)),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit'' increment (hframe_s Register.minstret (by decide) (by decide) (by decide) (by unfold reg_idx_to_Register; split <;> decide)) retired⟩ }⟩
-  · rw [hPCf]
-    have hnp : s''.regs.get? Register.nextPC = some target := by
-      rw [hs''_def, Std.ExtDHashMap.get?_insert,
-        dite_eq_right (by unfold reg_idx_to_Register; split <;> decide),
-        Std.ExtDHashMap.get?_insert_self]
-    rw [hnp, htgt]
-  · -- regs (register-writing jump: `hwrites` → the link write + frame pair)
-    rw [ite_eq_left hwrites]
-    refine ⟨?_, ?_⟩
-    · intro idx hidx
-      obtain rfl : idx = rd := (ofNat_val_eq_of_cast hidx).symm.trans (ofNat_val_eq_of_cast hrd_a)
-      rw [hxf idx, hs''_def,
-        get_reg?_writeBack {s_a with regs := s_a.regs.insert Register.nextPC target} idx hrd_ne _, ← hval]
-    · intro idx hidx
-      rw [hxf idx]
-      by_cases h0 : idx = 0#5
-      · subst h0; simp [SailState.get_reg?]
-      · have hidxrd : idx ≠ rd := fun heq => hidx (by rw [heq]; exact hrd_a)
-        have hframe_idx : s''.regs.get? (reg_idx_to_Register idx)
-            = s.regs.get? (reg_idx_to_Register idx) :=
-          hframe_s (reg_idx_to_Register idx) (by unfold reg_idx_to_Register; split <;> decide) (Ne.symm (hmne idx)) (Ne.symm (hxne idx))
-            (Ne.symm (reg_idx_to_Register_ne idx rd h0 hrd_ne hidxrd))
-        simp only [SailState.get_reg?]
-        rw [hframe_idx]
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
-
-/-- **The JAL chip `advance` — RowView-generic.** Over `advance_jump_core`: `rd := pc+4` (the link, via the
-pc-frame) and `nextPC := pc + signExtend imm` (the target, the row's committed `next_pc`). The per-chip inputs
-are the target relation `hsnd` (the committed send-pc = pc + the decoded offset), the link `hlink`
-(`rdWrite = pc+4`), and the 4-alignment `halign` — all from the chip `Spec`. -/
-theorem advance_of_jal {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((Opcode.JAL).toNat : ZMod p))
-    (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = bitVecToWord (imm.signExtend 64) →
-       sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
-    (hlink : Word.toBitVec64 r.rdWrite = rcvPcOf (stateAccess r) + 4#64)
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rd, hfetch, hdecw, hopa, hopb, _⟩ := decodesJal hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have htgt : sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm := hsnd imm hopb
-  have halign' : (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) % 4#64 = 0 := by
-    rw [← htgt]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod]; simpa using halign
-  exact advance_jump_core (instruction.JAL (imm, .Regidx rd)) rd
-    (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) (rcvPcOf (stateAccess r) + 4#64)
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t _hframe hpcf hnpc hinit _hcfg => by
-      have reached := execute_JAL_reaches imm rd (rcvPcOf (stateAccess r)) t hinit
-        (hpcf.trans hpcread) hnpc halign'
-      rwa [ite_eq_right hrd_ne] at reached)
-    hrd_ne hopa'.symm hlink htgt hwrites hnomem
-
-/-- **The JALR chip `advance` — RowView-generic.** Over `advance_jump_core` (the config-threaded jump core),
-reading `rs1` (→ `op_b`) via `ValueOperandsBound`: the target is the LSB-cleared `(rs1_val + signExtend imm)`
-(the row's committed `next_pc`), the link `pc+4` written to `rd`. The per-chip inputs are `hsnd` (the LSB-clear
-target relation), `hlink` (`rdWrite = pc+4`), and `halign`. -/
-theorem advance_of_jalr {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((Opcode.JALR).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = bitVecToWord (imm.signExtend 64) →
-       sndPcOf (stateAccess r)
-         = BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-             + sign_extend (m := 64) imm) 0 0#1)
-    (hlink : Word.toBitVec64 r.rdWrite = rcvPcOf (stateAccess r) + 4#64)
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesJalr hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have htgt : sndPcOf (stateAccess r)
-      = BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-          + sign_extend (m := 64) imm) 0 0#1 := hsnd imm hopc
-  have halign' : (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + sign_extend (m := 64) imm) 0 0#1) % 4#64 = 0 := by
-    rw [← htgt]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod]; simpa using halign
-  exact advance_jump_core (instruction.JALR (imm, .Regidx rs1, .Regidx rd)) rd
-    (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value + sign_extend (m := 64) imm) 0 0#1)
-    (rcvPcOf (stateAccess r) + 4#64) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hnpc hinit hcfgt => by
-      have reached := execute_JALR_reaches imm rs1 rd (rcvPcOf (stateAccess r))
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t hinit
-        hcfgt.toValidMemConfig hnpc ((hframe rs1).trans hrs1) halign'
-      rwa [ite_eq_right hrd_ne] at reached)
-    hrd_ne hopa'.symm hlink htgt hwrites hnomem
-
-/-! ## DivRem (DIV/REM/DIVW/REMW × signed/unsigned) execute-reaches + advance_of_* (SC Phase 4) -/
-
-/-- The **register-writing** MUL-family chip `advance` (RowView-generic; mirrors `advance_of_div`).
-**Move-2:** the `mul_op` is pinned by the canonicity guard `hcanon` (via `decodesMul`/`inv_mul'`), so this
-covers all four canonical MUL ops — MUL/MULH/MULHU/MULHSU — writing `rd` the low/high product.  The
-register-writing twin of the discarded-write `advance_of_alu_x0_mul`. -/
+/-- The canonical multiply operation determines which half of the product reaches the destination. -/
 theorem advance_of_mul {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (op : mul_op) (hcanon : mulOpCanonical op = true)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -929,27 +357,9 @@ theorem advance_of_mul {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : S
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesMul op hcanon hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.MUL (.Regidx rs2, .Regidx rs1, .Regidx rd, op)) rd
-    (SailRV64.mul (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) op) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_MUL_reaches rs2 rs1 rd op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_MUL_reaches rs2 rs1 rd op _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- The **register-writing** MULW chip `advance` (RowView-generic; mirrors `advance_of_divw`).  No
 `mul_op` — MULW is fixed by its own opcode; writes `rd` the 32→64 sign-extended low product. -/
@@ -968,27 +378,9 @@ theorem advance_of_mulw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : 
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesMulw hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.MULW (.Regidx rs2, .Regidx rs1, .Regidx rd)) rd
-    (SailRV64.mulw (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value)) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_MULW_reaches rs2 rs1 rd (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_MULW_reaches rs2 rs1 rd _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- The DIV/DIVU chip `advance` (RowView-generic; mirrors `advance_of_rtype`). -/
 theorem advance_of_div {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -1006,27 +398,9 @@ theorem advance_of_div {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : S
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesDiv isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.DIV (.Regidx rs2, .Regidx rs1, .Regidx rd, isU)) rd
-    (SailRV64.div (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) isU) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_DIV_reaches rs2 rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_DIV_reaches rs2 rs1 rd isU _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- The REM/REMU chip `advance` (RowView-generic; note the bool-first `SailRV64.rem isU op_c op_b`). -/
 theorem advance_of_rem {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -1044,27 +418,9 @@ theorem advance_of_rem {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : S
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRem isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.REM (.Regidx rs2, .Regidx rs1, .Regidx rd, isU)) rd
-    (SailRV64.rem isU (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value)) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_REM_reaches rs2 rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_REM_reaches rs2 rs1 rd isU _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- The DIVW/DIVUW chip `advance` (RowView-generic). -/
 theorem advance_of_divw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -1082,27 +438,9 @@ theorem advance_of_divw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : 
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesDivw isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.DIVW (.Regidx rs2, .Regidx rs1, .Regidx rd, isU)) rd
-    (SailRV64.divw (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) isU) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_DIVW_reaches rs2 rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_DIVW_reaches rs2 rs1 rd isU _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- The REMW/REMUW chip `advance` (RowView-generic; bool-first `SailRV64.remw isU op_c op_b`). -/
 theorem advance_of_remw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -1120,1478 +458,9 @@ theorem advance_of_remw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : 
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRemw isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  exact advance_write_core (instruction.REMW (.Regidx rs2, .Regidx rs1, .Regidx rd, isU)) rd
-    (SailRV64.remw isU (Word.toBitVec64 r.adapter.op_c_memory.prev_value)
-      (Word.toBitVec64 r.adapter.op_b_memory.prev_value)) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ => by
-      have := execute_REMW_reaches rs2 rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
-
-/-! ## Control-flow (branches): computed next_pc, NO register write (SC Phase 4 · Phase 3a) -/
-
-/-- **The control-flow (branch) ladder core** — the twin of `advance_jump_core` for a **computed
-`next_pc` with NO register write**. The `execute` commits `nextPC := target` only (no `rd` insert), the row
-takes `commit.writesReg = false`, and `RowEffect.regs` discharges via the `ite_eq_right` (frame-only) branch — a
-uniform register frame over ALL indices (no `op_a` split). Everything else — the minstret/fetch/decode/
-`try_step` ladder and the register/ROM/config frames off `{minstret, nextPC}` — mirrors the straight-line/
-jump cores. Serves the branch family (`BTYPE`); the per-chip `hexec` is `execute_BTYPE_reaches`, the target
-is the committed `next_pc` (`htgt : sndPcOf = target`). -/
-theorem advance_of_ctrl {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (target pc : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc)
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.regs.get? Register.nextPC = some (pc + 4#64) →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with regs := t.regs.insert Register.nextPC target})
-    (htgt : sndPcOf (stateAccess r) = target)
-    (hnowrite : r.commit.writesReg = false)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-    have h1 : s'.regs.get? Register.PC = some pc := by
-      rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-    rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-    exact (Option.some.injEq _ _).mp h1
-  have hnpc_sa : s_a.regs.get? Register.nextPC = some (pc + 4#64) := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert_self, hnpv_def, hgetPC]; simp [BitVec.addInt]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hnpc_sa hinit_sa hcfg_sa
-  set s'' := ({s_a with regs := s_a.regs.insert Register.nextPC target}) with hs''_def
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      s''.regs.get? R = s.regs.get? R := fun R pending h1 h2 => by
-    rw [hs''_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active'' : s''.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)]; exact cfg.active
-  have hinit'' : SailState.isInitialized s'' := by
-    rw [hs''_def]; exact SailState.isInitialized_insert s_a hinit_sa _ _
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s'' (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active'' hinit''
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hs''_def, hsa_def, hs'_def]
-  have increment : s''.regs.get? Register.minstret_increment = some b := by
-    simp only [hs''_def, hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hs''_def, hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit'' increment (hframe_s Register.minstret (by decide) (by decide) (by decide)) retired⟩ }⟩
-  · rw [hPCf]
-    have hnp : s''.regs.get? Register.nextPC = some target := by
-      rw [hs''_def, Std.ExtDHashMap.get?_insert_self]
-    rw [hnp, htgt]
-  · rw [ite_eq_right (by rw [hnowrite]; decide)]
-    intro idx
-    rw [hxf idx, hs''_def, SailState.get_reg?_insert_of_ne (hxne idx)]
-    exact hframe_sa idx
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
-
-/-! ### Jump-to-x0 adapters
-
-JAL and JALR share their Rust tables between ordinary destination writes and `rd = x0`.
-The latter still computes and commits the target PC, but Sail discards the link write.  These two
-adapters reuse the branch ladder's computed-PC/no-register-write core rather than duplicating it. -/
-
-/-- **JAL into x0.** The decoded destination is forced to `x0` by `op_a = 0`; only the computed
-`nextPC` is architecturally committed. -/
-theorem advance_of_jal_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((Opcode.JAL).toNat : ZMod p))
-    (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = bitVecToWord (imm.signExtend 64) →
-      sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ := decodesJal hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have htgt : sndPcOf (stateAccess r) =
-      rcvPcOf (stateAccess r) + sign_extend (m := 64) imm := hsnd imm hopb
-  have halign' : (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) % 4#64 = 0 := by
-    rw [← htgt]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_umod]
-    simpa using halign
-  exact advance_of_ctrl (instruction.JAL (imm, .Regidx 0#5))
-    (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t _hframe hpcf hnpc hinit _hcfg => by
-      have reached := execute_JAL_reaches imm 0#5 (rcvPcOf (stateAccess r)) t hinit
-        (hpcf.trans hpcread) hnpc halign'
-      rwa [ite_eq_left rfl] at reached)
-    htgt hnowrite hnomem
-
-/-- **JALR into x0.** The source register still comes from the grounded `op_b` pull; the link is
-discarded and only the LSB-cleared target PC is committed. -/
-theorem advance_of_jalr_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((Opcode.JALR).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
-    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = bitVecToWord (imm.signExtend 64) →
-      sndPcOf (stateAccess r) =
-        BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-          + sign_extend (m := 64) imm) 0 0#1)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesJalr hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have htgt : sndPcOf (stateAccess r) =
-      BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + sign_extend (m := 64) imm) 0 0#1 := hsnd imm hopc
-  have halign' : (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + sign_extend (m := 64) imm) 0 0#1) % 4#64 = 0 := by
-    rw [← htgt]
-    apply BitVec.eq_of_toNat_eq
-    rw [BitVec.toNat_umod]
-    simpa using halign
-  exact advance_of_ctrl (instruction.JALR (imm, .Regidx rs1, .Regidx 0#5))
-    (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + sign_extend (m := 64) imm) 0 0#1)
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hnpc hinit hcfgt => by
-      have reached := execute_JALR_reaches imm rs1 0#5 (rcvPcOf (stateAccess r))
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t hinit
-        hcfgt.toValidMemConfig hnpc ((hframe rs1).trans hrs1) halign'
-      rwa [ite_eq_left rfl] at reached)
-    htgt hnowrite hnomem
-
-/-! ## Loads: `execute_LOAD` reads memory; the register write is sourced from `RefinesAt.mem` (Phase 3b.2) -/
-
-/-- **The load register-writing core.** The `advance_write_core` twin whose `hexec` additionally receives
-the **memory frame** `t.mem = s.mem` and `SailConfigured t` — so a load's `execute_LOAD` (which reads
-`t.mem`) can be discharged. Straight-line (`nextPC = pc+4`), writes only `rd`; identical ladder and complete
-`RowEffect` read-off to `advance_write_core`. The two changes vs. `advance_write_core`: `hexec`'s antecedents
-(`t.mem = s.mem`, `SailConfigured t`) and the `hmem_sa`/`hcfg_sa` haves feeding `hexec s_a …`. -/
-theorem advance_load_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (rd : BitVec 5) (value : BitVec 64) (pc : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.mem = s.mem →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)})
-    (hrd_ne : rd ≠ 0#5) (hrd_a : (rd.toNat : ZMod p) = r.adapter.op_a)
-    (hval : Word.toBitVec64 r.rdWrite = value)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hwrites : r.commit.writesReg = true)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hrdreg : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → R ≠ reg_idx_to_Register rd := by
-    rintro R (rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl) <;>
-      (unfold reg_idx_to_Register; split <;> decide)
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hmem_sa : s_a.mem = s.mem := by rw [hsa_def, hs'_def]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hmem_sa hinit_sa hcfg_sa
-  set s'' := ({s_a with regs := s_a.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)})
-    with hs''_def
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      R ≠ reg_idx_to_Register rd → s''.regs.get? R = s.regs.get? R := fun R pending h1 h2 h3 => by
-    rw [hs''_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h3 (beq_iff_eq.mp hc).symm),
-      hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active'' : s''.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)
-      (hrdreg Register.hart_state (by tauto))]; exact cfg.active
-  have hinit'' : SailState.isInitialized s'' := by
-    rw [hs''_def]; exact SailState.isInitialized_insert s_a hinit_sa _ _
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s'' (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active'' hinit''
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide) (hrdreg R hR)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hs''_def, hsa_def, hs'_def]
-  have increment : s''.regs.get? Register.minstret_increment = some b := by
-    simp only [hs''_def, hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.minstret_increment) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hs''_def, hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (reg_idx_to_Register rd == Register.mip) = false by
-        unfold reg_idx_to_Register; split <;> decide,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next (gpr rd)),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit'' increment (hframe_s Register.minstret (by decide) (by decide) (by decide) (by unfold reg_idx_to_Register; split <;> decide)) retired⟩ }⟩
-  · rw [hPCf]
-    have hnp : s''.regs.get? Register.nextPC = some npv := by
-      rw [hs''_def, Std.ExtDHashMap.get?_insert,
-        dite_eq_right (by unfold reg_idx_to_Register; split <;> decide), hsa_def,
-        Std.ExtDHashMap.get?_insert_self]
-    have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-      have h1 : s'.regs.get? Register.PC = some pc := by
-        rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-      rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-      exact (Option.some.injEq _ _).mp h1
-    rw [hnp]; congr 1
-    rw [hnpv_def, hgetPC, sndPc_straightline r hstraight hpc0, ← hrcv]
-    simp [BitVec.addInt]
-  · rw [ite_eq_left hwrites]
-    refine ⟨?_, ?_⟩
-    · intro idx hidx
-      obtain rfl : idx = rd := (ofNat_val_eq_of_cast hidx).symm.trans (ofNat_val_eq_of_cast hrd_a)
-      rw [hxf idx, hs''_def, get_reg?_writeBack s_a idx hrd_ne _, ← hval]
-    · intro idx hidx
-      rw [hxf idx]
-      by_cases h0 : idx = 0#5
-      · subst h0; simp [SailState.get_reg?]
-      · have hidxrd : idx ≠ rd := fun heq => hidx (by rw [heq]; exact hrd_a)
-        rw [hs''_def, SailState.get_reg?_insert_of_ne (reg_idx_to_Register_ne idx rd h0 hrd_ne hidxrd),
-          hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-          SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
-
-/-- **The width-1 load chip `advance`** (RowView-generic, one call per width-1 load variant). Over
-`advance_load_core` + `execute_LOAD_reaches_width1`: straight-line, one `rs1` register read (→ `op_b` via
-`ValueOperandsBound`), `op_c` the sign-extended offset. The load's non-standard precondition — the memory
-byte at `reg_val + signExtend imm` — enters as `hmem` (in RowView-column form). The per-variant inputs are
-`isU`, the read `byte`, the memory binding, and the extend identity `hval`. -/
-theorem advance_of_load_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte : BitVec 8)
-    (hpin : ∀ (w' : word_width) (u' : Bool),
-      (loadOpcode w' u').toNat = (loadOpcode 1 isU).toNat → w' = 1 ∧ u' = isU)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 1 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte)
-    (hval : Word.toBitVec64 r.rdWrite = extend_value isU byte)
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesLoad 1 isU hpin hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte := by rw [← himmbind]; exact hmem
-  exact advance_load_core (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, isU, 1)) rd
-    (extend_value isU byte) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width1 imm rs1 rd isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_hi' h_lo' (by rw [hmemf]; exact hmem')
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
-
-/-! ## Stores: `execute_STORE` writes memory (the first `commit.memWrite = some` chip) (Phase 3b.3) -/
-
-/-- **The store ladder core** — straight-line PC (`pc+4`), NO register write, ONE contiguous memory
-write (SC Phase 4 · Phase 3b.3; the FIRST chip with `commit.memWrite = some`). A hybrid of
-`advance_write_core` (straight-line pc via `sndPc_straightline`, since the store leaves the staged
-`nextPC = pc+4`) and `advance_of_ctrl` (`commit.writesReg = false`, so `RowEffect.regs` is a pure
-frame via the `ite_eq_right` branch), plus the new `RowEffect.mem` `some mw` branch. The execute writes
-only memory (`{t with mem := writeMem t.mem}`); the byte-range readoff is supplied by `hcov`/`hncov`
-(so this is WIDTH-AGNOSTIC — instantiate `writeMem`/`hcov`/`hncov` per width). Reuses the landed
-`sailStep_of_ladder` + `tail_effect` unchanged (already mem-aware: `s_final.mem = s''.mem`).
-
-SP1's immutable Program-table fetch is not identified here with Sail's mutable instruction bytes:
-ROM preservation is composed once at the execution boundary through `SailCodeMemoryCompatible`,
-rather than repeated as a store-chip precondition. (This theorem now elaborates at the default
-heartbeat budget; the file-scope 4000000-heartbeat ceiling it used to inherit was retired once its
-sole owner, `get_reg?_writeBack`, was driven to closure.) -/
-theorem advance_of_store {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (pc : BitVec 64) (mw : Trace.MemWrite (ZMod p))
-    (writeMem : Std.ExtHashMap Nat (BitVec 8) → Std.ExtHashMap Nat (BitVec 8))
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with mem := writeMem t.mem})
-    (hcov : ∀ a : ℕ, mw.covers a → (writeMem s.mem).get? a = some (mw.byteAt a))
-    (hncov : ∀ a : ℕ, ¬ mw.covers a → (writeMem s.mem).get? a = s.mem.get? a)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hnowrite : r.commit.writesReg = false)
-    (hmw : r.commit.memWrite = some mw) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-    have h1 : s'.regs.get? Register.PC = some pc := by
-      rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-    rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-    exact (Option.some.injEq _ _).mp h1
-  have hnpc_sa : s_a.regs.get? Register.nextPC = some (pc + 4#64) := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert_self, hnpv_def, hgetPC]; simp [BitVec.addInt]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hinit_sa hcfg_sa
-  set s'' := ({s_a with mem := writeMem s_a.mem}) with hs''_def
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      s''.regs.get? R = s.regs.get? R := fun R pending h1 h2 => by
-    rw [hs''_def]
-    show s_a.regs.get? R = s.regs.get? R
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active'' : s''.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)]; exact cfg.active
-  have hinit'' : SailState.isInitialized s'' := by
-    rw [hs''_def]; exact hinit_sa
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s'' (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active'' hinit''
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
-  have hmem_fin : s_final.mem = writeMem s.mem := by rw [hmemf, hs''_def]
-  have increment : s''.regs.get? Register.minstret_increment = some b := by
-    simp only [hs''_def, hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hs''_def, hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun hnone _ => absurd (hmw.symm.trans hnone) (by simp),
-              fun mw' hmw' => ?_⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit'' increment (hframe_s Register.minstret (by decide) (by decide) (by decide)) retired⟩ }⟩
-  · rw [hPCf]
-    have hnp : s''.regs.get? Register.nextPC = some (pc + 4#64) := hnpc_sa
-    rw [hnp]; congr 1
-    rw [sndPc_straightline r hstraight hpc0, ← hrcv]
-  · rw [ite_eq_right (by rw [hnowrite]; decide)]
-    intro idx
-    rw [hxf idx, hs''_def]
-    show SailState.get_reg? s_a idx = SailState.get_reg? s idx
-    exact hframe_sa idx
-  · obtain rfl : mw' = mw := by rw [hmw] at hmw'; exact (Option.some.injEq _ _).mp hmw'.symm
-    refine ⟨fun a hcova => ?_, fun a hncova => ?_⟩
-    · rw [hmem_fin]; exact hcov a hcova
-    · rw [hmem_fin]; exact hncov a hncova
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
-
-/-! ## Loads width 2/4 (LoadHalf/LoadWord) — Phase 3b.2 -/
-
-/-- **The width-2 load chip `advance`** (RowView-generic, one call per width-2 load variant).
-The `advance_of_load_width1` twin over `advance_load_core` + `execute_LOAD_reaches_width2`.
-Differs from width 1 by the 2-byte ALIGNMENT precondition `h_aligned` and the second read
-byte `byte₁` (so the read value is the half `byte₁ ++ byte₀`). -/
-theorem advance_of_load_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte₀ byte₁ : BitVec 8)
-    (hpin : ∀ (w' : word_width) (u' : Bool),
-      (loadOpcode w' u').toNat = (loadOpcode 2 isU).toNat → w' = 2 ∧ u' = isU)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 2 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 2 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hval : Word.toBitVec64 r.rdWrite = extend_value isU (byte₁ ++ byte₀))
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesLoad 2 isU hpin hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 2 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  exact advance_load_core (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, isU, 2)) rd
-    (extend_value isU (byte₁ ++ byte₀)) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width2 imm rs1 rd isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte₀ byte₁ t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
-
-/-- **The width-4 load chip `advance`.** The `advance_of_load_width2` twin: 4-byte alignment
-+ four read bytes → the word `byte₃ ++ byte₂ ++ byte₁ ++ byte₀`. -/
-theorem advance_of_load_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte₀ byte₁ byte₂ byte₃ : BitVec 8)
-    (hpin : ∀ (w' : word_width) (u' : Bool),
-      (loadOpcode w' u').toNat = (loadOpcode 4 isU).toNat → w' = 4 ∧ u' = isU)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 4 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 4 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 4 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
-    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
-    (hval : Word.toBitVec64 r.rdWrite = extend_value isU (byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesLoad 4 isU hpin hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 4 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 4 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  have hmem₂' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2]? = some byte₂ := by rw [← himmbind]; exact hmem₂
-  have hmem₃' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 3]? = some byte₃ := by rw [← himmbind]; exact hmem₃
-  exact advance_load_core (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, isU, 4)) rd
-    (extend_value isU (byte₃ ++ byte₂ ++ byte₁ ++ byte₀)) (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width4 imm rs1 rd isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte₀ byte₁ byte₂ byte₃ t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-        (by rw [hmemf]; exact hmem₂') (by rw [hmemf]; exact hmem₃')
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
-
-/-- **The width-8 load chip `advance`** (LD). The `advance_of_load_width4` twin, but WITHOUT `hpin`:
-the width-8 `LD` opcode is the non-injective `else`→LD image of `loadOpcode`, so the decode is pinned
-by the width-validity guard via `decodesLoad' 8 false (by decide)`. Signed (`isU = false`, though for a
-full 64-bit read the extension is the identity), 8-byte alignment + eight read bytes → the word
-`byte₇ ++ … ++ byte₀`. -/
-theorem advance_of_load_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ : BitVec 8)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 8 false).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hnonX0 : r.adapter.op_a ≠ 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 8 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 8 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
-    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
-    (hmem₄ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 4]? = some byte₄)
-    (hmem₅ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 5]? = some byte₅)
-    (hmem₆ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 6]? = some byte₆)
-    (hmem₇ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 7]? = some byte₇)
-    (hval : Word.toBitVec64 r.rdWrite
-      = extend_value false (byte₇ ++ byte₆ ++ byte₅ ++ byte₄ ++ byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
-    (hwrites : r.commit.writesReg = true := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesLoad' 8 false (by decide) hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 8 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 8 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  have hmem₂' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2]? = some byte₂ := by rw [← himmbind]; exact hmem₂
-  have hmem₃' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 3]? = some byte₃ := by rw [← himmbind]; exact hmem₃
-  have hmem₄' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 4]? = some byte₄ := by rw [← himmbind]; exact hmem₄
-  have hmem₅' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 5]? = some byte₅ := by rw [← himmbind]; exact hmem₅
-  have hmem₆' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 6]? = some byte₆ := by rw [← himmbind]; exact hmem₆
-  have hmem₇' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 7]? = some byte₇ := by rw [← himmbind]; exact hmem₇
-  exact advance_load_core (instruction.LOAD (imm, .Regidx rs1, .Regidx rd, false, 8)) rd
-    (extend_value false (byte₇ ++ byte₆ ++ byte₅ ++ byte₄ ++ byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width8 imm rs1 rd false
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇
-        t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-        (by rw [hmemf]; exact hmem₂') (by rw [hmemf]; exact hmem₃')
-        (by rw [hmemf]; exact hmem₄') (by rw [hmemf]; exact hmem₅')
-        (by rw [hmemf]; exact hmem₆') (by rw [hmemf]; exact hmem₇')
-      rwa [ite_eq_right hrd_ne] at this)
-    hrd_ne hopa'.symm hval hstraight hpc0 hwrites hnomem
-
-/-! ## LoadX0 (load-into-x0, result discarded): the no-write LOAD core + per-width adapters -/
-
-/-- **The no-write straight-line LOAD core** (SC Phase 4 · LoadX0). The intersection of
-`advance_load_core` (a LOAD execute, so `hexec` receives the memory frame `t.mem = s.mem` and the
-`execute_LOAD` read discharges) and `advance_alu_x0_core` (the write is into `x0`, so `execute I`
-returns the state UNCHANGED — the `ite_eq_left rfl` no-op branch of `execute_LOAD_reaches_widthN` — and the
-row is straight-line no-write: `next_pc = pc+4`, `commit.writesReg = false`, `commit.memWrite = none`).
-Identical to `advance_alu_x0_core` except `hexec` additionally receives `t.mem = s.mem` (fed the internal
-`hmem_sa`), so a discarded LOAD's memory read still reduces even though its result is thrown away. -/
-theorem advance_load_x0_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (pc : BitVec 64) (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.mem = s.mem →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ()) t)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hnowrite : r.commit.writesReg = false)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hmem_sa : s_a.mem = s.mem := by rw [hsa_def, hs'_def]
-  have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-    have h1 : s'.regs.get? Register.PC = some pc := by
-      rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-    rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-    exact (Option.some.injEq _ _).mp h1
-  have hnpc_sa : s_a.regs.get? Register.nextPC = some (pc + 4#64) := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert_self, hnpv_def, hgetPC]; simp [BitVec.addInt]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hmem_sa hinit_sa hcfg_sa
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      s_a.regs.get? R = s.regs.get? R := fun R pending h1 h2 => by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active_sa : s_a.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)]; exact cfg.active
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s_a (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active_sa hinit_sa
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hmem_sa]
-  have increment : s_a.regs.get? Register.minstret_increment = some b := by
-    simp only [hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit_sa increment (hframe_s Register.minstret (by decide) (by decide) (by decide)) retired⟩ }⟩
-  · rw [hPCf, hnpc_sa]; congr 1
-    rw [sndPc_straightline r hstraight hpc0, ← hrcv]
-  · rw [ite_eq_right (by rw [hnowrite]; decide)]
-    intro idx
-    rw [hxf idx]; exact hframe_sa idx
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
-
-/-- **The width-1 no-write load chip `advance`** (LoadX0 · LB/LBU). The `advance_of_load_width1` twin
-with the `x0` ending: `op_a = 0` forces `rd = 0#5` (`regidx_bv_inj`), the read value is discarded
-(`ite_eq_left rfl`), `commit.writesReg = false`, `commit.memWrite = none` — no `hval` (the value is thrown
-away). Uses `decodesLoad'` (no `hpin` needed). -/
-theorem advance_of_load_x0_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte : BitVec 8)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 1 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesLoad' 1 isU (by cases isU <;> decide) hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte := by rw [← himmbind]; exact hmem
-  exact advance_load_x0_core (instruction.LOAD (imm, .Regidx rs1, .Regidx 0#5, isU, 1))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width1 imm rs1 0#5 isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_hi' h_lo' (by rw [hmemf]; exact hmem')
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
-
-/-- **The width-2 no-write load chip `advance`** (LoadX0 · LH/LHU). The `advance_of_load_x0_width1` twin
-with the 2-byte alignment precondition + a second read byte. -/
-theorem advance_of_load_x0_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte₀ byte₁ : BitVec 8)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 2 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 2 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesLoad' 2 isU (by cases isU <;> decide) hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 2 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  exact advance_load_x0_core (instruction.LOAD (imm, .Regidx rs1, .Regidx 0#5, isU, 2))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width2 imm rs1 0#5 isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte₀ byte₁ t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
-
-/-- **The width-4 no-write load chip `advance`** (LoadX0 · LW/LWU). The `advance_of_load_x0_width2` twin
-with 4-byte alignment + four read bytes. -/
-theorem advance_of_load_x0_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (isU : Bool) (byte₀ byte₁ byte₂ byte₃ : BitVec 8)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 4 isU).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 4 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 4 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
-    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesLoad' 4 isU (by cases isU <;> decide) hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 4 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 4 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  have hmem₂' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2]? = some byte₂ := by rw [← himmbind]; exact hmem₂
-  have hmem₃' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 3]? = some byte₃ := by rw [← himmbind]; exact hmem₃
-  exact advance_load_x0_core (instruction.LOAD (imm, .Regidx rs1, .Regidx 0#5, isU, 4))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width4 imm rs1 0#5 isU
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) byte₀ byte₁ byte₂ byte₃ t hinit
-        hcfgt.toValidMemConfig ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-        (by rw [hmemf]; exact hmem₂') (by rw [hmemf]; exact hmem₃')
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
-
-/-- **The width-8 no-write load chip `advance`** (LoadX0 · LD). The `advance_of_load_width8` twin
-(signed `isU = false`, `decodesLoad' 8 false`) with the `x0` no-write ending: 8-byte alignment +
-eight read bytes, all discarded. -/
-theorem advance_of_load_x0_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ : BitVec 8)
-    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
-    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
-    (hvalb : ValueOperandsBound r s)
-    (hdecrom : decodedInROM prog (programAccess r).toRow)
-    (hop : r.opcode = ((loadOpcode 8 false).toNat : ZMod p))
-    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
-    (hopa0 : r.adapter.op_a = 0)
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat % 8 = 0)
-    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 8 ≤ 2 ^ 48)
-    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat)
-    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
-    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
-    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
-    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
-    (hmem₄ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 4]? = some byte₄)
-    (hmem₅ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 5]? = some byte₅)
-    (hmem₆ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 6]? = some byte₆)
-    (hmem₇ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-        + Word.toBitVec64 r.adapter.op_c).toNat + 7]? = some byte₇)
-    (hnowrite : r.commit.writesReg = false := by rfl)
-    (hnomem : r.commit.memWrite = none := by rfl) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ :=
-    decodesLoad' 8 false (by decide) hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  have himmbind : Word.toBitVec64 r.adapter.op_c = BitVec.signExtend 64 imm := by
-    rw [show r.adapter.op_c = bitVecToWord (imm.signExtend 64) from hopc]
-    exact toBitVec64_bitVecToWord _
-  have h_aligned' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat % 8 = 0 := by rw [← himmbind]; exact h_aligned
-  have h_hi' : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 8 ≤ 2 ^ 48 := by rw [← himmbind]; exact h_hi
-  have h_lo' : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat := by rw [← himmbind]; exact h_lo
-  have hmem₀' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat]? = some byte₀ := by rw [← himmbind]; exact hmem₀
-  have hmem₁' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 1]? = some byte₁ := by rw [← himmbind]; exact hmem₁
-  have hmem₂' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 2]? = some byte₂ := by rw [← himmbind]; exact hmem₂
-  have hmem₃' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 3]? = some byte₃ := by rw [← himmbind]; exact hmem₃
-  have hmem₄' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 4]? = some byte₄ := by rw [← himmbind]; exact hmem₄
-  have hmem₅' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 5]? = some byte₅ := by rw [← himmbind]; exact hmem₅
-  have hmem₆' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 6]? = some byte₆ := by rw [← himmbind]; exact hmem₆
-  have hmem₇' : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
-      + BitVec.signExtend 64 imm).toNat + 7]? = some byte₇ := by rw [← himmbind]; exact hmem₇
-  exact advance_load_x0_core (instruction.LOAD (imm, .Regidx rs1, .Regidx 0#5, false, 8))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _hpcf hmemf hinit hcfgt => by
-      have := execute_LOAD_reaches_width8 imm rs1 0#5 false
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ t hinit hcfgt.toValidMemConfig
-        ((hframe rs1).trans hrs1) h_aligned' h_hi' h_lo'
-        (by rw [hmemf]; exact hmem₀') (by rw [hmemf]; exact hmem₁')
-        (by rw [hmemf]; exact hmem₂') (by rw [hmemf]; exact hmem₃')
-        (by rw [hmemf]; exact hmem₄') (by rw [hmemf]; exact hmem₅')
-        (by rw [hmemf]; exact hmem₆') (by rw [hmemf]; exact hmem₇')
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
-
-/-! ## AluX0 (ALU-into-x0, result discarded): the no-write straight-line core + family adapters -/
-
-/-- **The no-write straight-line ALU core** (SC Phase 4).  The AluX0 (write-into-x0, result
-discarded) twin of `advance_write_core` / the no-write branch of `advance_of_ctrl`: the execute
-stage returns the state UNCHANGED (the `wX_bits 0#5` no-op leaves the register file fixed),
-`next_pc = pc+4`, `commit.writesReg = false`, `commit.memWrite = none`.  Purpose-built for ALU
-ops — the `hexec` needs NO memory frame (ALU never touches memory), just the register-file frame
-+ pc frame + init + config.  Every AluX0 family adapter plugs in its own `execute_*_reaches`
-lemma at `rd = 0#5` (the `ite_eq_left rfl` no-write branch).  The `RowEffect.regs` uses the `ite_eq_right`
-all-index frame read-off (writesReg=false), exactly as `advance_of_ctrl`. -/
-theorem advance_alu_x0_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (pc : BitVec 64) (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ()) t)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hnowrite : r.commit.writesReg = false)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  let s₀ : SailState := {s with regs := s.regs.insert .mip (refreshedMip s)}
-  have cfg₀ : SailConfigured s₀ := SailConfigured.writeMip cfg _
-  have refresh : runSail (update_mip ()) s = .ok () s₀ := run_update_mip s cfg.init
-  have frame₀ : ∀ R : Register, R ≠ .mip → s₀.regs.get? R = s.regs.get? R := by
-    intro R different
-    simp only [s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.mip == R) = false from beq_eq_false_iff_ne.mpr different.symm,
-      Bool.false_eq_true, ↓reduceDIte]
-  have gpr₀ : ∀ idx : BitVec 5, s₀.get_reg? idx = s.get_reg? idx := by
-    intro idx
-    exact SailState.get_reg?_insert_of_ne (by unfold reg_idx_to_Register; split <;> decide)
-  have fetch₀ : FetchReady s₀ pc data₀ data₁ data₂ data₃ :=
-    { hfetch with pc_eq := (frame₀ .PC (by decide)).trans hfetch.pc_eq }
-  have hxne : ∀ idx : BitVec 5, Register.nextPC ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  have hmne : ∀ idx : BitVec 5, Register.minstret_increment ≠ reg_idx_to_Register idx := fun idx => by
-    unfold reg_idx_to_Register; split <;> decide
-  obtain ⟨b, hb⟩ : ∃ b, (runSail (should_inc_minstret Privilege.Machine)) s = .ok b s :=
-    ⟨_, run_should_inc_minstret s cfg.init _⟩
-  have hb₀ : runSail (should_inc_minstret Privilege.Machine) s₀ = .ok b s₀ := by
-    rw [run_should_inc_minstret s cfg.init] at hb
-    rw [run_should_inc_minstret s₀ cfg₀.init]
-    have value := (EStateM.Result.ok.inj hb).1
-    simpa only [s₀, Std.ExtDHashMap.get_insert, show (Register.mip == Register.mcountinhibit) = false from rfl,
-      show (Register.mip == Register.minstretcfg) = false from rfl, Bool.false_eq_true, ↓reduceDIte] using
-      congrArg (fun increment => (EStateM.Result.ok increment s₀ : EStateM.Result _ _ _)) value
-  have hslr : StraightLineReady ({s₀ with regs := s₀.regs.insert Register.minstret_increment b})
-      (data₃ ++ data₂ ++ data₁ ++ data₀) :=
-    SailConfigured.toStraightLineReady cfg₀ b pc data₀ data₁ data₂ data₃ fetch₀
-  set s' := ({s₀ with regs := s₀.regs.insert Register.minstret_increment b}) with hs'_def
-  set npv := BitVec.addInt (s'.regs.get Register.PC (hslr.init Register.PC)) 4 with hnpv_def
-  set s_a := ({s' with regs := s'.regs.insert Register.nextPC npv}) with hsa_def
-  have hsa : (runSail (LeanRV64D.writeReg Register.nextPC npv)) s' = .ok () s_a := by rw [Sail.run_writeReg]
-  have hinit_s' : SailState.isInitialized s' := by
-    rw [hs'_def]; exact SailState.isInitialized_insert s₀ cfg₀.init _ _
-  have hinit_sa : SailState.isInitialized s_a := by
-    rw [hsa_def]; exact SailState.isInitialized_insert s' hinit_s' _ _
-  have hframe_sa : ∀ idx : BitVec 5, SailState.get_reg? s_a idx = SailState.get_reg? s idx := fun idx => by
-    rw [hsa_def, SailState.get_reg?_insert_of_ne (hxne idx), hs'_def,
-      SailState.get_reg?_insert_of_ne (hmne idx), gpr₀ idx]
-  have hpcf_sa : s_a.regs.get? Register.PC = s.regs.get? Register.PC := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]
-  have hmem_sa : s_a.mem = s.mem := by rw [hsa_def, hs'_def]
-  have hgetPC : s'.regs.get Register.PC (hslr.init Register.PC) = pc := by
-    have h1 : s'.regs.get? Register.PC = some pc := by
-      rw [hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), frame₀ .PC (by decide)]; exact hpc
-    rw [Std.ExtDHashMap.get?_eq_some_get (hslr.init Register.PC)] at h1
-    exact (Option.some.injEq _ _).mp h1
-  have hnpc_sa : s_a.regs.get? Register.nextPC = some (pc + 4#64) := by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert_self, hnpv_def, hgetPC]; simp [BitVec.addInt]
-  have hcfg_sa : SailConfigured s_a :=
-    SailConfigured.congr (SailConfigured.writeMinstret cfg₀ b) hinit_sa (fun R hR => by
-      rw [hsa_def, Std.ExtDHashMap.get?_insert,
-          dite_eq_right (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)])
-  have hexec_sa := hexec s_a hframe_sa hpcf_sa hinit_sa hcfg_sa
-  have hcp : (runSail (LeanRV64D.readReg Register.cur_privilege)) s₀ = .ok Privilege.Machine s₀ := by
-    rw [Sail.run_readReg, cfg₀.priv]
-  have hactive : (s₀.regs.insert Register.minstret_increment b).get? Register.hart_state
-      = some (HartState.HART_ACTIVE ()) := by
-    rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]; exact cfg₀.active
-  have hdec : (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) s' = .ok I s' :=
-    hdecgen s' (SailConfigured.writeMinstret cfg₀ b)
-  have hframe_s : ∀ R : Register, R ≠ Register.mip → R ≠ Register.minstret_increment → R ≠ Register.nextPC →
-      s_a.regs.get? R = s.regs.get? R := fun R pending h1 h2 => by
-    rw [hsa_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h2 (beq_iff_eq.mp hc).symm),
-      hs'_def, Std.ExtDHashMap.get?_insert, dite_eq_right (fun hc => h1 (beq_iff_eq.mp hc).symm), frame₀ R pending]
-  have h_active_sa : s_a.regs.get? Register.hart_state = some (HartState.HART_ACTIVE ()) := by
-    rw [hframe_s Register.hart_state (by decide) (by decide) (by decide)]; exact cfg.active
-  obtain ⟨s_final, hrun, hnormal, hPCf, hxf, hmemf, hframef, hinitf, cycles, output, retired, cleared⟩ :=
-    sailStep_of_ladder_bookkeeping s s₀ s_a s_a (data₃ ++ data₂ ++ data₁ ++ data₀) I b
-      refresh hb₀ hcp hactive hslr hdec hsa hexec_sa h_active_sa hinit_sa
-  have hcfg_frame : ∀ R : Register,
-      (R = Register.cur_privilege ∨ R = Register.hart_state ∨ R = Register.mstatus ∨ R = Register.mideleg
-        ∨ R = Register.elp ∨ R = Register.mseccfg ∨ R = Register.htif_tohost_base
-        ∨ R = Register.pma_regions ∨ R = Register.pmpcfg_n ∨ R = Register.misa)
-      → s_final.regs.get? R = s.regs.get? R := fun R hR => by
-    rw [hframef R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide),
-      hframe_s R (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)
-      (by rcases hR with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl <;> decide)]
-  have hmem_fin : s_final.mem = s.mem := by rw [hmemf, hmem_sa]
-  have increment : s_a.regs.get? Register.minstret_increment = some b := by
-    simp only [hsa_def, hs'_def, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.minstret_increment) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  have pending : s_final.regs.get? Register.mip = some (refreshedMip s) := by
-    rw [hframef Register.mip (by decide) (by decide) (by decide)]
-    simp only [hsa_def, hs'_def, s₀, Std.ExtDHashMap.get?_insert,
-      show (Register.nextPC == Register.mip) = false from rfl,
-      show (Register.minstret_increment == Register.mip) = false from rfl,
-      Bool.false_eq_true, ↓reduceDIte]
-    rfl
-  refine ⟨s_final, ⟨false, hrun⟩,
-    { normal := hnormal, pc := ?_, regs := ?_,
-      mem := ⟨fun _ a => by rw [hmem_fin],
-        fun mw hmw => absurd (hnomem.symm.trans hmw) (by simp)⟩,
-      init := fun _ => hinitf, cfg := fun _ => ?_,
-      runtime := ⟨cycles, output⟩,
-      otherRegs := fun R pc next retired increment pending event gpr =>
-        (hframef R pc retired event).trans (hframe_s R pending increment next),
-      interrupts := pending, eventIndex := cleared,
-      nextPC := (hframef Register.nextPC (by decide) (by decide) (by decide)).trans hPCf.symm,
-      retirement := ⟨b, hb, (hframef Register.minstret_increment (by decide) (by decide) (by decide)).trans increment,
-        retirement_counter hinit_sa increment (hframe_s Register.minstret (by decide) (by decide) (by decide)) retired⟩ }⟩
-  · rw [hPCf, hnpc_sa]; congr 1
-    rw [sndPc_straightline r hstraight hpc0, ← hrcv]
-  · rw [ite_eq_right (by rw [hnowrite]; decide)]
-    intro idx
-    rw [hxf idx]; exact hframe_sa idx
-  · exact SailConfigured.congr cfg hinitf hcfg_frame
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_REMW_reaches rs2 rs1 rd isU _ _)
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
 /-- **U-type into x0.** The decoded destination is forced to `x0` by `op_a = 0`; Sail therefore
 discards the LUI/AUIPC result.  The row is a straight-line architectural no-write even though the
@@ -2610,25 +479,9 @@ theorem advance_of_utype_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {
     (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, imm, rd, hfetch, hdecw, hopa, _hopb⟩ := decodesUType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.UTYPE (imm, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t _hframe hpcf _hinit _hcfg => by
-      have reached := execute_UTYPE_reaches imm 0#5 op (rcvPcOf (stateAccess r)) t
-        (hpcf.trans hpcread)
-      rwa [ite_eq_left rfl] at reached)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t _ pc _ _ => execute_UTYPE_reaches imm rd op _ t pc)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **R-type into x0** (ADD/SUB/XOR/OR/AND/SLL/SRL/SRA/SLT/SLTU, `imm_c = 0`).  Generic over `op`.
 `rd` is forced to `0#5` from the committed `op_a = 0` (via `regidx_bv_inj`, the LoadX0 move), so the
@@ -2644,29 +497,9 @@ theorem advance_of_alu_x0_rtype {prog : GuestProgram} {r : Trace.RowView (ZMod p
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.RTYPE (.Regidx rs2, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := rtype_execute_reaches rs2 rs1 0#5 op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (rtype_execute_reaches rs2 rs1 rd op _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **RTYPEW into x0** (ADDW/SUBW/SLLW/SRLW/SRAW, `imm_c = 0`).  The `execute_RTYPEW` twin of
 `advance_of_alu_x0_rtype`. -/
@@ -2681,29 +514,9 @@ theorem advance_of_alu_x0_rtypew {prog : GuestProgram} {r : Trace.RowView (ZMod 
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRTypew op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.RTYPEW (.Regidx rs2, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := rtypew_execute_reaches rs2 rs1 0#5 op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (rtypew_execute_reaches rs2 rs1 rd op _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **ITYPE into x0** (ADDI, `imm_c = 1`).  One register read (`rs1` → `op_b`), the immediate in `op_c`. -/
 theorem advance_of_alu_x0_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : iop)
@@ -2716,27 +529,12 @@ theorem advance_of_alu_x0_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p
     (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesIType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.ITYPE (imm, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := itype_execute_reaches imm rs1 0#5 op (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ := decodesIType op hdecrom hop himmc
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => itype_execute_reaches imm rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **Shift-immediate into x0** (`SLLI`/`SRLI`/`SRAI`, `imm_c = 1`).  SP1 uses the same
 internal opcode as the corresponding register shift and distinguishes the form through `imm_c`;
@@ -2756,33 +554,11 @@ theorem advance_of_alu_x0_shiftitype {prog : GuestProgram}
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, shamt, rs1, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ :=
     decodesShiftIType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady :=
-    fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core
-    (instruction.SHIFTIOP (shamt, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have reached := shiftitype_execute_reaches shamt rs1 0#5 op
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_left rfl] at reached)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => shiftitype_execute_reaches shamt rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **Word shift-immediate into x0** (`SLLIW`/`SRLIW`/`SRAIW`, `imm_c = 1`). -/
 theorem advance_of_alu_x0_shiftiwtype {prog : GuestProgram}
@@ -2800,33 +576,11 @@ theorem advance_of_alu_x0_shiftiwtype {prog : GuestProgram}
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, shamt, rs1, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ :=
     decodesShiftIWType op hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady :=
-    fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core
-    (instruction.SHIFTIWOP (shamt, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have reached := shiftiwtype_execute_reaches shamt rs1 0#5 op
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_left rfl] at reached)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => shiftiwtype_execute_reaches shamt rs1 rd op
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **ADDIW into x0** (`opcode = ADDW`, `imm_c = 1`). -/
 theorem advance_of_alu_x0_addiw {prog : GuestProgram}
@@ -2844,32 +598,11 @@ theorem advance_of_alu_x0_addiw {prog : GuestProgram}
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ :=
     decodesADDIW hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady :=
-    fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
-    rw [h]
-    rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
-      rw [← hopa', hopa0]
-      simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.ADDIW (imm, .Regidx rs1, .Regidx 0#5))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have reached := execute_ADDIW_reaches imm rs1 0#5
-        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
-        ((hframe rs1).trans hrs1)
-      rwa [ite_eq_left rfl] at reached)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_value rd hcfg hrom hpcread hfetch hdecw hopa
+    (fun t frame _ _ _ => execute_ADDIW_reaches imm rs1 rd
+      (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t
+      ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **DIV/DIVU into x0** (`imm_c = 0`). -/
 theorem advance_of_alu_x0_div {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -2883,29 +616,9 @@ theorem advance_of_alu_x0_div {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesDiv isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.DIV (.Regidx rs2, .Regidx rs1, .Regidx 0#5, isU))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_DIV_reaches rs2 rs1 0#5 isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_DIV_reaches rs2 rs1 rd isU _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **REM/REMU into x0** (`imm_c = 0`; note the bool-first `SailRV64.rem isU`). -/
 theorem advance_of_alu_x0_rem {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -2919,29 +632,9 @@ theorem advance_of_alu_x0_rem {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRem isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.REM (.Regidx rs2, .Regidx rs1, .Regidx 0#5, isU))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_REM_reaches rs2 rs1 0#5 isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_REM_reaches rs2 rs1 rd isU _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **DIVW/DIVUW into x0** (`imm_c = 0`). -/
 theorem advance_of_alu_x0_divw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -2955,29 +648,9 @@ theorem advance_of_alu_x0_divw {prog : GuestProgram} {r : Trace.RowView (ZMod p)
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesDivw isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.DIVW (.Regidx rs2, .Regidx rs1, .Regidx 0#5, isU))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_DIVW_reaches rs2 rs1 0#5 isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_DIVW_reaches rs2 rs1 rd isU _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **REMW/REMUW into x0** (`imm_c = 0`; bool-first `SailRV64.remw isU`). -/
 theorem advance_of_alu_x0_remw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (isU : Bool)
@@ -2991,36 +664,11 @@ theorem advance_of_alu_x0_remw {prog : GuestProgram} {r : Trace.RowView (ZMod p)
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesRemw isU hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.REMW (.Regidx rs2, .Regidx rs1, .Regidx 0#5, isU))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_REMW_reaches rs2 rs1 0#5 isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_REMW_reaches rs2 rs1 rd isU _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
-/-- **MUL-family into x0** (MUL/MULH/MULHU/MULHSU, `imm_c = 0`).  Generic over `op : mul_op`
-with the canonicity guard `hcanon` (so the guarded decode fixes the instruction).  `rd` is forced to `0#5`
-from the committed `op_a = 0` (`regidx_bv_inj`), the `execute_MUL_reaches op` value drops out
-(`ite_eq_left rfl`), the whole row is straight-line no-write.  The `.MUL` twin of `advance_of_alu_x0_div`.
-**Move-2:** now covers **all four** canonical MUL ops incl. the previously-seam MUL/MULHSU — `hcanon`
-replaces the impossible global-injectivity `hpin`, discharged `by decide` at every concrete op. -/
+/-- A canonical multiply targeting x0 discards its product. -/
 theorem advance_of_alu_x0_mul {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (op : mul_op) (hcanon : mulOpCanonical op = true)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
@@ -3033,29 +681,9 @@ theorem advance_of_alu_x0_mul {prog : GuestProgram} {r : Trace.RowView (ZMod p)}
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesMul op hcanon hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.MUL (.Regidx rs2, .Regidx rs1, .Regidx 0#5, op))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_MUL_reaches rs2 rs1 0#5 op (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_MUL_reaches rs2 rs1 rd op _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **MULW into x0** (`imm_c = 0`).  No `mul_op`, so the instruction is fully fixed by the
 opcode — the `execute_MULW` twin of `advance_of_alu_x0_divw`. -/
@@ -3070,29 +698,9 @@ theorem advance_of_alu_x0_mulw {prog : GuestProgram} {r : Trace.RowView (ZMod p)
     (hnowrite : r.commit.writesReg = false := by rfl) (hnomem : r.commit.memWrite = none := by rfl) :
     ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
   obtain ⟨w, rs2, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesMulw hdecrom hop himmc
-  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
-  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
-  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
-    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
-  have hidxc : (rs2.toNat : ZMod p) = r.adapter.op_c[0] := by
-    have h : r.adapter.op_c = #v[(rs2.toNat : ZMod p), 0, 0, 0] := hopc; rw [h]; rfl
-  have hrs1 := hvalb.1 rs1 himmb hidxb
-  have hrs2 := hvalb.2 rs2 himmc hidxc
-  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
-  have hrd0 : rd = 0#5 := by
-    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by rw [← hopa', hopa0]; simp
-    exact regidx_bv_inj hh
-  subst hrd0
-  exact advance_alu_x0_core (instruction.MULW (.Regidx rs2, .Regidx rs1, .Regidx 0#5))
-    (rcvPcOf (stateAccess r))
-    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
-    hcfg hpcread rfl hfetchReady
-    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
-    (fun t hframe _ _ _ => by
-      have := execute_MULW_reaches rs2 rs1 0#5 (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
-        (Word.toBitVec64 r.adapter.op_c_memory.prev_value) t ((hframe rs1).trans hrs1) ((hframe rs2).trans hrs2)
-      rwa [ite_eq_left rfl] at this)
-    hstraight hpc0 hnowrite hnomem
+  exact advance_registers rs2 rs1 rd hcfg hrom hpcread hfetch hdecw hopa
+    hvalb himmb himmc hopb hopc (execute_MULW_reaches rs2 rs1 rd _ _)
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
 
 /-- **Complete AluX0 dispatch.**  The Byte-table range fact identifies SP1's dynamic
 opcode as an ALU opcode, while the verification-key-bound Program row identifies the actual Sail
@@ -3254,5 +862,531 @@ theorem advance_of_alu_x0_program {prog : GuestProgram}
       simpa only [programAccess, ProgramAccess.toRow] using fields.symm
     exact advance_of_alu_x0_remw isU hcfg hrom hpcread hvalb hdecrom'
       opcodeEq himmb register hopa0 hpc0 hstraight hnowrite hnomem
+
+/-- **The JAL chip `advance` — RowView-generic.** Over `advance_jump_core`: `rd := pc+4` (the link, via the
+pc-frame) and `nextPC := pc + signExtend imm` (the target, the row's committed `next_pc`). The per-chip inputs
+are the target relation `hsnd` (the committed send-pc = pc + the decoded offset), the link `hlink`
+(`rdWrite = pc+4`), and the 4-alignment `halign` — all from the chip `Spec`. -/
+theorem advance_of_jal {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((Opcode.JAL).toNat : ZMod p))
+    (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
+    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = Word.ofBitVec64 (imm.signExtend 64) →
+       sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
+    (hlink : Word.toBitVec64 r.rdWrite = rcvPcOf (stateAccess r) + 4#64)
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  obtain ⟨w, imm, rd, hfetch, hdecw, hopa, hopb, _⟩ := decodesJal hdecrom hop himmc
+  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
+  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
+  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
+  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
+  have htgt : sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm := hsnd imm hopb
+  have halign' : (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) % 4#64 = 0 := by
+    rw [← htgt]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod]; simpa using halign
+  exact advance_jump_core (instruction.JAL (imm, .Regidx rd)) rd
+    (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) (rcvPcOf (stateAccess r) + 4#64)
+    (rcvPcOf (stateAccess r))
+    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
+    hcfg hpcread hfetchReady
+    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
+    (fun t _hframe hpcf hnpc hinit _hcfg => by
+      have reached := execute_JAL_reaches imm rd (rcvPcOf (stateAccess r)) t hinit
+        (hpcf.trans hpcread) hnpc halign'
+      rwa [ite_eq_right hrd_ne] at reached)
+    hrd_ne hopa'.symm hlink htgt hwrites hnomem
+
+/-- **The JALR chip `advance` — RowView-generic.** Over `advance_jump_core` (the config-threaded jump core),
+reading `rs1` (→ `op_b`) via `ValueOperandsBound`: the target is the LSB-cleared `(rs1_val + signExtend imm)`
+(the row's committed `next_pc`), the link `pc+4` written to `rd`. The per-chip inputs are `hsnd` (the LSB-clear
+target relation), `hlink` (`rdWrite = pc+4`), and `halign`. -/
+theorem advance_of_jalr {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((Opcode.JALR).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
+    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) →
+       sndPcOf (stateAccess r)
+         = BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+             + sign_extend (m := 64) imm) 0 0#1)
+    (hlink : Word.toBitVec64 r.rdWrite = rcvPcOf (stateAccess r) + 4#64)
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesJalr hdecrom hop himmc
+  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
+  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
+  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
+    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb; rw [h]; rfl
+  have hrs1 := hvalb.1 rs1 himmb hidxb
+  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
+  have hrd_ne : rd ≠ 0#5 := by intro h0; apply hnonX0; rw [hopa', h0]; simp
+  have htgt : sndPcOf (stateAccess r)
+      = BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+          + sign_extend (m := 64) imm) 0 0#1 := hsnd imm hopc
+  have halign' : (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+      + sign_extend (m := 64) imm) 0 0#1) % 4#64 = 0 := by
+    rw [← htgt]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_umod]; simpa using halign
+  exact advance_jump_core (instruction.JALR (imm, .Regidx rs1, .Regidx rd)) rd
+    (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value + sign_extend (m := 64) imm) 0 0#1)
+    (rcvPcOf (stateAccess r) + 4#64) (rcvPcOf (stateAccess r))
+    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
+    hcfg hpcread hfetchReady
+    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
+    (fun t hframe _hpcf hnpc hinit hcfgt => by
+      have reached := execute_JALR_reaches imm rs1 rd (rcvPcOf (stateAccess r))
+        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t hinit
+        hcfgt.toValidMemConfig hnpc ((hframe rs1).trans hrs1) halign'
+      rwa [ite_eq_right hrd_ne] at reached)
+    hrd_ne hopa'.symm hlink htgt hwrites hnomem
+
+/-! ### Jump-to-x0 adapters
+
+JAL and JALR share their Rust tables between ordinary destination writes and `rd = x0`.
+The latter still computes and commits the target PC, but Sail discards the link write.  These two
+adapters reuse the branch ladder's computed-PC/no-register-write core rather than duplicating it. -/
+
+/-- **JAL into x0.** The decoded destination is forced to `x0` by `op_a = 0`; only the computed
+`nextPC` is architecturally committed. -/
+theorem advance_of_jal_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((Opcode.JAL).toNat : ZMod p))
+    (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
+    (hsnd : ∀ imm : BitVec 21, r.adapter.op_b = Word.ofBitVec64 (imm.signExtend 64) →
+      sndPcOf (stateAccess r) = rcvPcOf (stateAccess r) + sign_extend (m := 64) imm)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  obtain ⟨w, imm, rd, hfetch, hdecw, hopa, hopb, _hopc⟩ := decodesJal hdecrom hop himmc
+  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
+  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
+  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
+  have hrd0 : rd = 0#5 := by
+    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
+      rw [← hopa', hopa0]
+      simp
+    exact regidx_bv_inj hh
+  subst hrd0
+  have htgt : sndPcOf (stateAccess r) =
+      rcvPcOf (stateAccess r) + sign_extend (m := 64) imm := hsnd imm hopb
+  have halign' : (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) % 4#64 = 0 := by
+    rw [← htgt]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_umod]
+    simpa using halign
+  exact advance_of_ctrl (instruction.JAL (imm, .Regidx 0#5))
+    (rcvPcOf (stateAccess r) + sign_extend (m := 64) imm) (rcvPcOf (stateAccess r))
+    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
+    hcfg hpcread hfetchReady
+    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
+    (fun t _hframe hpcf hnpc hinit _hcfg => by
+      have reached := execute_JAL_reaches imm 0#5 (rcvPcOf (stateAccess r)) t hinit
+        (hpcf.trans hpcread) hnpc halign'
+      rwa [ite_eq_left rfl] at reached)
+    htgt hnowrite hnomem
+
+/-- **JALR into x0.** The source register still comes from the grounded `op_b` pull; the link is
+discarded and only the LSB-cleared target PC is committed. -/
+theorem advance_of_jalr_x0 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((Opcode.JALR).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (halign : (sndPcOf (stateAccess r)).toNat % 4 = 0)
+    (hsnd : ∀ imm : BitVec 12, r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) →
+      sndPcOf (stateAccess r) =
+        BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+          + sign_extend (m := 64) imm) 0 0#1)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  obtain ⟨w, imm, rs1, rd, hfetch, hdecw, hopa, hopb, hopc⟩ := decodesJalr hdecrom hop himmc
+  have hfetch' : prog.fetchWord (rcvPcOf (stateAccess r)) = some w := hfetch
+  have hfetchReady := fetchReady_of_romLoaded prog s (rcvPcOf (stateAccess r)) w hrom hfetch' hpcread
+  have hidxb : (rs1.toNat : ZMod p) = r.adapter.op_b[0] := by
+    have h : r.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] := hopb
+    rw [h]
+    rfl
+  have hrs1 := hvalb.1 rs1 himmb hidxb
+  have hopa' : r.adapter.op_a = (rd.toNat : ZMod p) := hopa
+  have hrd0 : rd = 0#5 := by
+    have hh : (rd.toNat : ZMod p) = ((0#5 : BitVec 5).toNat : ZMod p) := by
+      rw [← hopa', hopa0]
+      simp
+    exact regidx_bv_inj hh
+  subst hrd0
+  have htgt : sndPcOf (stateAccess r) =
+      BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + sign_extend (m := 64) imm) 0 0#1 := hsnd imm hopc
+  have halign' : (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+      + sign_extend (m := 64) imm) 0 0#1) % 4#64 = 0 := by
+    rw [← htgt]
+    apply BitVec.eq_of_toNat_eq
+    rw [BitVec.toNat_umod]
+    simpa using halign
+  exact advance_of_ctrl (instruction.JALR (imm, .Regidx rs1, .Regidx 0#5))
+    (BitVec.update (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+      + sign_extend (m := 64) imm) 0 0#1)
+    (rcvPcOf (stateAccess r))
+    (w.extractLsb' 0 8) (w.extractLsb' 8 8) (w.extractLsb' 16 8) (w.extractLsb' 24 8)
+    hcfg hpcread hfetchReady
+    (fun sc hsc => by rw [word_reassemble w]; exact hdecw sc hsc)
+    (fun t hframe _hpcf hnpc hinit hcfgt => by
+      have reached := execute_JALR_reaches imm rs1 0#5 (rcvPcOf (stateAccess r))
+        (Word.toBitVec64 r.adapter.op_b_memory.prev_value) t hinit
+        hcfgt.toValidMemConfig hnpc ((hframe rs1).trans hrs1) halign'
+      rwa [ite_eq_left rfl] at reached)
+    htgt hnowrite hnomem
+
+/-- The load decoder recovers the register index and the signed immediate.
+Both ordinary destinations and x0 must execute the same memory read. -/
+private theorem advance_load {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    {value : BitVec 64} (width : word_width) (isU : Bool) (valid : loadWidthOK width isU = true)
+    (cfg : SailConfigured s) (rom : RomLoaded prog s)
+    (pc : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (bound : ValueOperandsBound r s) (decoded : decodedInROM prog (programAccess r).toRow)
+    (opcode : r.opcode = ((loadOpcode width isU).toNat : ZMod p))
+    (b : r.adapter.imm_b = 0) (c : r.adapter.imm_c = 1)
+    (step : ∀ (imm : BitVec 12) (rs1 rd : BitVec 5) (t : SailState), SailConfigured t →
+      t.get_reg? rs1 = some (Word.toBitVec64 r.adapter.op_b_memory.prev_value) →
+      t.mem = s.mem → Word.toBitVec64 r.adapter.op_c = imm.signExtend 64 →
+      runSail (execute (.LOAD (imm, .Regidx rs1, .Regidx rd, isU, width))) t =
+        .ok (.Retire_Success ()) (if rd = 0#5 then t else
+          {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)}))
+    (result : Writeback r value)
+    (straight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (low : (r.state.pc[0]).val < 2 ^ 16) (noMem : r.commit.memWrite = none) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  obtain ⟨w, imm, rs1, rd, fetch, decode, dst, index, offset⟩ :=
+    decodesLoad' width isU valid decoded opcode c
+  refine advance_value rd cfg rom pc fetch decode dst ?_ result straight low noMem
+  intro t frame _ mem config
+  refine step imm rs1 rd t config ((frame rs1).trans (read_register bound.1 b index)) mem ?_
+  rw [show r.adapter.op_c = Word.ofBitVec64 (imm.signExtend 64) from offset, Word.toBitVec64_ofBitVec64]
+
+/-- Commit the result of a 1-byte read. -/
+theorem advance_of_load_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 1 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte)
+    (hval : Word.toBitVec64 r.rdWrite = extend_value isU byte)
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU byte)
+    1 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width1 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem)
+
+/-- Commit the result of a 2-byte read. -/
+theorem advance_of_load_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte₀ byte₁ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 2 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 2 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hval : Word.toBitVec64 r.rdWrite = extend_value isU (byte₁ ++ byte₀))
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU (byte₁ ++ byte₀))
+    2 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width2 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+
+/-- Commit the result of a 4-byte read. -/
+theorem advance_of_load_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte₀ byte₁ byte₂ byte₃ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 4 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 4 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 4 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
+    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
+    (hval : Word.toBitVec64 r.rdWrite = extend_value isU (byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU (byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    4 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width4 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ byte₂ byte₃ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+    (by rw [mem, ← offset]; exact hmem₂) (by rw [mem, ← offset]; exact hmem₃)
+
+/-- Commit the result of an 8-byte read. -/
+theorem advance_of_load_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 8 false).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hnonX0 : r.adapter.op_a ≠ 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 8 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 8 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
+    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
+    (hmem₄ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 4]? = some byte₄)
+    (hmem₅ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 5]? = some byte₅)
+    (hmem₆ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 6]? = some byte₆)
+    (hmem₇ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 7]? = some byte₇)
+    (hval : Word.toBitVec64 r.rdWrite
+      = extend_value false (byte₇ ++ byte₆ ++ byte₅ ++ byte₄ ++ byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    (hwrites : r.commit.writesReg = true := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value false (byte₇ ++ byte₆ ++ byte₅ ++ byte₄ ++ byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    8 false (by decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width8 imm rs1 rd false (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+    (by rw [mem, ← offset]; exact hmem₂) (by rw [mem, ← offset]; exact hmem₃)
+    (by rw [mem, ← offset]; exact hmem₄) (by rw [mem, ← offset]; exact hmem₅)
+    (by rw [mem, ← offset]; exact hmem₆) (by rw [mem, ← offset]; exact hmem₇)
+
+/-- Discard the result of a 1-byte read. -/
+theorem advance_of_load_x0_width1 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 1 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU byte)
+    1 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width1 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem)
+
+/-- Discard the result of a 2-byte read. -/
+theorem advance_of_load_x0_width2 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte₀ byte₁ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 2 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 2 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU (byte₁ ++ byte₀))
+    2 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width2 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+
+/-- Discard the result of a 4-byte read. -/
+theorem advance_of_load_x0_width4 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (isU : Bool) (byte₀ byte₁ byte₂ byte₃ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 4 isU).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 4 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 4 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
+    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value isU (byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    4 isU (by cases isU <;> decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width4 imm rs1 rd isU (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ byte₂ byte₃ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+    (by rw [mem, ← offset]; exact hmem₂) (by rw [mem, ← offset]; exact hmem₃)
+
+/-- Discard the result of an 8-byte read. -/
+theorem advance_of_load_x0_width8 {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
+    (byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ : BitVec 8)
+    (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
+    (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
+    (hvalb : ValueOperandsBound r s)
+    (hdecrom : decodedInROM prog (programAccess r).toRow)
+    (hop : r.opcode = ((loadOpcode 8 false).toNat : ZMod p))
+    (himmb : r.adapter.imm_b = 0) (himmc : r.adapter.imm_c = 1)
+    (hopa0 : r.adapter.op_a = 0)
+    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
+    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
+    (h_aligned : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat % 8 = 0)
+    (h_hi : (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 8 ≤ 2 ^ 48)
+    (h_lo : 2 ^ 16 ≤ (Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat)
+    (hmem₀ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat]? = some byte₀)
+    (hmem₁ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 1]? = some byte₁)
+    (hmem₂ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 2]? = some byte₂)
+    (hmem₃ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 3]? = some byte₃)
+    (hmem₄ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 4]? = some byte₄)
+    (hmem₅ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 5]? = some byte₅)
+    (hmem₆ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 6]? = some byte₆)
+    (hmem₇ : s.mem[(Word.toBitVec64 r.adapter.op_b_memory.prev_value
+        + Word.toBitVec64 r.adapter.op_c).toNat + 7]? = some byte₇)
+    (hnowrite : r.commit.writesReg = false := by rfl)
+    (hnomem : r.commit.memWrite = none := by rfl) :
+    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
+  refine advance_load (value := extend_value false (byte₇ ++ byte₆ ++ byte₅ ++ byte₄ ++ byte₃ ++ byte₂ ++ byte₁ ++ byte₀))
+    8 false (by decide) hcfg hrom hpcread hvalb hdecrom hop himmb himmc ?_
+    (.discard hopa0 hnowrite) hstraight hpc0 hnomem
+  intro imm rs1 rd t config base mem offset
+  exact execute_LOAD_reaches_width8 imm rs1 rd false (Word.toBitVec64 r.adapter.op_b_memory.prev_value)
+    byte₀ byte₁ byte₂ byte₃ byte₄ byte₅ byte₆ byte₇ t config.init config.toValidMemConfig base
+    (by rw [← offset]; exact h_aligned) (by rw [← offset]; exact h_hi) (by rw [← offset]; exact h_lo)
+    (by rw [mem, ← offset]; exact hmem₀) (by rw [mem, ← offset]; exact hmem₁)
+    (by rw [mem, ← offset]; exact hmem₂) (by rw [mem, ← offset]; exact hmem₃)
+    (by rw [mem, ← offset]; exact hmem₄) (by rw [mem, ← offset]; exact hmem₅)
+    (by rw [mem, ← offset]; exact hmem₆) (by rw [mem, ← offset]; exact hmem₇)
 
 end SP1Clean.Advance

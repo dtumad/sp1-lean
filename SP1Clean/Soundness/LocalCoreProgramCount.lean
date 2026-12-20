@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.LocalCoreRows
-import ToClean.Air.WeightedBalance
+module
+
+public import SP1Clean.Soundness.LocalCoreRows
+public import ToClean.Air.WeightedBalance
 import ToClean.Air.MessageFilter
 
 /-! # Natural multiplicity of the fixed Program ROM
@@ -9,6 +11,10 @@ Program occurrences are idle or unit fetches. Sum the signed balances of every d
 instruction and use the complete physical Program ledger's fit to exclude field wrap.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.LocalCore
 open Circuit Air.Flat Semantics Channels
 
@@ -17,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 variable {image : ProgramImage} {source : ExecutionSnapshot} (w : EnsembleWitness (ensemble (p := p) image source))
 
 /-- Complete Program ledger of all physical components except the fixed supplier. -/
-noncomputable def programRequests :=
+@[expose] noncomputable def programRequests :=
   (w.tables.eraseIdx 6).flatMap (·.interactionsWith programChannel.toRaw)
 
 private theorem program_slot_perm : (programTable w :: w.tables.eraseIdx 6).Perm w.tables :=

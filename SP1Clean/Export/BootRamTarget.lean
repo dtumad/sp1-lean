@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootRamBytes
-import SP1Clean.Export.BootRamPartition
+module
+
+public import SP1Clean.Export.BootRamBytes
+public import SP1Clean.Export.BootRamPartition
 
 /-! # Authenticating an ordered RAM bank from the same edits as the endpoint
 
@@ -9,42 +11,46 @@ two endpoints, including real zero bytes and slots with a zero lookup count.
 Both the checker and its port layout are independent of the private target.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootRamTarget
 open Circuit Semantics BootRamEdges BootRamShape
-private abbrev Fp := ZMod SP1Prime
 
 variable {n m : Nat}
 
-private def source (s : MemorySnapshot) : List (MemoryIntervalRow Fp) :=
+/-- Public intervals of the initial memory image. -/
+@[expose] def source (s : MemorySnapshot) : List (MemoryIntervalRow SP1Field) :=
   (s.memory.intervals (2^48)).map MemoryInterval.encode
 
 /-- The only interactions beyond the existing edit check are two endpoints
 for each source interval, edited byte lane, and public target slot. -/
-def ports (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) Fp)
-    (bank : Var (BootRamShape.Input m) Fp) : List (AbstractInteraction Fp) :=
+def ports (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) SP1Field)
+    (bank : Var (BootRamShape.Input m) SP1Field) : List (AbstractInteraction SP1Field) :=
   BootRamEdges.ports false ((source s).map (const (M := MemoryIntervalRow)) ++ BootRamBytes.rows edits) ++
     BootRamEdges.ports true (bank.2.toList.map Prod.snd)
 
-theorem ports_length (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) Fp)
-    (bank : Var (BootRamShape.Input m) Fp) :
+theorem ports_length (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) SP1Field)
+    (bank : Var (BootRamShape.Input m) SP1Field) :
     (ports s edits bank).length = 2 * ((s.memory.intervals (2^48)).length + n * 8 + m) := by
   simp only [ports, List.length_append, BootRamEdges.ports_length, source, List.length_map,
     Vector.length_toList, Nat.mul_add]
   rw [BootRamBytes.rows_length edits]
 
 /-- The public relation, evaluated on the edit and RAM openings. -/
-def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n Fp) (bank : BootRamShape.Input m Fp) :=
+@[expose] def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) :=
   (BootRamBytes.circuit n).Spec edits ∧ (BootRamShape.circuit m).Spec bank ∧
   LogUpBalanced (ledger false (source s ++ BootRamBytes.rows edits) ++ ledger true (bank.2.toList.map Prod.snd))
 
-theorem valid_iff_evaluated (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) Fp)
-    (bank : Var (BootRamShape.Input m) Fp) (env : Environment Fp) :
+theorem valid_iff_evaluated (s : MemorySnapshot) (edits : Var (BootRamBytes.Input n) SP1Field)
+    (bank : Var (BootRamShape.Input m) SP1Field) (env : Environment SP1Field) :
     Valid s (eval env edits) (eval env bank) ↔
     (BootRamBytes.circuit n).Spec (eval env edits) ∧ (BootRamShape.circuit m).Spec (eval env bank) ∧
     LogUpBalanced ((ports s edits bank).map (AbstractInteraction.eval env)) := by
   rw [ports, List.map_append, eval_ports, eval_ports, List.map_append, BootRamBytes.eval_rows]
   have image : ((source s).map (const (M := MemoryIntervalRow))).map (eval env) = source s := by
-    simp only [List.map_map, Function.comp_def, ProvableType.eval_const]
+    simp only [List.map_map, Function.comp_def, ProvableType.Clean.eval_const]
     exact List.map_id _
   rw [image, Valid]
   have mapped : (eval env bank).2 = bank.2.map (eval env) := by
@@ -53,13 +59,13 @@ theorem valid_iff_evaluated (s : MemorySnapshot) (edits : Var (BootRamBytes.Inpu
   rw [mapped, Vector.toList_map]
   simp only [circuit_norm, List.map_map, Function.comp_def]
 
-variable {s : MemorySnapshot} {x : BootChangeCheck.Input n Fp}
-variable {counts : BootChangeCheck.Counts s Fp} {w : ProvableVector BootRamBytes.Witness n Fp}
+variable {s : MemorySnapshot} {x : BootChangeCheck.Input n SP1Field}
+variable {counts : BootChangeCheck.Counts s SP1Field} {w : ProvableVector BootRamBytes.Witness n SP1Field}
 
 private theorem patched (ok : BootChangeCheck.Valid s x counts)
     (bytes : (BootRamBytes.circuit n).Spec (x.1, w)) (q : Nat) :
     total (source s ++ BootRamBytes.rows (x.1, w)) q =
-    if q < 2^48 then (((s.applyPatch (BootChangeCheck.entries x.1.1)).memory.read q).toNat : Fp) else 0 := by
+    if q < 2^48 then (((s.applyPatch (BootChangeCheck.entries x.1.1)).memory.read q).toNat : SP1Field) else 0 := by
   obtain ⟨slots, eq, valid⟩ := BootChangeCheck.extract ok
   have minimal : s.minimalPatch (BootChangeCheck.entries x.1.1) = true := by
     rw [eq, BootChangeCheck.entries_encode]
@@ -99,10 +105,10 @@ private theorem balanced_iff (ok : BootChangeCheck.Valid s x counts)
   · rw [List.map_append, List.map_replicate, List.map_map, List.forall_mem_append]
     refine ⟨encoded_bounded part, fun r h => ?_⟩
     obtain ⟨_, rfl⟩ := List.mem_replicate.mp h
-    exact ⟨Semantics.isU64_bitVecToWord _, Semantics.isU64_bitVecToWord _, le_rfl⟩
+    exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, le_rfl⟩
 
 /-- A native memory determines every tag, payload and padding position. -/
-def Canonical (t : ByteMemory) (bank : BootRamShape.Input m Fp) : Prop :=
+@[expose] def Canonical (t : ByteMemory) (bank : BootRamShape.Input m SP1Field) : Prop :=
   let rs := t.intervals (2^48)
   rs.length ≤ m ∧ 2 ^ Nat.clog 2 rs.length ≤ m ∧
     (∀ i : Fin m, bank.1[i.val] = if i.val < 2 ^ Nat.clog 2 rs.length then 1 else 0) ∧
@@ -110,7 +116,7 @@ def Canonical (t : ByteMemory) (bank : BootRamShape.Input m Fp) : Prop :=
 
 /-- Exact language on an already authenticated edit opening, in both directions.
 No validity of the physical table or of any target row is assumed. -/
-theorem accepts_iff (ok : BootChangeCheck.Valid s x counts) (bank : BootRamShape.Input m Fp) :
+theorem accepts_iff (ok : BootChangeCheck.Valid s x counts) (bank : BootRamShape.Input m SP1Field) :
     (∃ w, Valid s (x.1, w) bank) ↔
     Canonical (s.applyPatch (BootChangeCheck.entries x.1.1)).memory bank := by
   constructor

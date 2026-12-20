@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.HintOccupancyPopulate
+module
+
+public import SP1Clean.Proofs.Completeness.HintOccupancyPopulate
 
 /-! # Exact suffix-lookup funding by persistent pointer
 
@@ -7,19 +9,22 @@ entire allocation history supplies each fresh pointer once, while later nodes ma
 demand its suffix repeatedly. Counts use the original full payload.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.HintNodeOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
-private abbrev F := ZMod SP1Prime
 
 /-- Parent requests in actual allocation order, including repeats. -/
-def requests (store : Store) (rows : List (WriteAllocation.Step F)) : List (Receipt F) :=
+@[expose] def requests (store : Store) (rows : List (WriteAllocation.Step SP1Field)) : List (Receipt SP1Field) :=
   rows.map fun r => receiptAt (storedTotals store) r.node.node.tail
 
 /-- Eligible fresh suffixes indexed by their permanent one-based pointers. -/
-def freshReceipts (store : Store) (cut : ℕ) : List (Receipt F) :=
+def freshReceipts (store : Store) (cut : ℕ) : List (Receipt SP1Field) :=
   (List.range' cut (store.size - cut)).map (fun i => receiptAt (storedTotals store) (Address.ofNat (i+1)))
 
-theorem populated_parents (store : Store) (rows : List (WriteAllocation.Step F)) :
+theorem populated_parents (store : Store) (rows : List (WriteAllocation.Step SP1Field)) :
     (populateSteps store rows).map Step.parent = requests store rows := by
   simp [populateSteps,requests,List.map_map,Function.comp_def,Step.parent,receiptAt]
 
@@ -35,17 +40,17 @@ private theorem canonicalFresh {store : Store} (cut : ℕ) (width : store.size <
     exact Address.toNat_ofNat _ (by omega)
   refine ⟨(List.nodup_range' ..).map_on ?_,?_⟩
   · intro a am b bm h
-    have same := congrArg (fun rec : Receipt F => Address.toNat rec.pointer) h
-    change Address.toNat (Address.ofNat (a+1) : fields 3 F) = Address.toNat (Address.ofNat (b+1)) at same
+    have same := congrArg (fun rec : Receipt SP1Field => Address.toNat rec.pointer) h
+    change Address.toNat (Address.ofNat (a+1) : fields 3 SP1Field) = Address.toNat (Address.ofNat (b+1)) at same
     rw [decode _ am,decode _ bm] at same
     omega
   · intro rec used
     obtain ⟨i,m,rfl⟩ := List.mem_map.mp used
-    change cut < Address.toNat (Address.ofNat (i+1) : fields 3 F)
+    change cut < Address.toNat (Address.ofNat (i+1) : fields 3 SP1Field)
     rw [decode _ m]
     exact Nat.lt_succ_of_le (in_range m).1
 
-private theorem receiptAt_spec {store : Store} (well : WellFormed store) (ptr : fields 3 F) (bounded : Address.Bounded ptr)
+private theorem receiptAt_spec {store : Store} (well : WellFormed store) (ptr : fields 3 SP1Field) (bounded : Address.Bounded ptr)
     {queue : List Bytes} (rep : Represents store (Address.toNat ptr) queue) :
     receiptAt (storedTotals store) ptr = Receipt.encode (Address.toNat ptr) (Occupancy.ofHints queue) := by
   apply congrArg₂ Receipt.mk (Address.ofNat_toNat bounded).symm
@@ -63,7 +68,7 @@ private theorem filterMap_matches {A B : Type} (xs : List A) (f : A → Option B
     cases h (g x) <;> simp only [Bool.false_eq_true,↓reduceIte,next]
 
 private theorem incoming_at (hints : List Bytes) (store : Store) (well : WellFormed store)
-    (extension : Extends (ofList hints).1 store) (ptr : fields 3 F) (bounded : Address.Bounded ptr) :
+    (extension : Extends (ofList hints).1 store) (ptr : fields 3 SP1Field) (bounded : Address.Bounded ptr) :
     ((storedTotals (ofList hints).1)[Address.toNat ptr]?).map (Receipt.encode (Address.toNat ptr)) =
       if Address.toNat ptr ≤ hints.length then some (receiptAt (storedTotals store) ptr) else none := by
   split
@@ -79,20 +84,20 @@ private theorem incoming_at (hints : List Bytes) (store : Store) (well : WellFor
       omega
     rw [none,Option.map_none]
 
-private def originAt (hints : List Bytes) (ptr : fields 3 F) : Option (Receipt F) :=
+private def originAt (hints : List Bytes) (ptr : fields 3 SP1Field) : Option (Receipt SP1Field) :=
   let i := Address.toNat ptr
   ((storedTotals (ofList hints).1)[i]?).map (Receipt.encode i)
 
-private theorem incoming_pointers (hints : List Bytes) (ptrs : List (fields 3 F)) :
+private theorem incoming_pointers (hints : List Bytes) (ptrs : List (fields 3 SP1Field)) :
     incomingReads hints (ptrs.map Address.toNat) = ptrs.filterMap (originAt hints) := by
   unfold incomingReads
   rw [List.filterMap_map]
   rfl
 
-private def incomingKey (cut : ℕ) (rec : Receipt F) : Bool := decide (Address.toNat rec.pointer ≤ cut)
+private def incomingKey (cut : ℕ) (rec : Receipt SP1Field) : Bool := decide (Address.toNat rec.pointer ≤ cut)
 
 private theorem authorized_origin {hints : List Bytes} {store : Store} (well : WellFormed store)
-    (extension : Extends (ofList hints).1 store) (ptr : fields 3 F) (bounded : Address.Bounded ptr) :
+    (extension : Extends (ofList hints).1 store) (ptr : fields 3 SP1Field) (bounded : Address.Bounded ptr) :
     originAt hints ptr = if incomingKey hints.length (receiptAt (storedTotals store) ptr) then some (receiptAt (storedTotals store) ptr) else none := by
   have actual := incoming_at hints store well extension ptr bounded
   have gate : incomingKey hints.length (receiptAt (storedTotals store) ptr) = true ↔ Address.toNat ptr ≤ hints.length := by
@@ -104,7 +109,7 @@ private theorem authorized_origin {hints : List Bytes} {store : Store} (well : W
 attribute [local irreducible] incomingReads originAt receiptAt incomingKey storedTotals
 
 private theorem fixed_requests (hints : List Bytes) (store : Store) (well : WellFormed store)
-    (extension : Extends (ofList hints).1 store) (ptrs : List (fields 3 F)) (bounded : ∀ ptr ∈ ptrs, Address.Bounded ptr) :
+    (extension : Extends (ofList hints).1 store) (ptrs : List (fields 3 SP1Field)) (bounded : ∀ ptr ∈ ptrs, Address.Bounded ptr) :
     incomingReads hints (ptrs.map Address.toNat) =
       (ptrs.map (receiptAt (storedTotals store))).filter (incomingKey hints.length) :=
   (incoming_pointers hints ptrs).trans (filterMap_matches ptrs (originAt hints) (receiptAt (storedTotals store))
@@ -157,7 +162,7 @@ theorem native_fresh_paid :
     intro rec used
     obtain ⟨m,late⟩ := List.mem_filter.mp used
     obtain ⟨r,real,rfl⟩ := List.mem_map.mp m
-    have published := inventory ▸ List.mem_map_of_mem (f := fun s : WriteAllocation.Step F => s.node.node) real
+    have published := inventory ▸ List.mem_map_of_mem (f := fun s : WriteAllocation.Step SP1Field => s.node.node) real
     obtain ⟨i,inRange,record⟩ := List.mem_map.mp published
     have ends := in_range inRange
     have pointer : Address.toNat r.node.node.pointer = i+1 := by
@@ -178,10 +183,10 @@ theorem native_fresh_paid :
     rw [ReaderCounts.byPayload_eq_count,ReaderCounts.byPayload_eq_count]
     exact List.count_filter (decide_eq_true (fresh rec here))
   have pub : rows.map (fun r => channel.emittedValue r.readers r.child) =
-      roots.map (fun rec => channel.emittedValue (ReaderCounts.byPayload channel uses rec : F) rec) := by
+      roots.map (fun rec => channel.emittedValue (ReaderCounts.byPayload channel uses rec : SP1Field) rec) := by
     calc
       _ = ((inputs entries).nodes.map (fun r => receiptAt (storedTotals last.1) r.node.node.pointer)).map
-          (fun rec => channel.emittedValue (ReaderCounts.byPayload channel (requests last.1 (inputs entries).nodes) rec : F) rec) := by
+          (fun rec => channel.emittedValue (ReaderCounts.byPayload channel (requests last.1 (inputs entries).nodes) rec : SP1Field) rec) := by
           simp only [rows,populateSteps,requests,List.map_map,Function.comp_def,Step.child,receiptAt]
       _ = _ := by
         rw [children]

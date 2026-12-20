@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialHostResourceBounds
+module
+
+public import SP1Clean.Export.SpatialHostResourceBounds
 import SP1Clean.Export.SpatialObserverByteRegistry
 import SP1Clean.Export.SpatialHintWordCharges
 import SP1Clean.Export.CumulativeStatement
@@ -10,27 +12,30 @@ the entire one-key read accumulator at the original physical height, including a
 padding. Reconstructing that observer leaves all 121 prior arrays and the header intact.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects Semantics
 
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 variable (ctx : InstalledAssembly.Context)
 
-theorem project_fit (w : EnsembleWitness (assembly ctx)) (fit : w.InteractionsFit .logUp) :
+private theorem project_fit (w : EnsembleWitness (assembly ctx)) (fit : w.InteractionsFit .logUp) :
     (project ctx w).InteractionsFit .logUp := by
   intro ch m
   rw [project_ledger ctx w ch m]
   exact fit ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))
 
-theorem project_balance (w : EnsembleWitness (assembly ctx)) (paid : w.Balanced .logUp) :
+private theorem project_balance (w : EnsembleWitness (assembly ctx)) (paid : w.Balanced .logUp) :
     (project ctx w).Balanced .logUp := by
   intro ch m
   rw [project_ledger ctx w ch m]
   exact paid ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))
 
 include ctx in
-private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth byte = 4 := by
-  let final := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth Channels.byteChannel.toRaw = 4 := by
+  let final := ctx.rebasedHintQueue
   have widths := WriteObservationAssembly.observer_byte_widths ctx.image ctx.source ctx.target final
   have sel := congrArg (fun xs : List ℕ => xs[8]?) widths
   exact Option.some.inj sel
@@ -38,10 +43,10 @@ private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidt
 private theorem dispatch_room (w : EnsembleWitness (base ctx)) (fit : w.InteractionsFit .logUp) :
     2 * (((dispatchSlot ctx).table w).table.length + 1) < SP1Prime := by
   let t := (dispatchSlot ctx).table w
-  have contribution := w.table_cost_le ((dispatchSlot ctx).table_mem w) byte
+  have contribution := w.table_cost_le ((dispatchSlot ctx).table_mem w) Channels.byteChannel.toRaw
   rw [w.channelOccurrences_eq_length,(dispatchSlot ctx).table_component,dispatch_width ctx] at contribution
-  have bound := of_decide_eq_true (fit byte (List.mem_cons_of_mem _ (spatial_byte_registered ctx)))
-  change (w.interactionsWith byte).length < SP1Prime at bound
+  have bound := of_decide_eq_true (fit Channels.byteChannel.toRaw (List.mem_cons_of_mem _ (spatial_byte_registered ctx)))
+  change (w.interactionsWith Channels.byteChannel.toRaw).length < SP1Prime at bound
   change t.length * 4 ≤ _ at contribution
   change 2 * (t.length+1) < SP1Prime
   have prime : 2 < SP1Prime := by decide
@@ -49,7 +54,7 @@ private theorem dispatch_room (w : EnsembleWitness (base ctx)) (fit : w.Interact
 
 /-- Recover the previous execution observer with its authentic rows, a canonical read
 accumulator, and the same public commitment as the two-source verifier. -/
-def readObserver (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
+@[expose] def readObserver (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withCumulativeResources ctx) :=
   CumulativeInstallation.compile (base ctx) (dispatchSlot ctx) (project ctx w) ctx.limits.readBytes
 
 theorem readObserver_header (w : EnsembleWitness (assembly ctx)) : (readObserver ctx w).publicInput = w.publicInput := by

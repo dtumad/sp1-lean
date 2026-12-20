@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyProjection
+module
+
+public import SP1Clean.Export.HintOccupancyProjection
 import SP1Clean.Proofs.Operations.HintOccupancySoundness
 import SP1Clean.Proofs.Completeness.HintOccupancyTables
 
@@ -9,12 +11,15 @@ A unit parent pull therefore names a genuine incoming suffix or an active fresh
 child with the same complete pointer and both totals.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private theorem sites (limits : ResourceLimits) (t : Table F) (role : t.component = stepComponent limits) :
+private theorem sites (limits : ResourceLimits) (t : Table SP1Field) (role : t.component = stepComponent limits) :
     t.interactionsWith channel.toRaw = (guardedInputs Step t).flatMap Step.occupancySites := by
   simp only [Table.interactionsWith,guardedInputs,List.flatMap_map,role]
   apply List.flatMap_congr
@@ -23,14 +28,14 @@ private theorem sites (limits : ResourceLimits) (t : Table F) (role : t.componen
   simp [Step.values,Step.occupancySites,Channel.pulledIfValue,Channel.emittedValue,
     show (nodeTicket (p := SP1Prime)).toRaw ≠ channel.toRaw from fun h => (by decide : "sp1.native.hint_suffix_node" ≠ "sp1.native.hint_suffix_occupancy") (congrArg RawChannel.name h)]
 
-private theorem allowed {limits : ResourceLimits} {t : Table F} (role : t.component = stepComponent limits) (ok : t.Constraints)
+private theorem allowed {limits : ResourceLimits} {t : Table SP1Field} (role : t.component = stepComponent limits) (ok : t.Constraints)
     (row) (member : row ∈ guardedInputs Step t) : IsBool row.2 ∧ (row.2 = 1 → row.1.parent.Bounded → row.1.Valid limits) := by
   obtain ⟨cell,mem,rfl⟩ := List.mem_map.mp member
   have checked := ok cell mem
   rw [role] at checked
   exact step_valid_of_parent limits _ checked
 
-theorem fixed_or_fresh {hints : List Bytes} {fixed dynamic : Table F} {limits : ResourceLimits}
+private theorem fixed_or_fresh {hints : List Bytes} {fixed dynamic : Table SP1Field} {limits : ResourceLimits}
     (first : fixed.component = source hints) (second : dynamic.component = stepComponent limits)
     (fixedOk : fixed.Constraints) (dynamicOk : dynamic.Constraints)
     (paid : BalancedInteractions (fixed.interactionsWith channel.toRaw ++ dynamic.interactionsWith channel.toRaw)) :
@@ -93,11 +98,11 @@ theorem suffix_pair (ctx : InstalledAssembly.Context) (w : EnsembleWitness (asse
 actual fixed incoming row or an active fresh table row with exactly its complete payload. -/
 theorem witness_parents (ctx : InstalledAssembly.Context) (w : EnsembleWitness (assembly ctx))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp)
-    {fixed dynamic : Table F} (pair : w.tables.drop (marked ctx).tables.length = [fixed,dynamic])
+    {fixed dynamic : Table SP1Field} (pair : w.tables.drop (marked ctx).tables.length = [fixed,dynamic])
     (first : fixed.component = source ctx.source.host.io.hints) (second : dynamic.component = stepComponent ctx.limits) :
     let active := enabledInputs (guardedInputs Step dynamic)
-    ∀ r ∈ active,(sourceTable ctx.source.host.io.hints).Spec r.parent ∨ ∃ q ∈ active,q.child = r.parent := by
-  have suffix {t : Table F} (m : t ∈ [fixed,dynamic]) : t.Constraints :=
+    ∀ r ∈ active,(HintNodeOccupancy.sourceTable ctx.source.host.io.hints).Spec r.parent ∨ ∃ q ∈ active,q.child = r.parent := by
+  have suffix {t : Table SP1Field} (m : t ∈ [fixed,dynamic]) : t.Constraints :=
     checked t (List.mem_of_mem_drop (pair ▸ m))
   have paid := EnsembleWitness.balancedChannels_of_balanced fit balance channel.toRaw
     (show channel.toRaw ∈ (assembly ctx).channels by unfold assembly marked; exact List.mem_cons_of_mem _ List.mem_cons_self)

@@ -1,5 +1,9 @@
-import SP1Clean.Export.SpatialAllocationSeal
-import SP1Clean.Export.SpatialExecutionFacts
+module
+
+public import SP1Clean.Export.SpatialAllocationSeal
+public import SP1Clean.Export.SpatialExecutionFacts
+import SP1Clean.Export.NativeCumulativeSoundness
+import SP1Clean.Export.WriteAllocationBudget
 
 /-! # The public allocation ceiling on the recovered execution
 
@@ -9,9 +13,12 @@ including allocations that precede a pop. The same CPU carrier establishes all r
 bounds and both complete release endpoints.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly HostHintReadCPU
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly OrderedGaps.assembly NativeShard.assembly
@@ -44,7 +51,7 @@ theorem physical_allocation_bound (w : EnsembleWitness (withAllocationLimit ctx)
   let prior := allocationObserver ctx w
   let read := readObserver ctx prior
   let host := hostObserver ctx read
-  let old := slot ctx.image ctx.source ctx.target (HostHintQueueBoundary.initial ctx.target.host.io.hints) 11
+  let old := slot ctx.image ctx.source ctx.target ctx.rebasedHintQueue 11
   let new := boundedSealSlot ctx
   obtain ⟨ok,room,paid⟩ := allocationObserver_valid ctx w checked fit raw
   obtain ⟨okRead,roomRead,paidRead⟩ := readObserver_valid ctx prior ok room paid
@@ -59,14 +66,11 @@ theorem physical_allocation_bound (w : EnsembleWitness (withAllocationLimit ctx)
     (old.table_component _) (new.table_component _) rows (new.table_constraints w checked)
     (native_sealed_frontier_bounded host okHost roomHost internal)
 
-private theorem allocation_header (w : EnsembleWitness (withAllocationLimit ctx)) :
-    (allocationObserver ctx w).publicInput = w.publicInput := rfl
-
-attribute [local irreducible] withAllocationLimit allocationObserver readObserver ReplayedHintPeaks
+attribute [local irreducible] withAllocationLimit readObserver ReplayedHintPeaks
 
 /-- All established resource ceilings and the physical-store criterion for both live
 hint peaks pertain to the same recovered execution and physical witness. -/
-theorem allocation_witness {header : SP1PublicIO F} (w : EnsembleWitness (withAllocationLimit ctx))
+theorem allocation_witness {header : SP1PublicIO SP1Field} (w : EnsembleWitness (withAllocationLimit ctx))
     (input : w.publicInput = header) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
@@ -86,13 +90,13 @@ theorem allocation_witness {header : SP1PublicIO F} (w : EnsembleWitness (withAl
   have count := execution_write_words ctx prior ok room paid c
   have ceiling := (source_bounds ctx prior ok room paid).writeBytes
   rw [count,← writes] at ceiling
-  have head : read.publicInput = header := (readObserver_header ctx prior).trans ((allocation_header ctx w).trans input)
+  have head : read.publicInput = header := (readObserver_header ctx prior).trans ((allocationObserver_header ctx w).trans input)
   exact ⟨c.events,head ▸ facts,carrier_event_bound ctx read okRead roomRead paidRead c,
     reads.trans_le (physical_read_bytes_bound ctx read okRead roomRead paidRead),ceiling,sealed,peaks⟩
 
 /-- Raw acceptance bounds ticks, events, read bytes, padded guest writes and newly
 allocated hints on one complete release execution. All public ceilings are naturals. -/
-theorem allocation_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem allocation_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepts : (withAllocationLimit ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes ∧

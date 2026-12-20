@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryPosts
-import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
-import SP1Clean.Soundness.SystemTouches
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryPosts
+public import SP1Clean.Proofs.Completeness.MixedSyscallCoordinates
+public import SP1Clean.Soundness.SystemTouches
 
 /-! # Exact Memory transfers of the generated ECALL instruction
 
@@ -10,11 +12,13 @@ prior timestamps as their stamped source operands. The three pushed words likewi
 from the original ECALL row, including the true result of the write to x5.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Circuit Channels Semantics Soundness Machine FormalModel.Shard
-
-private abbrev F := ZMod SP1Prime
 
 private theorem regLimbs (index : BitVec 5) :
     index.toNat % 2 ^ 16 = index.toNat ∧ index.toNat / 2 ^ 16 % 2 ^ 16 = 0 ∧
@@ -30,7 +34,7 @@ theorem register_pull {frontier : AccessFrontier} {base : ℕ} {plan : Instructi
     (role : touch.touch.slot ≠ .ram) (pc : ℕ) :
     let block := registerAccessCols (p := SP1Prime) touch.touch.pulled.toNat touch.previous (touch.current base)
     let state := cpuStateCols (p := SP1Prime) base pc
-    SystemTouches.prior state block (i.toNat : F) =
+    SystemTouches.prior state block (i.toNat : SP1Field) =
       (MemoryHistoryAccess.ofStamped base touch).pulledEntry.toMemoryMsg := by
   obtain ⟨before, after⟩ := scheduleAccessPlan_register_window phase.window member loc role
   change touch.previous / 2 ^ 24 = base / 2 ^ 24 at before
@@ -47,7 +51,7 @@ The posted word is the word the corresponding semantic touch writes. -/
 theorem register_push (base pc : ℕ) (phase : activeClockPhase base) (touch : StampedTouch)
     {i : BitVec 5} (loc : touch.touch.loc = .reg i) :
     let state := cpuStateCols (p := SP1Prime) base pc
-    SystemTouches.push state (i.toNat : F) (touch.touch.slot.recordOffset : F) (wordOfNat touch.touch.pushed.toNat) =
+    SystemTouches.push state (i.toNat : SP1Field) (touch.touch.slot.recordOffset : SP1Field) (Word.ofNat touch.touch.pushed.toNat) =
       (MemoryHistoryAccess.ofStamped base touch).pushedEntry.toMemoryMsg := by
   have window := phase.window
   change base % 2 ^ 24 + 4 < 2 ^ 24 at window

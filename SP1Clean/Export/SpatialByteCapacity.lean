@@ -1,8 +1,12 @@
+module
+
 import SP1Clean.Export.OrderedRamCapacity
-import SP1Clean.Export.SpatialCumulativeResources
-import SP1Clean.Export.WriteObserverByteReaders
+public import SP1Clean.Export.SpatialCumulativeResources
+public import SP1Clean.Export.WriteObserverByteReaders
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
 import ToClean.Air.SelectedFootprint
+import SP1Clean.Export.WriteObserverByteCapacity
+import SP1Clean.Export.WriteSparseByteCapacity
 
 /-! # Shared Byte capacity of touched RAM and aligned WRITE words
 
@@ -11,11 +15,13 @@ checker use the same distinct-cell height. The buffer-word table and its octet d
 use the same aligned-read height. Every padded row spends its full circuit width.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics TraceGen Soundness
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 
@@ -23,22 +29,22 @@ attribute [local irreducible] NativeShard.assembly assembly withEventCounter wit
 
 /-- Every spatial resource witness has an empty Byte ledger at its untouched-memory opening. -/
 theorem opening_byte_ledger (w : EnsembleWitness (withCumulativeResources ctx)) :
-    ((openingSlot ctx).table w).interactionsWith byte = [] :=
+    ((openingSlot ctx).table w).interactionsWith Channels.byteChannel.toRaw = [] :=
   WriteProbe.QuietOpening.no_byte _ _ ((openingSlot ctx).table_component w)
 
 /-- Exact Byte widths at the five positions on the 123-table spatial accounting registry. -/
 theorem shared_byte_widths :
-    let ws := (withCumulativeResources ctx).tables.map (·.channelWidth byte)
+    let ws := (withCumulativeResources ctx).tables.map (·.channelWidth Channels.byteChannel.toRaw)
     ws[1]? = some 53 ∧ ws[4]? = some 9 ∧ ws[95]? = some 44 ∧ ws[102]? = some WriteObservationAssembly.observerByteWidths[4] ∧
       ws[104]? = some WriteObservationAssembly.observerByteWidths[6] := by
   intro ws
-  let last := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let last := ctx.rebasedHintQueue
   obtain ⟨initial,final,check⟩ := WriteSparseByteCapacity.ram_widths ctx.image ctx.source ctx.target last
-  have init : (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot .ram).channelWidth byte = 53 :=
-    (congrArg List.length (OrderedMemoryGapProviders.interactions _ .ram byte (fun eq =>
+  have init : (OrderedMemoryGapProviders.component (p := SP1Prime) ctx.source.sail.memorySnapshot .ram).channelWidth Channels.byteChannel.toRaw = 53 :=
+    (congrArg List.length (OrderedMemoryGapProviders.interactions _ .ram Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))).trans initial
-  have fin : (WriteSourceRegistry.publisher (.finalizer true)).channelWidth byte = 9 :=
-    (congrArg List.length (WriteProbe.final_original_interactions true byte (fun eq =>
+  have fin : (WriteSourceRegistry.publisher (.finalizer true)).channelWidth Channels.byteChannel.toRaw = 9 :=
+    (congrArg List.length (WriteProbe.final_original_interactions true Channels.byteChannel.toRaw (fun eq =>
       Bool.noConfusion (congrArg (fun c => c.name == "SP1Byte") eq)))).trans final
   have first : (assembly ctx).tables[1]? = some (OrderedMemoryGapProviders.component ctx.source.sail.memorySnapshot .ram) := by
     rw [(appended ctx).tables,List.getElem?_append_left (by rw [OrderedGaps.table_count]; decide),OrderedGaps.boundary_layout]
@@ -68,31 +74,33 @@ structure SharedByteHeights (heights : List ℕ) (ram words : ℕ) : Prop where
   buffer : heights[102]? = some words
   decoder : heights[104]? = some words
 
-private theorem cost_at {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) (i : Fin w.tables.length)
+private theorem cost_at {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i : Fin w.tables.length)
     {h k : ℕ} (height : w.heights[i.val]? = some h)
-    (width : (ens.tables.map (·.channelWidth byte))[i.val]? = some k) :
-    w.tables[i.val].length * w.tables[i.val].component.channelWidth byte = h * k := by
+    (width : (ens.tables.map (·.channelWidth Channels.byteChannel.toRaw))[i.val]? = some k) :
+    w.tables[i.val].length * w.tables[i.val].component.channelWidth Channels.byteChannel.toRaw = h * k := by
   change (w.tables.map Table.length)[i.val]? = _ at height
   rw [← w.tables_map_component,List.getElem?_map,List.getElem?_map,List.getElem?_eq_getElem i.isLt] at width
   rw [List.getElem?_map,List.getElem?_eq_getElem i.isLt] at height
   exact congrArg₂ Nat.mul (Option.some.inj height) (Option.some.inj width)
 
-private def slotIndex (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : Fin w.tables.length :=
+/-- Transport a registered position to the corresponding physical table in the cumulative witness. -/
+@[expose] def cumulativeSlotIndex (w : EnsembleWitness (withCumulativeResources ctx)) (i : Fin 123) : Fin w.tables.length :=
   ⟨i.val, by rw [w.same_length.symm.trans (withCumulativeResources_count ctx)]; exact i.isLt⟩
 
 /-- Original RAM initialization, finalization and target checks, followed by the two
 observer tables generated at the padded aligned-word height. -/
-def sharedByteSlots (w : EnsembleWitness (withCumulativeResources ctx)) : List (Fin w.tables.length) :=
-  [slotIndex ctx w 1, slotIndex ctx w 4, slotIndex ctx w 95, slotIndex ctx w 102, slotIndex ctx w 104]
+@[expose] def sharedByteSlots (w : EnsembleWitness (withCumulativeResources ctx)) : List (Fin w.tables.length) :=
+  let pos := cumulativeSlotIndex ctx w
+  [pos 1, pos 4, pos 95, pos 102, pos 104]
 
 /-- Exact number of evaluated Byte interactions on the five selected physical tables,
 including every disabled row. The observer widths come from the installed inventory. -/
 theorem shared_byte_cost (w : EnsembleWitness (withCumulativeResources ctx)) {ram words : ℕ}
     (heights : SharedByteHeights w.heights ram words) :
-    ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith byte).length)).sum =
+    ((sharedByteSlots ctx w).map (fun i => (w.tables[i.val].interactionsWith Channels.byteChannel.toRaw).length)).sum =
       106 * ram + WriteObservationAssembly.alignedWordByteWidth * words := by
-  let pos := slotIndex ctx w
-  let cost (i : Fin w.tables.length) := w.tables[i.val].length * w.tables[i.val].component.channelWidth byte
+  let pos := cumulativeSlotIndex ctx w
+  let cost (i : Fin w.tables.length) := w.tables[i.val].length * w.tables[i.val].component.channelWidth Channels.byteChannel.toRaw
   obtain ⟨a,b,c,d,e⟩ := shared_byte_widths ctx
   simp only [Table.interactionsWith_length]
   change cost (pos 1) + (cost (pos 4) + (cost (pos 95) + (cost (pos 102) + (cost (pos 104) + 0)))) = _
@@ -108,13 +116,13 @@ theorem shared_byte_cost (w : EnsembleWitness (withCumulativeResources ctx)) {ra
 /-- The selected distinct slots charge their physical cost to the common Byte ledger. -/
 theorem shared_byte_lower_bound (w : EnsembleWitness (withCumulativeResources ctx)) {ram words : ℕ}
     (heights : SharedByteHeights w.heights ram words) :
-    106 * ram + WriteObservationAssembly.alignedWordByteWidth * words ≤ (w.interactionsWith byte).length := by
+    106 * ram + WriteObservationAssembly.alignedWordByteWidth * words ≤ (w.interactionsWith Channels.byteChannel.toRaw).length := by
   have unique : (sharedByteSlots ctx w).Nodup := by
     apply List.Nodup.of_map Fin.val
     change [1,4,95,102,104].Nodup
     decide
   rw [← shared_byte_cost ctx w heights]
   simp only [Table.interactionsWith_length]
-  exact (w.selected_table_cost_le _ unique byte).trans_eq (w.channelOccurrences_eq_length byte)
+  exact (w.selected_table_cost_le _ unique Channels.byteChannel.toRaw).trans_eq (w.channelOccurrences_eq_length Channels.byteChannel.toRaw)
 
 end SP1Clean.Export.NativeShard.SpatialReads

@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.RowEffectDefs
-import SP1Clean.FormalModel.Contracts.WritePermission
+module
+
+public import SP1Clean.Soundness.RowEffectDefs
+public import SP1Clean.FormalModel.Contracts.WritePermission
 
 /-! # ROM preservation from the actual byte footprint
 
@@ -8,6 +10,8 @@ Permission for those written bytes therefore preserves instruction memory, inclu
 an eight-byte RAM cell with writable data. No property of unrelated interpreter steps is needed.
 -/
 
+public section
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
@@ -15,12 +19,12 @@ open SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Permission refers to the committed write footprint, rather than an entire RAM bus cell. -/
-def RowWritePermitted (image : ProgramImage) (row : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def RowWritePermitted (image : ProgramImage) (row : Trace.RowView (ZMod p)) : Prop :=
   ∀ write, row.commit.memWrite = some write →
     ∀ address, write.covers address → image.readOnly address = false
 
 /-- Full permission for the semantic footprint retains the native address bound as well as ROM exclusion. -/
-def RowWriteAuthorized (image : ProgramImage) (row : Trace.RowView (ZMod p)) : Prop :=
+@[expose] def RowWriteAuthorized (image : ProgramImage) (row : Trace.RowView (ZMod p)) : Prop :=
   ∀ write, row.commit.memWrite = some write →
     ∀ address, write.covers address → address < 2 ^ 48 ∧ image.readOnly address = false
 

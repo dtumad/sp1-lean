@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.WriteGeneratedHostReadbacks
-import SP1Clean.Export.WriteBoundaryDemand
-import SP1Clean.Export.WriteGeneratedRamSources
+public import SP1Clean.Export.WriteBoundaryDemand
+public import SP1Clean.Export.WriteGeneratedRamSources
 
 /-! # Classifying a selected predecessor in the generated physical tables
 
@@ -8,17 +10,19 @@ The four cases use the actual released instruction bucket, ECALL table, padded H
 word table, and register refresh table. Each case retains the exact published readback.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
 
-private abbrev F := ZMod SP1Prime
-
 /-- A positive physical predecessor of the chosen source: its actual originating input and bucket,
 at the clocks used by the registered compiler. -/
 inductive GeneratedPredecessor (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent)
-    (rows : List MixedCompiledRow) : Source → Readback F → Prop
+    (rows : List MixedCompiledRow) : Source → Readback SP1Field → Prop
   | ordinary {located : LocatedTransition} {view : SP1TransitionView} {f : AccessFrontier}
       {base : ℕ} {row : CompiledInstructionEvent} {touch : StampedTouch}
       (projected : projectSP1Transition? image.program located = some view)
@@ -31,7 +35,7 @@ inductive GeneratedPredecessor (image : ProgramImage) (source : ExecutionSnapsho
       (used : MixedCompiledRow.syscall f call.clock call ∈ rows) (phase : activeClockPhase call.clock)
       (operand : a ∈ MixedMemoryHistory.instruction (.syscall f call.clock call)) :
       GeneratedPredecessor image source events rows (.host .ecall) (compiledReadback call.clock a)
-  | hint {entry : Bool × HintReadWordChip.RowInput F} (used : entry ∈ HintReadTransfers.history image source events) :
+  | hint {entry : Bool × HintReadWordChip.RowInput SP1Field} (used : entry ∈ HintReadTransfers.history image source events) :
       GeneratedPredecessor image source events rows (.host (.word entry.1))
         (AccessSupply.atClock (entry.2.1.ram.clk_high, entry.2.1.ram.clockLow) entry.2.1.ram.prior)
   | refresh {e : MemoryBumpEvent} (used : e ∈ MixedBumpInput.memoryRows (rows.map MixedCompiledRow.bumpInput)) :
@@ -43,7 +47,7 @@ theorem classify_predecessor {image : ProgramImage} {source target : ExecutionSn
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    {cut : ℕ} {read : Read F} (chosen : WriteBoundaryBuild.CompiledPredecessor image source events rows cut read) :
+    {cut : ℕ} {read : Read SP1Field} (chosen : WriteBoundaryBuild.CompiledPredecessor image source events rows cut read) :
     ∃ id receipt, GeneratedPredecessor image source events rows id receipt ∧ Counted.Covers receipt read := by
   obtain ⟨i, before, a, request, _, _, path, member, legal, lower, upper, fits, encoded⟩ := chosen
   obtain ⟨allRows, same, size⟩ := admissibleExecution_routeMixedRows run.1

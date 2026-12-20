@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Proofs.Chips.HostNoopChip.Formal
 import Mathlib.Tactic.IntervalCases
+import Clean.Utils.Tactics
 
 /-! # One physical receipt for constrained ENTER and VERIFY
 

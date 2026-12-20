@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Execution.SailStep
 public import SP1Clean.Soundness.TouchChains
 
 /-! # Timed grounding for the ordinary memory slice
@@ -60,6 +61,8 @@ Current scope, kept explicit rather than hidden behind a full-machine name:
   record) is re-established from each chain's last-push bound (`≤ t + 4 < t + 8`). -/
 
 public section
+
+open Clean
 
 namespace SP1Clean.Soundness.TimedGrounding
 

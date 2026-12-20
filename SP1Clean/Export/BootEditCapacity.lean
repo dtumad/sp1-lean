@@ -1,7 +1,15 @@
-import SP1Clean.Export.BootChangeCheck
+module
+
+public import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootSlotCapacity
+import SP1Clean.Export.FixedRamCapacity
+import SP1Clean.Semantics.Memory.ChangeCapacity
 
 /-! # Capacity of the field opening over the original boot execution -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.BootChangeCheck
 open Circuit Air.Flat Semantics Machine FormalModel FinalMemoryChange BootExecution

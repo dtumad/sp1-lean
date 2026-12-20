@@ -1,11 +1,17 @@
-import SP1Clean.Proofs.Completeness.WritePacketHandoff
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketHandoff
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
 
 /-! # Compiling the released instruction packet from the chronological physical span
 
 The span's three clock limbs uniquely determine the native packet's four timestamp
 pieces. Reconstructing the packet takes one pass over the ordered WRITE batch.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WritePacket
 
@@ -14,7 +20,7 @@ open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Recover a packet's four timestamp pieces directly from its three 16-bit header limbs. -/
-def fromHeader (h : Header (ZMod p)) : Inputs (ZMod p) :=
+@[expose] def fromHeader (h : Header (ZMod p)) : Inputs (ZMod p) :=
   ⟨⟨h.clock[0], (h.clock[1].val % 256 : ℕ), (h.clock[1].val / 256 : ℕ), h.clock[2]⟩,
     h.descriptor, h.address, h.length⟩
 
@@ -76,18 +82,18 @@ theorem packet_input_at {limits : ResourceLimits} {image : ProgramImage} {source
     admissibleExecution_writePacket run present write
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (reached.symm.trans located))
   obtain ⟨rfl, rfl⟩ := Prod.mk.inj (Option.some.inj (observed.symm.trans got))
-  let i := populate (HostCallChip.message (syscallInstruction (p := SP1Prime) frontier call)) (bitVecToWord len')
+  let i := populate (HostCallChip.message (syscallInstruction (p := SP1Prime) frontier call)) (Word.ofBitVec64 len')
   have checked : i.timestamp.Bounded := honest (.empty _) (.empty _)
   have canonical : Address.Bounded i.header.clock := i.timestamp.address_bounded checked
   have clock : i.header.clock = Address.ofNat call.clock := (Address.ofNat_toNat canonical).symm.trans (congrArg Address.ofNat stamp)
   have header : i.header = WriteBuffer.headerOfCall call.clock call len' := by
     have eq_header {a b : Header (ZMod SP1Prime)} (clock : a.clock = b.clock) (fd : a.descriptor = b.descriptor)
         (addr : a.address = b.address) (len : a.length = b.length) : a = b := by cases a; cases b; simp_all
-    exact eq_header clock fd addr (show i.header.length = bitVecToWord len' from length)
+    exact eq_header clock fd addr (show i.header.length = Word.ofBitVec64 len' from length)
   have original : fromHeader (WriteBuffer.makePacketRows (p := SP1Prime) (cut, call) (len', words)).span.header = i :=
     (congrArg fromHeader header.symm).trans (fromHeader_inverse i checked)
   dsimp only
   rw [original]
-  exact ⟨call, _, _, present, write, reached, callEq, checked, header, by simpa [i, populate, Inputs.read, toBitVec64_bitVecToWord] using x12⟩
+  exact ⟨call, _, _, present, write, reached, callEq, checked, header, by simpa [i, populate, Inputs.read, Word.toBitVec64_ofBitVec64] using x12⟩
 
 end SP1Clean.WritePacket

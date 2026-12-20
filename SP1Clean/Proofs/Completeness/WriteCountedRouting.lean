@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteCountedTables
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCountedTables
 
 /-! # Selecting physical WRITE sources for the exact released read requests
 
@@ -6,13 +8,17 @@ The selector reads only the registered predecessor occurrences. It preserves the
 released read and order, checks the physical interval and computes its division columns.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteProbe.Counted
 open Circuit Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- A candidate must certify the incoming clock and return the entire requested key and word. -/
-def Covers (record : Readback (ZMod p)) (read : Read (ZMod p)) : Prop :=
+@[expose] def Covers (record : Readback (ZMod p)) (read : Read (ZMod p)) : Prop :=
   let input := populate (ReadbackSupply.populate record 0).version record.key read.clock
   Spec input ∧ input.read = read
 
@@ -21,7 +27,7 @@ instance (record : Readback (ZMod p)) (read : Read (ZMod p)) : Decidable (Covers
   infer_instance
 
 /-- Choose the first matching physical occurrence in actual registry order. -/
-def route? (records : List (Readback (ZMod p))) (reads : List (Read (ZMod p))) :
+@[expose] def route? (records : List (Readback (ZMod p))) (reads : List (Read (ZMod p))) :
     Option (List (Request records.length (ZMod p))) :=
   reads.mapM fun read => (records.findFinIdx? (fun r => Covers r read)).map (fun i => (i, read.clock))
 

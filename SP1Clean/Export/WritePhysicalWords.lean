@@ -1,6 +1,9 @@
-import SP1Clean.Export.WritePhysicalKeys
+module
+
+public import SP1Clean.Export.WritePhysicalKeys
 import SP1Clean.Soundness.LocalCoreWordRanges
 import SP1Clean.Soundness.MemoryWordRanges
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Grounded word limbs for every original read-back source
 
@@ -9,16 +12,19 @@ word-range induction. Receipt selection therefore preserves the exact field word
 needed by the native read probe as well as its interpreted 64-bit value.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding WriteProbe WriteProbe.AccessInventory
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem aligned_pushes (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
     (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (program : core.BalancedChannel programChannel.toRaw)
-    (data : ProverData Fp) (aligned : List (RowFacts SP1Prime))
+    (data : ProverData SP1Field) (aligned : List (RowFacts SP1Prime))
     (paired : List.Forall₂ AlignedFacts aligned ((LocalCore.executionRows core).map (ExecutionRow.facts data)))
     (clocks : ∀ event ∈ LocalCore.executionRows core, ∀ mp ∈ (event.facts data).memPulls, MemoryMsg.ClkBound mp.1) :
     ∀ row ∈ aligned, (∀ t ∈ rowTouches row, MemoryMsg.isU64 t.1.1) → ∀ t ∈ rowTouches row, MemoryMsg.isU64 t.2 := by
@@ -40,7 +46,7 @@ private theorem aligned_pushes (valid : image.Valid) (core : EnsembleWitness (Lo
   rw [event.facts_setData data core.data] at push
   exact outputs _ push
 
-private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (data : ProverData Fp)
+private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source)) (data : ProverData SP1Field)
     (words : List (HintReadCoverage.Row (p := SP1Prime))) :
     let cpu := LocalCore.executionRows core
     let rows := cpu.map (eventFacts data words)
@@ -55,19 +61,19 @@ private theorem cpu_clocks (core : EnsembleWitness (LocalCore.ensemble (p := SP1
 /-- Every live original readback has four genuine 16-bit value limbs, derived from
 the realized source, the signed Memory history and the actual checked component providers. -/
 theorem live_words_canonical (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
     ∀ record ∈ Counted.live (records (raw witness)), Word.isU64 record.value := by
-  let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+  let core := HostObserved.coreWitness witness
   let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
   let cpu := LocalCore.executionRows core
   let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -75,12 +81,12 @@ theorem live_words_canonical (valid : image.Valid) (witness : EnsembleWitness (H
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have membership (ch) (member : ch ∈ SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot) : core.BalancedChannel ch := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith ch)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith ch)
     rw [core_membership_ledger witness ch member]
     exact boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ member))
   obtain ⟨aligned, paired, histories⟩ := physical_record_chains valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program boundaries
   have fetch : core.BalancedChannel programChannel.toRaw := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith programChannel.toRaw)
     rwa [core_program_ledger witness]
   have bounded := consumed_clock_bounds valid witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory program
     (fun ch present => boundaries ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ present)))

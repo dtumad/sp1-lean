@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
-import ToClean.Air.ReaderCounts
-import ToClean.Air.TableBuild
+module
+
+public import SP1Clean.Proofs.Chips.FixedProgramProvider.Preprocessed
+public import ToClean.Air.ReaderCounts
+public import ToClean.Air.TableBuild
 
 /-! # Populating the fixed Program circuit from counted decoded fetches
 
@@ -8,13 +10,18 @@ Each active fetch belongs to an original decoded ROM row. Assign it to the first
 matching prefix at its original index, retaining all other rows and their physical padding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.FixedProgramProvider.Preprocessed
 
 open Circuit Air.Flat Air.Flat.WitnessGeneration Semantics Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private def indexOfFetch (image : ProgramImage) (valid : image.Valid) (fetch : ProgramMsg (ZMod p))
+/-- The physical ROM position of a covered fetch, before counting repeated uses. -/
+@[expose] def indexOfFetch (image : ProgramImage) (valid : image.Valid) (fetch : ProgramMsg (ZMod p))
     (fetched : fetch ∈ image.programRows) : Fin (height (p := p) image) :=
   ⟨(rows image).idxOf fetch, (List.idxOf_lt_length_iff.mpr ((rows_of_valid (p := p) image valid).symm ▸ fetched)).trans_le (length_le_height (p := p) image)⟩
 
@@ -25,7 +32,7 @@ private theorem message_indexOfFetch (image : ProgramImage) (valid : image.Valid
   exact (message_original image ⟨_,List.idxOf_lt_length_iff.mpr used⟩).trans (List.getElem_idxOf (List.idxOf_lt_length_iff.mpr used))
 
 /-- Preallocate every fixed ROM row with its actual counted fetch multiplicity. -/
-def countedTable (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
+@[expose] def countedTable (image : ProgramImage) (ids : List (Fin (height (p := p) image))) (data : ProverData (ZMod p)) : Table (ZMod p) :=
   let c := component (p := p) image
   let inputs : List (Input (ZMod p)) := List.ofFn (fun i : Fin (height (p := p) image) => (message image i.val,((ReaderCounts.counts ids)[i] : ZMod p)))
   let localData := c.inputData inputs data
@@ -44,9 +51,16 @@ def countedTable (image : ProgramImage) (ids : List (Fin (height (p := p) image)
     (c.inputData_consistent inputs data)
 
 /-- Original physical indices, in fetch order, including every repeated occurrence. -/
-def fetchIndices (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
+@[expose] def fetchIndices (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
     (covered : ∀ m ∈ fetches, m ∈ image.programRows) : List (Fin (height (p := p) image)) :=
   fetches.attach.map fun ⟨m,used⟩ => indexOfFetch image valid m (covered m used)
+
+omit [Fact (2 ^ 17 < p)] in
+/-- Each covered fetch consumes exactly one index, including repeated messages. -/
+theorem fetchIndices_length (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))
+    (covered : ∀ m ∈ fetches, m ∈ image.programRows) :
+    (fetchIndices image valid fetches covered).length = fetches.length := by
+  simp only [fetchIndices, List.length_map, List.length_attach]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem indices_messages (image : ProgramImage) (valid : image.Valid) (fetches : List (ProgramMsg (ZMod p)))

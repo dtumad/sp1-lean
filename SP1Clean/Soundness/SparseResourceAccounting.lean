@@ -1,11 +1,15 @@
+module
+
 import SP1ToMathlib.MultisetWalk.Charges
-import SP1Clean.Semantics.Resources.ExecutionResources
+public import SP1Clean.Semantics.Resources.ExecutionResources
 
 /-! # Cumulative resource charges from sparse authenticated positions
 
 One chronological sparse inventory accounts for additive work at each cut. Natural
 charges measure cumulative resources and integer charges measure signed changes.
 -/
+
+public section
 
 namespace SP1Clean.Soundness
 

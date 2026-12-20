@@ -18,7 +18,6 @@ namespace SP1Clean.DivRemChip
 
 variable {p : ℕ} [Fact p.Prime]
 
-set_option linter.unusedVariables false in
 /-- Arithmetic and selector gates emitted after the DivRem subcircuits.
 
 **Generic over the carrier `R`** so the one chain serves both levels: the chip/`DivRemCore` `main`s
@@ -119,8 +118,6 @@ def ownAsserts {R : Type} [Add R] [Sub R] [Mul R] [Zero R] [One R]
   let E89 : R := E2 * E88
   let E90 : R := cols.remainder_comp[3] - cols.remainder[3]
   let E91 : R := E5 * E90
-  let E92 : R := cols.is_div + cols.is_rem
-  let E93 : R := cols.is_divu + cols.is_remu
   let E94 : R := cols.is_overflow_b.is_diff_zero.result * cols.is_overflow_c.is_diff_zero.result
   let E95 : R := E94 * E10
   let E96 : R := cols.is_overflow - E95

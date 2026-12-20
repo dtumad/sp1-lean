@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessPosition
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessPosition
 
 /-! # Chronological construction of every physical WRITE dispatcher
 
@@ -7,14 +9,15 @@ Every successful full allocation witness supplies exactly the same ordered rows,
 node, block and immutable-word query multiplicities.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- Dispatcher rows for the actual table, obtained by replaying each CPU event once.
 The projection consumes the observed packet and current store directly. -/
-noncomputable def dispatchInputs (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List (Dispatch F) :=
+@[expose] noncomputable def dispatchInputs (image : ProgramImage) (source : ExecutionSnapshot) (events : List ExecutionEvent) : List (Dispatch SP1Field) :=
   (dispatchTape? image source.host source.clock source.realize (HintQueue.ofList source.host.io.hints) events).getD []
 
 /-- The table's dispatch inputs are the projection of the same real WRITE positions as the

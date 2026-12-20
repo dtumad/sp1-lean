@@ -1,4 +1,7 @@
-import SP1Clean.Export.SpatialHostResources
+module
+
+public import SP1Clean.Export.SpatialHostResources
+public import SP1Clean.Proofs.Chips.HostHintReadChip.ResourceCharge
 
 /-! # The two physical sources of host resource charges
 
@@ -6,17 +9,17 @@ Each ordered occurrence of the shared charge channel in the 121-table prefix com
 a HINT_READ or WRITE header. Both inventories include arbitrary disabled rows.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WriteEffects
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
-private abbrev charge := chargeChannel (p := SP1Prime) (names ctx)
-private abbrev state := stateChannel (p := SP1Prime) (names ctx)
-
 /-- One charge and its original gate per HINT header, in physical order. -/
-def hintWork (w : EnsembleWitness (base ctx)) : List (Source SP1Prime) :=
+@[expose] def hintWork (w : EnsembleWitness (base ctx)) : List (Source SP1Prime) :=
   let t := (hintSlot ctx).table w
   t.table.map fun row =>
     let r := valueFromOffset HintSource.Input 0 (t.environment row)
@@ -29,24 +32,24 @@ attribute [local irreducible] withEventCounter SpatialReads.assembly NativeShard
   HintSource.receipt ReadSource.receipt
 
 /-- The original HINT_READ position after adding its charge. -/
-def hintMeter : TableSlot (sources ctx).tables (HintSource.component (names ctx)) :=
+@[expose] def hintMeter : TableSlot (sources ctx).tables (HintSource.component (names ctx)) :=
   (prefixHint ctx).setSelf (HintSource.component (names ctx))
 
 /-- The WRITE charge stays at its original position when HINT_READ is decorated. -/
-def readMeter : TableSlot (sources ctx).tables (ReadSource.component (names ctx)) :=
+@[expose] def readMeter : TableSlot (sources ctx).tables (ReadSource.component (names ctx)) :=
   (CumulativeInstallation.markedSlot (base ctx) (dispatchSlot ctx)).setOther
     (prefixHint ctx).index.val (HintSource.component (names ctx)) (by change (63 : ℕ) ≠ 106; decide)
 
 private theorem quiet_verifier (w : EnsembleWitness (sources ctx)) :
-    w.verifierInteractionsWith (charge ctx).toRaw = [] := by
+    w.verifierInteractionsWith (chargeChannel (names ctx)).toRaw = [] := by
   let old := (retained ctx).transport w
   have silent := CumulativeInstallation.verifier_silent (base ctx) (dispatchSlot ctx) _ (fun ch h => (CumulativeInstallation.old_distinct (base ctx) ch h).1) old
   convert silent using 1
   simp only [EnsembleWitness.verifierInteractionsWith,Ensemble.verifierOperations,(retained ctx).data,
     (retained ctx).verifier,old]
 
-private theorem freshSource {c : Component F} (slot : TableSlot (base ctx).tables c) :
-    (charge ctx).toRaw ∉ c.circuit.channels := by
+private theorem freshSource {c : Component SP1Field} (slot : TableSlot (base ctx).tables c) :
+    (chargeChannel (names ctx)).toRaw ∉ c.circuit.channels := by
   intro m
   have reg := (base ctx).tables_channels _ (List.getElem_mem slot.index.isLt)
   rw [slot.component_eq] at reg
@@ -54,7 +57,7 @@ private theorem freshSource {c : Component F} (slot : TableSlot (base ctx).table
 
 private theorem quiet_other (j : Fin (sources ctx).tables.length)
     (hn : j.val ≠ (hintSlot ctx).index.val) (wn : j.val ≠ (dispatchSlot ctx).index.val) :
-    (charge ctx).toRaw ∉ (sources ctx).tables[j.val].circuit.channels := by
+    (chargeChannel (names ctx)).toRaw ∉ (sources ctx).tables[j.val].circuit.channels := by
   have size := (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).length.trans (retained ctx).length
   let i : Fin (base ctx).tables.length := ⟨j.val, Nat.lt_of_lt_of_eq j.isLt size.symm⟩
   let old := TableSlot.ofIndex (base ctx).tables i
@@ -63,12 +66,13 @@ private theorem quiet_other (j : Fin (sources ctx).tables.length)
   exact freshSource ctx old
 
 private theorem hint_emissions (w : EnsembleWitness (sources ctx)) :
-    ((hintMeter ctx).table w).interactionsWith (charge ctx).toRaw =
-      (hintWork ctx (sourceBase ctx w)).map (fun r => (charge ctx).pushedIfValue r.2 r.1) := by
+    ((hintMeter ctx).table w).interactionsWith (chargeChannel (names ctx)).toRaw =
+      (hintWork ctx (sourceBase ctx w)).map
+        (fun r => (chargeChannel (names ctx)).pushedIfValue r.2 r.1) := by
   let t := (hintMeter ctx).table w
   let old := (hintSlot ctx).table (sourceBase ctx w)
   have cells : old.table = t.table := sourceBase_rows ctx w (hintSlot ctx).index
-  change t.interactionsWith (charge ctx).toRaw = (old.table.map _).map _
+  change t.interactionsWith (chargeChannel (names ctx)).toRaw = (old.table.map _).map _
   simp only [Table.interactionsWith,List.map_map,Function.comp_def,cells]
   rw [List.map_eq_flatMap]
   apply List.flatMap_congr
@@ -78,12 +82,13 @@ private theorem hint_emissions (w : EnsembleWitness (sources ctx)) :
   simpa only [Table.environment,valueFromOffset_fromArray] using issued
 
 private theorem read_emissions (w : EnsembleWitness (sources ctx)) :
-    ((readMeter ctx).table w).interactionsWith (charge ctx).toRaw =
-      (readWork ctx (sourceBase ctx w)).map (fun r => (charge ctx).pushedIfValue r.2 r.1) := by
+    ((readMeter ctx).table w).interactionsWith (chargeChannel (names ctx)).toRaw =
+      (readWork ctx (sourceBase ctx w)).map
+        (fun r => (chargeChannel (names ctx)).pushedIfValue r.2 r.1) := by
   let t := (readMeter ctx).table w
   let old := (dispatchSlot ctx).table (sourceBase ctx w)
   have cells : old.table = t.table := sourceBase_rows ctx w (dispatchSlot ctx).index
-  change t.interactionsWith (charge ctx).toRaw = ((old.table.map _).map _).map _
+  change t.interactionsWith (chargeChannel (names ctx)).toRaw = ((old.table.map _).map _).map _
   simp only [Table.interactionsWith,List.map_map,Function.comp_def,cells]
   rw [List.map_eq_flatMap]
   apply List.flatMap_congr
@@ -95,15 +100,17 @@ private theorem read_emissions (w : EnsembleWitness (sources ctx)) :
 /-- The shared charge ledger contains every HINT source occurrence before every WRITE
 source occurrence, with the actual clock cells, payloads, gates and repetitions. -/
 theorem issued_ledger (w : EnsembleWitness (sources ctx)) :
-    w.interactionsWith (charge ctx).toRaw =
-      (hintWork ctx (sourceBase ctx w) ++ readWork ctx (sourceBase ctx w)).map (fun r => (charge ctx).pushedIfValue r.2 r.1) := by
+    w.interactionsWith (chargeChannel (names ctx)).toRaw =
+      (hintWork ctx (sourceBase ctx w) ++ readWork ctx (sourceBase ctx w)).map
+        (fun r => (chargeChannel (names ctx)).pushedIfValue r.2 r.1) := by
   have emitted := (hintMeter ctx).pair_ledger (readMeter ctx) (by change (63 : ℕ) < 106; decide) w
-    (charge ctx).toRaw (quiet_verifier ctx w) (quiet_other ctx)
+    (chargeChannel (names ctx)).toRaw (quiet_verifier ctx w) (quiet_other ctx)
   rw [emitted,hint_emissions,read_emissions,List.map_append]
 
 /-- Neither original source changes running totals directly. -/
-theorem state_silent (w : EnsembleWitness (sources ctx)) : w.interactionsWith (state ctx).toRaw = [] := by
-  have distinct : (state ctx).toRaw ≠ (charge ctx).toRaw := fun eq => CumulativeInstallation.names_distinct (base ctx) (congrArg RawChannel.name eq).symm
+theorem state_silent (w : EnsembleWitness (sources ctx)) : w.interactionsWith (stateChannel (names ctx)).toRaw = [] := by
+  have distinct : (stateChannel (p := SP1Prime) (names ctx)).toRaw ≠ (chargeChannel (names ctx)).toRaw :=
+    fun eq => CumulativeInstallation.names_distinct (base ctx) (congrArg RawChannel.name eq).symm
   rw [← (retained ctx).ledger _ _ distinct]
   exact CumulativeInstallation.marked_state (base ctx) (dispatchSlot ctx) _
 
@@ -114,7 +121,7 @@ theorem hint_bits (w : EnsembleWitness (base ctx)) (checked : w.Constraints) : �
   let slot := hintSlot ctx
   let t := slot.table w
   let env := t.environment row
-  let r := varFromOffset HintSource.Input (F := F) 0
+  let r := varFromOffset HintSource.Input (F := SP1Field) 0
   have valid := slot.table_constraints w checked row member
   rw [slot.table_component] at valid
   have bit := Guarded.activity_of_constraints HostHintReadChip.circuit HostHintReadChip.guardSupported r (size HintSource.Input) env

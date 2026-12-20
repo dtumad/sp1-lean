@@ -60,7 +60,8 @@ private theorem regular {x y : K} (eqn : y ^ 2 = rhs x) (sign : Receive y) : cur
         (algebraMap F K).injective.ne (by decide : (2 : F) ≠ 0)
     simpa [curve] using mul_ne_zero two nz
 
-private def pointAt? (x : K) : Option curve.Point :=
+/-- Select the signed point on the fixed curve when the receive predicate has a solution. -/
+def pointAt? (x : K) : Option curve.Point :=
   match h : receiveRoot? (rhs x) with
   | none => none
   | some y =>

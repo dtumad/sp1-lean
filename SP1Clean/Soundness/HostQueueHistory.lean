@@ -1,7 +1,9 @@
-import SP1Clean.Soundness.HintQueueHistory
-import SP1Clean.Soundness.HostQueueOrder
+module
+
+public import SP1Clean.Soundness.HintQueueHistory
+public import SP1Clean.Soundness.HostQueueOrder
 import SP1Clean.Soundness.HostHintReadLocalExecution
-import SP1Clean.Soundness.HostHintReadLocalQueue
+public import SP1Clean.Soundness.HostHintReadLocalQueue
 import SP1Clean.Proofs.Chips.HostHintLengthChip.Bridge
 
 /-! # Current queue truth for the implemented physical handlers
@@ -12,18 +14,22 @@ engine allows growing stores; the currently implemented handlers preserve the al
 WRITE/hook allocations need their own authenticated local advance and ordering proofs.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.HostQueueHistory
 
 open Circuit Air.Flat Semantics Semantics.HintQueue HostHintQueue HostQueueOrder
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-def event (row : Row (p := p)) : Event :=
+@[expose] def event (row : Row (p := p)) : Event :=
   match row.1 with
   | none => .read (Word.toNat (HostHintReadCoverage.input row.2).call.arg2)
   | some _ => .length (Word.toBitVec64 (valueFromOffset HostHintLengthChip.Inputs 0 row.2).call.result)
 
-def Records (store : Store) (row : Row (p := p)) : Prop :=
+@[expose] def Records (store : Store) (row : Row (p := p)) : Prop :=
   match row.1 with
   | none => (HostHintReadCoverage.input row.2).node.Binds store ∧
       (HostHintReadCoverage.input row.2).endStep.word.Binds store

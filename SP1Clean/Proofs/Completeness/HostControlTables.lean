@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.HostControlHistory
-import SP1Clean.Soundness.HostCallReceivers
+module
+
+public import SP1Clean.Proofs.Completeness.HostControlHistory
+public import SP1Clean.Soundness.HostCallReceivers
 import ToClean.Air.GuardedLedger
+import Mathlib.Tactic.IntervalCases
 
 /-! # The two original control slots from an admitted mixed tape
 
@@ -9,12 +12,15 @@ The no-effect table can contain many calls and materializes Clean's full demand 
 The physical signed host handoffs are projections of the same compiled instruction tape.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.ControlHandlers
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Soundness WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+  (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
 
 include run in
 private theorem noop_height : demandHeight (noopRows events).length ≤ 2^16 := by
@@ -39,22 +45,22 @@ private theorem noop_height : demandHeight (noopRows events).length ≤ 2^16 := 
   omega
 
 /-- Populate the unguarded HALT rows at their actual height. -/
-def haltTableFrom (events : List ExecutionEvent) (data : ProverData F) (fits : (haltRows events).length ≤ UInt64.size) :
-    Table F := Table.ofInputs HostCallReceivers.halt.component (haltRows events) data fits (fun _ => trivial)
+@[expose] def haltTableFrom (events : List ExecutionEvent) (data : ProverData SP1Field) (fits : (haltRows events).length ≤ UInt64.size) :
+    Table SP1Field := Table.ofInputs HostCallReceivers.halt.component (haltRows events) data fits (fun _ => trivial)
 
 /-- Populate the shared no-effect handler and its physical padding. -/
-def noopTableFrom (events : List ExecutionEvent) (data : ProverData F)
-    (fits : demandHeight (noopRows events).length ≤ UInt64.size) : Table F :=
+@[expose] def noopTableFrom (events : List ExecutionEvent) (data : ProverData SP1Field)
+    (fits : demandHeight (noopRows events).length ≤ UInt64.size) : Table SP1Field :=
   Table.ofInputs (HostNoopChip.component true) (guardedRows (noopRows events)) data
     ((guardedRows_length _).trans_le fits) (fun _ => trivial)
 
 /-- The original HALT table. Its actual singleton or empty height already equals demand padding. -/
-def haltTable : Table F :=
+@[expose] def haltTable : Table SP1Field :=
   haltTableFrom events data ((halt_length run).trans (by decide))
 
 /-- Populate the original shared no-effect slot, with inactive rows at every padding position. -/
-def noopTable : Table F :=
-  noopTableFrom events data ((noop_height run).trans (by decide))
+@[expose] def noopTable : Table SP1Field :=
+  noopTableFrom events data (by exact (noop_height run).trans (by decide))
 
 /-- Both generated tables meet the sound and complete component contracts at their actual demand heights. -/
 theorem tables_checked :
@@ -66,11 +72,11 @@ theorem tables_checked :
   dsimp only
   obtain ⟨halt, noop⟩ := honest run
   obtain ⟨hc, hg⟩ := Table.ofInputs_valid HostCallReceivers.halt.component (haltRows events) data ((halt_length run).trans (by decide)) (fun _ => trivial) halt
-  let rs := guardedRows (F := F) (noopRows events)
+  let rs := guardedRows (F := SP1Field) (noopRows events)
   have active : ∀ r ∈ rs, (HostNoopChip.component true).circuit.ProverAssumptions r
       ((HostNoopChip.component true).inputData rs data) (.empty _) := by
-    exact guardedRows_all (F := F) (HostNoopChip.ChoiceSpec (p := SP1Prime)) noop
-  obtain ⟨nc, ng⟩ := Table.ofInputs_valid (HostNoopChip.component true) rs data ((guardedRows_length _).trans_le ((noop_height run).trans (by decide))) (fun _ => trivial) active
+    exact guardedRows_all (F := SP1Field) (HostNoopChip.ChoiceSpec (p := SP1Prime)) noop
+  obtain ⟨nc, ng⟩ := Table.ofInputs_valid (HostNoopChip.component true) rs data ((guardedRows_length _).trans_le (by exact (noop_height run).trans (by decide))) (fun _ => trivial) active
   have hh : (haltTable run data).length = (haltRows events).length := List.length_map ..
   have nh : (noopTable run data).length = demandHeight (noopRows events).length := (List.length_map ..).trans (guardedRows_length _)
   refine ⟨hc, hg, nc, ng, ?_, hh.le.trans (halt_length run), nh, nh.le.trans (noop_height run)⟩
@@ -97,7 +103,7 @@ theorem halt_ledgers :
     simp only [Operations.interactionValuesWith, Component.interactionsWith_eq]
     change ((HostHaltChip.main (varFromOffset HostHaltChip.Inputs 0)).operations (size HostHaltChip.Inputs)).interactionValuesWith HostExitBoundary.channel.toRaw env = _
     rw [HostHaltChip.terminal_values]
-    have field (r : Var HostHaltChip.Inputs F) : eval env r.call.arg1 = (eval env r).call.arg1 := by
+    have field (r : Var HostHaltChip.Inputs SP1Field) : eval env r.call.arg1 = (eval env r).call.arg1 := by
       rcases r with ⟨⟨_, _, _, _, _, _, _⟩, _⟩
       simp only [circuit_norm]
     rw [field, eval_varFromOffset_valueFromOffset]
@@ -106,7 +112,7 @@ theorem halt_ledgers :
 /-- The guarded host pull on *every* physical row, including Clean's inactive padding. -/
 theorem noop_ledger :
     (noopTable run data).interactionsWith HostCallChip.channel.toRaw =
-      (guardedRows (F := F) (noopRows events)).map (fun r => HostCallChip.channel.pulledIfValue r.2 r.1) := by
+      (guardedRows (F := SP1Field) (noopRows events)).map (fun r => HostCallChip.channel.pulledIfValue r.2 r.1) := by
   rw [noopTable,noopTableFrom,List.map_eq_flatMap]
   apply Table.ofInputs_ledger
   intro env
@@ -119,7 +125,7 @@ theorem noop_ledger :
   exact activity ▸ law
 
 /-- The true mixed CPU constructor contributes this exact unit message for each selected real ECALL. -/
-def instructionMessage? (k : Bucket) : MixedCompiledRow → Option (HostCallChip.Message F)
+@[expose] def instructionMessage? (k : Bucket) : MixedCompiledRow → Option (HostCallChip.Message SP1Field)
   | .ordinary _ => none
   | .syscall frontier _ call =>
     if k.accepts call.rawCode then some (HostCallChip.message (syscallInstruction frontier call)) else none
@@ -130,7 +136,7 @@ private theorem cpu_messages {compiled : List MixedCompiledRow}
     compiled.filterMap (instructionMessage? k) = (calls k events).map eventHostMessage := by
   obtain ⟨other, same, size⟩ := admissibleExecution_routeMixedRows run
   cases Option.some.inj (built.symm.trans same)
-  let selected (e : ExecutionEvent) : Option (HostCallChip.Message F) :=
+  let selected (e : ExecutionEvent) : Option (HostCallChip.Message SP1Field) :=
     match e with
     | .ordinary => none
     | .syscall call => if k.accepts call.rawCode then some (eventHostMessage call) else none
@@ -179,15 +185,13 @@ theorem host_handoffs :
 
 /-- Clean pads zero, one and three raw requests to zero, one and four rows on both
 installed demand modes. Three HALT requests cannot come from an admitted segment. -/
-theorem raw_heights (state : WitnessGeneration.ComponentState F)
+theorem raw_heights (state : WitnessGeneration.ComponentState SP1Field)
     (registered : state.component = HostCallReceivers.halt.component ∨ state.component = HostNoopChip.component true) :
     (state.rows.size = 0 → state.targetHeight = 0) ∧ (state.rows.size = 1 → state.targetHeight = 1) ∧
     (state.rows.size = 3 → state.targetHeight = 4) := by
   have demand : state.targetHeight = demandHeight state.rows.size := by
-    cases state with
-    | mk component multiplicity operations interactions rows messageRows =>
-      rcases registered with r | r <;> change component = _ at r <;> subst component <;>
-        exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+    rcases registered with r | r <;>
+      exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) r rfl
   refine ⟨fun h => ?_, fun h => ?_, fun h => ?_⟩ <;> rw [demand, h] <;> rfl
 
 /-- Each receiver balances the pushes of the matching instruction route separately, with
@@ -198,7 +202,7 @@ theorem host_matches :
            let t := match k with | .halt => haltTable run data | .noop => noopTable run data
            let ledger := sends ++ t.interactionsWith HostCallChip.channel.toRaw
            ledger.length = (calls k events).length + t.length ∧ LogUpBalanced ledger ∧
-             (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
+             (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger := by
   obtain ⟨compiled, built, sums⟩ := host_handoffs run data
   refine ⟨compiled, built, ?_⟩
   intro k
@@ -240,36 +244,36 @@ theorem host_matches :
       have h := (demandHeight_bounds (noopRows events).length).1.trans (noop_height run)
       simp only [noopRows, List.length_map] at h
       exact (Nat.add_le_add h sizes.2.2.2.2.2.2.2).trans_lt (by decide)
-  have fit : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simpa only [Balance.logUp, decide_eq_true_eq, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n] using small
   exact ⟨count, signed, fit, Balance.logUp.balancedInteractions_of_balanced _ fit signed⟩
 
 /-- The actual terminal handler and the actual optional host endpoint close their one
 terminal-word protocol, with at most two physical sites even on a stopped identity. -/
-theorem terminal_closed (env : Environment F) (offset : Nat) :
+theorem terminal_closed (env : Environment SP1Field) (offset : Nat) :
     let fromHandler := (haltTable run data).interactionsWith HostExitBoundary.channel.toRaw
     let endpoint := ((HostExitBoundary.main source.host.exitCode target.host.exitCode ()).operations offset).interactionValuesWith
       HostExitBoundary.channel.toRaw env
     let ledger := fromHandler ++ endpoint
-    ledger.length ≤ 2 ∧ LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length = true ∧ BalancedInteractions ledger := by
+    ledger.length ≤ 2 ∧ LogUpBalanced ledger ∧ (Balance.logUp (F := SP1Field)).fits ledger.length = true ∧ BalancedInteractions ledger := by
   dsimp only
   rw [(halt_ledgers run data).2, exit_words run, HostExitBoundary.values, ite_eq_left rfl]
-  let raw (before after : Option (BitVec 32)) : List (Interaction F) :=
+  let raw (before after : Option (BitVec 32)) : List (Interaction SP1Field) :=
     (((if before = none then after else none).toList.map HostExitBoundary.encode).map HostExitBoundary.channel.pushedValue) ++
       [HostExitBoundary.channel.pulledIfValue (if before = none ∧ after.isSome then 1 else 0)
         (HostExitBoundary.encode (after.getD 0))]
   have short (before after : Option (BitVec 32)) : (raw before after).length ≤ 2 := by
     cases before <;> cases after <;> simp [raw]
-  have disabled (w : Word F) : LogUpBalanced [HostExitBoundary.channel.pulledIfValue 0 w] := by
+  have disabled (w : Word SP1Field) : LogUpBalanced [HostExitBoundary.channel.pulledIfValue 0 w] := by
     intro msg
     rw [balanceOf_cons]
     simp [Channel.pulledIfValue, Interaction.signedMult, balanceOf]
-  have accepted (w : Word F) : LogUpBalanced [HostExitBoundary.channel.pushedValue w, HostExitBoundary.channel.pulledIfValue 1 w] :=
+  have accepted (w : Word SP1Field) : LogUpBalanced [HostExitBoundary.channel.pushedValue w, HostExitBoundary.channel.pulledIfValue 1 w] :=
     HostExitBoundary.channel.logUp_unit_of_perm (List.Perm.refl [w])
   have signed (before after : Option (BitVec 32)) : LogUpBalanced (raw before after) := by
     cases before <;> cases after <;> first | exact disabled _ | exact accepted _
   let ledger := raw source.host.exitCode target.host.exitCode
-  have fit : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simp only [Balance.logUp, decide_eq_true_eq, ComputableRingChar.char_eq, ZMod.ringChar_zmod_n]
     exact (short _ _).trans_lt (by decide : 2 < SP1Prime)
   exact ⟨short _ _, signed _ _, fit, Balance.logUp.balancedInteractions_of_balanced ledger fit (signed _ _)⟩

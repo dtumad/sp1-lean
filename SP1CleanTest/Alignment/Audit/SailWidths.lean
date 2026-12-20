@@ -1,4 +1,6 @@
-import LeanRV64D.Defs
+module
+
+public import LeanRV64D.Defs
 
 /-! # Generated RV64D floating-point widths
 
@@ -7,6 +9,8 @@ The D extension specifies 64-bit floating-point registers. Sail's previous Lean 
 against the architectural width directly; a comparison between two outputs of the same compiler
 would also accept that mistranslation.
 -/
+
+public section
 
 namespace SP1CleanTest.Alignment.Audit.SailWidths
 

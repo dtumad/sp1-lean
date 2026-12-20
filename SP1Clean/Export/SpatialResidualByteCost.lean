@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialOriginalBytePartition
+module
+
+public import SP1Clean.Export.SpatialOriginalBytePartition
 import SP1Clean.Export.SpatialOriginalByteReaders
 import SP1Clean.Export.SpatialBoundaryByteReaders
 import SP1Clean.Export.OriginalResidualByteWidths
@@ -10,23 +12,24 @@ HALT, the two commitment banks and ordinary observation. Every other term vanish
 because the registered circuit has zero Byte width at every height.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteSourceRegistry WriteProbe.AccessInventory
 open OriginalResidualByteWidths (sites)
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-private abbrev finish (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx))
 
 private abbrev height (i : Fin 98) := (originalTable ctx w i).length
-private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith byte).length
+private noncomputable abbrev cost (i : Fin 98) := ((originalTable ctx w i).interactionsWith Channels.byteChannel.toRaw).length
 
-private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component F)
-    (found : (base ctx.image ctx.source ctx.target (finish ctx)).tables[i.val]? = some c) :
+private theorem original_cost (i : Fin 98) (later : 3 ≤ i.val) (rom : i.val ≠ 6) (c : Component SP1Field)
+    (found : (base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables[i.val]? = some c) :
     cost ctx w i = height ctx w i * sites c := by
   rw [cost,Table.interactionsWith_length]
   exact congrArg ((originalTable ctx w i).length * ·) ((congrArg List.length
-    (original_table_operations ctx w i later rom c found byte (ne_of_apply_ne RawChannel.name (by decide)))).trans
+    (original_table_operations ctx w i later rom c found Channels.byteChannel.toRaw (ne_of_apply_ne RawChannel.name (by decide)))).trans
     (WriteSparseByteCapacity.named_width c (List.mem_of_getElem? found)))
 
 private theorem control_cost (i : Fin 98) (id : WriteMixedControlTables.Index) (atSlot : i.val = WriteMixedControlTables.position id) :
@@ -44,13 +47,13 @@ private theorem host_cost (i : Fin 98) (id : WriteMixedHostTables.Index) (atSlot
   rw [atSlot,WriteMixedHostTables.registered_at]
 
 private theorem fixed_silent (i : Fin 98) (id : WriteMixedFixedResources.Index) (late : 6 < i.val)
-    (atSlot : i.val = WriteMixedFixedResources.position id) (other : id ≠ .check true) : cost ctx w i = 0 := by
+    (atSlot : i.val = WriteMixedFixedResources.position id) (other : i.val ≠ WriteMixedFixedResources.position (.check true)) : cost ctx w i = 0 := by
   rw [original_cost ctx w i (by omega) (by omega) _ (atSlot ▸ WriteMixedFixedResources.registered_at _ _ _ _ id),
-    OriginalResidualByteWidths.fixed _ _ _ _ other,Nat.mul_zero]
+    OriginalResidualByteWidths.fixed _ _ _ _ (fun same => other (atSlot.trans (congrArg _ same))),Nat.mul_zero]
 
-private theorem unused : ∀ i ∈ ([6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97] : List (Fin 98)), cost ctx w i = 0 := by
+private theorem unused : ∀ i ∈ originalZeroByteSlots, cost ctx w i = 0 := by
   intro i mem
-  simp only [List.mem_cons,List.not_mem_nil,or_false] at mem
+  simp only [originalZeroByteSlots,List.mem_cons,List.not_mem_nil,or_false] at mem
   rcases mem with rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl|rfl
   · exact congrArg List.length (rom_silent ctx w)
   · exact fixed_silent ctx w _ (.initial false) (by decide) rfl (by decide)
@@ -72,7 +75,8 @@ private theorem unused : ∀ i ∈ ([6,59,60,61,62,65,82,83,86,87,88,89,91,92,93
   · exact fixed_silent ctx w _ (.final true) (by decide) rfl (by decide)
 
 /-- Sum of the eight physical lane heights of one commitment bank. -/
-def bankHeight (d : Bool) := ((List.finRange 8).map fun slot => height ctx w (bankIndex d slot)).sum
+@[expose] def bankHeight (d : Bool) :=
+  ((List.finRange 8).map fun slot => (originalTable ctx w (bankIndex d slot)).length).sum
 
 /-- The entire residual Byte inventory as a function of its actual physical table heights. -/
 theorem originalResidualByteSites_eq :
@@ -98,7 +102,7 @@ theorem originalResidualByteSites_eq :
     apply List.map_congr_left
     intro slot _
     exact (host_cost ctx w _ (.bank d (some slot)) rfl).trans (congrArg (height ctx w _ * ·) (OriginalResidualByteWidths.bank d (some slot)))
-  have quiet : (([6,59,60,61,62,65,82,83,86,87,88,89,91,92,93,94,96,97] : List (Fin 98)).map (cost ctx w)).sum = 0 :=
+  have quiet : (originalZeroByteSlots.map (cost ctx w)).sum = 0 :=
     List.sum_eq_zero (fun _ inside => by obtain ⟨i,member,rfl⟩ := List.mem_map.mp inside; exact unused ctx w i member)
   change (originalResidualSlots.map (cost ctx w)).sum = _
   unfold originalResidualSlots

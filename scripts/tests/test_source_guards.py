@@ -40,6 +40,7 @@ class SourceGuards(unittest.TestCase):
         file = self.root / "backends/arklib/BootTables/Provider.lean"
         for script, args, source in [
             ("no_native_decide", [], "example : True := by native_decide"),
+            ("no_native_decide", [], "example (x : BitVec 8) : x = x := by bv_decide"),
             ("no_skipkerneltc", [], "set_option debug.skipKernelTC true"),
             ("no_witness_native", ["--enforce"], "def read := witnessNative"),
             ("option_escapes", [], "set_option maxHeartbeats 1000000"),

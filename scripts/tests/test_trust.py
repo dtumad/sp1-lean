@@ -25,13 +25,19 @@ class TrustPolicyTests(unittest.TestCase):
             self.assertEqual(trust.classify(name, "main", self.policy), "logical")
         for name in self.policy["sail"]["names"]:
             self.assertEqual(trust.classify(name, "main", self.policy), "sail")
-        for name in self.policy["bvDecide"]["names"]:
-            self.assertEqual(trust.classify(name, "main", self.policy), "approved-bv")
 
     def test_no_admissions_or_unknown_axioms_in_either_scope(self):
         for scope in ("main", "test", "arklib"):
             for name in ("sorryAx", "Unreviewed.axiom", "Lean.trustCompiler", "Lean.ofReduceBool"):
                 self.assertEqual(trust.classify(name, scope, self.policy), "forbidden")
+
+    def test_retired_store_and_shift_owners_are_forbidden(self):
+        for name in (
+            "_private.SP1Clean.Alignment.Chips.StoreHalfChip.Bridge.0."
+            "SP1Clean.StoreHalfChip.store_hi_byte16._native.bv_decide",
+            "SP1Clean.ShiftLeftSail.execute_SHIFTIWOP_pure_slliw._native.bv_decide",
+        ):
+            self.assertEqual(trust.classify(name, "main", self.policy), "forbidden")
 
     def test_native_computation_is_quarantined(self):
         for tactic in ("native_decide", "bv_decide"):
@@ -42,7 +48,7 @@ class TrustPolicyTests(unittest.TestCase):
     def test_standalone_libraries_get_only_the_logical_baseline(self):
         for name in trust.STANDARD:
             self.assertEqual(trust.classify(name, "arklib", self.policy), "logical")
-        for name in (*self.policy["sail"]["names"], *self.policy["bvDecide"]["names"],
+        for name in (*self.policy["sail"]["names"],
                      "Fresh._native.native_decide", "Fresh._native.bv_decide"):
             self.assertEqual(trust.classify(name, "arklib", self.policy), "forbidden")
 
@@ -55,7 +61,9 @@ class TrustPolicyTests(unittest.TestCase):
         for mutate in (
             lambda p: p["standard"].append("sorryAx"),
             lambda p: p["sail"]["names"].append("sorryAx"),
-            lambda p: p["bvDecide"]["names"].append("Foo._native.native_decide"),
+            lambda p: p["sail"]["names"].append("Foo._native.bv_decide"),
+            lambda p: p.update(bvDecide={"reason": "old policy", "names": ["Foo._native.bv_decide"]}),
+            lambda p: p.update(version=1),
             lambda p: p["testNativeTactics"].append("unreviewed"),
             lambda p: p["sail"].update(reason=""),
         ):

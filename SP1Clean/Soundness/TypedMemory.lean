@@ -23,6 +23,8 @@ list rather than duplicating it.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -37,7 +39,7 @@ theorem eval_registerMemoryMessage (env : Environment (ZMod p))
     Eval.eval env (⟨clkHigh, prevLow, index, 0, 0, value⟩ : MemoryMsg (Expression (ZMod p))) =
       (⟨Expression.eval env clkHigh, Expression.eval env prevLow, Expression.eval env index,
         0, 0, Eval.eval env value⟩ : MemoryMsg (ZMod p)) := by
-  rw [ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval]
   simp only [ProvableStruct.structEvalLiteralProc, Expression.eval]
 
 /-- Package an active canonical register pull into the operand witness expected by the chip-level

@@ -1,6 +1,8 @@
-import CleanArkLib.LocalAssertions
-import SP1Clean.Export.PrivateRegisterProvider
-import SP1Clean.Math.SP1Field
+module
+
+public import CleanArkLib.LocalAssertions
+public import SP1Clean.Export.PrivateRegisterProvider
+public import SP1Clean.Math.SP1Field
 import ToClean.Gadgets.ReadLookups
 
 /-! # Polynomial checks for the final register bank
@@ -10,12 +12,14 @@ Only the local arithmetic witnesses are new. The counts, including zero
 counts, remain in the seven physical fields read by the channel ledger.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.RegisterGates
 open Circuit Gadgets Semantics FinalMemoryChange CleanArkLib.TableSystem
 
-private abbrev Fp := ZMod SP1Prime
-
-private theorem read_local (n : Nat) : Gates.LocalAssertion (AssocRead.check (F := Fp) ReadKey 4 n) := by
+private theorem read_local (n : Nat) : Gates.LocalAssertion (AssocRead.check (F := SP1Field) ReadKey 4 n) := by
   refine Gates.LocalAssertion.of_channels _ rfl ?_
   intro x offset
   simp [AssocRead.check, AssocRead.circuit, AssocRead.main_lookups, circuit_norm]

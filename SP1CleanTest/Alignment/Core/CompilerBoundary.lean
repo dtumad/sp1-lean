@@ -1,9 +1,14 @@
-import ToClean.Air.TableBuild
-import SP1Clean.Math.SP1Field
-import SP1Clean.Proofs.Chips.BranchChip.Complete
-import SP1Clean.Proofs.Chips.JalChip.Complete
-import SP1Clean.Proofs.Chips.JalrChip.Complete
-import SP1Clean.Proofs.Completeness.SemanticAccess
+module
+
+public meta import SP1Clean.FormalModel.TraceGen.Events
+public meta import SP1Clean.Proofs.Completeness.SemanticAccess
+public meta import SP1Clean.Semantics.Execution.ProgramImage
+public import ToClean.Air.TableBuild
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Proofs.Chips.BranchChip.Complete
+public import SP1Clean.Proofs.Chips.JalChip.Complete
+public import SP1Clean.Proofs.Chips.JalrChip.Complete
+public import SP1Clean.Proofs.Completeness.SemanticAccess
 import SP1Clean.Semantics.Execution.ConfiguredState
 import SP1Clean.Semantics.Sail.SailControlExecute
 
@@ -15,18 +20,25 @@ build accepted Clean tables at both selected ends of the PC window and check tha
 selected destinations fail their event contract.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1CleanTest.Core.CompilerBoundary
 open SP1Clean SP1Clean.Semantics
 open SP1Clean.TraceGen LeanRV64D LeanRV64D.Functions
 
-private def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
+/-- Final aligned instruction address in the native PC range. -/
+def lastPc : BitVec 64 := BitVec.ofNat 64 (2 ^ 48 - 4)
 
-private def image : ProgramImage := ⟨[(lastPc, 0x000000EF)], lastPc, []⟩
+/-- A single JAL at the top of the executable interval. -/
+def image : ProgramImage := ⟨[(lastPc, 0x000000EF)], lastPc, []⟩
 
 /-- The checked loader accepts the final four-byte instruction slot, including JAL x1, 0. -/
 theorem lastSlot_image_valid : image.Valid := by native_decide
 
-private def staged (pc : BitVec 64) : SailState :=
+/-- Sail state immediately before executing the chosen instruction. -/
+def staged (pc : BitVec 64) : SailState :=
   { configuredState pc with regs := (configuredState pc).regs.insert Register.nextPC (pc + 4#64) }
 
 private theorem staged_initialized (pc : BitVec 64) : (staged pc).isInitialized :=
@@ -37,7 +49,8 @@ private theorem staged_pc (pc : BitVec 64) : (staged pc).regs.get? Register.PC =
   rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide)]
   exact cfgState_pc pc
 
-private def jalTarget (rd : BitVec 5) : SailState :=
+/-- Sail retirement state, with the link write suppressed for register zero. -/
+def jalTarget (rd : BitVec 5) : SailState :=
   if rd = 0 then
     { staged lastPc with regs := (staged lastPc).regs.insert Register.nextPC lastPc }
   else
@@ -53,7 +66,8 @@ theorem lastSlot_jal_executes (rd : BitVec 5) :
       (staged_initialized lastPc) (staged_pc lastPc)
       (by simp only [staged, Std.ExtDHashMap.get?_insert_self]) (by decide)
 
-private def lastEvent (rd : ℕ) : JTypeEvent where
+/-- Expected event for the last-slot JAL. -/
+def lastEvent (rd : ℕ) : JTypeEvent where
   clk := 1
   pc := 2 ^ 48 - 4
   opcode := Semantics.Opcode.JAL.toNat
@@ -70,10 +84,12 @@ private def compiledJal (rd : BitVec 5) : Option CompiledInstructionEvent :=
       instructionAccessPlan? (.JAL (0, .Regidx rd)) (staged lastPc) (jalTarget rd)⟩
     AccessFrontier.initial 1
 
-private def jalFields (event : JTypeEvent) : List ℕ :=
+/-- Fields compared between the compiled JAL and the hand-built event. -/
+def jalFields (event : JTypeEvent) : List ℕ :=
   [event.clk, event.pc, event.opcode, event.opA, event.immB, event.immC, event.prevA, event.prevTsA]
 
-private def compiledJalFields (rd : BitVec 5) : Option (List ℕ) := do
+/-- Extract the JAL fields only when compilation and routing both succeed. -/
+def compiledJalFields (rd : BitVec 5) : Option (List ℕ) := do
   let result ← compiledJal rd
   let event ← result.routed.forId? .jal
   pure (jalFields event)
@@ -106,7 +122,8 @@ theorem lastEvent_valid_iff (rd : ℕ) : InstructionChipId.jal.Valid (lastEvent 
     exact ⟨lastEvent_wellFormed 0 (by decide), (lastEvent_target 0).1, (lastEvent_target 0).2,
       fun writes => (writes rfl).elim⟩
 
-private def lastJalr (rd : ℕ) : ITypeEvent :=
+/-- Register-indirect jump at the same program boundary. -/
+def lastJalr (rd : ℕ) : ITypeEvent :=
   ⟨1, 2 ^ 48 - 4, Semantics.Opcode.JALR.toNat, rd, 1, 0, 2 ^ 48 - 4, 0, 0, 0⟩
 
 /-- On the last fetch slot JALR can discard the link while jumping back to itself. -/
@@ -121,7 +138,8 @@ theorem lastSlot_discardedLinks (data : ProverData (ZMod SP1Prime)) (hint : Prov
   exact ⟨JalChip.proverAssumptions_of_event well targets data hint,
     JalrChip.proverAssumptions_of_event (by constructor <;> decide) ((lastJalr_targets_iff 0).mpr rfl) data hint⟩
 
-private def untakenEvent : ITypeEvent where
+/-- A branch whose unused destination would exceed the PC range. -/
+def untakenEvent : ITypeEvent where
   clk := 1
   pc := 2 ^ 48 - 8
   opcode := 41
@@ -146,7 +164,8 @@ theorem untakenBranch_selected_valid :
   · unfold ITypeEvent.BranchTargets
     native_decide
 
-private def takenEvent : ITypeEvent :=
+/-- A taken branch whose unused fallthrough would exceed the PC range. -/
+def takenEvent : ITypeEvent :=
   {untakenEvent with pc := 2 ^ 48 - 4, opcode := 40, imm := 0}
 
 /-- BEQ x0, x0, 0 can take its self-jump from the final fetch slot. The unused link is 2^48. -/
@@ -181,8 +200,9 @@ theorem edgeBranch_table_valid :
     · exact untakenBranch_selected_valid.2.2
     · obtain rfl := List.mem_singleton.mp later
       exact takenBranch_selected_valid.2.2
-  exact Air.Flat.Table.build_valid _ _ _ _ _ _ _
-    ((BranchChip.compiler (p := SP1Prime)).activeInputs_valid valid _ _)
+  intro events inputs data table
+  exact Air.Flat.Table.build_valid BranchChip.component inputs data (.empty _) _ _ _
+    ((BranchChip.compiler (p := SP1Prime)).activeInputs_valid valid data (.empty _))
 
 /-- Official Sail also executes that untaken branch: no target-address check is imposed on the
 candidate that the instruction does not select. -/

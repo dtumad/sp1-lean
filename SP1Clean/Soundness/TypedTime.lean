@@ -14,6 +14,8 @@ chip's actual flattened operations and concludes the exact time step denoted by 
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -184,12 +186,12 @@ theorem Readers.CPUState.bounds_of_byteGuarantees
       (⟨6, (Expression.eval env input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹, 13, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, Expression.eval env input.cols.clk_16_24, 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
   constructor
@@ -259,14 +261,14 @@ theorem Readers.RegisterAccessTimestamp.bounds_of_byteGuarantees
       (⟨6, Expression.eval env input.cols.diff_low_limb, ((16 : ℕ) : ZMod p), 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, (Expression.eval env input.clk_target - Expression.eval env input.cols.prev_low - 1 -
         Expression.eval env input.cols.diff_low_limb) * (65536 : ZMod p)⁻¹, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       eval_sub, Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec
@@ -321,13 +323,13 @@ theorem Readers.MemoryAccess.diffBounds_of_byteGuarantees
       (⟨6, Expression.eval env input.mem.access_timestamp.diff_low_limb,
         ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [first, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   have secondMsgEq : Eval.eval env second.msg =
       (⟨3, 0, Expression.eval env input.mem.access_timestamp.diff_high_limb, 0⟩ :
         ByteRow (ZMod p)) := by
     dsimp only [second, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc,
       Expression.eval]
   rw [firstMsgEq] at firstSpec
   rw [secondMsgEq] at secondSpec

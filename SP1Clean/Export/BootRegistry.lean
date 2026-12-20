@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootGeometry
+module
+
+public import SP1Clean.Export.BootGeometry
 
 /-! # Public registry of the installed boot tables
 
@@ -8,16 +10,19 @@ channel reads the preceding channel names. The program counter and cumulative
 resource checks also read the preceding table names.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootExecution.Registry
 
 open Air.Flat Semantics Machine Soundness FormalModel
 open NativeShard.SpatialReads.Payload
 
-private abbrev Fp := ZMod SP1Prime
-private abbrev Shard := Ensemble Fp SP1PublicIO
-private def entry (ch : RawChannel Fp) := (ch.name, ch.arity)
+private abbrev Shard := Ensemble SP1Field SP1PublicIO
+private def entry (ch : RawChannel SP1Field) := (ch.name, ch.arity)
 
-private theorem names_of {xs ys : List (RawChannel Fp)} (same : xs.map entry = ys.map entry) :
+private theorem names_of {xs ys : List (RawChannel SP1Field)} (same : xs.map entry = ys.map entry) :
     xs.map RawChannel.name = ys.map RawChannel.name := by
   simpa only [List.map_map, Function.comp_def, entry] using congrArg (List.map Prod.fst) same
 
@@ -29,19 +34,16 @@ private theorem verifier {a b : Shard} {s t : String} (stem : s = t)
   simp only [VerifierChannel.channel, VerifierChannel.channelName, VerifierChannel.channelNames,
     names_of same, stem]
 
-private theorem public_step {a b : Shard} {x y : PublicVerifier Fp SP1PublicIO}
+private theorem public_step {a b : Shard} {x y : PublicVerifier SP1Field SP1PublicIO}
     (stem : x.name = y.name) (same : a.channels.map entry = b.channels.map entry) :
     (x.install a).channels.map entry = (y.install b).channels.map entry :=
   verifier stem same
 
-private theorem closed_step {a b : Shard} {x y : ClosedVerifier Fp}
+private theorem closed_step {a b : Shard} {x y : ClosedVerifier SP1Field}
     {ha : x.circuit.channels ⊆ a.channels} {hb : y.circuit.channels ⊆ b.channels}
     (stem : x.name = y.name) (same : a.channels.map entry = b.channels.map entry) :
     (x.install a ha).channels.map entry = (y.install b hb).channels.map entry :=
   verifier stem same
-
-private abbrev finish (ctx : InstalledAssembly.Context) :=
-  SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 variable (ctx other : InstalledAssembly.Context)
 
@@ -50,14 +52,14 @@ private theorem word_name :
       (WriteProbe.QuietOpening.source (p := SP1Prime) other.source.sail.memory).name := by
   simp only [WriteProbe.QuietOpening.source, ByteMemory.wordTable, StaticTable.ofRows]
 
-private theorem key {R : TypeMap} [ProvableType R] (t : StaticTable Fp R) :
+private theorem key {R : TypeMap} [ProvableType R] (t : StaticTable SP1Field R) :
     entry t.channel.toRaw = (t.name, size (StaticTable.Entry R)) := rfl
 
 private theorem source_name (s t : MemorySnapshot) :
     (s.registerTable (p := SP1Prime)).name = (t.registerTable (p := SP1Prime)).name := by
   simp only [MemorySnapshot.registerTable, StaticTable.ofRows]
 
-private theorem provider_key {R : TypeMap} [ProvableType R] (t : StaticTable Fp R) (h) :
+private theorem provider_key {R : TypeMap} [ProvableType R] (t : StaticTable SP1Field R) (h) :
     (t.component h).circuit.name = t.name ++ ".provider" := rfl
 
 variable (image : ctx.image = other.image)
@@ -65,8 +67,8 @@ include image
 
 -- Peel off the four fresh verifier channels without reducing their string computations.
 private theorem supervisor_channels :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).channels.map entry =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).channels.map entry := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels.map entry =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).channels.map entry := by
   simp only [WriteSourceRegistry.base, HostObserved.ensemble, ClosedVerifier.withInteractions,
     HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble]
   refine public_step ?_ ?_
@@ -87,8 +89,8 @@ private theorem supervisor_channels :
     InitialMemoryLookup.membership, FinalRegisterValue.membership, image]
 
 private theorem supervisor_tables :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).tables.map (·.circuit.name) =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).tables.map (·.circuit.name) := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.map (·.circuit.name) =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).tables.map (·.circuit.name) := by
   simp only [WriteSourceRegistry.base, HostObserved.table_names, HostFinalMemory.Installed,
     HostFinalMemory.tables_eq, HostFinalMemory.beforeChecks, List.map_set, HostLocalCore.tables_names,
     ProtectedLocalCore.tables_names, LocalCore.tables, LocalCore.afterSourceTables, List.map_append,
@@ -117,9 +119,9 @@ private theorem native_channels :
   refine public_step ?_ ?_
   · rfl
   change (WriteObservationAssembly.channels ++
-    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target (finish ctx)).channels).map entry =
+    (WriteSourceRegistry.withSources ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels).map entry =
     (WriteObservationAssembly.channels ++
-    (WriteSourceRegistry.withSources other.image other.source other.target (finish other)).channels).map entry
+    (WriteSourceRegistry.withSources other.image other.source other.target other.rebasedHintQueue).channels).map entry
   simp only [WriteSourceRegistry.channels_eq, List.map_append, List.map_cons, supervisor_channels ctx other image]
 
 /-- The original shard's channel names fix its public verifier names. -/
@@ -174,7 +176,7 @@ theorem pc_name :
 private theorem counted_channels :
     (NativeShard.SpatialReads.withEventCounter ctx).channels.map entry =
       (NativeShard.SpatialReads.withEventCounter other).channels.map entry :=
-  congrArg₂ List.cons (congrArg (fun n => entry (WeightedCounter.channel Fp n)) (pc_name ctx other image))
+  congrArg₂ List.cons (congrArg (fun n => entry (WeightedCounter.channel SP1Field n)) (pc_name ctx other image))
     (spatial_channels ctx other image)
 
 private theorem counted_tables :
@@ -212,6 +214,13 @@ private theorem host_channels :
   congrArg₂ (fun n xs => entry (CumulativeBudget.stateChannel n).toRaw ::
     entry (CumulativeBudget.chargeChannel n).toRaw :: xs)
     (host_names ctx other image) (counted_channels ctx other image)
+
+/-- Assertion channels retain their names at the common registry shared by the
+execution, host, stream and public statement checks. -/
+theorem cumulative_channel_names :
+    (NativeShard.SpatialReads.withCumulativeResources ctx).channels.map RawChannel.name =
+      (NativeShard.SpatialReads.withCumulativeResources other).channels.map RawChannel.name :=
+  names_of (host_channels ctx other image)
 
 attribute [local irreducible] NativeShard.SpatialReads.HostResources.assembly
 

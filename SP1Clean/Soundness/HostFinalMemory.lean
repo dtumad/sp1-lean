@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostHintQueueBoundary
+module
+
+public import SP1Clean.Soundness.HostHintQueueBoundary
 
 /-! # Complete target Memory checks in the physical host assembly
 
@@ -9,6 +11,10 @@ data; selecting a smaller inventory requires separate constraint and channel tra
 Grounding and complete endpoint agreement consume the channel facts separately.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.HostFinalMemory
 
 open Circuit Air.Flat Channels Semantics
@@ -17,7 +23,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- Install the existing target consumers in the host resource block. Their channels are
 registered by the same host assembly as every other resource. -/
-@[reducible] def base (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
+@[expose, reducible] def base (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
     (final : HostHintQueue.State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -51,7 +57,8 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySna
   {names : UniqueNames image source (FinalMemoryChecks.checkTables target) others resources}
   {registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels}
 
-private theorem base_boundary_component (index : Fin 6) :
+/-- Installing host tables preserves the six memory boundary components. -/
+theorem base_boundary_component (index : Fin 6) :
     (base image source target final bankFinal others resources channels names registration).tables[index.val]'(by
       rw [base_tables_length]; omega) =
       (LocalCore.tables (p := p) image source)[index.val]'(by rw [LocalCore.tables_length]; omega) := by
@@ -60,15 +67,10 @@ private theorem base_boundary_component (index : Fin 6) :
       (HostHintReadHandoff.wordResources ++ (resources ++ FinalMemoryChecks.checkTables target)))).set
         57 HaltPaddingChip.component)[index.val]'(by
           rw [List.length_set, HostLocalCore.tables_length]; have := index.isLt; omega) = _
-  rw [List.getElem_set_ne (by have := index.isLt; omega : 57 ≠ index.val),
-    HostLocalCore.core_component image source _ ⟨index.val, by have := index.isLt; omega⟩,
-    ite_eq_right (by have := index.isLt; omega : 58 ≠ index.val)]
-  simp only [ProtectedLocalCore.tables]
-  rw [List.getElem_append_left (by simp only [List.length_set, LocalCore.tables_length]; have := index.isLt; omega)]
-  rw [List.getElem_set_ne (by have := index.isLt; omega : 28 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 27 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 26 ≠ index.val),
-    List.getElem_set_ne (by have := index.isLt; omega : 25 ≠ index.val)]
+  have bound := index.isLt
+  rw [List.getElem_set_ne (by omega : 57 ≠ index.val)]
+  exact HostLocalCore.retained_component image source _ ⟨index.val, by omega⟩
+    (by change index.val < 25 ∨ 28 < index.val; omega) (by change index.val ≠ 58; omega)
 
 private theorem base_register_component :
     (base image source target final bankFinal others resources channels names registration).tables[3]'(by rw [base_tables_length]; omega) =
@@ -85,7 +87,7 @@ private theorem base_ram_component :
   rfl
 
 /-- Publish complete receipts at the original register-finalizer position. -/
-@[reducible] def withRegisters (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
+@[expose, reducible] def withRegisters (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
     (final : HostHintQueue.State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -93,7 +95,8 @@ private theorem base_ram_component :
     (registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels) :=
   FinalReceiptEnsemble.install (base image source target final bankFinal others resources channels names registration)
     false OrderedFinalProvider.registerCircuit
-    ⟨⟨3, by rw [base_tables_length]; omega⟩, base_register_component⟩
+    (generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRegisterProvider.circuit (p := p)).name)
+    ⟨⟨3, by rw [base_tables_length]; omega⟩, by exact base_register_component⟩
     (List.mem_append_left _ (List.mem_append_left _ (registration.targetChannels (by simp [receiptChannels]))))
 
 private theorem withRegisters_ram_component :
@@ -111,7 +114,7 @@ private theorem withRegisters_ram_component :
   exact base_ram_component
 
 /-- Publish complete receipts at the original RAM-finalizer position. -/
-@[reducible] def withReceipts (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
+@[expose, reducible] def withReceipts (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
     (final : HostHintQueue.State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -119,14 +122,15 @@ private theorem withRegisters_ram_component :
     (registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels) :=
   FinalReceiptEnsemble.install (withRegisters image source target final bankFinal others resources channels names registration)
     true OrderedFinalProvider.ramCircuit
+    (generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName (FinalRamProvider.circuit (p := p)).name)
     ⟨⟨4, by
       simp only [withRegisters, FinalReceiptEnsemble.install, Ensemble.replaceComponent,
         List.length_set, base_tables_length]
-      omega⟩, withRegisters_ram_component⟩
+      omega⟩, by exact withRegisters_ram_component⟩
     (List.mem_append_left _ (List.mem_append_left _ (registration.targetChannels (by simp [receiptChannels]))))
 
 /-- The source-to-target change inventory is fixed by the supplied complete snapshots. -/
-def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
+@[expose] def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (target : MemorySnapshot)
     (final : HostHintQueue.State (ZMod p)) (bankFinal : HostState)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
@@ -145,7 +149,7 @@ def ensemble (image : ProgramImage) (source : ExecutionSnapshot) (target : Memor
       simp [same, receiptChannels])
 
 /-- The original host table block before the target consumers and fixed membership providers, prior to the padding wrapper. -/
-def beforeChecks (image : ProgramImage) (source : ExecutionSnapshot)
+@[expose] def beforeChecks (image : ProgramImage) (source : ExecutionSnapshot)
     (others : List (HostLocalHandoff.Receiver (p := p))) (resources : List (Component (ZMod p))) :=
   HostLocalCore.tables image source
     ((HostHintReadHandoff.receiver :: others).map (·.component) ++ (HostHintReadHandoff.wordResources ++ resources))
@@ -179,7 +183,7 @@ theorem tables_eq : (ensemble image source target final bankFinal others resourc
     FinalReceiptEnsemble.install, Ensemble.replaceComponent, base_tables_eq]
 
 /-- Typed registration of each target validator or fixed provider survives all three unrelated table replacements. -/
-def checkSlot (index : Fin 4) : TableSlot (ensemble image source target final bankFinal others resources channels names registration).tables
+@[expose] def checkSlot (index : Fin 4) : TableSlot (ensemble image source target final bankFinal others resources channels names registration).tables
     ((FinalMemoryChecks.checkTables (p := p) target)[index.val]'(by
       simpa only [FinalMemoryChecks.checkTables, List.length_cons, List.length_nil] using index.isLt)) := by
   let slot := (TableSlot.ofIndex (FinalMemoryChecks.checkTables (p := p) target)
@@ -196,7 +200,7 @@ def checkSlot (index : Fin 4) : TableSlot (ensemble image source target final ba
         circuit_assumptions_of_assumptions := fun _ _ _ _ _ h => h } (by change 4 ≠ slot.index.val; omega)).cast tables_eq.symm
 
 /-- The three original finalizer positions, with the two receipt wrappers installed. -/
-def finalSlot (index : Fin 3) : TableSlot
+@[expose] def finalSlot (index : Fin 3) : TableSlot
     (ensemble image source target final bankFinal others resources channels names registration).tables
     ((FinalMemoryChecks.ensemble (p := p) source.sail.memorySnapshot target [] []
       (FinalMemoryChecks.empty_unique_names target)).tables[index.val]'(by
@@ -221,17 +225,17 @@ def finalSlot (index : Fin 3) : TableSlot
     rfl
 
 /-- Retain all physical tables while viewing the old verifier without its new change demand. -/
-def receiptWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
+@[expose] def receiptWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
     EnsembleWitness (withReceipts image source target final bankFinal others resources channels names registration) :=
   (FinalMemoryChangeBoundary.closed source.sail.memorySnapshot target).project witness
 
 /-- Forget only the RAM receipt, keeping its physical table and original constraints. -/
-def registerWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
+@[expose] def registerWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
     EnsembleWitness (withRegisters image source target final bankFinal others resources channels names registration) :=
   FinalReceiptEnsemble.project (receiptWitness witness)
 
 /-- The existing host proof view includes both added target consumers. No rows are removed. -/
-def baseWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
+@[expose] def baseWitness (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :
     EnsembleWitness (base image source target final bankFinal others resources channels names registration) :=
   FinalReceiptEnsemble.project (registerWitness witness)
 

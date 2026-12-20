@@ -1,9 +1,16 @@
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryExecution
 import SP1Clean.Soundness.LocalCoreExitEvent
 import SP1Clean.Semantics.Execution.ParkedSyscall
-import SP1Clean.FormalModel.Contracts.ShardHeader
+public import SP1Clean.FormalModel.Contracts.ShardHeader
+import SP1Clean.Soundness.HostHintReadExit
 
 /-! # The physical Exit ledger determines the segment's public exit code -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostFinalMemory
 open Circuit Air.Flat Channels Semantics Machine

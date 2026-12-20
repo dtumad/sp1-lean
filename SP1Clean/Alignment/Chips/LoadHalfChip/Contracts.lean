@@ -1,8 +1,14 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LoadHalfChip.Bridge
+public import SP1Clean.Alignment.Chips.LoadHalfChip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadHalf — physical routing contract -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -31,12 +37,12 @@ theorem LoadHalfChip.eval_inputOpA0_eq_zero_of_mainConstraints
 /-! ## Physical opcode discriminant (committed-fragment strengthening) -/
 
 /-- The completed LoadHalf columns at one physical component row. -/
-noncomputable def LoadHalfChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadHalfChip.physicalCols (env : Environment (ZMod p)) :
     LoadHalfChip.Columns (ZMod p) :=
   (LoadHalfChip.component (p := p)).rowOutput env
 
 /-- The completed LoadHalf row view at one physical component row. -/
-noncomputable def LoadHalfChip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadHalfChip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadHalfChip.rowView
     ((LoadHalfChip.component (p := p)).rowInput env)

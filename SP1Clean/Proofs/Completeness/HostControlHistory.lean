@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
-import SP1Clean.Proofs.Completeness.MixedSyscallRows
-import SP1Clean.Native.Operations.HostExitBoundary
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
+public import SP1Clean.Proofs.Completeness.MixedSyscallRows
+public import SP1Clean.Native.Operations.HostExitBoundary
 
 /-! # Terminal and no-effect host handoffs of the original mixed tape
 
@@ -8,6 +10,10 @@ Control calls need no independent host witness. Their fields are the instruction
 raw code, inputs and result. The semantic path proves whether there was a terminal call,
 including zero-valued exits and already-stopped empty segments.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen.ControlHandlers
 
@@ -18,21 +24,21 @@ inductive Bucket where
   | halt | noop
 
 /-- Filter by the released full syscall code. Both no-effect calls share one physical slot. -/
-def Bucket.accepts : Bucket → BitVec 64 → Bool
+@[expose] def Bucket.accepts : Bucket → BitVec 64 → Bool
   | .halt, code => decide (code = 0)
   | .noop, code => decide (code = SyscallKind.enterUnconstrained.code ∨ code = SyscallKind.verifyProof.code)
 
 /-- Ordered CPU events in one of the two control tables. -/
-def calls (kind : Bucket) (events : List ExecutionEvent) : List CoreSyscallEvent :=
+@[expose] def calls (kind : Bucket) (events : List ExecutionEvent) : List CoreSyscallEvent :=
   events.filterMap fun
     | .ordinary => none
     | .syscall call => if kind.accepts call.rawCode then some call else none
 
 /-- Populated active HALT inputs in chronological order. -/
-def haltRows (events : List ExecutionEvent) := (calls .halt events).map (fun c => HostHaltChip.populate (eventHostMessage (p := SP1Prime) c))
+@[expose] def haltRows (events : List ExecutionEvent) := (calls .halt events).map (fun c => HostHaltChip.populate (eventHostMessage (p := SP1Prime) c))
 
 /-- Populated active ENTER and VERIFY rows in chronological order. -/
-def noopRows (events : List ExecutionEvent) := (calls .noop events).map (eventHostMessage (p := SP1Prime))
+@[expose] def noopRows (events : List ExecutionEvent) := (calls .noop events).map (eventHostMessage (p := SP1Prime))
 
 private theorem present {k : Bucket} {call : CoreSyscallEvent} {events : List ExecutionEvent} (member : call ∈ calls k events) :
     ExecutionEvent.syscall call ∈ events ∧ k.accepts call.rawCode = true := by
@@ -136,10 +142,10 @@ theorem exit_words {limits : ResourceLimits} {image : ProgramImage} {source targ
   intro c member
   have spec := ((honest run).1 (HostHaltChip.populate (eventHostMessage (p := SP1Prime) c)) (List.mem_map_of_mem member)).1
   have small := (lt_min_iff.mp spec.2.2.2).2
-  change Word.toNat (bitVecToWord (p := SP1Prime) c.arg1) < 2^32 at small
-  rw [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord] at small
-  change bitVecToWord c.arg1 = bitVecToWord ((c.arg1.setWidth 32).setWidth 64)
-  apply congrArg bitVecToWord
+  change Word.toNat (Word.ofBitVec64 (p := SP1Prime) c.arg1) < 2^32 at small
+  rw [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64] at small
+  change Word.ofBitVec64 c.arg1 = Word.ofBitVec64 ((c.arg1.setWidth 32).setWidth 64)
+  apply congrArg Word.ofBitVec64
   apply BitVec.eq_of_toNat_eq
   simp only [BitVec.toNat_setWidth]
   omega

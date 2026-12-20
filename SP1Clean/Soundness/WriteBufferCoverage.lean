@@ -1,6 +1,10 @@
-import SP1Clean.Proofs.Operations.WriteBufferLedger
-import SP1ToMathlib.RankedCoverage
+module
+
+public import Clean.Air.Balance
+public import SP1Clean.Proofs.Operations.WriteBufferLedger
+public import SP1ToMathlib.RankedCoverage
 import ToClean.Air.MessageFilter
+import ToClean.Air.ChannelClosure
 
 /-! # Every aligned WRITE buffer word is demanded once
 
@@ -9,6 +13,10 @@ receipts. Balance produces a consecutive exhaustive path, so omissions, duplicat
 disconnected additional word rows cannot survive. No word verifier supplies that order.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteBuffer
 open Circuit Air.Flat Multiset.RankedGrounding
 open scoped Classical
@@ -16,17 +24,17 @@ open scoped Classical
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- The actual two cursor interactions of a decoded physical word row. -/
-def wordCursors (r : WordRow (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def wordCursors (r : WordRow (ZMod p)) : List (Interaction (ZMod p)) :=
   [channel.pulledIfValue r.2 r.1.source, channel.pushedIfValue r.2 r.1.target]
 
 /-- The source and exclusive-stop occurrences of one decoded physical header. -/
-def spanCursors (r : SpanRow (ZMod p)) : List (Interaction (ZMod p)) :=
+@[expose] def spanCursors (r : SpanRow (ZMod p)) : List (Interaction (ZMod p)) :=
   [channel.pushedIfValue r.2 r.1.source, channel.pulledIfValue r.2 r.1.target]
 
 /-- Decode canonical inputs from each original physical row's own data. -/
-def wordInput (env : Environment (ZMod p)) : WordRow (ZMod p) := valueFromOffset WordRow 0 env
+@[expose] def wordInput (env : Environment (ZMod p)) : WordRow (ZMod p) := valueFromOffset WordRow 0 env
 /-- Decode the physical span at its own witness environment. -/
-def spanInput (env : Environment (ZMod p)) : SpanRow (ZMod p) := valueFromOffset SpanRow 0 env
+@[expose] def spanInput (env : Environment (ZMod p)) : SpanRow (ZMod p) := valueFromOffset SpanRow 0 env
 
 /-- The guarded word row proves its cursor and aligned-read contract from local constraints. -/
 theorem wordInput_valid (env : Environment (ZMod p)) (checked : wordComponent.operations.ConstraintsHold env) :
@@ -63,7 +71,7 @@ theorem wordInput_cursor_ledger (env : Environment (ZMod p)) :
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change ((wordComponent.circuit.main (varFromOffset WordRow 0)).operations (size WordRow)).interactionValuesWith channel.toRaw env = _
   rw [word_cursors, Guarded.eval_activity]
-  have dec (s : Var WordRow (ZMod p)) : ProvableStruct.eval env s.1 = (eval env s).1 := by simp only [circuit_norm]
+  have dec (s : Var WordRow (ZMod p)) : ProvableStruct.Clean.eval env s.1 = (eval env s).1 := by simp only [circuit_norm]
   simp only [dec, eval_varFromOffset_valueFromOffset, wordInput, wordCursors]
 
 theorem spanInput_cursor_ledger (env : Environment (ZMod p)) :
@@ -71,7 +79,7 @@ theorem spanInput_cursor_ledger (env : Environment (ZMod p)) :
   rw [Operations.interactionValuesWith, Component.interactionsWith_eq]
   change ((spanComponent.circuit.main (varFromOffset SpanRow 0)).operations (size SpanRow)).interactionValuesWith channel.toRaw env = _
   rw [span_cursors, Guarded.eval_activity]
-  have dec (s : Var SpanRow (ZMod p)) : ProvableStruct.eval env s.1 = (eval env s).1 := by simp only [circuit_norm]
+  have dec (s : Var SpanRow (ZMod p)) : ProvableStruct.Clean.eval env s.1 = (eval env s).1 := by simp only [circuit_norm]
   simp only [dec, eval_varFromOffset_valueFromOffset, spanInput, spanCursors]
 
 omit [Fact (2 ^ 17 < p)] in

@@ -4,21 +4,69 @@ public import ToClean.Air.EnsembleBuild
 public import ToClean.Circuit.VerifierAssertions
 public import ToClean.Circuit.VerifierInteractions
 
-/-! # Fresh verifier channels
+/-! # Channel registration and fresh public checks
 
-Clean has no channel allocator for verifier extensions. This addition derives a name from both
-the complete registered channel inventory, then proves the original ledger
-is empty on that channel. It belongs beside Clean's ensemble verifier composition API; remove it
-when upstream provides automatic channel separation.
+Clean requires every component and the verifier to declare their channels.
+An unregistered channel therefore has no occurrences in either part of the
+ledger. These consequences belong with Clean's ensemble interface. The
+allocator below uses the complete registry to give a new public assertion
+a distinct name.
 -/
 
 @[expose] public section
 
 open Clean
 
-namespace Clean.Air.Flat.VerifierChannel
+namespace Clean.Air.Flat
 open Circuit
+
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO]
+
+/-- The verifier's literal operations use only the ensemble's registered channels. -/
+theorem Ensemble.verifierOperations_channels_subset (ens : Ensemble F PublicIO) :
+    ens.verifierOperations.channels ⊆ ens.channels :=
+  fun {ch} member => ens.verifier_channels ((Verifier.Program.mem_channels_iff _ ch).mpr member)
+
+private theorem no_values {ops : Operations F} {ch : RawChannel F} (absent : ch ∉ ops.channels)
+    (env : Environment F) : ops.interactionValuesWith ch env = [] := by
+  have empty : ops.interactionsWith ch = [] := by
+    apply List.filter_eq_nil_iff.mpr
+    intro interaction member
+    have different : interaction.channel ≠ ch := fun same =>
+      absent (same ▸ List.mem_map_of_mem member)
+    simpa using different
+  simp only [Operations.interactionValuesWith, empty, List.map_nil]
+
+/-- The verifier has no occurrences on an unregistered channel, at any environment. -/
+theorem Ensemble.verifier_silent (ens : Ensemble F PublicIO) (ch : RawChannel F)
+    (absent : ch ∉ ens.channels) (env : Environment F) :
+    ens.verifierOperations.interactionValuesWith ch env = [] :=
+  no_values (fun member => absent (ens.verifierOperations_channels_subset member)) env
+
+/-- Channel absence applies to each registered component at any environment. -/
+theorem Ensemble.component_silent (ens : Ensemble F PublicIO) (ch : RawChannel F)
+    (absent : ch ∉ ens.channels) (component : Component F) (member : component ∈ ens.tables)
+    (env : Environment F) : component.operations.interactionValuesWith ch env = [] := by
+  apply no_values _ env
+  intro used
+  apply absent
+  apply ens.tables_channels component member
+  apply component.circuit.channels_subset component.rowInputVar component.rowOffset
+  rw [Operations.channels, Component.interactions_eq] at used
+  exact used
+
+/-- The complete table contribution is empty even before the verifier ledger is included. -/
+theorem EnsembleWitness.tables_silent {ens : Ensemble F PublicIO} (w : EnsembleWitness ens)
+    (ch : RawChannel F) (absent : ch ∉ ens.channels) :
+    w.toTables.interactionsWith ch = [] := by
+  apply List.flatMap_eq_nil_iff.mpr
+  intro table member
+  apply List.flatMap_eq_nil_iff.mpr
+  intro row _
+  exact ens.component_silent ch absent table.component
+    (EnsembleWitness.component_mem_tables_of_mem member) _
+
+namespace VerifierChannel
 
 /-- The ensemble registry covers every verifier and component interaction. -/
 def channelNames (ens : Ensemble F PublicIO) : List String :=
@@ -58,14 +106,25 @@ def channelName (stem : String) (ens : Ensemble F PublicIO) : String :=
 def channel (stem : String) (ens : Ensemble F PublicIO) : RawChannel F :=
   (Verifier.zeroChannel (F := F) (channelName stem ens)).toRaw
 
-private theorem channel_ne (stem : String) (ens : Ensemble F PublicIO) (other : RawChannel F)
-    (member : other.name ∈ channelNames ens) : channel stem ens ≠ other := by
+/-- Fresh names either retain the preferred spelling or acquire a trailing underscore. -/
+theorem ne_freshName {name preferred : String} (suffix : name.toList.getLast? ≠ some '_')
+    (distinct : name ≠ preferred) (names : List String) : name ≠ freshName preferred names := by
+  unfold freshName
+  split
+  · intro eq
+    apply suffix
+    rw [eq]
+    simp [List.replicate_succ']
+  · exact distinct
+
+/-- Generated verifier channels always end in an underscore, independently of the registry. -/
+theorem ne_channel_name {name : String} (suffix : name.toList.getLast? ≠ some '_')
+    (stem : String) (ens : Ensemble F PublicIO) : name ≠ (channel stem ens).name := by
   intro same
-  have bound := length_le_nameBound member
-  have lengths := congrArg (fun channel : RawChannel F => channel.name.length) same
-  simp only [channel, Verifier.zeroChannel, Channel.toRaw, channelName,
-    String.length_append, String.length_ofList, List.length_replicate] at lengths
-  omega
+  apply suffix
+  rw [same]
+  change (channelName stem ens).toList.getLast? = _
+  simp [channelName, List.replicate_succ']
 
 /-- The allocated name is absent even before comparing dependent channel predicates. -/
 theorem name_not_mem (stem : String) (ens : Ensemble F PublicIO) :
@@ -92,56 +151,9 @@ theorem channel_ne_of_not_prefix (stem : String) (ens : Ensemble F PublicIO) {ot
     (unprefixed : ¬ stem.toList <+: other.name.toList) : channel stem ens ≠ other :=
   fun same => name_ne_of_not_prefix stem ens unprefixed (congrArg RawChannel.name same)
 
-/-- Static evidence that the check channel has no pre-existing producer or consumer. -/
-structure Fresh (stem : String) (ens : Ensemble F PublicIO) : Prop where
-  /-- The channel is newly registered by installation. -/
-  unregistered : channel stem ens ∉ ens.channels
-  /-- The original verifier emits no occurrence on the new channel. -/
-  verifier : ∀ env, ens.verifierOperations.interactionValuesWith (channel stem ens) env = []
-  /-- No physical component emits an occurrence on the new channel. -/
-  tables : ∀ component ∈ ens.tables, ∀ env,
-    component.operations.interactionValuesWith (channel stem ens) env = []
+/-- A new verifier channel is absent from the original complete registry. -/
+theorem not_mem (stem : String) (ens : Ensemble F PublicIO) : channel stem ens ∉ ens.channels :=
+  fun used => name_not_mem stem ens (List.mem_map_of_mem used)
 
-theorem fresh (stem : String) (ens : Ensemble F PublicIO) : Fresh stem ens := by
-  classical
-  have absent (ops : Operations F)
-      (included : ∀ interaction ∈ ops.interactions, interaction.channel.name ∈ channelNames ens)
-      (env : Environment F) : ops.interactionValuesWith (channel stem ens) env = [] := by
-    have empty : ops.interactionsWith (channel stem ens) = [] := by
-      apply List.filter_eq_nil_iff.mpr
-      intro interaction member
-      simpa using (channel_ne stem ens interaction.channel (included interaction member)).symm
-    simp only [Operations.interactionValuesWith, empty, List.map_nil]
-  refine ⟨?_, ?_, ?_⟩
-  · intro member
-    exact channel_ne stem ens (channel stem ens)
-      (List.mem_map.mpr ⟨_, member, rfl⟩) rfl
-  · apply absent
-    intro interaction member
-    apply List.mem_map.mpr
-    refine ⟨interaction.channel, ens.verifier_channels ?_, rfl⟩
-    rw [Verifier.Program.mem_channels_iff, Operations.channels]
-    exact List.mem_map.mpr ⟨interaction, member, rfl⟩
-  · intro component member
-    apply absent
-    intro interaction occurrence
-    apply List.mem_map.mpr
-    refine ⟨interaction.channel, ens.tables_channels component member ?_, rfl⟩
-    rw [Component.interactions_eq] at occurrence
-    exact component.circuit.channels_subset component.rowInputVar component.rowOffset
-      (List.mem_map.mpr ⟨interaction, occurrence, rfl⟩)
-
-/-- Static separation makes the original witness's entire check-channel ledger empty. -/
-theorem Fresh.empty_ledger (stem : String) {ens : Ensemble F PublicIO} (fresh : Fresh stem ens)
-    (witness : EnsembleWitness ens) : witness.interactionsWith (channel stem ens) = [] := by
-  change ens.verifierOperations.interactionValuesWith (channel stem ens)
-    (Environment.fromInput witness.publicInput witness.data) ++
-      witness.tables.flatMap (fun table => table.interactionsWith (channel stem ens)) = []
-  rw [fresh.verifier, List.nil_append]
-  apply List.flatMap_eq_nil_iff.mpr
-  intro table member
-  apply List.flatMap_eq_nil_iff.mpr
-  intro row _
-  exact fresh.tables table.component (EnsembleWitness.component_mem_tables_of_mem member) _
-
-end Clean.Air.Flat.VerifierChannel
+end VerifierChannel
+end Clean.Air.Flat

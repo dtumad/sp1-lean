@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedCompiledRows
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCompiledRows
 import SP1Clean.Proofs.Completeness.MixedInstructionBuckets
-import SP1Clean.Proofs.Completeness.MixedStateSchedule
+public import SP1Clean.Proofs.Completeness.MixedStateSchedule
 
 /-! # Chronological normalization and register refresh inputs for a mixed local execution
 
@@ -8,6 +10,8 @@ There is one raw State push per tape cut. The ordinary or ECALL compiler supplie
 and all register refreshes needed before its accesses. Physical StateBump rows arise only
 when normalizing the raw push changes its limbs; MemoryBump rows retain their role order.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Semantics Machine FormalModel.Shard
@@ -22,15 +26,15 @@ structure MixedBumpInput where
 namespace MixedBumpInput
 
 /-- Both fields of an ordinary position come from its actual compiled row. -/
-def ofOrdinary (row : CompiledInstructionEvent) : MixedBumpInput :=
+@[expose] def ofOrdinary (row : CompiledInstructionEvent) : MixedBumpInput :=
   ⟨row.routed.rawPushState, row.memoryBumps⟩
 
 /-- The ECALL adapter supplies one State push and its ordered C/B/A register refreshes. -/
-def ofSyscall (frontier : AccessFrontier) (base : ℕ) (call : CoreSyscallEvent) : MixedBumpInput :=
+@[expose] def ofSyscall (frontier : AccessFrontier) (base : ℕ) (call : CoreSyscallEvent) : MixedBumpInput :=
   ⟨syscallPushedState call, (scheduleAccessPlan frontier base (syscallRegisterPlan call)).memoryBumps⟩
 
 /-- Select a real state normalization exactly at a noncanonical push. -/
-def stateBump? (input : MixedBumpInput) : Option StateBumpEvent :=
+@[expose] def stateBump? (input : MixedBumpInput) : Option StateBumpEvent :=
   if input.raw = input.raw.normalize then none else some input.raw.toBumpEvent
 
 /-- The semantic selection uses exactly the three raw limb tests of the installed StateBump
@@ -86,10 +90,10 @@ theorem stateBump?_eq_none_iff (input : MixedBumpInput) : input.stateBump? = non
     simp
 
 /-- Chronological physical MemoryBump events, retaining register-role order within each cut. -/
-def memoryRows (inputs : List MixedBumpInput) : List MemoryBumpEvent := inputs.flatMap (·.refreshes)
+@[expose] def memoryRows (inputs : List MixedBumpInput) : List MemoryBumpEvent := inputs.flatMap (·.refreshes)
 
 /-- Chronological physical StateBump events, including both ordinary instructions and ECALLs. -/
-def stateRows (inputs : List MixedBumpInput) : List StateBumpEvent := inputs.filterMap stateBump?
+@[expose] def stateRows (inputs : List MixedBumpInput) : List StateBumpEvent := inputs.filterMap stateBump?
 
 /-- There is at most one selected StateBump row at a chronological position. -/
 theorem stateRows_length_le (inputs : List MixedBumpInput) : (stateRows inputs).length ≤ inputs.length :=
@@ -150,14 +154,14 @@ private theorem compiled_memoryBumps_length_le {view : SP1TransitionView} {front
 namespace MixedCompiledRow
 
 /-- Project the raw State send and ordered memory refreshes from one compiled event. -/
-def bumpInput : MixedCompiledRow → MixedBumpInput
+@[expose] def bumpInput : MixedCompiledRow → MixedBumpInput
   | .ordinary row => .ofOrdinary row
   | .syscall frontier base call => .ofSyscall frontier base call
 
 end MixedCompiledRow
 
 /-- Project both bump inventories from the compiled tape before bucketing or padding. -/
-noncomputable def routeBumpInputs? (host : HostPolicy) (program : GuestProgram)
+@[expose] noncomputable def routeBumpInputs? (host : HostPolicy) (program : GuestProgram)
     (frontier : AccessFrontier) (current : ExecutionState) (events : List ExecutionEvent) :
     Option (List MixedBumpInput) :=
   (routeMixedRows? host program frontier current events).map (List.map MixedCompiledRow.bumpInput)

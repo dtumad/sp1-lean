@@ -1,5 +1,7 @@
-import SP1Clean.Export.PrivateRamInterior
-import SP1Clean.Export.PrivateRamInventory
+module
+
+public import SP1Clean.Export.PrivateRamInterior
+public import SP1Clean.Export.PrivateRamInventory
 
 /-! # Fixed-setup membership in the native target RAM interval table
 
@@ -7,6 +9,10 @@ The verifier takes the sorted public source change points followed by nine addre
 per private word slot. Equalities bind the requested addresses of all cut tests to
 this schedule. Register and empty slots contribute harmless additional checks.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.PrivateRamInterval
 open Circuit Semantics FinalMemoryChange PrivateRamByte
@@ -17,7 +23,7 @@ variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 abbrev Input (s : MemorySnapshot) (n : Nat) := ProvablePair (EndsInput n) (ProvableVector Exclusion (count s n))
 
 /-- Forget the per-row side decisions while retaining each shared cut witness. -/
-def inventory {R : Type} (s : MemorySnapshot) {n : Nat} (x : Input s n R) : Inventory s n R :=
+@[expose] def inventory {R : Type} (s : MemorySnapshot) {n : Nat} (x : Input s n R) : Inventory s n R :=
   (x.1.1,x.2.map Exclusion.cut)
 
 omit [Fact (2^17 < p)] in
@@ -31,8 +37,8 @@ private theorem eval_inventory (s : MemorySnapshot) {n : Nat} (env : Environment
 
 /-- Arithmetic membership assertion for the complete nine-field payload. Setup depends only
 on the public source memory and the number of change slots. -/
-def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input s n) :=
-  (batchCircuit s n (count s n)).conjunction ((scheduleCircuit s n).contramap (inventory s) (inventory s) (eval_inventory s))
+@[expose] def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input s n) :=
+  (batchCircuit s n (count s n)).conjunction ((scheduleCircuit s n).contramap (inventory s) (inventory s) (by exact eval_inventory s))
 
 theorem assumptions (s : MemorySnapshot) {n : Nat} (x : Input s n (ZMod p)) : (circuit s n).Assumptions x :=
   ⟨batch_assumptions s x,schedule_assumptions s _⟩
@@ -50,12 +56,12 @@ theorem sound (s : MemorySnapshot) {n : Nat} {x : Input s n (ZMod p)} (ok : (cir
   exact rejects cut inside
 
 /-- Construct all private interval witnesses from the actual native row and opening. -/
-def populate (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
+@[expose] def populate (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
     (r : MemoryInterval) : Input s n (ZMod p) :=
   ((slots.map encodeSlot,populateEnds t r),(schedule s slots).map (populateExclusion t r))
 
 omit [Fact (2^17 < p)] in
-theorem inventory_populate (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
+private theorem inventory_populate (s t : MemorySnapshot) {n : Nat} (slots : Vector (Option (MemLoc × BitVec 64)) n)
     (r : MemoryInterval) : inventory (R := ZMod p) s (populate s t slots r) = populateInventory s t slots := by
   apply Prod.ext
   · rfl
@@ -84,7 +90,7 @@ theorem language_iff (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
     rw [fields] at member
     let m := s.applyPatch ((slots.map (encodeSlot (p := p))).toList.filterMap decodeSlot)
     have same : m.Equivalent t := MemorySnapshot.equivalent_of_reads fun q h => by
-      rw [← read_decodes (p := p) s _ q h, read_encoded s t opened q h, Semantics.toBitVec64_bitVecToWord]
+      rw [← read_decodes (p := p) s _ q h, read_encoded s t opened q h, Word.toBitVec64_ofBitVec64]
     rw [ByteMemory.fixedTable_spec] at member ⊢
     exact (ByteMemory.intervals_congr ((ByteMemory.agreesBelow_iff ..).mpr same.2)) ▸ member
   · intro member

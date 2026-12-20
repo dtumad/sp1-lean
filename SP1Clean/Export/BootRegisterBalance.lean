@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootProviders
+module
+
+public import SP1Clean.Export.BootProviders
 import SP1Clean.Export.BootSnapshotLedger
-import ToClean.Air.PortBalance
+public import ToClean.Air.PortBalance
 
 /-! # Arithmetic balance of the outgoing register provider and its native reader
 
@@ -10,9 +12,12 @@ projections depend only on physical cells, even when the native channel is insta
 at a private target snapshot.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootRegisterBalance
 open Circuit Air.Flat Semantics Soundness
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
 /-- Complete message carried by the target register membership channel. -/
 abbrev Message := StaticTable.Entry RegisterSnapshotRow
@@ -20,11 +25,11 @@ abbrev Message := StaticTable.Entry RegisterSnapshotRow
 private def requested {R : Type} [One R] (r : FinalRegisterCheck.RowInput R) : Message R :=
   ⟨⟨r.1.record.addr0,r.1.record.value⟩,1⟩
 
-private theorem registerPull (t : MemorySnapshot) (x : Var Channels.MemoryMsg Fp) (n : Nat) (env : Environment Fp) :
+private theorem registerPull (t : MemorySnapshot) (x : Var Channels.MemoryMsg SP1Field) (n : Nat) (env : Environment SP1Field) :
     ((FinalRegisterValue.main t x).operations n).interactionValuesWith (FinalRegisterValue.membership t).channel.toRaw env =
-      [(FinalRegisterValue.membership t).channel.pulledValue (⟨⟨(eval env x).addr0,(eval env x).value⟩,1⟩ : Message Fp)] := by
+      [(FinalRegisterValue.membership t).channel.pulledValue (⟨⟨(eval env x).addr0,(eval env x).value⟩,1⟩ : Message SP1Field)] := by
   let ch := (FinalRegisterValue.membership (p := SP1Prime) t).channel
-  let msg : Var Message Fp := ⟨⟨x.addr0,x.value⟩,1⟩
+  let msg : Var Message SP1Field := ⟨⟨x.addr0,x.value⟩,1⟩
   have raw : ((FinalRegisterValue.main t x).operations n).interactionsWith ch.toRaw = [(ch.pulled msg).toRaw] := by
     simp [FinalRegisterValue.main,circuit_norm,ch,msg,FinalRegisterValue.membership,StaticTable.channel,FinalMemoryValue.channel]
   rw [Operations.interactionValuesWith,raw]
@@ -33,7 +38,7 @@ private theorem registerPull (t : MemorySnapshot) (x : Var Channels.MemoryMsg Fp
   cases x
   simp only [msg,circuit_norm]
 
-private theorem rowPull (t : MemorySnapshot) (x : Var FinalRegisterCheck.RowInput Fp) (n : Nat) (env : Environment Fp) :
+private theorem rowPull (t : MemorySnapshot) (x : Var FinalRegisterCheck.RowInput SP1Field) (n : Nat) (env : Environment SP1Field) :
     (((FinalRegisterCheck.circuit t).main x).operations n).interactionValuesWith (FinalRegisterValue.membership t).channel.toRaw env =
       [(FinalRegisterValue.membership t).channel.pulledIfValue (env x.2) (requested (eval env x))] := by
   let ch := (FinalRegisterValue.membership (p := SP1Prime) t).channel
@@ -53,19 +58,19 @@ private theorem rowPull (t : MemorySnapshot) (x : Var FinalRegisterCheck.RowInpu
     simp only [requested,circuit_norm]
 
 /-- Recover the actual request and its weight at the physical row's offset. -/
-def reader (cells : Array Fp) : ProvablePair Message field Fp :=
-  let x := valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty Fp))
+def reader (cells : Array SP1Field) : ProvablePair Message field SP1Field :=
+  let x := valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty SP1Field))
   (requested x,x.2)
 
 /-- The outgoing register checker's complete signed ledger comes from its committed row cells. -/
-theorem reader_ledger (t : MemorySnapshot) (physical : Table Fp)
+theorem reader_ledger (t : MemorySnapshot) (physical : Table SP1Field)
     (installed : physical.component = TraceGen.MixedTargetMemory.checkComponent t false) :
     physical.interactionsWith (FinalRegisterValue.membership t).channel.toRaw =
       physical.table.map (fun cells => (FinalRegisterValue.membership t).channel.pulledIfValue (reader cells).2 (reader cells).1) := by
-  rw [physical.interactionsWith_at (.empty Fp),installed,List.map_eq_flatMap]
+  rw [physical.interactionsWith_at (.empty SP1Field),installed,List.map_eq_flatMap]
   apply List.flatMap_congr
   intro cells _
-  let env := Environment.fromArray cells (.empty Fp)
+  let env := Environment.fromArray cells (.empty SP1Field)
   simp only [Operations.interactionValuesWith,Component.interactionsWith_eq,Component.rowOperations]
   change (((FinalRegisterCheck.circuit t).main (varFromOffset FinalRegisterCheck.RowInput 0)).operations _).interactionValuesWith _ env = _
   rw [rowPull]
@@ -80,8 +85,8 @@ private def publications {R : Type} [One R] (index : Nat → R) (rs : PrivateReg
 private def ports {R : Type} [One R] {m : Nat} (index : Nat → R) (x : Input m R) : PortBalance.Input Message 32 m R :=
   (publications index x.1,x.2.map fun r => (requested r,r.2))
 
-private theorem eval_ports {m : Nat} (env : Environment Fp) (x : Var (Input m) Fp) :
-    eval env (ports (fun i => .const (i : Fp)) x) = ports (fun i => (i : Fp)) (eval env x) := by
+private theorem eval_ports {m : Nat} (env : Environment SP1Field) (x : Var (Input m) SP1Field) :
+    eval env (ports (fun i => .const (i : SP1Field)) x) = ports (fun i => (i : SP1Field)) (eval env x) := by
   apply Prod.ext
   · apply Vector.ext
     intro i hi
@@ -98,49 +103,52 @@ private theorem eval_ports {m : Nat} (env : Environment Fp) (x : Var (Input m) F
       obtain ⟨⟨record,sel⟩,on⟩ := row
       cases record
       simp only [requested,circuit_norm]
-    · exact congrArg (fun r : FinalRegisterCheck.RowInput Fp => (requested r,r.2))
+    · exact congrArg (fun r : FinalRegisterCheck.RowInput SP1Field => (requested r,r.2))
         (getElem_eval_vector (α := FinalRegisterCheck.RowInput) env x.2 i hi)
 
 /-- Check the signed provider and physical register pulls on one public arithmetic layout. -/
-def circuit (m : Nat) : FormalAssertion Fp (Input m) :=
-  (PortBalance.circuit Message 32 m).contramap (ports (fun i => .const (i : Fp))) (ports (fun i => (i : Fp))) eval_ports
+def circuit (m : Nat) : FormalAssertion SP1Field (Input m) :=
+  (PortBalance.circuit Message 32 m).contramap (ports (fun i => .const (i : SP1Field))) (ports (fun i => (i : SP1Field))) eval_ports
 
-instance (m : Nat) (x : Input m Fp) : Decidable ((circuit m).Spec x) :=
-  inferInstanceAs (Decidable (LogUpCircuit.Balanced (PortBalance.encode Message (ports (fun i => (i : Fp)) x))))
+/-- Register balance has no preconditions on the submitted ports. -/
+theorem assumptions (m : Nat) (x : Input m SP1Field) : (circuit m).Assumptions x := trivial
 
-private theorem provider_ledger (t : MemorySnapshot) (physical : Table Fp) (rs : PrivateRegisterProvider.Rows Fp)
+@[no_expose] instance (m : Nat) (x : Input m SP1Field) : Decidable ((circuit m).Spec x) :=
+  inferInstanceAs (Decidable (LogUpCircuit.Balanced (PortBalance.encode Message (ports (fun i => (i : SP1Field)) x))))
+
+private theorem provider_ledger (t : MemorySnapshot) (physical : Table SP1Field) (rs : PrivateRegisterProvider.Rows SP1Field)
     (installed : physical.component = (FinalRegisterValue.membership t).component (FinalRegisterValue.membership_height_lt_uint64 t))
     (cells : physical.table = PrivateRegisterProvider.cells rs) :
     physical.interactionsWith (FinalRegisterValue.membership t).channel.toRaw =
-      (publications (fun i => (i : Fp)) rs).toList.map fun e => (FinalRegisterValue.membership t).channel.emittedValue e.2 e.1 := by
+      (publications (fun i => (i : SP1Field)) rs).toList.map fun e => (FinalRegisterValue.membership t).channel.emittedValue e.2 e.1 := by
   rw [StaticTable.membershipPorts_ledger _ _ _ installed]
   apply congrArg (List.map _)
   have same := StaticTable.membershipPorts_cells _ _ _ installed
   rw [cells] at same
-  apply (List.map_injective_iff (f := fun e : ProvablePair Message field Fp => (toElements e).toArray)).mpr (fun _ _ h =>
+  apply (List.map_injective_iff (f := fun e : ProvablePair Message field SP1Field => (toElements e).toArray)).mpr (fun _ _ h =>
     ProvableType.toElements_inj_iff.mp (Vector.toArray_inj.mp h))
   exact same.trans (by simp [PrivateRegisterProvider.cells,publications,Vector.toList_ofFn])
 
 /-- Decode the checker input at its fixed native offset. -/
-def rowInput (cells : Array Fp) : FinalRegisterCheck.RowInput Fp :=
-  valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty Fp))
+@[expose] def rowInput (cells : Array SP1Field) : FinalRegisterCheck.RowInput SP1Field :=
+  valueFromOffset FinalRegisterCheck.RowInput 0 (Environment.fromArray cells (.empty SP1Field))
 
 /-- The canonical vacant register read in the bounded channel layout. -/
-def inactive : FinalRegisterCheck.RowInput Fp := (fromElements (Vector.replicate _ 0),0)
+@[expose] def inactive : FinalRegisterCheck.RowInput SP1Field := (fromElements (Vector.replicate _ 0),0)
 
 /-- Pad the actual physical rows with disabled slots. Oversize inputs fail at the public bound. -/
-def pack? (m : Nat) (cells : List (Array Fp)) : Option (ProvableVector FinalRegisterCheck.RowInput m Fp) :=
+@[expose] def pack? (m : Nat) (cells : List (Array SP1Field)) : Option (ProvableVector FinalRegisterCheck.RowInput m SP1Field) :=
   if fits : cells.length ≤ m then
     some ⟨((cells.map rowInput ++ List.replicate (m-cells.length) inactive).toArray),by
       simp only [List.size_toArray,List.length_append,List.length_map,List.length_replicate]
       omega⟩
   else none
 
-theorem pack?_isSome (m : Nat) (cells : List (Array Fp)) : (pack? m cells).isSome = true ↔ cells.length ≤ m := by
+theorem pack?_isSome (m : Nat) (cells : List (Array SP1Field)) : (pack? m cells).isSome = true ↔ cells.length ≤ m := by
   by_cases fits : cells.length ≤ m <;> simp [pack?,fits]
 
 /-- The encoded reader slots retain every physical row in order, followed by inactive padding. -/
-theorem pack?_rows {m : Nat} {cells : List (Array Fp)} {rows} (built : pack? m cells = some rows) :
+theorem pack?_rows {m : Nat} {cells : List (Array SP1Field)} {rows} (built : pack? m cells = some rows) :
     rows.toList = cells.map rowInput ++ List.replicate (m-cells.length) inactive := by
   unfold pack? at built
   split at built
@@ -148,7 +156,7 @@ theorem pack?_rows {m : Nat} {cells : List (Array Fp)} {rows} (built : pack? m c
     simp
   · contradiction
 
-private theorem ignorePadding (ch : Channel Fp Message) (es : List (Interaction Fp)) (n : Nat) :
+private theorem ignorePadding (ch : Channel SP1Field Message) (es : List (Interaction SP1Field)) (n : Nat) :
     LogUpBalanced (es ++ List.replicate n (ch.pulledIfValue 0 (requested inactive))) ↔ LogUpBalanced es := by
   unfold LogUpBalanced
   apply forall_congr'
@@ -163,7 +171,7 @@ private theorem ignorePadding (ch : Channel Fp Message) (es : List (Interaction 
 
 /-- With the submitted native register arrays on both sides, the arithmetic verdict
 is exactly conservation of those tables' membership messages, at all signed weights. -/
-theorem circuit_iff (t : MemorySnapshot) {m : Nat} (x : Input m Fp) (bank client : Table Fp)
+theorem circuit_iff (t : MemorySnapshot) {m : Nat} (x : Input m SP1Field) (bank client : Table SP1Field)
     (provider : bank.component = (FinalRegisterValue.membership t).component (FinalRegisterValue.membership_height_lt_uint64 t))
     (published : bank.table = PrivateRegisterProvider.cells x.1)
     (installed : client.component = TraceGen.MixedTargetMemory.checkComponent t false)
@@ -171,8 +179,8 @@ theorem circuit_iff (t : MemorySnapshot) {m : Nat} (x : Input m Fp) (bank client
     (circuit m).Spec x ↔ LogUpBalanced (bank.interactionsWith (FinalRegisterValue.membership t).channel.toRaw ++
       client.interactionsWith (FinalRegisterValue.membership t).channel.toRaw) := by
   rw [provider_ledger t bank x.1 provider published,reader_ledger t client installed]
-  have eq := PortBalance.circuit_iff Message (FinalRegisterValue.membership t).channel (ports (fun i => (i : Fp)) x)
-  change (PortBalance.circuit Message 32 m).Spec (ports (fun i => (i : Fp)) x) ↔ _
+  have eq := PortBalance.circuit_iff Message (FinalRegisterValue.membership t).channel (ports (fun i => (i : SP1Field)) x)
+  change (PortBalance.circuit Message 32 m).Spec (ports (fun i => (i : SP1Field)) x) ↔ _
   apply Iff.trans _ (ignorePadding (FinalRegisterValue.membership t).channel _ (m-client.length))
   simpa only [ports,Vector.toList_map,pack?_rows reads,List.map_append,List.map_map,List.map_replicate,
     Function.comp_def,reader,rowInput,List.append_assoc,show inactive.2 = 0 from rfl,Table.length] using eq
@@ -180,7 +188,7 @@ theorem circuit_iff (t : MemorySnapshot) {m : Nat} (x : Input m Fp) (bank client
 /-- The physical publisher cells and packed reader cells determine the complete outgoing
 register ledger on any boot witness, including a witness assembled from an untrusted opening. -/
 theorem rows_iff {ctx : InstalledAssembly.Context} (w : EnsembleWitness (NativeShard.SpatialReads.Payload.assembly ctx))
-    {m : Nat} (x : Input m Fp)
+    {m : Nat} (x : Input m SP1Field)
     (published : ((BootExecution.targetMemorySlot ctx false).table w).table = PrivateRegisterProvider.cells x.1)
     (packed : pack? m ((BootExecution.targetCheckSlot ctx false).table w).table = some x.2) :
     (circuit m).Spec x ↔ LogUpBalanced (w.interactionsWith
@@ -202,16 +210,16 @@ abbrev Joint (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Provi
   ProvablePair (BootProviders.Input c hc r) (ProvableVector FinalRegisterCheck.RowInput m)
 
 /-- Both assertions use exactly the same provider columns. -/
-def withProviders (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
-    (r : BootProviders.RamCapacity) (m : Nat) : FormalAssertion Fp (Joint c hc r m) :=
+@[expose] def withProviders (c : FormalModel.BootClaim) (hc : HostHintQueue.PrivateSource.Providers.Capacity)
+    (r : BootProviders.RamCapacity) (m : Nat) : FormalAssertion SP1Field (Joint c hc r m) :=
   ((BootProviders.circuit c hc r).contramap (J := Joint c hc r m) Prod.fst Prod.fst (fun _ _ => by simp only [circuit_norm])).conjunction
     ((circuit m).contramap (fun x => (x.1.registers,x.2)) (fun x => (x.1.registers,x.2))
       (fun _ x => by obtain ⟨⟨_,_,_⟩,_⟩ := x; simp only [circuit_norm]))
 
 /-- Construct the additional reader slots from the boot opening's original table 94. -/
-def joint? (c : FormalModel.BootClaim) (r : BootProviders.RamCapacity) (m : Nat) {n b k : Nat}
+@[expose] def joint? (c : FormalModel.BootClaim) (r : BootProviders.RamCapacity) (m : Nat) {n b k : Nat}
     (h : BootExecution.HintOpening n b k) (bank : BootProviders.Bank c r) :
-    Option (Joint c (BootExecution.hintCapacity n b k) r m Fp) :=
+    Option (Joint c (BootExecution.hintCapacity n b k) r m SP1Field) :=
   (pack? m h.registerReaderCells).map (fun reads => (BootProviders.input c r h bank,reads))
 
 /-- The joint assertion checks the entire outgoing register channel of the boot witness

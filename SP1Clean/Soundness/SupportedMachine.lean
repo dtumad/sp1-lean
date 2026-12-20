@@ -41,6 +41,8 @@ supported subset into a monolithic full-machine descriptor. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics

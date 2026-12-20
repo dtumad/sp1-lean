@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationStore
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationStore
 
 /-! # Physical rows emitted by one allocating WRITE
 
@@ -7,43 +9,44 @@ seed and its complete padded word walk. Query multiplicities are indexed by the 
 published records so identical lookups share the same committed supply.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 
 open Semantics HintQueue Machine
-private abbrev F := ZMod SP1Prime
 
 /-- Multiplicities on the three original node, placement-block and immutable-word channels. -/
 structure Readers where
   /-- Number of queries to this immutable node. -/
-  nodes : NodeRecord F → F
+  nodes : NodeRecord SP1Field → SP1Field
   /-- Number of guest placement queries to this direct block. -/
-  blocks : WriteEffects.StreamBlock F → F
+  blocks : WriteEffects.StreamBlock SP1Field → SP1Field
   /-- Number of queries to this immutable word. -/
-  words : WordRecord F → F
+  words : WordRecord SP1Field → SP1Field
 
 /-- A node step, its seed authorization and the associated physical word rows in pointer order.
 The mandatory seed is the step's own contents projection. -/
 structure NodeRows where
   /-- Source of the sole contents authorization for the word walk. -/
-  step : Step F
+  step : Step SP1Field
   /-- Includes the final padded position, even for an empty or aligned buffer. -/
-  words : List (Words.Row F)
+  words : List (Words.Row SP1Field)
 
 /-- Actual rows for a single queue ticket, including the open row when a hook allocates no nodes. -/
 structure BatchRows where
   /-- The allocation consumes exactly this dispatch ticket. -/
-  opening : Open F
+  opening : Open SP1Field
   /-- Fresh nodes appear in increasing physical pointer order. -/
   nodes : List NodeRows
 
 /-- Produce the checked word walk with multiplicities indexed by its actual carried payloads. -/
-def nodeRows (readers : Readers) (step : Step F) (bytes : Bytes) : NodeRows :=
+@[expose] def nodeRows (readers : Readers) (step : Step SP1Field) (bytes : Bytes) : NodeRows :=
   let word := fun i => Words.populate step.contents bytes i 0 0
   ⟨step, Words.walk step.contents bytes (fun i => readers.blocks (word i).direct) (fun i => readers.words (word i).word)⟩
 
 /-- Compile all rows of an allocating WRITE. Reverse logical buffer order is the order of
 fresh physical pointers used by persistent prepend. -/
-def Batch.rows (batch : Batch) (previous clock : Nat) (before : Store × Nat) (readers : Readers) : BatchRows :=
+@[expose] def Batch.rows (batch : Batch) (previous clock : Nat) (before : Store × Nat) (readers : Readers) : BatchRows :=
   let steps := batch.steps clock before.1 before.2 readers.nodes
   ⟨batch.openRow previous clock before.1 before.2, List.zipWith (nodeRows readers) steps batch.buffers.reverse⟩
 

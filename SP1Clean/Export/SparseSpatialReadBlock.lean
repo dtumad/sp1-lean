@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.SpatialOriginalSlots
-import SP1Clean.Export.SpatialReadBlock
-import SP1Clean.Export.WriteSplitPacketTables
+public import SP1Clean.Export.SpatialReadBlock
+public import SP1Clean.Export.WriteSplitPacketTables
 import ToClean.Air.ComputedReadCounts
 
 /-! # Executable temporal and quiet WRITE probes
@@ -10,9 +12,12 @@ and incoming memory also determine every untouched interval and quiet probe. The
 reader counts come from the generated opening table's actual membership pulls.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 /-- A computed read block carries its registration at the five replaced and two appended slots. -/
 abbrev RegisteredBlock (ctx : InstalledAssembly.Context) :=
@@ -20,8 +25,8 @@ abbrev RegisteredBlock (ctx : InstalledAssembly.Context) :=
 
 /-- Route the complete read batch. Quiet intervals and their exact predecessor/successor keys
 come from the same ordered terminals used to populate the spatial Memory boundaries. -/
-private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal F))
-    (batch : List (WriteBuffer.PacketRows F)) (physical : List (Readback F)) (data : ProverData F) : Option (RegisteredBlock ctx) :=
+private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
+    (batch : List (WriteBuffer.PacketRows SP1Field)) (physical : List (Readback SP1Field)) (data : ProverData SP1Field) : Option (RegisteredBlock ctx) :=
   let memory := ctx.source.sail.memory
   let touched := QuietWordIntervals.touchedCells stream
   match Counted.route? physical (batch.flatMap (WriteBuffer.PacketRows.pointReads touched)) with
@@ -50,13 +55,13 @@ private def splitPhysical? (ctx : InstalledAssembly.Context) (stream : List Memo
     else none
 
 /-- Generate both temporal and quiet supplies against the original publishers' physical records. -/
-def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal F))
-    (batch : List (WriteBuffer.PacketRows F)) (original : Source → Table F) (data : ProverData F) : Option (RegisteredBlock ctx) :=
+def splitBlock? (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
+    (batch : List (WriteBuffer.PacketRows SP1Field)) (original : Source → Table SP1Field) (data : ProverData SP1Field) : Option (RegisteredBlock ctx) :=
   splitPhysical? ctx stream ends batch (Counted.live (records original)) data
 
 /-- Certified temporal and fixed-word assignments recover the exact seven physical tables. -/
-theorem splitBlock?_of_route (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal F))
-    (batch : List (WriteBuffer.PacketRows F)) (original : Source → Table F) (data : ProverData F) :
+theorem splitBlock?_of_route (ctx : InstalledAssembly.Context) (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field))
+    (batch : List (WriteBuffer.PacketRows SP1Field)) (original : Source → Table SP1Field) (data : ProverData SP1Field) :
     let memory := ctx.source.sail.memory
     let touched := QuietWordIntervals.touchedCells stream
     let physical := Counted.live (records original)
@@ -71,7 +76,7 @@ theorem splitBlock?_of_route (ctx : InstalledAssembly.Context) (stream : List Me
        WriteProbe.table (Counted.probes physical requested ++ opens.flatMap QuietOpening.PacketOpening.probes) data hq,
        WritePacket.table (batch.map fun r => WritePacket.fromHeader r.span.header) data hp,
        WriteBuffer.spanTable (batch.map WriteBuffer.PacketRows.span) data hspan, WriteBuffer.wordTable (batch.flatMap WriteBuffer.PacketRows.steps) data hw,
-       opening, src.buildMembership (WordIntervalReads.index_bound memory _) (fun i => ((ReaderCounts.counts ids)[i] : F)) data⟩ := by
+       opening, src.buildMembership (WordIntervalReads.index_bound memory _) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data⟩ := by
   intro memory touched physical opens src requested routed hs ho hq hp hspan hw opening ids selected
   have actual : opening.component ∈ (assembly ctx).tables := List.mem_append_right _ List.mem_cons_self
   have fixed := src.countedMembership?_of_registered (assembly ctx) (WordIntervalReads.index_bound memory _) opening data
@@ -89,23 +94,23 @@ theorem splitBlock?_of_route (ctx : InstalledAssembly.Context) (stream : List Me
     rfl
 
 /-- Read each Memory publisher at its genuine position on the ordered physical witness. -/
-def orderedSources (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
-    (id : Source) : Table F :=
+@[expose] def orderedSources (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
+    (id : Source) : Table SP1Field :=
   ordered.tables[WriteSourceRegistry.position id]'(by rw [← ordered.same_length,OrderedGaps.table_count]; exact (publisherIndex id).isLt.trans (by decide))
 
 /-- Replace the five packet roles on the ordered witness, append the quiet source and
 opening, and count events from the retained ROM table. -/
-def countedBlock? (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
-    (stream : List MemoryHistoryAccess) (ends : List (Terminal F)) (batch : List (WriteBuffer.PacketRows F))
-    (data : ProverData F) : Option (EnsembleWitness (withEventCounter ctx)) :=
+@[expose] def countedBlock? (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
+    (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field)) (batch : List (WriteBuffer.PacketRows SP1Field))
+    (data : ProverData SP1Field) : Option (EnsembleWitness (withEventCounter ctx)) :=
   (splitBlock? ctx stream ends batch (orderedSources ctx ordered) data).map fun block =>
     ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx)
       (install ctx ordered block.val.previous block.val.added block.property.1 block.property.2) ctx.limits.events
 
 /-- A successful block is installed with all its original and added tables in verifier order. -/
 theorem countedBlock?_of_split (ctx : InstalledAssembly.Context) (ordered : EnsembleWitness (OrderedGaps.assembly ctx))
-    (stream : List MemoryHistoryAccess) (ends : List (Terminal F)) (batch : List (WriteBuffer.PacketRows F))
-    (original : Source → Table F) (data : ProverData F) {b : Block}
+    (stream : List MemoryHistoryAccess) (ends : List (Terminal SP1Field)) (batch : List (WriteBuffer.PacketRows SP1Field))
+    (original : Source → Table SP1Field) (data : ProverData SP1Field) {b : Block}
     (cells : ∀ id, (ordered.tables.map Table.table)[WriteSourceRegistry.position id]? = some (original id).table)
     (computed : (splitBlock? ctx stream ends batch original data).map Subtype.val = some b)
     (roles : b.previous.map Table.component = packetComponents) (added : b.added.map Table.component = extra ctx) :

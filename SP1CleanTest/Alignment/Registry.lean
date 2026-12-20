@@ -15,6 +15,8 @@ alone cannot justify reusing a registry, as the SP1 State example shows.
 
 public section
 
+open Clean
+
 namespace SP1CleanTest.Alignment.Registry
 
 open Air.Flat SP1Clean

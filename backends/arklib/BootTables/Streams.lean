@@ -1,8 +1,10 @@
-import BootTables.Provider
-import SP1Clean.Export.BootEditWitness
+module
+
+public import BootTables.Provider
+public import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.BootSlotStreams
-import SP1Clean.Export.BootStreamCells
-import SP1Clean.Export.BootBlockCells
+public import SP1Clean.Export.BootStreamCells
+public import SP1Clean.Export.BootBlockCells
 
 /-! # WRITE metadata at fixed public offsets
 
@@ -10,28 +12,31 @@ A public count of possible metadata entries suffices. The same reply
 prefix and output masks used by the host opening govern the fixed cells.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.Streams
 
 open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
-private abbrev F := ZMod SP1Prime
 
 /-- Index of the stream metadata provider, before the outgoing hint walk. -/
-def position := 105
+@[expose] def position := 105
 
 variable {cap : AdviceCapacity}
 
 /-- Read only the public block and the submitted masks and counts. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130)
-    (x : Advice cap c.publicInputs.replies.length F) (cells : Array F) : Prop :=
+@[expose] def Installed (c : BootClaim) (caps : Vector Nat 130)
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps position cells (BootStreamCells.Installed c x)
 
 /-- Entire metadata provider, including the last row at zero demand. -/
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
     (events : c.limits.events = ctx.limits.events)
-    (x : Advice cap c.publicInputs.replies.length F) (cells : SlotInput ctx caps F)
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (cells : SlotInput ctx caps SP1Field)
     (valid : Advice.Valid x) (small : BootStreamRows.publicCost c cap < 2^48)
     (same : WriteStreams.fromEndpoints ctx.source.host ctx.target.host =
       BootStreamRows.streams c (Advice.endpoint c x)) :
@@ -43,16 +48,16 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
   exact BootStreamCells.installed_iff _ _ _ mask valid small _ _ same
 
 /-- Physical position of the eight-byte stream blocks. -/
-def blockPosition : Nat := 110
+@[expose] def blockPosition : Nat := 110
 
 /-- The stream keys and all byte lanes are recovered in the original order. -/
-def Blocks (c : BootClaim) (caps : Vector Nat 130)
-    (x : Advice cap c.publicInputs.replies.length F) (cells : Array F) : Prop :=
+@[expose] def Blocks (c : BootClaim) (caps : Vector Nat 130)
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps blockPosition cells (BootBlockCells.Installed c x)
 
 theorem blocks_match (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
     (events : c.limits.events = ctx.limits.events)
-    (x : Advice cap c.publicInputs.replies.length F) (cells : SlotInput ctx caps F)
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (cells : SlotInput ctx caps SP1Field)
     (valid : Advice.Valid x) (small : BootStreamRows.publicCost c cap < 2^48) (limit : caps[110] ≤ 2^27)
     (same : WriteStreams.fromEndpoints ctx.source.host ctx.target.host =
       BootStreamRows.streams c (Advice.endpoint c x)) :
@@ -65,8 +70,8 @@ theorem blocks_match (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAss
   exact BootBlockCells.installed_iff _ _ _ mask valid small bound _ _ same
 
 /-- Select the public substitution from the declared capacity, independently of private usage. -/
-def checks (c : BootClaim) (caps : Vector Nat 130)
-    (x : Advice cap c.publicInputs.replies.length F) (cells : Array F) : List Slots.FixedCheck :=
+@[expose] def checks (c : BootClaim) (caps : Vector Nat 130)
+    (x : Advice cap c.publicInputs.replies.length SP1Field) (cells : Array SP1Field) : List Slots.FixedCheck :=
   if BootStreamRows.publicCost c cap < 2^48 then
     ⟨[position], Installed c caps x cells⟩ ::
       if caps[110] ≤ 2^27 then [⟨[blockPosition], Blocks c caps x cells⟩] else []

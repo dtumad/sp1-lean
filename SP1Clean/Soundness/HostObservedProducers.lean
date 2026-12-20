@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.HostObservedLedger
-import SP1Clean.Soundness.HostFinalMemoryInventory
+module
+
+public import SP1Clean.Soundness.HostObservedLedger
+public import SP1Clean.Soundness.HostFinalMemoryInventory
 import SP1Clean.Soundness.LocalCoreState
-import SP1Clean.Soundness.OrdinaryObservation
+public import SP1Clean.Soundness.OrdinaryObservation
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Recover ordinary receipt producers from the physical CPU witness
 
@@ -9,6 +12,10 @@ The 25 protected instruction tables retain all arrays through the host, final-me
 local-core projections. Decoding their guarded emissions in registration order identifies
 precisely the ordinary successors consumed by the observation table.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostObserved
 open Circuit Air.Flat Channels Semantics
@@ -24,12 +31,12 @@ theorem baseWitness_rows (witness : EnsembleWitness (ensemble image source targe
   let produced := witness.withEnsemble (producers image source target final) (by simp only [ensemble, ClosedVerifier.withInteractions])
   exact HostOrdinaryReceipts.baseWitness_rows produced
 
-/-- All table arrays before the legacy HALT retain their physical indices when projecting
-from the native host supervisor to the execution core. -/
-theorem core_rows_before_halt (witness : EnsembleWitness (ensemble image source target final)) (i : Fin 57)
-    (h : i.val < (HostFinalMemory.coreWitness (baseWitness witness)).tables.length)
+/-- All arrays before the legacy HALT retain their indices when projecting to
+the execution core. This includes HALT padding at 57 and stops before HALT at 58. -/
+theorem core_rows_before_halt (witness : EnsembleWitness (ensemble image source target final)) (i : Fin 58)
+    (h : i.val < (coreWitness witness).tables.length)
     (h' : i.val < witness.tables.length) :
-    ((HostFinalMemory.coreWitness (baseWitness witness)).tables[i.val]'h).table = (witness.tables[i.val]'h').table := by
+    ((coreWitness witness).tables[i.val]'h).table = (witness.tables[i.val]'h').table := by
   let base := baseWitness witness
   let older := HostFinalMemory.baseWitness base
   let projected := HostHintQueueBoundary.projected older
@@ -38,7 +45,7 @@ theorem core_rows_before_halt (witness : EnsembleWitness (ensemble image source 
     ((HostFinalMemory.baseWitness_rows base).trans (baseWitness_rows witness))
   have arrays := List.getElem_of_eq same.symm (i := i.val) (by simpa only [List.length_map] using h')
   simp only [List.getElem_map] at arrays
-  simpa only [HostFinalMemory.coreWitness] using first.trans arrays.symm
+  simpa only [coreWitness, HostFinalMemory.coreWitness] using first.trans arrays.symm
 
 private theorem decode_zip (chips : List (SupportedChip p)) (tables : List (Table (ZMod p))) :
     decodeInstructionTables chips tables =
@@ -53,12 +60,12 @@ private theorem decode_zip (chips : List (SupportedChip p)) (tables : List (Tabl
 /-- Every installed instruction occurrence, with its original multiplicity, is a receipt from
 the same decoded row that the local execution proof uses. -/
 theorem decoded_receipts (witness : EnsembleWitness (ensemble image source target final)) :
-    let core := HostFinalMemory.coreWitness (baseWitness witness)
+    let core := coreWitness witness
     ((witness.tables.drop 7).take 25).flatMap (·.interactionsWith InstructionReceipt.channel.toRaw) =
       (LocalCore.instructionRows core).map (fun row =>
         let chipRow := row.toChipRow core.data
         InstructionReceipt.channel.pushedIfValue chipRow.is_real (statePushMessage chipRow)) := by
-  let core := HostFinalMemory.coreWitness (baseWitness witness)
+  let core := coreWitness witness
   have hw := witness.same_length.symm.trans (tables_length (image := image) (source := source) (target := target) (final := final))
   have hc : core.tables.length = 61 := core.same_length.symm.trans (LocalCore.tables_length image source)
   have sz : (LocalCore.instructionTables core).length = 25 := by simp [LocalCore.instructionTables, hc]
@@ -89,16 +96,16 @@ of successor messages, including repeated PCs at different times. -/
 theorem active_receipts (witness : EnsembleWitness (ensemble image source target final))
     (checked : witness.Constraints) (ledger : witness.BalancedChannel InstructionReceipt.channel.toRaw)
     (consumerSpec : (observationTable witness 0).Spec) :
-    let core := HostFinalMemory.coreWitness (baseWitness witness)
+    let core := coreWitness witness
     ((LocalCore.activeInstructionRows core).map (fun row => statePushMessage (row.toChipRow core.data))).Perm
       ((OrdinaryObservation.activeRows (observationTable witness 0) witness.data).map Inputs.receipt) := by
-  let core := HostFinalMemory.coreWitness (baseWitness witness)
+  let core := coreWitness witness
   let observed := observationTable witness 0
   have registered : observed.component = OrdinaryObservation.consumer := (observationSlot 0).table_component witness
   change BalancedInteractions (witness.interactionsWith InstructionReceipt.channel.toRaw) at ledger
   rw [receipt_rows, decoded_receipts] at ledger
   have coreChecks : core.Constraints := by
-    unfold core HostFinalMemory.coreWitness
+    unfold core coreWitness HostFinalMemory.coreWitness
     apply HostLocalCore.localWitness_constraints
     apply HostHintQueueBoundary.projected_constraints
     exact HostFinalMemory.baseWitness_constraints _ (baseWitness_constraints witness checked)

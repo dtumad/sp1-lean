@@ -1,5 +1,7 @@
+module
+
 import ToClean.Gadgets.Equality
-import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
+public import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadX0 — physical routing contract
@@ -9,6 +11,10 @@ native assertion system: every active row is routed to `x0`. The proof projects 
 `is_real * (op_a_0 - 1) === 0` assertion from the folded `main`; it does not obtain routing from
 the semantic `Spec` or a trace-generator convention.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -100,12 +106,12 @@ section PhysicalOpcode
 variable [Fact (2 ^ 17 < p)]
 
 /-- The completed LoadX0 columns at one physical component row. -/
-noncomputable def LoadX0Chip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadX0Chip.physicalCols (env : Environment (ZMod p)) :
     LoadX0Chip.Columns (ZMod p) :=
   (LoadX0Chip.component (p := p)).rowOutput env
 
 /-- The completed LoadX0 row view at one physical component row. -/
-noncomputable def LoadX0Chip.physicalView (env : Environment (ZMod p)) :
+@[expose] noncomputable def LoadX0Chip.physicalView (env : Environment (ZMod p)) :
     Trace.RowView (ZMod p) :=
   LoadX0Chip.rowView
     ((LoadX0Chip.component (p := p)).rowInput env)

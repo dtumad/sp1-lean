@@ -1,10 +1,15 @@
-import SP1Clean.Export.BoundaryPayloadRamCapacity
+module
+
+public import SP1Clean.Export.BoundaryPayloadRamCapacity
 
 /-! # Source-site geometry of both host publishers and the full receipt inventory -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat WitnessGeneration Semantics Soundness Machine TraceGen FormalModel.Shard BoundaryPayload
-private abbrev F := ZMod SP1Prime
 
 /-- The exact physical heights are the independently padded HINT_READ and WRITE call
 counts. In the installed shard preset each publisher has at most 65,536 sites. -/
@@ -17,8 +22,8 @@ theorem compiled_host_sites {ctx : InstalledAssembly.Context} {events : List Exe
     read = demandHeight (events.filterMap HintReadDemand.length?).length ∧
     write = demandHeight (events.countP WriteObservations.isWriteCall) ∧ read ≤ 2^16 ∧ write ≤ 2^16 := by
   intro read write
-  obtain ⟨_,_,_,_,base,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty F) (.empty F)
-  have same (f : HostSources.Family) {component : Component F} (slot : TableSlot (withEventCounter ctx).tables component)
+  obtain ⟨_,_,_,_,base,_,computed,rows⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty SP1Field) (.empty SP1Field)
+  have same (f : HostSources.Family) {component : Component SP1Field} (slot : TableSlot (withEventCounter ctx).tables component)
       (index : slot.index.val = position (.inr f)) : (hostOccurrences ctx w f).length = (slot.table base).length := by
     have bounds : position (.inr f) < 109 ∧ 55 ≤ position (.inr f) := by cases f <;> decide
     have kept := compiled_publisher_cells execution preset (computed rfl rfl) made _ bounds.1 (Or.inr bounds.2)

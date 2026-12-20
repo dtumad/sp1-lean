@@ -28,12 +28,13 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   ⟨#v[r.addr, 0, 0], r.access.access_timestamp.prev_high, r.access.access_timestamp.prev_low,
     r.clk_24_32 + r.clk_32_48 * 256, r.clk_0_16 + r.clk_16_24 * 65536, r.access.prev_value⟩
 
-private def projection : Receipt.Projection (ZMod p) MemoryBumpChip.Inputs Readback :=
+/-- Publish the previous register value and its timestamps on each active refresh row. -/
+def refreshProjection : Receipt.Projection (ZMod p) MemoryBumpChip.Inputs Readback :=
   ⟨fun input _ => input.is_real, fun input _ => refreshReadback input⟩
 
 /-- Attach the private receipt to the released register-refresh circuit. -/
-def refreshComponent : Component (ZMod p) :=
-  { circuit := Receipt.circuit MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) projection
+@[expose] def refreshComponent : Component (ZMod p) :=
+  { circuit := Receipt.circuit MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) refreshProjection
     Assumptions := MemoryBumpChip.circuit.Assumptions
     generation := MemoryBumpChip.generation }
 
@@ -41,7 +42,7 @@ def refreshComponent : Component (ZMod p) :=
 theorem refresh_original_interactions (selected : RawChannel (ZMod p)) (other : selected ≠ readbackChannel.toRaw) :
     refreshComponent.operations.interactionsWith selected =
       (MemoryBumpChip.circuit.instantiate.operations 0).interactionsWith selected :=
-  Receipt.interactions _ _ (fun _ _ => trivial) projection selected other
+  Receipt.interactions _ _ (fun _ _ => trivial) refreshProjection selected other
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The symbolic interval projects the same register, old and new timestamps, and unchanged word
@@ -60,13 +61,13 @@ theorem refresh_row_receipt (env : Environment (ZMod p)) :
         (refreshReadback (valueFromOffset MemoryBumpChip.Inputs 0 env))] := by
   have silent : readbackChannel.toRaw ∉ (MemoryBumpChip.circuit (p := p)).channels := by
     simp [MemoryBumpChip.circuit, readbackChannel, Channels.byteChannel, Channels.memoryChannel, circuit_norm]
-  have row := Receipt.row_receipt MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) projection silent env
-  change ((Receipt.circuit MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) projection).instantiate.operations 0).interactionValuesWith _ _ = _
+  have row := Receipt.row_receipt MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) refreshProjection silent env
+  change ((Receipt.circuit MemoryBumpChip.circuit readbackChannel (fun _ _ => trivial) refreshProjection).instantiate.operations 0).interactionValuesWith _ _ = _
   rw [row, ← eval_varFromOffset_valueFromOffset]
-  simp only [projection, refreshReadback, circuit_norm]
+  simp only [refreshProjection, refreshReadback, circuit_norm]
 
 /-- Install the receipt on the actual register refresh table without changing its rows or hints. -/
-def publishRefresh (table : Table (ZMod p))
+@[expose] def publishRefresh (table : Table (ZMod p))
     (registered : table.component = MemoryBumpChip.component) : Table (ZMod p) :=
   table.withComponent refreshComponent (by rw [registered]; rfl) (by rw [registered]; rfl)
     (by rw [registered]; rfl) (by rw [registered]; rfl)
@@ -77,9 +78,9 @@ theorem publishRefresh_constraints (table : Table (ZMod p))
     (publishRefresh table registered).Constraints ↔ table.Constraints := by
   apply Table.withComponent_constraints
   · rw [registered]
-    exact Receipt.constraints _ _ (fun _ _ => trivial) projection
+    exact Receipt.constraints _ _ (fun _ _ => trivial) refreshProjection
   · rw [registered]
-    exact Receipt.lookups _ _ (fun _ _ => trivial) projection
+    exact Receipt.lookups _ _ (fun _ _ => trivial) refreshProjection
 
 /-- Count one authenticated occurrence for every physical row, including disabled padding. -/
 theorem publishRefresh_receipts (table : Table (ZMod p))

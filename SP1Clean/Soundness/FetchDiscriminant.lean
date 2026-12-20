@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.TypedTimeContracts
+module
+
+public import SP1Clean.Soundness.TypedTimeContracts
 import SP1Clean.Alignment.Chips.BitwiseChip.Contracts
 import SP1Clean.Alignment.Chips.LtChip.Contracts
 import SP1Clean.Alignment.Chips.ShiftLeftChip.Contracts
@@ -28,6 +30,10 @@ their selector one-hot/booleanity gates (each chip's `physicalViewOpcode_ne_ecal
 its other row-level constraint extractions), and `AluX0` from its Byte-table dynamic-opcode range
 (`opcode < 29`) — the one case that consumes the Byte-channel guarantee premise. -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open SP1Clean.Semantics
@@ -49,7 +55,7 @@ private theorem natLit_ne_fifty {k : ℕ} (hk : k < 2 ^ 17) (hne : k ≠ 50) :
 /-- The physical constraints (and Byte guarantees) of a circuit keep the opcode exposed by its row
 view away from the `ECALL` discriminant on every live row.  Stated without `let` bindings so each
 per-chip instance can be a one-line term. -/
-def CircuitFetchDiscriminant {Input Output : TypeMap}
+@[expose] def CircuitFetchDiscriminant {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -66,7 +72,7 @@ def CircuitFetchDiscriminant {Input Output : TypeMap}
                 (Environment.fromArray physical data))).opcode ≠ (50 : ZMod p)
 
 /-- The descriptor-level obligation collected by the registry rollout. -/
-def FetchDiscriminantShape (chip : SupportedChip p) : Prop :=
+@[expose] def FetchDiscriminantShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     chip.table.operations.ConstraintsHold (Environment.fromArray physical data) →
       chip.table.operations.ChannelGuarantees Channels.byteChannel.toRaw

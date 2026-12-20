@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.ChipLedger
+module
+
+public import SP1Clean.Proofs.Completeness.CanonicalClosure
+public import SP1Clean.Proofs.Completeness.ChipLedger
 import SP1Clean.Proofs.Completeness.CanonicalClosureWellFormed
 import SP1Clean.Soundness.TypedProgram
 import ToClean.Air.TableEvaluation
+import ToClean.Air.VerifierChannel
 
 /-! # Provider-free demand in the ordinary compiler
 
@@ -14,6 +18,10 @@ Canonical provider balance also needs servable keys, room for the rebuilt provid
 the complete channel count after closure. That count includes disabled interaction sites.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat (Table)
@@ -23,7 +31,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 /-- **Consumers only pull.** Every access the trace's consumer skeleton emits on a bus a preprocessed
 provider supplies carries nonpositive multiplicity. -/
-def ConsumersOnlyPull (trace : SupportedCoreTraceWitness p) : Prop :=
+@[expose] def ConsumersOnlyPull (trace : SupportedCoreTraceWitness p) : Prop :=
   ∀ a ∈ trace.skeletonLedger,
     SupportedCoreTraceWitness.preprocessedKey (LookupAccessList.keyOf a) = true →
     LookupAccessList.multOf a ≤ 0
@@ -121,7 +129,8 @@ theorem verifierProgramLedger_eq_nil :
   obtain ⟨interaction, emitted, rfl⟩ := List.mem_map.mp member
   have declared : interaction.channel ∈ (sp1Ensemble (p := p)).channels := by
     obtain ⟨abstract, abstractMem, rfl⟩ := List.mem_map.mp emitted
-    exact sp1Ensemble_verifier_channels_subset (List.mem_map.mpr ⟨abstract, abstractMem, rfl⟩)
+    exact (sp1Ensemble (p := p)).verifierOperations_channels_subset
+      (List.mem_map.mpr ⟨abstract, abstractMem, rfl⟩)
   have kind : kindOf interaction.channel.name = InteractionKind.Program :=
     of_decide_eq_true selected
   have same : interaction.channel = programChannel.toRaw :=
@@ -195,7 +204,7 @@ theorem skeleton_program_mult_nonpos (wf : trace.WellFormed) {access : LookupAcc
 
 /-- The one residual polarity fact: only Byte accesses in the provider-free *actual Clean ledger*
 need to be supplied. -/
-def ByteConsumersOnlyPull : Prop :=
+@[expose] def ByteConsumersOnlyPull : Prop :=
   ∀ access ∈ trace.skeletonLedger,
     (LookupAccessList.keyOf access).1 = InteractionKind.Byte →
       LookupAccessList.multOf access ≤ 0

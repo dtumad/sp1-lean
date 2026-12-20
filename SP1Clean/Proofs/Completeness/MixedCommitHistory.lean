@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.MixedCommitCalls
-import SP1Clean.Soundness.HostCommitEnsemble
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCommitCalls
+public import SP1Clean.Soundness.HostCommitEnsemble
+import SP1Clean.Proofs.Operations.ClockOrderPopulate
 
 /-! # Compiling the two native commitment-bank histories
 
@@ -7,20 +10,23 @@ Rows are generated from the complete incoming bank and the actual ordered calls.
 carries the preceding bank timestamp, including across repeated writes to the same lane.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Machine Semantics Soundness FormalModel.Shard HostCommitChip
 
-private abbrev F := ZMod SP1Prime
 /-- A single chronological commitment update, before choosing its physical bank-lane table. -/
-abbrev Entry := Fin 8 × Inputs F
+abbrev Entry := Fin 8 × Inputs SP1Field
 
 /-- Encode every word of the current local bank at its last update time. -/
-def stateAt (clock : ℕ) (values : Vector (BitVec 32) 8) : State F :=
-  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), values.map (fun value => bitVecToWord (value.setWidth 64))⟩
+@[expose] def stateAt (clock : ℕ) (values : Vector (BitVec 32) 8) : State SP1Field :=
+  ⟨(clock / 2 ^ 24 : ℕ), (clock % 2 ^ 24 : ℕ), values.map (fun value => Word.ofBitVec64 (value.setWidth 64))⟩
 
 /-- Populate a bank in one chronological pass. An out-of-range lane fails at its own call. -/
-def rows? (deferred : Bool) (previous : ℕ) (values : Vector (BitVec 32) 8) : List CoreSyscallEvent → Option (List Entry)
+@[expose] def rows? (deferred : Bool) (previous : ℕ) (values : Vector (BitVec 32) 8) : List CoreSyscallEvent → Option (List Entry)
   | [] => some []
   | call :: rest =>
     if valid : call.arg1.toNat < 8 then
@@ -56,10 +62,10 @@ theorem rows_origins {deferred : Bool} {previous : ℕ} {values : Vector (BitVec
       row.1.val = call.arg1.toNat ∧ row.2.call = message call) rows calls :=
   (rows_population built).imp (fun _ _ ⟨idx,_,eq⟩ => ⟨idx,by rw [eq]; rfl⟩)
 
-theorem arg2_field (c : CoreSyscallEvent) : (message c).arg2 = bitVecToWord c.arg2 := by
-  change wordOfNat c.arg2.toNat = _
-  apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (isU64_bitVecToWord _)
-  rw [toBitVec64_wordOfNat, toBitVec64_bitVecToWord, BitVec.ofNat_toNat]
+theorem arg2_field (c : CoreSyscallEvent) : (message c).arg2 = Word.ofBitVec64 c.arg2 := by
+  change Word.ofNat c.arg2.toNat = _
+  apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofBitVec64, BitVec.ofNat_toNat]
   rfl
 
 private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (BitVec 32) 8) (c : CoreSyscallEvent)
@@ -68,7 +74,7 @@ private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (Bit
     (populate deferred (message c) (stateAt prior values)).next slot = stateAt c.clock (bankUpdate values (c.arg1,c.arg2)) := by
   have fits : c.arg2.toNat < 2 ^ 32 := by
     have bounded := spec.2.2.2.2
-    rw [arg2_field, ← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord] at bounded
+    rw [arg2_field, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64] at bounded
     cases deferred
     · exact bounded
     · exact lt_of_lt_of_le bounded (Nat.min_le_right SP1Prime (2^32))
@@ -83,7 +89,7 @@ private theorem next_state (deferred : Bool) (prior : ℕ) (values : Vector (Bit
 private theorem state_bounded (clock : ℕ) (values : Vector (BitVec 32) 8) (fits : clock < 2 ^ 48) :
     HostCommitBoundary.TerminalSpec (stateAt clock values) := by
   have field := pow24_lt_sp1Prime
-  change ((clock / 2^24 : ℕ) : F).val < 2^24 ∧ ((clock % 2^24 : ℕ) : F).val < 2^24
+  change ((clock / 2^24 : ℕ) : SP1Field).val < 2^24 ∧ ((clock % 2^24 : ℕ) : SP1Field).val < 2^24
   rw [ZMod.val_natCast_of_lt (by omega : clock / 2^24 < SP1Prime), ZMod.val_natCast_of_lt (by omega : clock % 2^24 < SP1Prime)]
   omega
 

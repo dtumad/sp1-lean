@@ -1,7 +1,10 @@
-import SP1Clean.Soundness.OrderedBoundaryEnsemble
-import SP1Clean.Proofs.Chips.OrderedMemoryProvider
-import SP1Clean.Native.Operations.OrderedBoundaryEnd
+module
+
+public import SP1Clean.Soundness.OrderedBoundaryEnsemble
+public import SP1Clean.Proofs.Chips.OrderedMemoryProvider
+public import SP1Clean.Native.Operations.OrderedBoundaryEnd
 import SP1ToMathlib.ListFilterMap
+import ToClean.Circuit.InteractionRecovery
 
 /-! # Ordered native memory inventories
 
@@ -9,6 +12,10 @@ Initialization and finalization share fixed endpoints, physical transition views
 location-uniqueness argument. An inventory registers its actual components and record decoder once;
 its local correctness fields are proofs about those components, not assumptions on a witness.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.OrderedMemoryEnsemble
 
@@ -18,8 +25,8 @@ variable {PublicIO : TypeMap} [ProvableType PublicIO]
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-def startKey : Word (ZMod p) := #v[0, 0, 0, 0]
-def endKey : Word (ZMod p) := #v[1, 0, 0, 1]
+@[expose] def startKey : Word (ZMod p) := #v[0, 0, 0, 0]
+@[expose] def endKey : Word (ZMod p) := #v[1, 0, 0, 1]
 
 omit [Fact (2 ^ 17 < p)] in
 theorem startKey_toNat : Word.toNat (startKey (p := p)) = 0 := by
@@ -50,7 +57,7 @@ private theorem eval_activity {Payload : TypeMap} [ProvableType Payload]
     env input.2 = (Eval.eval env input).2 := by
   simp only [circuit_norm]
 
-def providerView {Payload : TypeMap} [ProvableType Payload] (name : String) (distinct : name ≠ "SP1Byte")
+@[expose] def providerView {Payload : TypeMap} [ProvableType Payload] (name : String) (distinct : name ≠ "SP1Byte")
     (recordSpec : MemoryMsg (ZMod p) → Prop)
     (provider : GeneralFormalCircuit (ZMod p) Payload MemoryMsg) [Guarded.Supported provider]
     (binds : ∀ input output data, provider.Spec input output data → recordSpec output)
@@ -131,7 +138,7 @@ private theorem eval_terminal_previous (env : Environment (ZMod p))
   rcases input with ⟨previous, comparison⟩
   simp only [circuit_norm]
 
-def terminalView (name : String) (distinct : name ≠ "SP1Byte") :
+@[expose] def terminalView (name : String) (distinct : name ≠ "SP1Byte") :
     TransitionView (OrderedBoundary.channel (p := p) name) where
   component := { circuit := OrderedBoundaryEnd.circuit name endKey, generation := OrderedBoundaryEnd.generation name, Assumptions := (OrderedBoundaryEnd.circuit name endKey).Assumptions }
   edge env := ((valueFromOffset OrderedBoundary.TerminalInputs 0 env).previous, endKey)
@@ -143,7 +150,7 @@ def terminalView (name : String) (distinct : name ≠ "SP1Byte") :
       (varFromOffset OrderedBoundary.TerminalInputs 0)).operations
       (size OrderedBoundary.TerminalInputs)).interactionValuesWith _ env = _
     rw [OrderedBoundaryEnd.interactionValues _ distinct]
-    simp only [eval_terminal_previous, ProvableType.eval_varFromOffset]
+    simp only [eval_terminal_previous, ProvableType.Clean.eval_varFromOffset]
     rfl
 
 theorem terminalView_memory_interactions (name : String) (distinct : name ≠ "SP1Byte")
@@ -174,9 +181,9 @@ namespace Inventory
 
 variable {name : String} {recordSpec : MemoryMsg (ZMod p) → Prop}
 
-def views (inventory : Inventory name recordSpec) := inventory.tableIds.map inventory.viewFor
+@[expose] def views (inventory : Inventory name recordSpec) := inventory.tableIds.map inventory.viewFor
 
-def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (inventory : Inventory name recordSpec) (auxiliary : List (Component (ZMod p)))
+@[expose] def ensemble {PublicIO : TypeMap} [ProvableType PublicIO] (inventory : Inventory name recordSpec) (auxiliary : List (Component (ZMod p)))
     (channels : List (RawChannel (ZMod p)))
     (names : ((inventory.views.map (·.component) ++ auxiliary).map (·.circuit.name)).Nodup)
     (channelNames : (((OrderedBoundary.channel name).toRaw :: channels).map (·.name)).Nodup := by assumption)
@@ -193,21 +200,21 @@ variable {registered : ∀ table ∈ inventory.views.map (·.component) ++ auxil
   table.circuit.channels ⊆ (OrderedBoundary.channel name).toRaw :: channels}
 
 /-- All original row environments and registry identities, including padding. -/
-def physicalRows (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
+@[expose] def physicalRows (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
   TransitionView.readIndexedRows inventory.tableIds (witness.tables.take inventory.views.length)
 
 /-- Active rows carry semantic memory records; their environments still use canonical table data. -/
-def indexedRows (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
+@[expose] def indexedRows (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :=
   TransitionView.readIndexedActiveRows inventory.tableIds inventory.viewFor
     (witness.tables.take inventory.views.length)
 
 /-- Every physical record occurrence retains its actual activity, including zero. -/
-def physicalRecords (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :
+@[expose] def physicalRecords (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) :
     List (ZMod p × MemoryMsg (ZMod p)) :=
   (inventory.physicalRows witness).filterMap fun row =>
     (inventory.recordFor row.1 row.2).map fun record => (row.2 (inventory.viewFor row.1).activity, record)
 
-def records (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) : List (MemoryMsg (ZMod p)) :=
+@[expose] def records (witness : EnsembleWitness (inventory.ensemble (PublicIO := PublicIO) auxiliary channels names channelNames registered)) : List (MemoryMsg (ZMod p)) :=
   (inventory.indexedRows witness).filterMap fun row => inventory.recordFor row.1 row.2
 
 omit [Fact (2 ^ 17 < p)] in

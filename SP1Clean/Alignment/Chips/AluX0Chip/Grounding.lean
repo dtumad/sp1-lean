@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # AluX0 instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -19,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- AluX0's residue for the immutable immediate-capable ALU constructor. -/
 theorem aluX0Chip_immutableALUTypeGroundingData :
     ImmutableALUTypeChipGroundingData (aluX0ChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := aluX0Chip_immutableALUTypeMemoryInteractionShape
   viewClockBounds := aluX0Chip_viewClockBounds
   timestampBounds := aluX0Chip_activeTimestampBounds
@@ -81,14 +86,14 @@ theorem aluX0Chip_immutableALUTypeGroundingData :
       exact real
     have decodedInputReal :
         ((aluX0ChipDescriptor (p := p)).decodeRow proverData physical).inputs.is_real = 1 := by
-      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, Component.rowInput,
+      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, AluX0Chip.component, Component.rowInput,
         ← eval_varFromOffset_valueFromOffset, env] using inputReal
     have inputOpcodeBound :=
       concreteSpec.2.2.2.2 decodedInputReal
     have viewOpcodeBound :
         ((aluX0ChipDescriptor (p := p)).decodeRow proverData physical).view.opcode.val < 29 := by
       rw [aluX0ViewOf_decodeRow, aluX0ViewOf_opcode]
-      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, Component.rowInput,
+      simpa only [SupportedChip.decodeRow, aluX0ChipDescriptor_table, AluX0Chip.component, Component.rowInput,
         ← eval_varFromOffset_valueFromOffset, env] using inputOpcodeBound
     exact ⟨guard, programSpec.2.1, viewOpcodeBound⟩
 

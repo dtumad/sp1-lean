@@ -17,12 +17,11 @@ concatenation determines both ordinals of the native snapshot row.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Export.BootSnapshotOrder
 
 open Semantics Semantics.HintQueue HostHintSnapshot Gadgets
-
-/-- The field of the outgoing hint table. -/
-abbrev Fp := ZMod SP1Prime
 
 /-- Data of an active snapshot word independent of its global position. -/
 structure Payload (F : Type) where
@@ -44,24 +43,24 @@ def project {F : Type} (s : Shape F) : Payload F :=
   ⟨s.first, s.last, s.index, s.length, s.value⟩
 
 /-- Restore the two consecutive cursor ordinals of a live row. -/
-def atOrdinal (i : Nat) (r : Payload Fp) : Shape Fp :=
+def atOrdinal (i : Nat) (r : Payload SP1Field) : Shape SP1Field :=
   ⟨1, r.first, r.last, Address.ofNat i, Address.ofNat (i+1), r.index, r.length, r.value⟩
 
-theorem project_atOrdinal (i : Nat) (r : Payload Fp) : project (atOrdinal i r) = r := rfl
+theorem project_atOrdinal (i : Nat) (r : Payload SP1Field) : project (atOrdinal i r) = r := rfl
 
 /-- Use the native marker and word encodings at every local index. -/
-def encode (bs : Bytes) (j : Nat) : Payload Fp :=
+def encode (bs : Bytes) (j : Nat) : Payload SP1Field :=
   project (shape 0 j bs.length (wordValue bs j))
 
 theorem atOrdinal_encode (bs : Bytes) (i j : Nat) :
     atOrdinal i (encode bs j) = shape i j bs.length (wordValue bs j) := rfl
 
 /-- The last index is `bs.length / 8`, inclusive. -/
-def buffer (bs : Bytes) : List (Payload Fp) :=
+def buffer (bs : Bytes) : List (Payload SP1Field) :=
   (List.range (wordCount bs)).map (encode bs)
 
 /-- Walk buffers in outgoing queue order, retaining repeated payloads. -/
-def rows (xs : List Bytes) : List (Payload Fp) := xs.flatMap buffer
+def rows (xs : List Bytes) : List (Payload SP1Field) := xs.flatMap buffer
 
 theorem rows_cons (bs : Bytes) (xs : List Bytes) : rows (bs :: xs) = buffer bs ++ rows xs := rfl
 
@@ -129,10 +128,10 @@ theorem nodup_schedule (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
   intro i j same
   apply Fin.ext
   simpa only [List.getElem_mapIdx, atOrdinal, Address.toNat_ofNat _ (small i),
-    Address.toNat_ofNat _ (small j)] using congrArg (fun s : Shape Fp => Address.toNat s.ordinal) same
+    Address.toNat_ofNat _ (small j)] using congrArg (fun s : Shape SP1Field => Address.toNat s.ordinal) same
 
 /-- Both local coordinates have canonical limbs and fit in single field cells. -/
-def Small (r : Payload Fp) : Prop :=
+def Small (r : Payload SP1Field) : Prop :=
   (Address.Bounded r.index ∧ Address.toNat r.index < SP1Prime) ∧
   (Word.isU64 r.length ∧ Word.toNat r.length < SP1Prime)
 
@@ -148,9 +147,9 @@ theorem small_rows (xs : List Bytes) (fit : ByteChunks.cost xs < SP1Prime) :
   have size : bs.length < SP1Prime := by omega
   have index : j < SP1Prime := by omega
   simp only [Small, encode, project, shape]
-  refine ⟨⟨Address.bounded_ofNat _, ?_⟩, isU64_bitVecToWord _, ?_⟩
+  refine ⟨⟨Address.bounded_ofNat _, ?_⟩, Word.isU64_ofBitVec64 _, ?_⟩
   · rwa [Address.toNat_ofNat _ (index.trans (by decide))]
-  · rwa [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord,
+  · rwa [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64,
       BitVec.toNat_ofNat, Nat.mod_eq_of_lt (size.trans (by decide : SP1Prime < 2^64))]
 
 end SP1Clean.Export.BootSnapshotOrder

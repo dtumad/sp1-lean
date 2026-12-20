@@ -1,6 +1,8 @@
-import SP1Clean.Export.MixedInstructionCapacity
+module
+
+public import SP1Clean.Export.MixedInstructionCapacity
 import SP1Clean.Proofs.Completeness.MixedSyscallFetches
-import SP1Clean.Proofs.Completeness.InstalledProgramFetches
+public import SP1Clean.Proofs.Completeness.InstalledProgramFetches
 
 /-! # Chronological ROM requests of the mixed instruction tables
 
@@ -9,9 +11,12 @@ fetcher ledgers. Stable bucketing permutes the active chronological sequence, an
 every disabled occurrence contributes zero to the field sum.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.MixedProgramFetches
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent} {limits : ResourceLimits}
     (run : AdmissibleExecution limits SP1Prime image source target events) {rows : List MixedCompiledRow}
@@ -27,12 +32,12 @@ theorem messages_eq_filterMap : messages run routed = rows.filterMap (fetch? ima
   exact Option.some_get _
 
 /-- Read the ECALL subsequence from the same chronological ROM decoder. -/
-def syscallFetch? (image : ProgramImage) (r : MixedCompiledRow) : Option (ProgramMsg F) :=
+@[expose] def syscallFetch? (image : ProgramImage) (r : MixedCompiledRow) : Option (ProgramMsg SP1Field) :=
   match r with
   | .ordinary _ => none
   | .syscall .. => fetch? image r
 
-private theorem partition_fetches (rs : List MixedCompiledRow) (value : RoutedEvent → ProgramMsg F)
+private theorem partition_fetches (rs : List MixedCompiledRow) (value : RoutedEvent → ProgramMsg SP1Field)
     (agrees : ∀ r, .ordinary r ∈ rs → fetch? image (.ordinary r) = some (value r.routed)) :
     (((rs.filterMap MixedCompiledRow.ordinaryObservation?).map value) ++ rs.filterMap (syscallFetch? image)).Perm
       (rs.filterMap (fetch? image)) := by
@@ -52,7 +57,7 @@ private theorem partition_fetches (rs : List MixedCompiledRow) (value : RoutedEv
       · exact List.perm_middle.trans (rest.cons _)
 
 /-- The ordinary and ECALL subsequences recover the authenticated ROM message multiset. -/
-theorem partition (value : RoutedEvent → ProgramMsg F)
+theorem partition (value : RoutedEvent → ProgramMsg SP1Field)
     (agrees : ∀ r, .ordinary r ∈ rows → fetch? image (.ordinary r) = some (value r.routed)) :
     (((rows.filterMap MixedCompiledRow.ordinaryObservation?).map value) ++ rows.filterMap (syscallFetch? image)).Perm
       (messages run routed) := by
@@ -64,11 +69,9 @@ end SP1Clean.TraceGen.MixedProgramFetches
 namespace SP1Clean.Export.WriteMixedSourceTables
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 
 /-- The decoded Program request of an actual active row generated at its table's local data. -/
-noncomputable def activeProgram (id : InstructionChipId) (gen : ProverData F) (hint : ProverHint F) (e : id.Event) : ProgramMsg F :=
+@[expose] noncomputable def activeProgram (id : InstructionChipId) (gen : ProverData SP1Field) (hint : ProverHint SP1Field) (e : id.Event) : ProgramMsg SP1Field :=
   InstalledInstructionTables.programPayload id gen ((ProtectedOrdinaryReceipt.component id).buildRow
     (InstalledInstructionTables.activeInput id e) gen hint)
 
@@ -76,14 +79,14 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
 
 /-- The active fetcher interactions permute the chronological ROM tape, retaining the complete payload and all duplicates. -/
 theorem fetcher_program_perm
     (decoded : ∀ r, .ordinary r ∈ rows → MixedProgramFetches.fetch? image (.ordinary r) =
       some (activeProgram r.routed.id ((sourcesForKeys run routed data hint keys) (.ordinary r.routed.id)).data hint r.routed.event)) :
     let src := sourcesForKeys run routed data hint keys
-    (((instructionFetchers src).flatMap (·.interactionsWith program)).filter (fun i => decide (i.mult ≠ 0))).Perm
+    (((instructionFetchers src).flatMap (·.interactionsWith programChannel.toRaw)).filter (fun i => decide (i.mult ≠ 0))).Perm
       ((MixedProgramFetches.messages run.1 routed).map programChannel.pulledValue) := by
   intro src
   let value (r : RoutedEvent) := activeProgram r.id (src (.ordinary r.id)).data hint r.event
@@ -93,11 +96,11 @@ theorem fetcher_program_perm
   rw [routeObservations?,routed,Option.map_some] at emitted
   obtain rfl := Option.some.inj emitted
   have placed (id : InstructionChipId) :
-      ((src (.ordinary id)).interactionsWith program).filter (fun i => decide (i.mult ≠ 0)) =
+      ((src (.ordinary id)).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
         (EventBuckets.ofChronological ordinary id).map (fun e => pull (value ⟨id,e⟩)) :=
     InstalledInstructionTables.active_program id _ data hint ((heights run routed).ordinary id) (ready id).2
   have ecall :
-      ((src (.host .ecall)).interactionsWith program).filter (fun i => decide (i.mult ≠ 0)) =
+      ((src (.host .ecall)).interactionsWith programChannel.toRaw).filter (fun i => decide (i.mult ≠ 0)) =
         (rows.filterMap (MixedProgramFetches.syscallFetch? image)).map pull :=
     MixedSyscallTable.active_program_fetches run.1 routed data hint (heights run routed).ecall
   have grouped := (EventBuckets.physical_perm ordinary).map (fun r => pull (value r))
@@ -108,7 +111,7 @@ theorem fetcher_program_perm
     List.filter_append,List.filter_flatMap,placed,ecall]
   exact (grouped.append_right _).trans chronological
 
-private theorem full_balance (ledger : List (Interaction F)) (msg : Array F) :
+private theorem full_balance (ledger : List (Interaction SP1Field)) (msg : Array SP1Field) :
     balanceOf ledger msg = balanceOf (ledger.filter fun i => decide (i.mult ≠ 0)) msg := by
   induction ledger with
   | nil => rfl
@@ -122,8 +125,8 @@ private theorem full_balance (ledger : List (Interaction F)) (msg : Array F) :
 theorem fetcher_program_sum
     (decoded : ∀ r, .ordinary r ∈ rows → MixedProgramFetches.fetch? image (.ordinary r) =
       some (activeProgram r.routed.id ((sourcesForKeys run routed data hint keys) (.ordinary r.routed.id)).data hint r.routed.event))
-    (msg : Array F) :
-    balanceOf ((instructionFetchers (sourcesForKeys run routed data hint keys)).flatMap (·.interactionsWith program)) msg =
+    (msg : Array SP1Field) :
+    balanceOf ((instructionFetchers (sourcesForKeys run routed data hint keys)).flatMap (·.interactionsWith programChannel.toRaw)) msg =
       balanceOf ((MixedProgramFetches.messages run.1 routed).map programChannel.pulledValue) msg :=
   (full_balance _ msg).trans (balanceOf_perm (fetcher_program_perm run routed data hint keys decoded))
 

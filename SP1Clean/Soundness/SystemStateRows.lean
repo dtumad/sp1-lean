@@ -1,10 +1,16 @@
-import SP1Clean.Soundness.SystemMemoryRows
+module
+
+public import SP1Clean.Soundness.SystemMemoryRows
 
 /-! # Exact State pairs at physical system tables
 
 These projections retain active row occurrences and remove only zero-multiplicity pairs. They
 depend on the component carried by a physical table, independently of any ensemble layout.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness
 
@@ -13,11 +19,12 @@ open Circuit Air.Flat SP1Clean.Channels
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- One State transition, including its exact physical selector. -/
-def statePairInteractions (gate : ZMod p) (edge : StateMsg (ZMod p) × StateMsg (ZMod p)) :
+@[expose] def statePairInteractions (gate : ZMod p) (edge : StateMsg (ZMod p) × StateMsg (ZMod p)) :
     List (TypedInteraction (stateChannel (p := p))) :=
   [TypedInteraction.pulledIfValue stateChannel gate edge.1,
    TypedInteraction.pushedIfValue stateChannel gate edge.2]
 
+omit [Fact (2 ^ 24 < p)] in
 /-- Removing disabled State pairs preserves the produced and consumed lists with multiplicity. -/
 theorem statePairs_projection {α : Type*} (rows : List α) (gate : α → ZMod p)
     (edge : α → StateMsg (ZMod p) × StateMsg (ZMod p))

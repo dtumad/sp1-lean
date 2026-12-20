@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteMemoryReplayTiming
-import SP1Clean.Soundness.MemoryRecordChain
+module
+
+public import SP1Clean.Export.WriteMemoryReplayTiming
+public import SP1Clean.Soundness.MemoryRecordChain
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # Reconstructing each location's original signed Memory history
 
@@ -8,16 +11,19 @@ The per-location history contains every original CPU touch, every HINT_READ word
 physical refresh. No incoming word or timestamp is assumed current.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU NativeCore TimedGrounding
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem record_chains (valid : image.Valid) (core : EnsembleWitness (LocalCore.ensemble (p := SP1Prime) image source))
     (checked : core.Constraints) (ordering : LocalCore.OrderingChannels core) (program : core.BalancedChannel programChannel.toRaw)
-    (data : ProverData Fp) (words : List (HintReadCoverage.Row (p := SP1Prime)))
+    (data : ProverData SP1Field) (words : List (HintReadCoverage.Row (p := SP1Prime)))
     (accesses : ∀ word ∈ words, HostRamTouches.AccessFacts (HintReadCoverage.rowInput word).ram) :
     let cpu := LocalCore.executionRows core
     let rows := cpu.map (eventFacts data words)
@@ -85,18 +91,18 @@ private theorem record_chains (valid : image.Valid) (core : EnsembleWitness (Loc
 /-- Every location in the eight-call execution has either an empty history or a single
 chronological physical record chain between its two genuine Memory endpoints. -/
 theorem physical_record_chains (valid : image.Valid) (witness : EnsembleWitness (HostObserved.ensemble image source target final))
-    (checked : witness.Constraints) (packet : Table Fp) (installed : packet.component = WritePacket.component)
+    (checked : witness.Constraints) (packet : Table SP1Field) (installed : packet.component = WritePacket.component)
     (packetChecked : packet.Constraints) (balanced : BalancedInteractions
       (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (HostObserved.baseWitness witness)))
+    (ordering : LocalCore.OrderingChannels (HostObserved.coreWitness witness))
     (memory : witness.BalancedChannel memoryChannel.toRaw) (program : witness.BalancedChannel programChannel.toRaw)
     (boundaries : ∀ channel ∈ (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ::
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw :: SnapshotMemoryEnsemble.membershipChannels source.sail.memorySnapshot,
       witness.BalancedChannel channel) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    let core := HostObserved.coreWitness witness
     let boundary := HostFinalMemory.baseWitness (HostObserved.baseWitness witness)
     let cpu := LocalCore.executionRows core
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
@@ -109,7 +115,7 @@ theorem physical_record_chains (valid : image.Valid) (witness : EnsembleWitness 
   have physical : core.Constraints := by exact HostLocalCore.localWitness_constraints _ (HostHintQueueBoundary.projected_constraints _
     (HostFinalMemory.baseWitness_constraints _ (HostObserved.baseWitness_constraints witness checked)))
   have fetch : core.BalancedChannel programChannel.toRaw := by
-    change BalancedInteractions ((HostFinalMemory.coreWitness (HostObserved.baseWitness witness)).interactionsWith programChannel.toRaw)
+    change BalancedInteractions ((HostObserved.coreWitness witness).interactionsWith programChannel.toRaw)
     rwa [core_program_ledger witness]
   exact record_chains valid core physical ordering fetch boundary.data words (word_access witness checked bytes)
     (execution_memory_frontier witness checked packet installed packetChecked balanced cursor wordData bytes ordering memory boundaries)

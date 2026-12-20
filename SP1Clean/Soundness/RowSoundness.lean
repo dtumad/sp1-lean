@@ -33,6 +33,8 @@ second operation-level semantics beside the chip circuit.
 
 public section
 
+open Clean hiding Table
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness

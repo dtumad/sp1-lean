@@ -45,7 +45,7 @@ private theorem fixed_input (limit initial final rank : ℕ) (data : ProverData 
   let c := endpointsComponent limit initial final (p := SP1Prime)
   let rows : List (c.Input SP1Field) := [(Address.ofNat rank,1)]
   let own := c.inputData rows data
-  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (fixed_input limit initial final rank own _)
+  Table.build c rows own (.empty _) (by change 1 ≤ UInt64.size; decide) (by exact fixed_input limit initial final rank own _)
     (c.inputData_consistent rows data)
 
 /-- The single physical row keeps both the actual terminal rank and its unit source gate under final prover data. -/

@@ -17,8 +17,7 @@ namespace SP1Clean.BoundaryPayload
 open Circuit
 
 private theorem opening (g : RetirementGroup) (rank : ℕ) : (g.retirement rank).start = Prefix.encode (Address.ofNat g.clock) 0 0 0 := by
-  have z : Address.ofNat (p := SP1Prime) 0 = 0 := by decide
-  simp only [RetirementGroup.retirement,Retirement.encode,Retirement.start,Prefix.encode,z]
+  simp only [RetirementGroup.retirement,Retirement.encode,Retirement.start,Prefix.encode,Address.ofNat_zero]
 
 private theorem closing (g : RetirementGroup) (rank : ℕ) : assembled (Address.ofNat g.clock) 0 0 0 g.receipts = (g.retirement rank).summary := by
   simp only [RetirementGroup.retirement,Retirement.encode_summary,assembled,Nat.zero_add,RetirementGroup.consumed,RetirementGroup.produced]

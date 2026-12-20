@@ -1,9 +1,13 @@
-import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+module
+
+public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.Proofs.Completeness.InstructionSuccessor
 import SP1Clean.FormalModel.ShardNextPC
-import SP1Clean.FormalModel.ShardRelease
+public import SP1Clean.FormalModel.ShardRelease
 
 /-! # Ordinary instruction inputs at actual cuts of a released mixed shard -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Semantics Machine FormalModel.Shard

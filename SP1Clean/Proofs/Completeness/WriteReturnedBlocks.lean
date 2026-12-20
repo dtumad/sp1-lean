@@ -1,6 +1,9 @@
-import SP1Clean.Proofs.Completeness.WriteWitnessInputs
+module
+
+public import SP1Clean.Proofs.Completeness.WriteWitnessInputs
 import SP1Clean.Proofs.Completeness.WriteAllocationWordTables
 import SP1Clean.Proofs.Completeness.WriteDestination
+import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Authenticating allocation-word block pulls against the supplied reply stream
 
@@ -9,14 +12,16 @@ own occupied word index. Empty buffers and the extra final word of an aligned bu
 zero-weight pulls. The argument uses the actual collector entry and both host endpoints.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation HintQueue
 open scoped Classical
 
-private abbrev F := ZMod SP1Prime
-
 /-- Direct mode, original logical buffer ordinal and reply identity on every generated node row. -/
-theorem step_source (b : Batch) (clk : Nat) (before : Store × Nat) (readers : Readers) {i : Nat} {s : Step F}
+theorem step_source (b : Batch) (clk : Nat) (before : Store × Nat) (readers : Readers) {i : Nat} {s : Step SP1Field}
     (present : (b.steps clk before.1 before.2 readers.nodes)[i]? = some s) :
     s.contents.direct = (b.source before.1.size).direct ∧
     s.contents.index = Address.ofNat (b.buffers.length - (i+1)) ∧
@@ -28,11 +33,11 @@ theorem step_source (b : Batch) (clk : Nat) (before : Store × Nat) (readers : R
     simp [found] at present
     subst s
     cases b <;> simp [Batch.step,Batch.source,Step.contents,scale,Address.ofNat]
-    rfl
+    exact congrArg Vector.toArray Address.zero_limbs
 
 private theorem hook_word {b : Batch} {clock previous : Nat} {before : Store × Nat} {readers : Readers}
     {node : NodeRows} (member : node ∈ (b.rows previous clock before readers).nodes)
-    {row : Words.Row F} (inWord : row ∈ node.words) (active : row.hookGate ≠ 0) :
+    {row : Words.Row SP1Field} (inWord : row ∈ node.words) (active : row.hookGate ≠ 0) :
     ∃ reply input hints, b = .hook reply input hints ∧ ∃ k bytes j,
       hints[k]? = some bytes ∧ 8*j < bytes.length ∧ row.returned = encodeBlock (.returned reply k) bytes j := by
   obtain ⟨i,atNode⟩ := List.mem_iff_getElem?.mp member
@@ -41,7 +46,7 @@ private theorem hook_word {b : Batch} {clock previous : Nat} {before : Store × 
   obtain ⟨mode,index,ordinal⟩ := step_source b clock before readers step
   cases b with
   | direct guest =>
-    change ((1 : F)-s.contents.direct)*(Words.Payload.populate (p := SP1Prime) bytes j.val).mask[0] ≠ 0 at active
+    change ((1 : SP1Field)-s.contents.direct)*(Words.Payload.populate (p := SP1Prime) bytes j.val).mask[0] ≠ 0 at active
     have live : s.contents.direct = 1 := mode
     simp [live] at active
   | hook reply input hints =>
@@ -76,7 +81,7 @@ covered by an eligible row of the verifier-fixed endpoint table with the same co
 theorem native_returned_blocks {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers)
     {entries : List Entry} (collected : native? image source events readers = some entries)
-    {row : Words.Row F} (member : row ∈ (inputs entries).words) (active : row.hookGate ≠ 0) :
+    {row : Words.Row SP1Field} (member : row ∈ (inputs entries).words) (active : row.hookGate ≠ 0) :
     let provider := blockTable (p := SP1Prime) (WriteStreams.fromEndpoints source.host target.host)
     ∃ index : Fin provider.height, (provider.fixedEntry index.val).payload = row.returned ∧
       (provider.fixedEntry index.val).eligible = 1 := by

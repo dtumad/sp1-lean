@@ -1,6 +1,8 @@
+module
+
 import SP1Clean.Export.WriteBoundarySourceGrounding
-import SP1Clean.Export.WriteHostSourceGrounding
-import SP1Clean.Soundness.WritePacketReceiver
+public import SP1Clean.Export.WriteHostSourceGrounding
+public import SP1Clean.Soundness.WritePacketReceiver
 
 /-! # HINT_READ word ownership in the complete host dispatch
 
@@ -9,18 +11,21 @@ HINT_READ word follows the genuine word-cursor chain to a HINT_READ handler, who
 payload identifies an actual ECALL in this complete dispatch.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Semantics Soundness Channels WriteProbe WriteProbe.AccessInventory
 open HostHintReadCPU NativeCore
 
-private abbrev Fp := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State Fp}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- All eight receivers exhaust the active CPU calls. The added packet table contributes
 its signed ledger before padding is filtered and each repeated payload is counted. -/
 theorem eight_calls (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : witness.Constraints)
-    (packet : Table Fp) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
+    (packet : Table SP1Field) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
     (balanced : BalancedInteractions (witness.interactionsWith HostCallChip.channel.toRaw ++
       packet.interactionsWith HostCallChip.channel.toRaw)) :
     let host := hostWitness witness
@@ -45,7 +50,7 @@ theorem eight_calls (witness : EnsembleWitness (HostObserved.ensemble image sour
 CPU call. The two word tables use their physical byte ranges and authenticated hint-word
 records, including records supplied by earlier hint allocations. -/
 theorem word_cpu_eight (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : witness.Constraints)
-    (packet : Table Fp) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
+    (packet : Table SP1Field) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
     (balanced : BalancedInteractions (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
@@ -65,7 +70,7 @@ theorem word_cpu_eight (witness : EnsembleWitness (HostObserved.ensemble image s
   have physical := HostHintQueueBoundary.projected_constraints boundary boundaryChecked
   have interface := GroundingResources.sourceInterface (p := SP1Prime) source.host.io.hints
     (FinalMemoryChecks.checkTables target.sail.memorySnapshot)
-  have localGuarantees (ch : RawChannel Fp) (valid : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees ch) :
+  have localGuarantees (ch : RawChannel SP1Field) (valid : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees ch) :
       ∀ table ∈ HostHintReadLocal.wordTables host, table.ChannelGuarantees ch := by
     intro table inside
     obtain ⟨last, rfl⟩ := word_table_eq witness inside
@@ -77,21 +82,20 @@ theorem word_cpu_eight (witness : EnsembleWitness (HostObserved.ensemble image s
   have dispatch := eight_calls witness checked packet installed packetChecked balanced
   exact word_cpu_of_received host interface physical (fun _ seen => dispatch.mem_iff.mpr (List.mem_append_left _ seen)) localCursor steps row member
 
-
-private theorem cpuClock_data (event : ExecutionRow SP1Prime) (left right : ProverData Fp) :
+private theorem cpuClock_data (event : ExecutionRow SP1Prime) (left right : ProverData SP1Field) :
     cpuClock left event = cpuClock right event := by simp only [cpuClock, event.edge_setData left right]
 
 /-- All positively authenticated source intervals have one of three physical origins on
 this exact CPU tape and Memory inventory. CPU intervals end at the event's incoming State,
 refresh intervals end at the refreshed timestamp, and finalizers cover their suffix. -/
 theorem source_attribution (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (checked : witness.Constraints)
-    (packet : Table Fp) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
+    (packet : Table SP1Field) (installed : packet.component = WritePacket.component) (packetChecked : packet.Constraints)
     (balanced : BalancedInteractions (witness.interactionsWith HostCallChip.channel.toRaw ++ packet.interactionsWith HostCallChip.channel.toRaw))
     (cursor : witness.BalancedChannel HintReadWordChip.stateChannel.toRaw)
     (wordData : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees HostHintQueue.wordChannel.toRaw)
     (bytes : ∀ last, (raw witness (.host (.word last))).ChannelGuarantees byteChannel.toRaw)
-    (id : Source) (record : Readback Fp) (origin : Origin (raw witness) id record) :
-    let core := HostFinalMemory.coreWitness (HostObserved.baseWitness witness)
+    (id : Source) (record : Readback SP1Field) (origin : Origin (raw witness) id record) :
+    let core := HostObserved.coreWitness witness
     let words := TransitionView.readIndexedActiveRows HintReadCoverage.variants HintReadCoverage.view (HostHintReadLocal.wordTables (hostWitness witness))
     (∃ event ∈ LocalCore.executionRows core, ∃ prior time, (prior, time) ∈ (eventFacts core.data words event).memPulls ∧
       record = AccessSupply.atClock (cpuClock core.data event) prior) ∨

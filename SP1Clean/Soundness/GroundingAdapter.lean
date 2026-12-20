@@ -1,33 +1,18 @@
 module
 
-public import SP1Clean.Soundness.RowSoundness
-public import SP1Clean.Soundness.TypedTimeContracts
-public import SP1Clean.Soundness.AlignedCarrier
+public import SP1Clean.Soundness.Grounding.RowWiring
 import SP1Clean.Alignment.Chips.AddChip.Contracts
 
-/-! # The grounding adapter — `ChipKind.advance` → the timed-engine per-row records
+/-! # R-type grounding and the ADD and SUB instances
 
-The generic bridge from a migrated chip's `ChipKind.advance` payload to the two per-row inputs the
-timed grounding engine (`Soundness/TimedGrounding.lean`) consumes: the row's `LocalStepFact` (pulled
-state truth + pull currency ⟹ pushed state truth + pushed Memory truths) and its `FrameFact`
-(value persistence across the row's window at every location the row does not change).
-
-The statement-level design (validated by the SP-2 spike): the adapter needs one per-row `RowWiring`
-bundle — the message ↔ `RowView` correspondences between the row's semantic bus records
-(`Semantics.RowFacts`) and the view its `advance` speaks about.  Most fields are `rfl`/bound
-extractions; the one genuinely load-bearing discovery is `write_push` — *the op_a write push must be
-present in the row's push multiset* — a completeness-of-emission fact channel balance alone does not
-force, consumed by `FrameFact`'s written-register case.
-
-Wiring is per-reader-shape, not per-chip: `rowWiring_rtype` below discharges the whole bundle for
-any R-type-adapter row from a handful of in-circuit numeric facts (the CPUState clock byte bounds,
-the reader's `op_a < 32` decode bound, the write value's range check, and the chip's exact
-consumed/produced Memory lists).  Add is the concrete anchor: its exact Memory emissions are
-evaluated from `AddChip.exposedMemoryInteractions`. (The former Add-specific `addRow_engineFacts`
-end-to-end validation instance was retired with the D0 conditional-feed refactor; the generic
-`ChipGroundingContracts.engineFacts` supersedes it.) -/
+The register adapter orders the canonical R-type messages into a timed
+carrier. The ADD and SUB proofs obtain the required message shape and
+access timestamps from the corresponding chip contracts.
+-/
 
 public section
+
+open Clean
 
 open LeanRV64D
 
@@ -37,358 +22,13 @@ open Sail LeanRV64D LeanRV64D.Functions
 open Air.Flat Circuit
 open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding
-open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-! ## View-level State message projections -/
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- The pull message denoted by a view recombines to the view's receive-side 64-bit pc. -/
-theorem pcBits_statePullOfView (view : Trace.RowView (ZMod p)) :
-    StateMsg.pcBits (statePullOfView view) = rcvPcOf (stateAccess view) := by
-  simp [StateMsg.pcBits, Semantics.pcBits, statePullOfView, rcvPcOf, pcBitsOfVals, stateAccess]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The push message denoted by a view recombines to the view's send-side 64-bit pc. -/
-theorem pcBits_statePushOfView (view : Trace.RowView (ZMod p)) :
-    StateMsg.pcBits (statePushOfView view) = sndPcOf (stateAccess view) := by
-  simp [StateMsg.pcBits, Semantics.pcBits, statePushOfView, sndPcOf, pcBitsOfVals, stateAccess]
-
-/-! ## The advance payload, named -/
-
-/-- The proposition carried by a migrated `ChipKind.advance` field (definitionally the `PLift`
-content).  Naming it lets the adapter theorems take the payload as an ordinary hypothesis. -/
-@[expose] def ChipKind.AdvancePayload (kind : ChipKind p) : Prop :=
-  ∀ (inp : kind.Inputs (ZMod p)) (cols : kind.Cols (ZMod p)) (data : ProverData (ZMod p))
-      (prog : Semantics.GuestProgram) (s : SailState),
-    (kind.view inp cols).is_real = 1 →
-    kind.chipSpec inp cols data →
-    Semantics.SailConfigured s → Semantics.RomLoaded prog s →
-    s.regs.get? Register.PC = some (Soundness.rcvPcOf (stateAccess (kind.view inp cols))) →
-    Soundness.ValueOperandsBound (kind.view inp cols) s →
-    Semantics.decodedInROM prog (programAccess (kind.view inp cols)).toRow →
-    kind.advanceReady inp cols prog s →
-    ∃ s', Semantics.SailStep s s' ∧ Soundness.RowEffect prog (kind.view inp cols) s s'
-
-/-- Extract the named payload from a migrated registry entry. -/
-theorem ChipKind.advancePayload_of_migrated {kind : ChipKind p}
-    (migrated : kind.advance.isSome = true) : kind.AdvancePayload := by
-  obtain ⟨payload, -⟩ := Option.isSome_iff_exists.mp migrated
-  exact payload.down
-
-/-! ## The per-row wiring bundle -/
-
-/-- Every ordinary Memory pull carried by a row agrees with the corresponding location in the
-live Sail state at the beginning of that row.  Unlike `ValueOperandsBound` and
-`SourceAValueBound`, this predicate is location-generic: load/store readiness and RAM-cell update
-proofs consume its RAM cases, while register-only chips may ignore it.
-
-This is not a new assumption.  `advance_at` and `memoryPullsBound_of_grounded` derive it from the
-timed grounding currency together with `RowWiring.readTime`. -/
-@[expose] def MemoryPullsBound (rf : Semantics.RowFacts p) (state : SailState) : Prop :=
-  ∀ mp ∈ rf.memPulls,
-    locContent state (MemoryMsg.locOf mp.1) = some (Word.toBitVec64 mp.1.value)
-
-/-- **The per-row message ↔ view correspondence** consumed by the adapter.  `view` is the row view
-the chip's `advance` payload speaks about; `rf` is the row's semantic bus record.  All time facts
-are already ℕ-decoded (the field → ℕ step is the wiring producer's obligation, from the CPUState
-byte bounds).  `push_classified` sorts every Memory push into a safe pre-effect read-back, one of
-the register-axis roles, or a genuine RAM-cell write at `+1`; `write_push` additionally asserts the
-register write push is *present* whenever the row commits a register write — the one
-completeness-of-emission fact balance does not force.  `ram_frame` is the orthogonal semantic
-obligation that a row preserves a RAM cell whenever all of that cell's pushes agree with its
-incoming value. -/
-structure RowWiring (view : Trace.RowView (ZMod p)) (rf : Semantics.RowFacts p) : Prop where
-  /-- The record's state pull is the view's canonical pull message. -/
-  statePull_eq : rf.statePull = statePullOfView view
-  /-- The record's state push is the view's canonical push message. -/
-  statePush_eq : rf.statePush = statePushOfView view
-  /-- The ℕ-decoded eight-tick clock step. -/
-  time8 : StateMsg.timeNat rf.statePush = StateMsg.timeNat rf.statePull + 8
-  /-- Every pull is read at the row's window start (the ordinary currency point). -/
-  readTime : ∀ mp ∈ rf.memPulls, mp.2 = StateMsg.timeNat rf.statePull
-  /-- The adapter's `op_a` prior value is carried by an exact register pull.  Register-writing
-  chips use it only to maintain the Memory permutation; Branch, Store, and `rd = x0` rows consume
-  it as a genuine source operand. -/
-  opA_pull : ∀ index : BitVec 5, (index.toNat : ZMod p) = view.adapter.op_a →
-    ∃ mp ∈ rf.memPulls, MemoryMsg.locOf mp.1 = MemLoc.reg index ∧
-      mp.1.value = view.adapter.op_a_memory.prev_value
-  /-- A register `op_b` source operand is carried by one of the row's pulls. -/
-  opB_pull : ∀ index : BitVec 5, view.adapter.imm_b = 0 →
-    (index.toNat : ZMod p) = view.adapter.op_b[0] →
-    ∃ mp ∈ rf.memPulls, MemoryMsg.locOf mp.1 = MemLoc.reg index ∧
-      mp.1.value = view.adapter.op_b_memory.prev_value
-  /-- A register `op_c` source operand is carried by one of the row's pulls. -/
-  opC_pull : ∀ index : BitVec 5, view.adapter.imm_c = 0 →
-    (index.toNat : ZMod p) = view.adapter.op_c[0] →
-    ∃ mp ∈ rf.memPulls, MemoryMsg.locOf mp.1 = MemLoc.reg index ∧
-      mp.1.value = view.adapter.op_c_memory.prev_value
-  /-- On a register-writing row, the `op_a` write push is present in the push list. -/
-  write_push : view.commit.writesReg = true →
-    ∀ index : BitVec 5, (index.toNat : ZMod p) = view.adapter.op_a →
-    ∃ m ∈ rf.memPushes, MemoryMsg.locOf m = MemLoc.reg index ∧ m.value = view.rdWrite
-  /-- Every push is one of five shapes: a pre-effect read-back of one of the row's own pulls; the
-  committed `op_a` register write at the `+ 4` effect slot (with its in-circuit range check); or —
-  on a **non-writing** row — either an `op_a` read-back or the canonical zero-register value sitting
-  at exactly the `+ 4` slot; or a genuine aligned RAM-cell write at `+1`.
-
-  The third arm is not redundant.  Branch, AluX0, LoadX0 and the four stores read `op_a` as a
-  *source* and re-post it unchanged at the write slot, so their pushes land at `+ 4` with
-  `writesReg = false`: the first arm's strict `< t + 4` excludes them and the second arm's
-  `writesReg = true` does too.  JAL/U-type rows with `rd = x0` are subtly different: their factored
-  `RegisterWrite` push carries the locally zeroed result rather than the prior-read column, so the
-  fourth arm records the architectural `x0 = 0` fact directly.  Both non-writing arms are justified
-  by `RowEffect.regs`' pure-frame branch, not by an intra-epoch shift.
-
-  A first-arm RAM read-back must additionally prove that the row has no RAM write; otherwise a
-  store could falsely re-post its old cell value after the `+1` effect.  The fifth arm instead
-  carries the chip-level read-modify-write theorem connecting the pushed full cell to the
-  byte-addressed `RowEffect`. -/
-  push_classified : ∀ m ∈ rf.memPushes,
-    (∃ mp ∈ rf.memPulls, MemoryMsg.locOf m = MemoryMsg.locOf mp.1 ∧ m.value = mp.1.value ∧
-      StateMsg.timeNat rf.statePull ≤ MemoryMsg.timeNat m ∧
-      MemoryMsg.timeNat m < StateMsg.timeNat rf.statePull + 4 ∧
-      (∀ cell : RamCell, MemoryMsg.locOf m = MemLoc.ram cell →
-        view.commit.memWrite = none)) ∨
-    (view.commit.writesReg = true ∧ MemoryMsg.isU64 m ∧
-      (∃ index : BitVec 5, MemoryMsg.locOf m = MemLoc.reg index ∧
-        (index.toNat : ZMod p) = view.adapter.op_a) ∧
-      m.value = view.rdWrite ∧
-      MemoryMsg.timeNat m = StateMsg.timeNat rf.statePull + 4) ∨
-    (view.commit.writesReg = false ∧
-      ∃ mp ∈ rf.memPulls, (∃ index : BitVec 5, MemoryMsg.locOf m = MemLoc.reg index) ∧
-        MemoryMsg.locOf m = MemoryMsg.locOf mp.1 ∧ m.value = mp.1.value ∧
-        MemoryMsg.timeNat m = StateMsg.timeNat rf.statePull + 4) ∨
-    (view.commit.writesReg = false ∧ MemoryMsg.isU64 m ∧
-      MemoryMsg.locOf m = MemLoc.reg 0#5 ∧ Word.toBitVec64 m.value = 0 ∧
-      MemoryMsg.timeNat m = StateMsg.timeNat rf.statePull + 4) ∨
-    (∃ cell : RamCell, MemoryMsg.isU64 m ∧ MemoryMsg.locOf m = MemLoc.ram cell ∧
-      MemoryMsg.timeNat m = StateMsg.timeNat rf.statePull + 1 ∧
-      ∀ {program : GuestProgram} {s s' : SailState},
-        RowEffect program view s s' → MemoryPullsBound rf s →
-          locContent s' (MemLoc.ram cell) = some (Word.toBitVec64 m.value))
-  /-- Every push carries a well-formed 24-bit access timestamp — the `MemoryMsg.ClkBound` half of
-  the memory channel's `Guarantees`, and the timestamp conjunct of the pushed record's
-  `LocalMemTruth`.  Its producer reads it off the row's own `CPUState` clock byte bounds: every push
-  sits at `clk_low + δ` with `δ ≤ 4`, so `Channels.MemoryMsg.clkBound_of_cpuState_bounds` applies.
-  It is *not* derivable from `push_classified`: that arm only relates a push's decoded ℕ time to the
-  window start, which says nothing about the raw field limb the channel constrains. -/
-  push_clkBound : ∀ m ∈ rf.memPushes, Channels.MemoryMsg.ClkBound m
-  /-- The row preserves the value of a RAM cell whenever every push to that cell agrees with the
-  incoming value.  For a non-store this follows from `RowEffect.mem`'s frame branch.  For a store,
-  the written cell is discharged by its fifth-arm full-cell update theorem and every other
-  canonical cell by disjointness of aligned 8-byte cells. -/
-  ram_frame : ∀ {program : GuestProgram} {s s' : SailState},
-    RowEffect program view s s' → MemoryPullsBound rf s →
-      ∀ (cell : RamCell) (v : Word (ZMod p)),
-        (∀ m ∈ rf.memPushes, MemoryMsg.locOf m = MemLoc.ram cell → m.value = v) →
-        locContent s (MemLoc.ram cell) = some (Word.toBitVec64 v) →
-        locContent s' (MemLoc.ram cell) = some (Word.toBitVec64 v)
-
-/-! ## Firing the payload at the pulled state -/
-
-omit [Fact p.Prime] [Fact (2 ^ 17 < p)] in
-/-- RAM words are untouched by a pointwise memory frame. -/
-theorem locContent_ram_congr {s s' : SailState}
-    (frame : ∀ a : ℕ, s'.mem.get? a = s.mem.get? a) (cell : RamCell) :
-    locContent s' (MemLoc.ram cell) = locContent s (MemLoc.ram cell) := by
-  simp only [locContent, ramWord64?, frame]
-
-/-! ## The R-type reader-shape wiring
-
-Everything below is the first reader-shape batch: the field → ℕ decoding of the intra-row effect
-slots (`+ 2` / `+ 3` / `+ 4` / `+ 8`, from the CPUState clock byte bounds), the canonical R-type
-Memory message shapes, and `rowWiring_rtype` — the whole `RowWiring` bundle from those numeric
-facts.  The i-type/load/store shapes are later batches. -/
-
 section RType
 
 variable [Fact (2 ^ 25 < p)]
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The two CPUState byte bounds decode any small field clock increment as an exact ℕ increment —
-the `+ 2`/`+ 3`/`+ 4` effect-slot generalization of
-`TimeExtraction.clkNat_add_eight_of_cpuState_bounds`. -/
-theorem clkNat_add_delta_of_cpuState_bounds (clkHigh clk0 clk1 delta : ZMod p) (k : ℕ)
-    (hdelta : delta.val = k) (hk : k ≤ 8)
-    (clk0Bound : ((clk0 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13)
-    (clk1Bound : clk1.val < 2 ^ 8) :
-    clkNat clkHigh (clk0 + clk1 * 65536 + delta) =
-      clkNat clkHigh (clk0 + clk1 * 65536) + k := by
-  let scaled := (clk0 - 1) * (8 : ZMod p)⁻¹
-  have eightNe : (8 : ZMod p) ≠ 0 := val_8_ne_zero
-  have scaledBound : scaled.val < 2 ^ 13 := clk0Bound
-  have reconstruct : scaled * 8 + 1 = clk0 := by
-    dsimp only [scaled]
-    rw [mul_assoc, inv_mul_cancel₀ eightNe, mul_one]
-    ring_nf
-  have scaledMulLt : scaled.val * (8 : ZMod p).val < p := by
-    rw [val_8_zmod_p]
-    have := Fact.out (p := 2 ^ 25 < p)
-    omega
-  have scaledMulVal : (scaled * 8).val = scaled.val * 8 := by
-    rw [ZMod.val_mul_of_lt scaledMulLt, val_8_zmod_p]
-  have clk0AddLt : (scaled * 8).val + (1 : ZMod p).val < p := by
-    rw [scaledMulVal, ZMod.val_one]
-    have := Fact.out (p := 2 ^ 25 < p)
-    omega
-  have clk0Val : clk0.val = scaled.val * 8 + 1 := by
-    calc
-      clk0.val = (scaled * 8 + 1).val := congrArg ZMod.val reconstruct.symm
-      _ = (scaled * 8).val + (1 : ZMod p).val := ZMod.val_add_of_lt clk0AddLt
-      _ = scaled.val * 8 + 1 := by rw [scaledMulVal, ZMod.val_one]
-  have highLimbMulLt : clk1.val * (65536 : ZMod p).val < p := by
-    rw [val_65536_zmod_p]
-    have := Fact.out (p := 2 ^ 25 < p)
-    omega
-  have highLimbVal : (clk1 * 65536).val = clk1.val * 65536 := by
-    rw [ZMod.val_mul_of_lt highLimbMulLt, val_65536_zmod_p]
-  have lowAddLt : clk0.val + (clk1 * 65536).val < p := by
-    rw [clk0Val, highLimbVal]
-    have := Fact.out (p := 2 ^ 25 < p)
-    omega
-  have lowVal : (clk0 + clk1 * 65536).val = clk0.val + clk1.val * 65536 := by
-    rw [ZMod.val_add_of_lt lowAddLt, highLimbVal]
-  have incrementAddLt : (clk0 + clk1 * 65536).val + delta.val < p := by
-    rw [lowVal, clk0Val, hdelta]
-    have := Fact.out (p := 2 ^ 25 < p)
-    omega
-  have incrementedVal : (clk0 + clk1 * 65536 + delta).val =
-      (clk0 + clk1 * 65536).val + k := by
-    rw [ZMod.val_add_of_lt incrementAddLt, hdelta]
-  simp only [clkNat, incrementedVal]
-  omega
-
-/-- The two CPUState clock byte bounds, bound to a row view's committed state block. -/
-structure ViewClockBounds (view : Trace.RowView (ZMod p)) : Prop where
-  clk0 : ((view.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13
-  clk1 : view.state.clk_16_24.val < 2 ^ 8
-
-/-- A retained `CPUState` reader plus the finished Byte guarantees bound the completed chip's view
-clock limbs — the raw-bounds companion of `circuitStateTimeStep_of_cpuStateContract`, feeding the
-`+ 2`/`+ 3`/`+ 4` effect-slot decodes that the eight-tick theorem does not expose. -/
-theorem viewClockBounds_of_cpuStateContract {Input Output : TypeMap}
-    [ProvableType Input] [ProvableType Output]
-    (circuit : GeneralFormalCircuit (ZMod p) Input Output)
-    (generation : WitnessGeneration.Generation (ZMod p) Input)
-    (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p))
-    (contract : CircuitCPUStateTimeContract circuit view)
-    (data : ProverData (ZMod p)) (physical : Array (ZMod p))
-    (guarantees : ({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).operations.ChannelGuarantees
-      Channels.byteChannel.toRaw (Environment.fromArray physical data))
-    (real : (view (({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowInput (Environment.fromArray physical data))
-      (({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowOutput (Environment.fromArray physical data))).is_real
-        = 1) :
-    ViewClockBounds (view
-      (({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowInput (Environment.fromArray physical data))
-      (({ circuit := circuit, Assumptions := (circuit).Assumptions, generation } : Component (ZMod p)).rowOutput (Environment.fromArray physical data))) := by
-  unfold CircuitCPUStateTimeContract at contract
-  dsimp only at contract
-  obtain ⟨cpuOffset, cpuInput, cpuMem, binding⟩ := contract
-  set component : Component (ZMod p) := { circuit := circuit, Assumptions := (circuit).Assumptions, generation } with hcomponent
-  set env := Environment.fromArray physical data with henv
-  have rowGuarantees : component.rowOperations.ChannelGuarantees Channels.byteChannel.toRaw env :=
-    (Component.channelGuarantees_iff env Channels.byteChannel.toRaw).mp guarantees
-  have cpuGuarantees := channelGuarantees_subcircuit_of_mem Channels.byteChannel.toRaw env
-    component.rowOperations
-    ((Readers.CPUState.circuit (p := p)).toSubcircuit cpuOffset cpuInput) cpuMem rowGuarantees
-  have inputEq : Eval.eval env (varFromOffset Input 0) = component.rowInput env :=
-    eval_varFromOffset_valueFromOffset Input 0 env
-  have outputEq : Eval.eval env (circuit.output (varFromOffset Input 0) (size Input)) =
-      component.rowOutput env := by
-    simp only [component, Component.rowOutput, circuit_norm]
-  have bound := binding env
-  rw [inputEq, outputEq] at bound
-  have cpuReal : Expression.eval env cpuInput.is_real = 1 := bound.real_eq.trans real
-  obtain ⟨clk0Bound, clk1Bound⟩ :=
-    Readers.CPUState.bounds_of_byteGuarantees cpuInput cpuOffset env cpuGuarantees cpuReal
-  constructor
-  · rw [← bound.clk0_eq]
-    exact clk0Bound
-  · rw [← bound.clk1_eq]
-    exact clk1Bound
-
-/-! ### The canonical R-type Memory message shapes -/
-
-omit [Fact (2 ^ 17 < p)] in
-/-- `(3 : ZMod p)` decodes as the natural number 3 (the op_b read-back effect slot). -/
-lemma val_3_zmod_p : (3 : ZMod p).val = 3 := by
-  have : (2 ^ 25 : ℕ) < p := Fact.out
-  exact ZMod.val_natCast_of_lt (show (3 : ℕ) < p by omega)
-
-omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-/-- The read-prior pull message an R-type register slot consumes. -/
-@[expose] def rtypePriorMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
-    (access : Circuits.Types.RegisterAccessCols (ZMod p)) : MemoryMsg (ZMod p) :=
-  ⟨view.state.clk_high, access.access_timestamp.prev_low, index, 0, 0, access.prev_value⟩
-
-omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-/-- The read-back push message an R-type register slot produces at effect offset `delta`. -/
-@[expose] def rtypeReadBackMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
-    (access : Circuits.Types.RegisterAccessCols (ZMod p)) (delta : ZMod p) : MemoryMsg (ZMod p) :=
-  ⟨view.state.clk_high, view.state.clk_0_16 + view.state.clk_16_24 * 65536 + delta,
-   index, 0, 0, access.prev_value⟩
-
-omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
-/-- The committed `op_a` register-write push message at the `+ 4` effect slot. -/
-@[expose] def rtypeWriteMessage (view : Trace.RowView (ZMod p)) : MemoryMsg (ZMod p) :=
-  ⟨view.state.clk_high, view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4,
-   view.adapter.op_a, 0, 0, view.rdWrite⟩
-
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- A read-prior pull's low clock is the pulled record's timestamp `prev_low` — a `rfl` unfolding of
-the message projection, so a decoded-row goal can be rewritten to the symbolic operand spelling before
-crossing to the reader `Spec` (avoiding the `.clk_low`-of-message whnf blowup on the decoded view). -/
-theorem clk_low_rtypePriorMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
-    (access : Circuits.Types.RegisterAccessCols (ZMod p)) :
-    (rtypePriorMessage view index access).clk_low = access.access_timestamp.prev_low := rfl
-
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- A read-back push's low clock is the window start plus its effect offset — the symbolic spelling. -/
-theorem clk_low_rtypeReadBackMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)
-    (access : Circuits.Types.RegisterAccessCols (ZMod p)) (delta : ZMod p) :
-    (rtypeReadBackMessage view index access delta).clk_low
-      = view.state.clk_0_16 + view.state.clk_16_24 * 65536 + delta := rfl
-
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- The op_a write push's low clock is the window start plus four — the symbolic spelling. -/
-theorem clk_low_rtypeWriteMessage (view : Trace.RowView (ZMod p)) :
-    (rtypeWriteMessage view).clk_low
-      = view.state.clk_0_16 + view.state.clk_16_24 * 65536 + 4 := rfl
-
-omit [Fact (2 ^ 17 < p)] in
-/-- A read-back push's decoded time is the window start plus its effect offset. -/
-theorem timeNat_rtypeReadBackMessage {view : Trace.RowView (ZMod p)}
-    (bounds : ViewClockBounds view) (index : ZMod p)
-    (access : Circuits.Types.RegisterAccessCols (ZMod p)) {delta : ZMod p} {k : ℕ}
-    (hdelta : delta.val = k) (hk : k ≤ 8) :
-    MemoryMsg.timeNat (rtypeReadBackMessage view index access delta) =
-      StateMsg.timeNat (statePullOfView view) + k :=
-  clkNat_add_delta_of_cpuState_bounds _ _ _ _ k hdelta hk bounds.clk0 bounds.clk1
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The `op_a` write push's decoded time is the window start plus four. -/
-theorem timeNat_rtypeWriteMessage {view : Trace.RowView (ZMod p)}
-    (bounds : ViewClockBounds view) :
-    MemoryMsg.timeNat (rtypeWriteMessage view) =
-      StateMsg.timeNat (statePullOfView view) + 4 :=
-  clkNat_add_delta_of_cpuState_bounds _ _ _ _ 4 val_4_zmod_p (by omega) bounds.clk0 bounds.clk1
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The view's state push decodes exactly eight ticks after its state pull. -/
-theorem timeNat_statePushOfView_eight {view : Trace.RowView (ZMod p)}
-    (bounds : ViewClockBounds view) :
-    StateMsg.timeNat (statePushOfView view) = StateMsg.timeNat (statePullOfView view) + 8 :=
-  clkNat_add_delta_of_cpuState_bounds _ _ _ _ 8 val_8_zmod_p (le_refl 8) bounds.clk0 bounds.clk1
-
-omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
-/-- A register index below 32 round-trips through its canonical five-bit encoding. -/
-private theorem registerIndexCast (x : ZMod p) (bound : x.val < 32) :
-    ((BitVec.ofNat 5 x.val).toNat : ZMod p) = x := by
-  rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (show x.val < 2 ^ 5 by omega)]
-  exact ZMod.natCast_zmod_val _
 
 omit [Fact (2 ^ 25 < p)] in
 /-- The Memory key of a read-prior pull is the canonical register location of its index. -/
@@ -425,7 +65,7 @@ local macro "threeElementCases " h:ident ", " listEq:term : tactic => do
 
 /-! ### The R-type wiring bundle -/
 
-/-- **The R-type reader-shape wiring** (SP-2's `rowWiring_rtype`): for any row whose semantic bus
+/-- **The R-type reader-shape wiring**: for any row whose semantic bus
 record has the canonical R-type shape — three read-prior pulls at the window start, two read-backs
 at `+ 3`/`+ 2`, and the `op_a` write at `+ 4` — the whole `RowWiring` bundle follows from the
 CPUState clock byte bounds, the reader's `op_a < 32` decode bound, and the write value's range
@@ -488,38 +128,19 @@ private theorem rowWiring_rtype {view : Trace.RowView (ZMod p)} {rf : Semantics.
   push_classified := by
     intro m hm
     threeElementCases hm, pushes_eq
-    · -- the op_b read-back at `+ 3`
-      left
-      refine ⟨(rtypePriorMessage view (view.adapter.op_b[0]) view.adapter.op_b_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.readBack bounds statePull_eq val_3_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega), ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega), ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
-    · -- the op_c read-back at `+ 2`
-      left
-      refine ⟨(rtypePriorMessage view (view.adapter.op_c[0]) view.adapter.op_c_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.readBack bounds statePull_eq val_2_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_2_zmod_p (by omega), ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_2_zmod_p (by omega), ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
-    · -- the op_a write at `+ 4` (the middle arm: this is a register-writing R-type row)
-      refine Or.inr (Or.inl ?_)
-      have hidx := registerIndexCast _ opa_lt
-      refine ⟨by rw [commit_eq]; rfl, write_isU64, ?_, rfl, ?_⟩
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val, locOf_rtypeWriteMessage view opa_lt, hidx⟩
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
+    · exact ClassifiedPush.write bounds statePull_eq (by rw [commit_eq]; rfl) opa_lt write_isU64
   push_clkBound := by
     intro m hm
     -- each push sits at `clk_0_16 + clk_16_24 * 65536 + δ` with `δ ∈ {3, 2, 4}`
@@ -595,41 +216,18 @@ theorem rowWiring_immutableRtype {view : Trace.RowView (ZMod p)}
   push_classified := by
     intro message messageMem
     threeElementCases messageMem, pushes_eq
-    · refine Or.inr (Or.inr (Or.inl ?_))
-      refine ⟨by rw [commit_eq]; rfl,
-        (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory,
-          StateMsg.timeNat rf.statePull), ?_, ?_, rfl, rfl, ?_⟩
-      · rw [pulls_eq]
-        exact List.mem_cons_self
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val,
-          locOf_rtypeReadBackMessage view _ view.adapter.op_a_memory 4 opa_lt⟩
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_4_zmod_p (by omega),
-          ← statePull_eq]
-    · left
-      refine ⟨(rtypePriorMessage view view.adapter.op_b[0] view.adapter.op_b_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.preserveA bounds statePull_eq (by rw [commit_eq]; rfl) opa_lt ?_
+      rw [pulls_eq]
+      exact List.mem_cons_self
+    · refine ClassifiedPush.readBack bounds statePull_eq val_3_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ List.mem_cons_self
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_3_zmod_p (by omega),
-          ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
-    · left
-      refine ⟨(rtypePriorMessage view view.adapter.op_c[0] view.adapter.op_c_memory,
-        StateMsg.timeNat rf.statePull), ?_, rfl, rfl, ?_, ?_, ?_⟩
+    · refine ClassifiedPush.readBack bounds statePull_eq val_2_zmod_p (by decide) ?_ ?_
       · rw [pulls_eq]
         exact List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_2_zmod_p (by omega),
-          ← statePull_eq]
-        omega
-      · rw [timeNat_rtypeReadBackMessage bounds _ _ val_2_zmod_p (by omega),
-          ← statePull_eq]
-        omega
       · intro _ _
         rw [commit_eq]
         rfl
@@ -647,7 +245,7 @@ theorem rowWiring_immutableRtype {view : Trace.RowView (ZMod p)}
     rw [locContent_ram_congr (heff.mem.1 (by rw [commit_eq]; rfl)) cell]
     exact hcontent
 
-/-! ### The aligned R-type touch carrier (Phase B1) -/
+/-! ### The aligned R-type touch carrier -/
 
 /-- **The aligned R-type touch list** (the `AlignedCarrier` sibling of `rowWiring_rtype`'s wiring):
 the three produced pushes — op_c's read-back at `+ 2`, op_b's at `+ 3`, and the op_a write at `+ 4`
@@ -1214,7 +812,7 @@ theorem addViewOf_state (env : Environment (ZMod p)) :
     (addViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) AddChip.Inputs 0)).state := by
   simp only [addViewOf, AddChip.rowView, addChip_rowOutput_eq, addChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, AddChip.Columns.eval_state, AddChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, AddChip.Columns.eval_state, AddChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar adapter projection of the completed Add view. -/
@@ -1222,7 +820,7 @@ theorem addViewOf_adapter (env : Environment (ZMod p)) :
     (addViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) AddChip.Inputs 0)).adapter.toAdapterView := by
   simp only [addViewOf, AddChip.rowView, addChip_rowOutput_eq, addChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, AddChip.Columns.eval_adapter, AddChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, AddChip.Columns.eval_adapter, AddChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar selector projection of the completed Add view, in the symbolic evaluator spelling. -/
@@ -1240,7 +838,7 @@ theorem addViewOf_rdWrite (env : Environment (ZMod p)) :
       Eval.eval env
         (Vector.mapRange 4 fun i => (var { index := size AddChip.Inputs + i } : Expression (ZMod p))) := by
   simp only [addViewOf, AddChip.rowView, addChip_rowOutput_eq, addChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, AddChip.Columns.eval_add_operation,
+    ProvableStruct.Clean.eval_eq_eval, AddChip.Columns.eval_add_operation,
     Circuits.Types.AddOperation.eval_value]
 
 omit [Fact (2 ^ 25 < p)] in
@@ -1325,34 +923,6 @@ theorem addChip_rtypeMemoryInteractionShape :
 
 /-! ### Consumed/produced lists at an active selector -/
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-/-- An active R-type six-pack consumes exactly its three read-prior messages. -/
-private theorem consumedMessages_rtypeSix (m1 m2 b1 m3 b2 w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 m1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m2,
-       TypedInteraction.pushedIfValue memoryChannel 1 b1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m3,
-       TypedInteraction.pushedIfValue memoryChannel 1 b2,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [m1, m2, m3] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-/-- An active R-type six-pack produces exactly its two read-backs and its write. -/
-private theorem producedMessages_rtypeSix (m1 m2 b1 m3 b2 w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 m1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m2,
-       TypedInteraction.pushedIfValue memoryChannel 1 b1,
-       TypedInteraction.pulledIfValue memoryChannel 1 m3,
-       TypedInteraction.pushedIfValue memoryChannel 1 b2,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [b1, b2, w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- A canonical active R-type six-pack consumes exactly its three prior register records. -/
 theorem consumedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
     (shape : RTypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -1372,7 +942,7 @@ theorem consumedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
   rw [shape decoded data hchip]
   unfold rtypeMemoryInteractions
   rw [real]
-  exact consumedMessages_rtypeSix _ _ _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- A canonical active R-type six-pack produces its two source read-backs and destination write. -/
 theorem producedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
@@ -1391,7 +961,7 @@ theorem producedMemoryMessages_eq_of_rtypeShape {chip : SupportedChip p}
   rw [shape decoded data hchip]
   unfold rtypeMemoryInteractions
   rw [real]
-  exact producedMessages_rtypeSix _ _ _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- The six-pack itself supplies both exact register-source pull witnesses. -/
 theorem registerOperandPullShape_of_rtypeShape {chip : SupportedChip p}
@@ -1439,7 +1009,7 @@ theorem addChip_consumedMemoryMessages_eq (decoded : DecodedInstructionRow p)
          (decoded.toChipRow data).view.adapter.op_c_memory] := by
   unfold DecodedInstructionRow.consumedMemoryMessages
   rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
-  exact consumedMessages_rtypeSix _ _ _ _ _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active decoded Add row's produced Memory messages, in view form. -/
 theorem addChip_producedMemoryMessages_eq (decoded : DecodedInstructionRow p)
@@ -1455,7 +1025,7 @@ theorem addChip_producedMemoryMessages_eq (decoded : DecodedInstructionRow p)
        rtypeWriteMessage (decoded.toChipRow data).view] := by
   unfold DecodedInstructionRow.producedMemoryMessages
   rw [addChip_typedMemoryInteractions_eq decoded data hchip, real]
-  exact producedMessages_rtypeSix _ _ _ _ _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-! ### The remaining wiring inputs from the audited surfaces -/
 
@@ -1712,7 +1282,7 @@ theorem subViewOf_state (env : Environment (ZMod p)) :
     (subViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) SubChip.Inputs 0)).state := by
   simp only [subViewOf, SubChip.rowView, subChip_rowOutput_eq, subChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubChip.Columns.eval_state, SubChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, SubChip.Columns.eval_state, SubChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar adapter projection of the completed Sub view. -/
@@ -1720,7 +1290,7 @@ theorem subViewOf_adapter (env : Environment (ZMod p)) :
     (subViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) SubChip.Inputs 0)).adapter.toAdapterView := by
   simp only [subViewOf, SubChip.rowView, subChip_rowOutput_eq, subChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubChip.Columns.eval_adapter, SubChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, SubChip.Columns.eval_adapter, SubChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar selector projection of the completed Sub view, in the symbolic evaluator spelling. -/
@@ -1738,7 +1308,7 @@ theorem subViewOf_rdWrite (env : Environment (ZMod p)) :
       Eval.eval env
         (Vector.mapRange 4 fun i => (var { index := size SubChip.Inputs + i } : Expression (ZMod p))) := by
   simp only [subViewOf, SubChip.rowView, subChip_rowOutput_eq, subChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubChip.Columns.eval_sub_operation,
+    ProvableStruct.Clean.eval_eq_eval, SubChip.Columns.eval_sub_operation,
     SubOperation.Columns.eval_value]
 
 omit [Fact (2 ^ 25 < p)] in

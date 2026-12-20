@@ -40,7 +40,8 @@ theorem trace_cons_iff (policy : HostPolicy) (program : GuestProgram) (s t : Exe
     (machine policy program).Trace s (label :: rest) t ↔ ∃ mid,
       supervisorStep policy program s label mid ∧ eventEncodedAt program s label ∧
       (machine policy program).Trace mid rest t := by
-  rw [DynSystem.Labeled.Trace.cons_iff]
+  refine (DynSystem.Labeled.Trace.cons_iff (m := machine policy program)
+    (s := s) (t := t) (e := label) (events := rest)).trans ?_
   constructor
   · rintro ⟨d, rfl, tail⟩
     exact ⟨d.target, d.step, d.encoded, tail⟩

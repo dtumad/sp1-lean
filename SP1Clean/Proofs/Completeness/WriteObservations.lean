@@ -1,8 +1,10 @@
-import SP1Clean.Proofs.Completeness.MixedAccessFrontier
+module
+
+public import SP1Clean.Proofs.Completeness.MixedAccessFrontier
 import SP1Clean.FormalModel.ShardPreservation
-import SP1Clean.FormalModel.Contracts.HostRamRead
+public import SP1Clean.FormalModel.Contracts.HostRamRead
 import SP1Clean.Semantics.Execution.ExecutionAccess
-import SP1Clean.Soundness.Grounding.MemoryCell
+public import SP1Clean.Soundness.Grounding.MemoryCell
 
 /-! # Reconstructing released WRITE observations from the genuine execution prefix
 
@@ -12,29 +14,31 @@ prefix state, including for the extra observation of an unaligned empty buffer. 
 use the existing request-indexed reply transcript described in `docs/write-observations.md`.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.WriteObservations
 
 open Semantics Machine FormalModel.Shard
 
 /-- Number of aligned words passed to the released untraced memory-slice accessor. -/
-def wordCount (address length : ℕ) : ℕ := (address % 8 + length + 7) / 8
+@[expose] def wordCount (address length : ℕ) : ℕ := (address % 8 + length + 7) / 8
 
 /-- Canonical word position in the untraced slice. -/
-def cell (address index : ℕ) : RamCell := BitVec.ofNat 61 (address / 8 + index)
+@[expose] def cell (address index : ℕ) : RamCell := BitVec.ofNat 61 (address / 8 + index)
 
 /-- The released `u64::to_le_bytes` stream for a single observed word. -/
-private def bytesOf (word : BitVec 64) : Bytes := (Soundness.wordBytes word).toList
+@[expose] def bytesOf (word : BitVec 64) : Bytes := (Word.toBytes word).toList
 
 /-- Observe every aligned word in order in the complete source state. All reads are proved
 present at an actual WRITE, including bytes beyond the selected payload in its boundary words. -/
-def words (source : SailState) (address length : ℕ) : List (BitVec 64) :=
+@[expose] def words (source : SailState) (address length : ℕ) : List (BitVec 64) :=
   (List.range (wordCount address length)).map fun i => (ramWord64? source (cell address i).baseAddr).getD 0
 
 /-- Reproduce the released flat little-endian slice, dropping head bytes and taking the exact x12 length. -/
-def payload (buffer : List (BitVec 64)) (address length : ℕ) : Bytes :=
+@[expose] def payload (buffer : List (BitVec 64)) (address length : ℕ) : Bytes :=
   ((buffer.flatMap bytesOf).drop (address % 8)).take length
 
-theorem words_length (source : SailState) (address length : ℕ) :
+private theorem words_length (source : SailState) (address length : ℕ) :
     (words source address length).length = wordCount address length := by simp [words]
 
 /-- An unaligned zero-length request still observes one full word and returns no bytes. -/
@@ -66,7 +70,7 @@ private theorem stream_length (buffer : List (BitVec 64)) :
     omega
 
 private theorem stream_byte (buffer : List (BitVec 64)) {i : ℕ} (inside : i < buffer.length) (slot : Fin 8) :
-    (buffer.flatMap bytesOf)[i * 8 + slot.val]? = some (Soundness.wordBytes buffer[i])[slot.val] := by
+    (buffer.flatMap bytesOf)[i * 8 + slot.val]? = some (Word.toBytes buffer[i])[slot.val] := by
   induction buffer generalizing i with
   | nil => simp at inside
   | cons word tail ih =>
@@ -92,7 +96,7 @@ theorem payload_length {buffer : List (BitVec 64)} {address length : Nat} (count
 theorem payload_byte {buffer : List (BitVec 64)} {address length index lane pos : Nat}
     (word : index < buffer.length) (byte : lane < 8) (used : pos < length)
     (coord : address%8+pos = index*8+lane) :
-    (payload buffer address length)[pos]? = some (Soundness.wordBytes buffer[index])[lane] := by
+    (payload buffer address length)[pos]? = some (Word.toBytes buffer[index])[lane] := by
   unfold payload
   rw [List.getElem?_take_of_lt used,List.getElem?_drop,coord]
   exact stream_byte buffer word ⟨lane,byte⟩
@@ -160,7 +164,7 @@ theorem frontier_frame {call : CoreSyscallEvent} (code : call.rawCode = SyscallK
     simp [syscallFrontier, code, show SyscallKind.write.code ≠ SyscallKind.hintRead.code by decide]
 
 /-- Read x12 and the complete aligned slice using the canonical register/RAM location reader. -/
-def readFrom? (source : LocationValues) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) := do
+@[expose] def readFrom? (source : LocationValues) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) := do
   if call.rawCode ≠ SyscallKind.write.code then none else
   let length ← source (.reg 12)
   if 2 ^ 16 ≤ call.arg2.toNat ∧ call.arg2.toNat + length.toNat ≤ 2 ^ 48 then
@@ -171,7 +175,7 @@ def readFrom? (source : LocationValues) (call : CoreSyscallEvent) : Option (BitV
 
 /-- Recover x12 and the untraced word slice from a genuine replay state. This procedure
 fails if any observed word is missing, including an unselected part of a boundary word. -/
-def read? (source : SailState) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) :=
+@[expose] def read? (source : SailState) (call : CoreSyscallEvent) : Option (BitVec 64 × List (BitVec 64)) :=
   readFrom? (locContent source) call
 
 private theorem map_words_iff {source : SailState} {address length : ℕ} {buffer : List (BitVec 64)} :
@@ -220,7 +224,7 @@ theorem read?_eq_some_iff {source : SailState} {call : CoreSyscallEvent} {length
 
 /-- Consequences of direct hint and hook dispatch. The hook clause consumes precisely one
 authenticated request/reply pair from the declared host input and preserves reply order. -/
-def HintEffects (before after : HostState) (descriptor : BitVec 64) (bytes : Bytes) : Prop :=
+@[expose] def HintEffects (before after : HostState) (descriptor : BitVec 64) (bytes : Bytes) : Prop :=
   (descriptor.setWidth 32 = 14 → after = {before with io := before.io.writeHint bytes}) ∧
     (descriptor.setWidth 32 ∈ hookDescriptors →
       ∃ returned rest, before.replies = ⟨⟨descriptor.setWidth 32, bytes⟩, returned⟩ :: rest ∧

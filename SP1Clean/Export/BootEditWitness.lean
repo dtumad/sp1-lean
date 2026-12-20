@@ -1,9 +1,12 @@
+module
+
 import SP1Clean.Export.BootEditCapacity
-import SP1Clean.Export.BootAdvice
-import SP1Clean.Export.BootChangeZero
-import SP1Clean.FormalModel.BootEditFrame
-import SP1Clean.Export.BootHeader
+public import SP1Clean.Export.BootAdvice
+public import SP1Clean.Export.BootChangeZero
+public import SP1Clean.FormalModel.BootEditFrame
+public import SP1Clean.Export.BootHeader
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
+public import SP1Clean.Export.BootSlotCapacity
 
 /-! # Packed boot submissions with one memory opening
 
@@ -12,11 +15,14 @@ control and host state has no other copy of either memory. The physical table
 vector is unchanged. Both public sizes are known before the run.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Semantics Machine FormalModel BootClaim
 open NativeShard.SpatialReads.Payload
 
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] assembly
 
 /-- Public capacities for physical rows, edits and private streams. -/
@@ -30,7 +36,7 @@ structure Layout where
 
 /-- Public bounds for using the shared queue, stream and RAM opening.
 They concern representation alone. Tighter layouts may reject some executions. -/
-def Layout.Safe (l : Layout) (c : BootClaim) : Prop :=
+@[expose] def Layout.Safe (l : Layout) (c : BootClaim) : Prop :=
   l.advice.queue ≤ c.limits.boundaryBytes ∧ l.advice.output ≤ c.limits.boundaryBytes ∧
     c.limits.boundaryBytes + l.advice.queue + l.tables[87] < SP1Prime ∧
     l.advice.queue + l.tables[108] < SP1Prime ∧ l.tables[110] ≤ 2^27 ∧
@@ -41,7 +47,7 @@ instance (l : Layout) (c : BootClaim) : Decidable (l.Safe c) := by
   infer_instance
 
 /-- Each queue and output also fits inside the complete boundary byte budget. -/
-def releaseLayout (c : BootClaim) : Layout :=
+@[expose] def releaseLayout (c : BootClaim) : Layout :=
   ⟨releaseSlotBudget c, (BootProviders.releaseCapacity c).words,
     ⟨min (c.limits.liveHints + c.limits.liveHintBytes) c.limits.boundaryBytes,
       min c.limits.outputBytes c.limits.boundaryBytes⟩⟩
@@ -60,29 +66,29 @@ theorem releaseLayout_safe (c : BootClaim) (preset : c.limits.LE InstalledAssemb
 /-- The complete assignment. Only `edits` carries final memory advice. -/
 structure EditWitness (c : BootClaim) (layout : Layout) where
   /-- Source suffix, endpoint streams and control data in bounded fields. -/
-  advice : Advice layout.advice c.publicInputs.replies.length Fp
+  advice : Advice layout.advice c.publicInputs.replies.length SP1Field
   /-- Shared by the endpoint decoder and the verifier's final-memory ports. -/
-  edits : FinalMemoryChange.Opening layout.words Fp
+  edits : FinalMemoryChange.Opening layout.words SP1Field
   /-- Every physical row and its private occupancy bit. -/
-  cells : Vector Fp (cellCount c layout.tables)
+  cells : Vector SP1Field (cellCount c layout.tables)
 
 variable {c : BootClaim} {layout : Layout}
 
 /-- The suffix belongs to the actual opening, including any unread entries. -/
-def EditWitness.hints (w : EditWitness c layout) : List Bytes :=
+@[expose] def EditWitness.hints (w : EditWitness c layout) : List Bytes :=
   Gadgets.ByteChunks.opened w.advice.source
 
 /-- Decode the target's non-memory controls without a second host transcript. -/
-def EditWitness.endpoint (w : EditWitness c layout) : EndpointData c := w.advice.endpoint c
+@[expose] def EditWitness.endpoint (w : EditWitness c layout) : EndpointData c := w.advice.endpoint c
 
 /-- Reconstruct the complete private provider boundary from the submitted fields. -/
-def EditWitness.packed (w : EditWitness c layout) : SlotWitness c layout.tables :=
+@[expose] def EditWitness.packed (w : EditWitness c layout) : SlotWitness c layout.tables :=
   ⟨w.hints, w.endpoint.opening haltPc (endpointClock w.cells.toArray)
     (BootChangeCheck.entries w.edits), w.cells⟩
 
 /-- Reconstruct the required header using the parked HALT PC and the terminal
 clock read from the table assignment. No queue or host observation enters here. -/
-def bootHeader (c : BootClaim) (cells : Array Fp) : SP1PublicIO Fp :=
+@[expose] def bootHeader (c : BootClaim) (cells : Array SP1Field) : SP1PublicIO SP1Field :=
   SP1StateBoundary.ofEndpoints (c.boot []).clock (c.boot []).pc (endpointClock cells) haltPc
     c.exitCode.toNat c.commitments
 
@@ -118,12 +124,12 @@ theorem source_memory (c : BootClaim) (hs : List Bytes) :
 
 /-- Extra controls outside the two final memory banks. The zero-register check
 and the host assertion use the same fields that will be decoded into the target. -/
-def EditWitness.Controls (w : EditWitness c layout) : Prop :=
+@[expose] def EditWitness.Controls (w : EditWitness c layout) : Prop :=
   (BootChangeZero.circuit layout.words).Spec w.edits ∧
   (Advice.circuit layout.advice c.publicInputs.replies.length).Spec w.advice
 
 /-- The native checker validates the sparse patch before decoding the target. -/
-def EditWitness.Valid (w : EditWitness c layout) : Prop :=
+@[expose] def EditWitness.Valid (w : EditWitness c layout) : Prop :=
   BootChangeCheck.Accepts c.image.memorySnapshot w.edits ∧ w.Controls
 
 /-- Every checked assignment determines the endpoint memory. No independent
@@ -134,7 +140,7 @@ theorem EditWitness.memory (w : EditWitness c layout) (ok : w.Valid) :
   w.endpoint.snapshot_memory _ _ _ (BootChangeZero.valid c.image.memorySnapshot_realizes.valid ok.1 ok.2.1)
 
 /-- Execute the structural checks directly on the submitted fields. -/
-def EditWitness.check (w : EditWitness c layout) : Bool :=
+@[expose] def EditWitness.check (w : EditWitness c layout) : Bool :=
   BootChangeCheck.check c.image.memorySnapshot w.edits &&
     decide ((c.image.memorySnapshot.applyPatch (BootChangeCheck.entries w.edits)).registers[0] = 0) &&
     w.advice.check c && w.packed.check
@@ -148,7 +154,7 @@ theorem EditWitness.check_iff (w : EditWitness c layout) :
 
 /-- Pack the temporary interpreter output before discarding it. Neither the
 interpreter snapshot nor a second GPR vector enters the submission. -/
-def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
+@[expose] def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
     Option (EditWitness c layout) :=
   if layout.words < SP1Prime ∧ Advice.Fits layout.advice w.hints (EndpointData.ofOpening c w.endpoint) then
     if fit : SlotEnsemble.Fits w.rows (capacities (context c w.hints (w.endpoint.snapshot c)) layout.tables) then
@@ -160,7 +166,7 @@ def packEdits? (layout : Layout) (t : ExecutionSnapshot) (w : OpenedWitness c) :
   else none
 
 /-- One run of the boot interpreter and one invocation of the row compiler. -/
-def compileEdits? (c : BootClaim) (layout : Layout) (hs : List Bytes) : Option (EditWitness c layout) :=
+@[expose] def compileEdits? (c : BootClaim) (layout : Layout) (hs : List Bytes) : Option (EditWitness c layout) :=
   (compileTrace? c hs).bind fun (t, w) => packEdits? layout t w
 
 -- Requests are exactly the supplied reply prefix. The two lists cannot be

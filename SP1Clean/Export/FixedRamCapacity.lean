@@ -1,4 +1,6 @@
-import SP1Clean.Export.InstalledHintAssembly
+module
+
+public import SP1Clean.Export.InstalledHintAssembly
 import SP1Clean.Soundness.ResourceFootprint
 
 /-! # Required capacity of the installed verifier-fixed RAM membership provider
@@ -6,6 +8,10 @@ import SP1Clean.Soundness.ResourceFootprint
 Every retained interval and every padded row emits a membership occurrence on the target RAM
 channel. Its physical height is fixed by the public snapshot, even for a shard with no events.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.InitialMemoryLookup
 open Semantics
@@ -136,7 +142,7 @@ private def targetRamSlot (context : Context) :
 
 /-- Every accepted raw statement already limits the actual byte changes of the supplied target RAM by its
 fixed provider alone. The bound is independent of event count, multiplicities and public ceilings. -/
-theorem target_ram_changes_of_statement (context : Context) {header : SP1PublicIO Fp} {heights : List ℕ}
+theorem target_ram_changes_of_statement (context : Context) {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     (context.target.sail.memory.changePoints NativeLayout.sailMemory.upper).card < 2 ^ 30 := by
   obtain ⟨fit, witness, _, heightEq, _, _⟩ := accepted
@@ -167,7 +173,7 @@ theorem target_ram_changes_of_statement (context : Context) {header : SP1PublicI
 through the current installed representation. -/
 theorem not_statement_of_target_ram_changes (context : Context)
     (large : 2 ^ 30 ≤ (context.target.sail.memory.changePoints NativeLayout.sailMemory.upper).card)
-    (header : SP1PublicIO Fp) (heights : List ℕ) : ¬ (assembly context).Statement .logUp header heights :=
+    (header : SP1PublicIO SP1Field) (heights : List ℕ) : ¬ (assembly context).Statement .logUp header heights :=
   fun accepted => (Nat.not_lt_of_ge large) (target_ram_changes_of_statement context accepted)
 
 end SP1Clean.Export.InstalledAssembly

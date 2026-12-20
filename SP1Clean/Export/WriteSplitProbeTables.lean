@@ -1,5 +1,7 @@
-import SP1Clean.Export.WritePointRouting
-import SP1Clean.Proofs.Completeness.WriteQuietReceiptBalance
+module
+
+public import SP1Clean.Export.WritePointRouting
+public import SP1Clean.Proofs.Completeness.WriteQuietReceiptBalance
 import SP1Clean.Proofs.Completeness.WriteProbeBatchLedger
 
 /-! # One WRITE probe table funded by temporal and interval sources
@@ -9,14 +11,16 @@ pads the actual number of x12 and buffer reads once. Every version has its oppos
 and every projected read retains its key, clock, value and multiplicity at the packet boundary.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedSourceTables
 
 open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard
 open WriteBuffer WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
-private theorem joint_versions (ls rs : Table F) (left right : List (Inputs F)) (data : ProverData F) (hl hr hj)
+private theorem joint_versions (ls rs : Table SP1Field) (left right : List (Inputs SP1Field)) (data : ProverData SP1Field) (hl hr hj)
     (paidLeft : LogUpBalanced (ls.interactionsWith versionChannel.toRaw ++
       (WriteProbe.table left data hl).interactionsWith versionChannel.toRaw))
     (paidRight : LogUpBalanced (rs.interactionsWith versionChannel.toRaw ++
@@ -39,7 +43,7 @@ theorem split_probe_tables {image : ProgramImage} {source target : ExecutionSnap
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events mixed
     let touched := QuietWordIntervals.touchedCells stream
     let batch := packetRows (p := SP1Prime) events packets
@@ -77,7 +81,7 @@ theorem split_probe_tables {image : ProgramImage} {source target : ExecutionSnap
     rw [length]
     exact readDemand_height (p := SP1Prime) run.1.1.2 collected ticks (run.1.2.2.1 .readBytes)
   have hj := small.trans (by decide : 2^28 ≤ UInt64.size)
-  have honest (q : Inputs F) (present : q ∈ point ++ quiet) : WriteProbe.ProverAssumptions q := by
+  have honest (q : Inputs SP1Field) (present : q ∈ point ++ quiet) : WriteProbe.ProverAssumptions q := by
     rcases List.mem_append.mp present with temporal | spatial
     · exact (Counted.route?_spec physical _ route).1 q temporal
     · obtain ⟨o,used,probe⟩ := List.mem_flatMap.mp spatial

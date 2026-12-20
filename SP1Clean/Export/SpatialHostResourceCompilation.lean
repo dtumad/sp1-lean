@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialHostResourceBounds
-import SP1Clean.Proofs.Completeness.CumulativeHostTables
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.SpatialHostResourceBounds
+public import SP1Clean.Proofs.Completeness.CumulativeHostTables
+public import SP1Clean.Export.CheckedLedger
 
 /-! # Compiling both host charges on the 121 authentic spatial source tables
 
@@ -9,9 +11,12 @@ demand table is padded once, and Clean rebinds both resource tables to the same 
 data as every original slot.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget WitnessGeneration
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context) (w : EnsembleWitness (base ctx))
 
@@ -42,7 +47,7 @@ theorem CompilerInputs.of_rows {ctx : InstalledAssembly.Context} {w other : Ense
   exact ⟨r ▸ h.readHeight,k ▸ h.hintHeight,r ▸ h.readLimbs,k ▸ h.hintLimbs,r ▸ h.readWidth,k ▸ h.hintWidth,r ▸ h.readLimit,k ▸ h.hintLimit⟩
 
 /-- The usual combined, power-of-two demand height on active receipts from both actual source tables. -/
-def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
+@[expose] def additionHeight : ℕ := demandHeight ((sourceStamps (readWork ctx w)).length + (sourceStamps (hintWork ctx w)).length)
 
 theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 2^17 := by
   have bound (xs : List (Source SP1Prime)) : (sourceStamps xs).length ≤ xs.length := (List.length_map ..).le.trans (List.length_filter_le ..)
@@ -50,13 +55,24 @@ theorem additionHeight_le (h : CompilerInputs ctx w) : additionHeight ctx w ≤ 
   have b := (bound _).trans h.hintHeight
   exact demandHeight_le_pow (by omega)
 
-private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table F) :=
+private def suffixAtHeight (fit : additionHeight ctx w ≤ UInt64.size) : List (Table SP1Field) :=
   [hostAdditionTable (names ctx) (sourceStamps (readWork ctx w)) (sourceStamps (hintWork ctx w)) w.data fit,
    terminalTable (names ctx) (limits ctx) #v[activeReads (readWork ctx w),activeReads (hintWork ctx w)] (by decide) w.data]
 
 /-- Canonical arithmetic rows from the installed source inventory. -/
-def suffix (h : CompilerInputs ctx w) : List (Table F) :=
+def suffix (h : CompilerInputs ctx w) : List (Table SP1Field) :=
   suffixAtHeight ctx w ((additionHeight_le ctx w h).trans (by decide))
+
+/-- The first new table has precisely the padded height of the source additions. -/
+theorem suffix_addition_height (h : CompilerInputs ctx w) :
+    ((suffix ctx w h).map Table.length)[0]? = some (additionHeight ctx w) := by
+  let reads := CumulativeBudget.sourceStamps (readWork ctx w)
+  let writes := CumulativeBudget.sourceStamps (hintWork ctx w)
+  refine congrArg some ?_
+  exact (Table.ofInputs_length (CumulativeBudget.additionComponent (p := SP1Prime) (names ctx))
+    (CumulativeBudget.hostAdditionRows reads writes) w.data
+    ((CumulativeBudget.hostAdditionRows_length reads writes).trans_le ((additionHeight_le ctx w h).trans (by decide)))
+    (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
 
 private theorem suffix_components (h : CompilerInputs ctx w) :
     (suffix ctx w h).map Table.component = CumulativeInstallation.extra (base ctx) (limits ctx) (by decide) := rfl
@@ -87,7 +103,7 @@ theorem compile_arrays (h : CompilerInputs ctx w) : (compile ctx w h).tables.map
   rw [compile,Ensemble.AppendedTables.extend_arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
 
 /-- Every earlier registered ledger is preserved in full physical order. -/
-theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel F) (old : ch ∈ (base ctx).channels) :
+theorem compile_prior (h : CompilerInputs ctx w) (ch : RawChannel SP1Field) (old : ch ∈ (base ctx).channels) :
     (compile ctx w h).interactionsWith ch = w.interactionsWith ch := by
   have silent : (suffix ctx w h).flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
@@ -107,7 +123,7 @@ private theorem roundtrip :
     readWork ctx old = readWork ctx w ∧ hintWork ctx old = hintWork ctx w := by
   have arrays : (sourceBase ctx (installed ctx w)).tables.map Table.table = w.tables.map Table.table := by
     rw [sourceBase,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays,installed,Ensemble.SameRows.arrays,Ensemble.SameRows.arrays]
-  have rows {c : Component F} (slot : TableSlot (base ctx).tables c) :
+  have rows {c : Component SP1Field} (slot : TableSlot (base ctx).tables c) :
       (slot.table (sourceBase ctx (installed ctx w))).table = (slot.table w).table := by
     have selected := List.getElem_of_eq arrays (i := slot.index.val) (by
       rw [List.length_map,← EnsembleWitness.same_length]; exact slot.index.isLt)

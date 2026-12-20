@@ -1,30 +1,34 @@
-import SP1Clean.Export.WriteObservationSources
-import SP1Clean.Soundness.WriteProbeReadAuthentication
+module
+
+public import SP1Clean.Export.WriteObservationSources
+public import SP1Clean.Soundness.WriteProbeReadAuthentication
 import SP1Clean.Soundness.WriteProbeConsumers
 import ToClean.Air.AppendedAuthentication
 
 /-! # Authentication of the physically installed x12 and RAM probes -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics WriteProbe WriteProbe.AccessInventory WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
 
 /-- The observer receiving counted versions and furnishing host-facing probe receipts. -/
-def probeSlot : TableSlot (preprocessing image source target final).tables WriteProbe.component :=
+@[expose] def probeSlot : TableSlot (preprocessing image source target final).tables WriteProbe.component :=
   slot image source target final 1
 
 attribute [local irreducible] base withSources preprocessing
 
-private theorem silent_of_names {cs : List (Component F)} {ch : RawChannel F}
+private theorem silent_of_names {cs : List (Component SP1Field)} {ch : RawChannel SP1Field}
     (silent : ch.name ∉ cs.flatMap (fun c => c.circuit.channels.map RawChannel.name))
-    {c : Component F} (member : c ∈ cs) : ch ∉ c.circuit.channels :=
+    {c : Component SP1Field} (member : c ∈ cs) : ch ∉ c.circuit.channels :=
   fun used => silent (List.mem_flatMap.mpr ⟨c, member, List.mem_map_of_mem used⟩)
 
-private theorem version_consumers (property : Version F → Prop) (c : Component F) (member : c ∈ tables source target)
+private theorem version_consumers (property : Version SP1Field → Prop) (c : Component SP1Field) (member : c ∈ tables source target)
     (other : c ≠ ReadbackSupply.component) : c.Authenticates versionChannel property := by
   let rest := (tables source target).drop 2
   change c ∈ ReadbackSupply.component :: WriteProbe.component :: rest at member
@@ -36,7 +40,7 @@ private theorem version_consumers (property : Version F → Prop) (c : Component
     apply silent_of_names (cs := rest) _ inTail
     exact of_decide_eq_true rfl
 
-private theorem read_consumers (property : Read F → Prop) (c : Component F) (member : c ∈ tables source target)
+private theorem read_consumers (property : Read SP1Field → Prop) (c : Component SP1Field) (member : c ∈ tables source target)
     (other : c ≠ WriteProbe.component) : c.Authenticates readChannel property := by
   let rest := (tables source target).drop 5
   change c ∈ ReadbackSupply.component :: WriteProbe.component :: WritePacket.component ::
@@ -59,7 +63,7 @@ variable {image source target final}
 /-- A positive contribution from the original observer's version ledger has a genuine
 timestamped physical source. This direction only needs balance of the readback channel. -/
 theorem point_version_origin (w : EnsembleWitness (preprocessing image source target final))
-    (checked : w.Constraints) (readback : w.BalancedChannel readbackChannel.toRaw) (i : Interaction F)
+    (checked : w.Constraints) (readback : w.BalancedChannel readbackChannel.toRaw) (i : Interaction SP1Field)
     (member : i ∈ w.interactionsWith versionChannel.toRaw) (push : i.Push) :
     ∃ v, i.msg = (toElements (M := Version) v).toArray ∧
       Meaning (rawSource ((appended image source target final).project w)) v := by
@@ -71,9 +75,9 @@ theorem point_version_origin (w : EnsembleWitness (preprocessing image source ta
 /-- Send a property of each version to all the observer's physical read receipts.
 Each successful probe must request a version with its complete matching payload. -/
 theorem read_of_version_service (w : EnsembleWitness (preprocessing image source target final))
-    (checked : w.Constraints) (property : Read F → Prop)
+    (checked : w.Constraints) (property : Read SP1Field → Prop)
     (serves : ∀ v, versionChannel.pulledValue v ∈ w.interactionsWith versionChannel.toRaw → v.Serves property)
-    (readsPaid : w.BalancedChannel readChannel.toRaw) (r : Read F) (requested : readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw) :
+    (readsPaid : w.BalancedChannel readChannel.toRaw) (r : Read SP1Field) (requested : readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw) :
     property r := by
   let probes := probeSlot image source target final
   have valid := authenticates_reads_of_versions (probes.table w) (probes.table_component w) (probes.table_constraints w checked)
@@ -104,7 +108,7 @@ theorem probe_reads (w : EnsembleWitness (preprocessing image source target fina
 x12 length and each buffer-word request, has the original word at its requested clock. -/
 theorem read_origin (w : EnsembleWitness (preprocessing image source target final))
     (checked : w.Constraints) (readback : w.BalancedChannel readbackChannel.toRaw)
-    (versionsPaid : w.BalancedChannel versionChannel.toRaw) (readsPaid : w.BalancedChannel readChannel.toRaw) (read : Read F)
+    (versionsPaid : w.BalancedChannel versionChannel.toRaw) (readsPaid : w.BalancedChannel readChannel.toRaw) (read : Read SP1Field)
     (requested : readChannel.pulledValue read ∈ w.interactionsWith readChannel.toRaw) :
     ReadMeaning (rawSource ((appended image source target final).project w)) read := by
   let property := ReadMeaning (rawSource ((appended image source target final).project w))
@@ -115,7 +119,7 @@ theorem read_origin (w : EnsembleWitness (preprocessing image source target fina
     readsPaid read requested
 
 /-- A unit read pull physically emitted by the installed observer at a particular key, clock and word. -/
-def ReadReceipt {ens : Ensemble F SP1PublicIO} (w : EnsembleWitness ens) (r : Read F) : Prop :=
+@[expose] def ReadReceipt {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (r : Read SP1Field) : Prop :=
   readChannel.pulledValue r ∈ w.interactionsWith readChannel.toRaw
 
 /-- Raw LogUp acceptance of the host stream verifier authenticates each real probe push. -/
@@ -130,7 +134,7 @@ theorem assembled_probe_reads (w : EnsembleWitness (assembly image source target
 /-- At the public stream checker, a requested x12 or RAM receipt identifies its original
 physical source and both inclusive clocks under raw LogUp acceptance. -/
 theorem assembled_read_origin (w : EnsembleWitness (assembly image source target final))
-    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (read : Read F)
+    (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) (read : Read SP1Field)
     (requested : readChannel.pulledValue read ∈ w.interactionsWith readChannel.toRaw) :
     ReadMeaning (rawSource ((appended image source target final).project (observed w))) read := by
   have reads := protocol_installed image source target final _ (show (readChannel (p := SP1Prime)).toRaw ∈ channels

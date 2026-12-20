@@ -81,16 +81,15 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
     channelsWithGuarantees := [byteChannel.toRaw]
   }
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 @[circuit_norm] lemma channelsWithGuarantees_eq :
     ((elaborated (p := p)).channelsWithGuarantees : List (RawChannel (ZMod p)))
       = [byteChannel.toRaw] := rfl
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 17 < p)] in
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
-set_option linter.unusedSimpArgs false in
 /-- `populate u16_values` satisfies the gadget `Spec` for any `is_real`. The composing op uses this
 to discharge its assertion obligation. -/
 theorem spec_populate {u16_values : Word (ZMod p)}
@@ -103,8 +102,7 @@ theorem spec_populate {u16_values : Word (ZMod p)}
     rw [ZMod.val_natCast_of_lt (by omega : u.val % 256 < p)]; omega
   intro _ i
   fin_cases i <;>
-    simp only [populate, Spec, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-      List.getElem_cons_succ]
+    simp only [populate]
   · exact ⟨lowlt _, high_byte_lt _ h0, reassemble _ _⟩
   · exact ⟨lowlt _, high_byte_lt _ h1, reassemble _ _⟩
   · exact ⟨lowlt _, high_byte_lt _ h2, reassemble _ _⟩
@@ -155,11 +153,9 @@ def circuit : FormalAssertion (ZMod p) Inputs :=
       simp only [circuit_norm, seval, main, ← IsBool.iff_mul_sub_one, IsBool]
       tauto }
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma channelsWithRequirements_eq :
     (circuit (p := p)).channelsWithRequirements = [] := rfl
 
-set_option linter.unusedSectionVars false in
 @[circuit_norm] lemma circuit_localLength (x : Var Inputs (ZMod p)) :
     (circuit (p := p)).localLength x = 0 := rfl
 

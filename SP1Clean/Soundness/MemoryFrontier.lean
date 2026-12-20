@@ -1,4 +1,7 @@
-import SP1Clean.Soundness.TypedMemoryBalance
+module
+
+public import SP1Clean.Soundness.TypedMemoryBalance
+public import SP1Clean.Soundness.TimedGrounding
 
 /-! # Memory frontiers for the timed grounding walk
 
@@ -12,6 +15,11 @@ legacy SP1-assembly adapter. The authenticated native and local assemblies deriv
 facts separately; this algebraic transport does not discharge those semantic obligations.
 The initial provider's value and clock contract establish the walk's `LiveOK` invariant.
 -/
+
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -87,13 +95,13 @@ end Generic
 /-! ## The active-row carrier and its per-key push/pull bridges -/
 
 /-- The walk's ordinary `RowFacts` carrier: the active decoded rows' ordinary records. -/
-noncomputable def memoryFrontierRows (witness : EnsembleWitness (sp1Ensemble (p := p))) :
+@[expose] noncomputable def memoryFrontierRows (witness : EnsembleWitness (sp1Ensemble (p := p))) :
     List (RowFacts p) :=
   (realDecodedInstructionRows witness.data witness.tables).map
     (fun decoded => decoded.ordinaryRowFacts witness.data)
 
 /-- One active row's per-location pushes are its produced Memory messages, filtered. -/
-lemma rowPushesAt_ordinaryRowFacts_coe (decoded : DecodedInstructionRow p)
+private lemma rowPushesAt_ordinaryRowFacts_coe (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) (loc : MemLoc) :
     (↑(rowPushesAt (decoded.ordinaryRowFacts data) loc) : Multiset (MemoryMsg (ZMod p))) =
       Multiset.filter (fun m => Semantics.MemoryMsg.locOf m = loc)
@@ -102,7 +110,7 @@ lemma rowPushesAt_ordinaryRowFacts_coe (decoded : DecodedInstructionRow p)
   simp only [rowPushesAt, DecodedInstructionRow.ordinaryRowFacts_memPushes]
 
 /-- One active row's per-location pulls are its consumed Memory messages, filtered. -/
-lemma rowPullsAt_ordinaryRowFacts_coe (decoded : DecodedInstructionRow p)
+private lemma rowPullsAt_ordinaryRowFacts_coe (decoded : DecodedInstructionRow p)
     (data : ProverData (ZMod p)) (loc : MemLoc) :
     (↑(rowPullsAt (decoded.ordinaryRowFacts data) loc) : Multiset (MemoryMsg (ZMod p))) =
       Multiset.filter (fun m => Semantics.MemoryMsg.locOf m = loc)

@@ -1,7 +1,9 @@
-import SP1Clean.Export.WriteMixedHostTables
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
-import ToClean.Air.StaticReadCounts
+module
+
+public import SP1Clean.Export.WriteMixedHostTables
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+public import ToClean.Air.StaticReadCounts
 
 /-! # Counting the declaration reads of both physical commitment banks
 
@@ -10,12 +12,13 @@ event with the public statement therefore pays for that row at the immutable pro
 Repeated declarations count once per active physical input.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.CommitmentReaders
 
 open Circuit Air.Flat Machine Semantics TraceGen FormalModel.Shard
-open Semantics (bitVecToWord)
-
-private abbrev F := ZMod SP1Prime
 
 variable {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
   {events : List ExecutionEvent} {statement : CommitmentStatement}
@@ -57,11 +60,11 @@ theorem covered (d : Bool) (row : CommitBanks.Entry) (used : row ∈ WriteMixedH
   · exact List.mem_append_right _ (List.mem_ofFn.mpr ⟨_, rfl⟩)
 
 /-- All public and deferred reads in physical lane order, preserving their multiplicities. -/
-def requests := CommitBanks.bankRequests false (WriteMixedHostTables.bankRows run false) ++
+@[expose] def requests := CommitBanks.bankRequests false (WriteMixedHostTables.bankRows run false) ++
   CommitBanks.bankRequests true (WriteMixedHostTables.bankRows run true)
 
 include agreement in
-private theorem bank_covered (d : Bool) (r : CommitmentDeclaration.Row F)
+private theorem bank_covered (d : Bool) (r : CommitmentDeclaration.Row SP1Field)
     (seen : r ∈ CommitBanks.bankRequests d (WriteMixedHostTables.bankRows run d)) :
     (CommitmentDeclaration.table statement).Spec r := by
   obtain ⟨slot, _, member⟩ := List.mem_flatMap.mp seen
@@ -70,18 +73,18 @@ private theorem bank_covered (d : Bool) (r : CommitmentDeclaration.Row F)
 
 include agreement in
 /-- Every active physical bank request is covered by the committed declaration table. -/
-theorem requests_covered (r : CommitmentDeclaration.Row F) (requested : r ∈ requests run) :
+theorem requests_covered (r : CommitmentDeclaration.Row SP1Field) (requested : r ∈ requests run) :
     (CommitmentDeclaration.table statement).Spec r :=
   (List.mem_append.mp requested).elim (bank_covered run agreement false r) (bank_covered run agreement true r)
 
 /-- The original sixteen-row provider with counts from both generated banks. -/
-def provider (data : ProverData F) : Table F :=
+@[expose] def provider (data : ProverData SP1Field) : Table SP1Field :=
   (CommitmentDeclaration.table statement).countedPayload CommitmentDeclaration.channel
     (fun _ _ _ => trivial) (CommitmentDeclaration.height_bounded statement)
     (requests run) (requests_covered run agreement) data
 
 /-- Every provider row satisfies its constraints and the complete active demand balances. -/
-theorem provider_checked (data : ProverData F) :
+theorem provider_checked (data : ProverData SP1Field) :
     let t := provider run agreement data
     t.Constraints ∧ t.Guarantees ∧
       (t.interactionsWith CommitmentDeclaration.channel.toRaw).length = (CommitmentDeclaration.table (p := SP1Prime) statement).height ∧
@@ -96,18 +99,16 @@ namespace SP1Clean.Export.NativeShard
 
 open Circuit Air.Flat Machine Semantics FormalModel.Shard
 
-private abbrev F := ZMod SP1Prime
-
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-  (w : EnsembleWitness (observer ctx)) (data : ProverData F)
+  (w : EnsembleWitness (observer ctx)) (data : ProverData SP1Field)
 
 /-- Append the fixed declaration source with the actual read counts of the two banks. -/
-def withFundedDeclarations : EnsembleWitness (withDeclarations ctx) :=
+@[expose] def withFundedDeclarations : EnsembleWitness (withDeclarations ctx) :=
   appendDeclaration ctx w (CommitmentReaders.provider execution.1.1 execution.2.2 data) rfl
 
 /-- The provider consumes no new public input. Its full signed ledger follows the observer's. -/
-theorem withFundedDeclarations_ledger (ch : RawChannel F) :
+theorem withFundedDeclarations_ledger (ch : RawChannel SP1Field) :
     (withFundedDeclarations execution w data).interactionsWith ch =
       w.interactionsWith ch ++ (CommitmentReaders.provider execution.1.1 execution.2.2 data).interactionsWith ch :=
   appendDeclaration_ledger ..

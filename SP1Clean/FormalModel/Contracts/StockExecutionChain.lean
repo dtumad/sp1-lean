@@ -50,12 +50,13 @@ zero initial and final timestamp inverses. -/
            initial_timestamp_inv := if v.is_execution_shard = 1 then (ih + il - 1)⁻¹ else 0
            last_timestamp_inv := if v.is_execution_shard = 1 then (fh + fl - 1)⁻¹ else 0 }
 
-private def zeroWitness {F : Type} [Ring F] [DecidableEq F] (d flag inv : F) : Bool :=
+/-- The released is-zero gadget leaves the inverse unconstrained at zero. -/
+def zeroWitness {F : Type} [Ring F] [DecidableEq F] (d flag inv : F) : Bool :=
   (flag == 0 || flag == 1) && d * inv == 1 - flag && d * flag == 0
 
 /-- Check the two equality gadgets, their execution selector and the active shard's final
 timestamp inverse. The released AIR allows any inverse on a zero difference. -/
-def timestampAir {F : Type} [Ring F] [DecidableEq F] (v : SP1PublicValues F) : Bool :=
+@[expose] def timestampAir {F : Type} [Ring F] [DecidableEq F] (v : SP1PublicValues F) : Bool :=
   let (ih, il) := clockHalves v.initial_timestamp
   let (fh, fl) := clockHalves v.last_timestamp
   zeroWitness (fh - ih) v.is_timestamp_high_eq v.inv_timestamp_high &&

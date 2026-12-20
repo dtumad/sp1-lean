@@ -32,7 +32,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Canonical three-limb PC encoding. Input validation rules out truncation above bit 47. -/
 def pcLimbs (pc : BitVec 64) : Vector (ZMod p) 3 :=
-  #v[(bitVecToWord pc)[0], (bitVecToWord pc)[1], (bitVecToWord pc)[2]]
+  #v[(Word.ofBitVec64 pc)[0], (Word.ofBitVec64 pc)[1], (Word.ofBitVec64 pc)[2]]
 
 /-- Translate the semantic projection into the exact Program-channel payload order. -/
 def message (row : ProgramRow (ZMod p)) : ProgramMsg (ZMod p) where
@@ -85,17 +85,17 @@ theorem row_address {entry : BitVec 64 × BitVec 32} {row : ProgramRow (ZMod p)}
   have high : (BitVec.extractLsb' 48 16 entry.1).toNat = 0 := by
     simp only [BitVec.extractLsb'_toNat, Nat.shiftRight_eq_div_pow,
       Nat.div_eq_of_lt bound, Nat.zero_mod]
-  have wordHigh : (bitVecToWord (p := p) entry.1)[3] = 0 := by
-    simp [bitVecToWord, high]
-  have full := toBitVec64_bitVecToWord (p := p) entry.1
+  have wordHigh : (Word.ofBitVec64 (p := p) entry.1)[3] = 0 := by
+    simp [Word.ofBitVec64_eq_limbs, high]
+  have full := Word.toBitVec64_ofBitVec64 (p := p) entry.1
   rw [Word.toBitVec64, Word.toNat, wordHigh, ZMod.val_zero, zero_mul, add_zero] at full
   have pc := row_pc decoded
   have pc0 := congrArg (fun v : Vector (ZMod p) 3 => v[0]) pc
   have pc1 := congrArg (fun v : Vector (ZMod p) 3 => v[1]) pc
   have pc2 := congrArg (fun v : Vector (ZMod p) 3 => v[2]) pc
-  change row.pc0 = (bitVecToWord (p := p) entry.1)[0] at pc0
-  change row.pc1 = (bitVecToWord (p := p) entry.1)[1] at pc1
-  change row.pc2 = (bitVecToWord (p := p) entry.1)[2] at pc2
+  change row.pc0 = (Word.ofBitVec64 (p := p) entry.1)[0] at pc0
+  change row.pc1 = (Word.ofBitVec64 (p := p) entry.1)[1] at pc1
+  change row.pc2 = (Word.ofBitVec64 (p := p) entry.1)[2] at pc2
   unfold pcBitsOfRow pcBitsOfVals
   rw [pc0, pc1, pc2]
   exact full
@@ -105,13 +105,13 @@ theorem message_rowSpec {entry : BitVec 64 × BitVec 32} {msg : ProgramMsg (ZMod
     (decoded : message? entry = some msg) : ProgramMsg.RowSpec msg := by
   obtain ⟨row, decodedRow, rfl⟩ := Option.map_eq_some_iff.mp decoded
   have pc := row_pc decodedRow
-  have limbs := isU64_bitVecToWord (p := p) entry.1
+  have limbs := Word.isU64_ofBitVec64 (p := p) entry.1
   have pc0 := congrArg (fun v : Vector (ZMod p) 3 => v[0]) pc
   have pc1 := congrArg (fun v : Vector (ZMod p) 3 => v[1]) pc
   have pc2 := congrArg (fun v : Vector (ZMod p) 3 => v[2]) pc
-  change row.pc0 = (bitVecToWord entry.1)[0] at pc0
-  change row.pc1 = (bitVecToWord entry.1)[1] at pc1
-  change row.pc2 = (bitVecToWord entry.1)[2] at pc2
+  change row.pc0 = (Word.ofBitVec64 entry.1)[0] at pc0
+  change row.pc1 = (Word.ofBitVec64 entry.1)[1] at pc1
+  change row.pc2 = (Word.ofBitVec64 entry.1)[2] at pc2
   change row.op_a.val < 32 ∧ row.pc0.val < 2 ^ 16 ∧ row.pc1.val < 2 ^ 16 ∧
     row.pc2.val < 2 ^ 16 ∧ (row.op_a_0 = 0 ∨ row.op_a_0 = 1)
   refine ⟨?_, (by rw [pc0]; exact limbs 0),

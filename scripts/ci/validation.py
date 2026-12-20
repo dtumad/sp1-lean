@@ -31,6 +31,8 @@ AUDIT_INPUTS = {
     "docs/snapshots/capstone-contract.json", "scripts/capstoneContract.lean",
     "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_layering.sh",
     "scripts/layering.txt", "scripts/layering_allowlist.txt",
+    "scripts/update_nolints.sh", "scripts/check_nolints.py",
+    "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py",
 }
 LIBRARY_INDICES = {"SP1Lean.lean", "SP1LeanTest.lean", "SP1Clean.lean", "ToClean.lean", "SP1ToMathlib.lean"}
 DRIVERS = {path: lane for lane, roots in ROOTS.items() for path in roots if path.startswith("scripts/")}

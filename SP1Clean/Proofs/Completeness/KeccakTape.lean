@@ -1,8 +1,14 @@
-import SP1Clean.Proofs.Completeness.SparseTape
-import SP1Clean.Semantics.Execution.SupervisorMachine
-import SP1Clean.Semantics.Execution.KeccakReplay
+module
+
+import ToClean.PolyFun.Trace
+public import SP1Clean.Proofs.Completeness.SparseTape
+public import SP1Clean.Semantics.Execution.SupervisorMachine
+public import SP1Clean.Semantics.Execution.KeccakReplay
+import SP1Clean.Semantics.Execution.ExecutionFrame
 
 /-! # Exact finite replay of encoded supervisor traces with Keccak -/
+
+public section
 
 namespace SP1Clean.TraceGen.SparseTape
 open Semantics Machine LeanRV64D Advance FormalModel.Shard ExecutionSnapshot
@@ -91,6 +97,8 @@ private theorem replay_iff_supervisor (p : ℕ) (image : ProgramImage) (valid : 
   induction events generalizing source with
   | nil =>
     simp [replaySupervisor?]
+    exact (PFunctor.DynSystem.Labeled.Trace.nil_iff (m := Keccak.machine host program)
+      (s := source.realize) (t := target)).symm
   | cons label rest ih =>
     refine Iff.trans ?_ (Keccak.trace_cons_iff host program source.realize target label rest).symm
     have atNext {mid : ExecutionSnapshot} (step : Keccak.supervisorStep host program source.realize label mid.realize) :=

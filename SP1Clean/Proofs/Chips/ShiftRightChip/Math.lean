@@ -1,7 +1,6 @@
 module
 
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Core
-import SP1Clean.Math.Gate
 public import SP1Clean.Semantics.ISA.RV64
 
 /-! # `SP1Clean.ShiftRightChip` — bitvec/word goal-shape converters (native arithmetic)
@@ -216,17 +215,5 @@ lemma sraw_div_to_bitvec_true (Wd rs1 rs2 : Word (ZMod p))
 
 Pure `ZMod p` identities/bounds on the `c_bits` shift-count columns, lifted out of the soundness
 proof's per-variant preambles (they recur verbatim across SRL/SRA/SRLW/SRAW). No circuit context. -/
-
-/-- The six-bit shift count `Σ cbᵢ·2^i` (each `cbᵢ` binary) has `val < 64` — the `is_mod_64`/`is_mod_32`
-shift-count normalisation precondition. -/
-lemma cbsum_val_lt_64 {cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
-    (b_cb0 : cb0 = 0 ∨ cb0 = 1) (b_cb1 : cb1 = 0 ∨ cb1 = 1)
-    (b_cb2 : cb2 = 0 ∨ cb2 = 1) (b_cb3 : cb3 = 0 ∨ cb3 = 1)
-    (b_cb4 : cb4 = 0 ∨ cb4 = 1) (b_cb5 : cb5 = 0 ∨ cb5 = 1) :
-    (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32 : ZMod p).val < 64 := by
-  have hcv := ShiftRightMath.cb_sum_val_eq b_cb0 b_cb1 b_cb2 b_cb3 b_cb4 b_cb5
-  have e0 := bool_val_le b_cb0; have e1 := bool_val_le b_cb1; have e2 := bool_val_le b_cb2
-  have e3 := bool_val_le b_cb3; have e4 := bool_val_le b_cb4; have e5 := bool_val_le b_cb5
-  omega
 
 end SP1Clean.ShiftRightChip

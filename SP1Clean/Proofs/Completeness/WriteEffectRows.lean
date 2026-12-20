@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Operations.WriteEffects
-import SP1Clean.Proofs.Completeness.WriteObservations
-import SP1Clean.Semantics.Host.WriteEffects
+module
+
+public import SP1Clean.Proofs.Operations.WriteEffects
+public import SP1Clean.Proofs.Completeness.WriteObservations
+public import SP1Clean.Semantics.Host.WriteEffects
 
 /-! # Constructing the exact WRITE effect from one execution cut
 
@@ -9,23 +11,24 @@ partial boundary words are retained in the physical list. The host effect consum
 ordered payload and, for a hook, the same supplied reply as the released dispatcher.
 -/
 
+public section
+
 namespace SP1Clean.WriteEffects
 open Semantics Soundness Machine FormalModel.Shard TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Extract the sequential WRITE byte slice from the physically decoded octets. -/
-def payload (rows : List (Octets (ZMod p))) (address length : Nat) : Bytes :=
+@[expose] def payload (rows : List (Octets (ZMod p))) (address length : Nat) : Bytes :=
   ((rows.flatMap fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList).drop (address % 8)).take length
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem word_bytes (r : WordRow (ZMod p)) (valid : r.Valid) :
-    (r.octets.bytes.map fun b => BitVec.ofNat 8 b.val) = wordBytes r.read.value.toBitVec64 := by
+    (r.octets.bytes.map fun b => BitVec.ofNat 8 b.val) = Word.toBytes r.read.value.toBitVec64 := by
   apply Vector.ext
   intro i hi
-  have nth := (valid ⟨i, hi⟩).2
   simp only [Vector.getElem_map]
-  rcases (show i=0 ∨ i=1 ∨ i=2 ∨ i=3 ∨ i=4 ∨ i=5 ∨ i=6 ∨ i=7 by omega) with h|h|h|h|h|h|h|h <;> subst i <;> exact nth
+  exact (valid ⟨i, hi⟩).2.trans (Word.getElem_toBytes _ ⟨i, hi⟩).symm
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Word order is preserved and every active word contributes all its checked lanes before trimming. -/
@@ -34,7 +37,7 @@ theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (chec
       WriteObservations.payload (rows.map fun r => r.read.value.toBitVec64) address length := by
   have packed :
       (rows.map WordRow.octets).flatMap (fun r => (r.bytes.map fun b => BitVec.ofNat 8 b.val).toList) =
-      (rows.map fun r => r.read.value.toBitVec64).flatMap (fun w => (wordBytes w).toList) := by
+      (rows.map fun r => r.read.value.toBitVec64).flatMap (fun w => (Word.toBytes w).toList) := by
     induction rows with
     | nil => rfl
     | cons first tail ih =>
@@ -45,11 +48,11 @@ theorem payload_eq (rows : List (WordRow (ZMod p))) (address length : Nat) (chec
   rfl
 
 /-- Generate the two private row families from the actual x12 and observed full words. -/
-def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitVec 64)) :
+@[expose] def effectRows (clock : Nat) (fd address length : BitVec 64) (words : List (BitVec 64)) :
     Request (ZMod p) × List (WordRow (ZMod p)) :=
-  let header : WritePacket.Header (ZMod p) := ⟨Address.ofNat clock, bitVecToWord fd, bitVecToWord address, bitVecToWord length⟩
+  let header : WritePacket.Header (ZMod p) := ⟨Address.ofNat clock, Word.ofBitVec64 fd, Word.ofBitVec64 address, Word.ofBitVec64 length⟩
   (Request.populate header, words.zipIdx.map fun (w, i) =>
-    WordRow.populate ⟨Address.ofNat (8 * (address.toNat / 8 + i)), header.clock, bitVecToWord w⟩)
+    WordRow.populate ⟨Address.ofNat (8 * (address.toNat / 8 + i)), header.clock, Word.ofBitVec64 w⟩)
 
 private theorem pop_valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.isU64) :
     (WordRow.populate read).Valid := by
@@ -58,12 +61,12 @@ private theorem pop_valid (read : WriteProbe.Read (ZMod p)) (bound : read.value.
 private theorem effectRows_honest (clock : Nat) (fd addr len : BitVec 64) (words : List (BitVec 64)) :
     let prepared := effectRows (p := p) clock fd addr len words
     prepared.1.Valid ∧ (∀ r ∈ prepared.2, r.Valid) ∧ (prepared.2.map fun r => r.read.value.toBitVec64) = words := by
-  refine ⟨Request.populate_valid _ (isU64_bitVecToWord _), ?_, ?_⟩
+  refine ⟨Request.populate_valid _ (Word.isU64_ofBitVec64 _), ?_, ?_⟩
   · intro r member
     obtain ⟨⟨_, _⟩, _, rfl⟩ := List.mem_map.mp member
     apply pop_valid
-    exact isU64_bitVecToWord _
-  · simp [effectRows, WordRow.populate, List.map_map, Function.comp_def, toBitVec64_bitVecToWord]
+    exact Word.isU64_ofBitVec64 _
+  · simp [effectRows, WordRow.populate, List.map_map, Function.comp_def, Word.toBitVec64_ofBitVec64]
 
 /-- A successful admitted cut generates both physical inputs and a verifier-bound host transition.
 There is no independent descriptor, payload, witness for the ordered guest reads, or hook reply. -/

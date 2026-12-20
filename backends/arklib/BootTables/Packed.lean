@@ -1,20 +1,25 @@
-import BootTables.Terminals
+module
+
+public import BootTables.Terminals
 import BootTables.Stable
-import SP1Clean.Export.BootGuards
-import BootTables.Snapshot
-import BootTables.Streams
-import BootTables.Declarations
-import BootTables.Registers
-import BootTables.Ram
+public import SP1Clean.Export.BootGuards
+public import BootTables.Snapshot
+public import BootTables.Streams
+public import BootTables.Declarations
+public import BootTables.Registers
+public import BootTables.Ram
 import CleanArkLib.Machine
-import CleanArkLib.SlotDemand
-import SP1Clean.Export.BootChangeCheck
+public import CleanArkLib.SlotDemand
+public import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootChangeRegistry
-import SP1Clean.Export.BootSlotProjection
-import SP1Clean.Export.BootEditWitness
+public import SP1Clean.Export.BootSlotProjection
+public import SP1Clean.Export.BootEditWitness
 import SP1Clean.Export.NativeShardRealization
-import SP1Clean.Export.BootExecution
-import SP1Clean.FormalModel.ElfBootClaim
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.FormalModel.ElfBootClaim
+import SP1Clean.Export.BootRetirement
+import SP1Clean.Export.BoundaryPayloadSoundness
+import SP1Clean.FormalModel.ShardHeader
 
 /-! # An exact table relation for bounded SP1 boot
 
@@ -24,6 +29,10 @@ the private boundary used to specialize the installation. Compiling this special
 itself to public, fixed provider wiring is a separate obligation.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootTables
 open Air.Flat Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads (callsOfRows)
@@ -32,12 +41,10 @@ open CleanArkLib
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private abbrev F := ZMod SP1Prime
-
 /-- At a fixed installation the generic table adapter recovers a complete released
 execution and its public header. The boot relation below also binds the call sequence. -/
 theorem shard_iff (ctx : InstalledAssembly.Context)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO F) :
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (header : SP1PublicIO SP1Field) :
     (∃ hs arrays, (TableSystem.system (description ctx)).satisfies hs header () arrays) ↔
       ∃ events, header = SP1StateBoundary.ofExecution ctx.source ctx.target ctx.commitments ∧
         FormalModel.Shard.ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments
@@ -49,15 +56,15 @@ section Changes
 open Circuit TableSystem.Slots FinalMemoryChange
 
 variable (ctx : InstalledAssembly.Context) (caps : Vector Nat 130)
-  (cells : SlotInput ctx caps F) {n : Nat} (words : Opening n F)
+  (cells : SlotInput ctx caps SP1Field) {n : Nat} (words : Opening n SP1Field)
 
 /-- The opening occupies the first public range of the joint input. All
 physical table variables live in the second range. -/
-def WithRam (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (ram : Prop) : Prop :=
+@[expose] def WithRam (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (ram : Prop) : Prop :=
   let ens := assembly ctx
   let hs := capacities ctx caps
   let ch := (FinalMemoryChange.channel (p := SP1Prime)).toRaw
-  let wires : Var (Opening n) F := varFromOffset (Opening n) 0
+  let wires : Var (Opening n) SP1Field := varFromOffset (Opening n) 0
   let fixed := ReplaceFixed ens hs cells.toArray
     (⟨[Registers.position], Registers.Installed c caps words cells.toArray⟩ ::
      ⟨[Ram.position], ram⟩ :: extra)
@@ -66,12 +73,12 @@ def WithRam (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (
       (toElements (M := Opening n) words) cells
 
 /-- Use the RAM opening solely to bind the final provider. -/
-def WithChanges (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) : Prop :=
+@[expose] def WithChanges (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) : Prop :=
   WithRam ctx caps cells words c header extra (Ram.Installed c caps words cells.toArray)
 
 /-- A second consumer can check the very same opening. The set of physical
 positions being replaced is unchanged. -/
-theorem withRam_and (c : BootClaim) (header : SP1PublicIO F) (extra : List FixedCheck) (a b : Prop) :
+theorem withRam_and (c : BootClaim) (header : SP1PublicIO SP1Field) (extra : List FixedCheck) (a b : Prop) :
     WithRam ctx caps cells words c header extra (a ∧ b) ↔
       WithRam ctx caps cells words c header extra a ∧ b := by
   simp only [WithRam, Remaining, LocalWith, ReplaceFixed, List.forall_mem_cons]
@@ -79,7 +86,7 @@ theorem withRam_and (c : BootClaim) (header : SP1PublicIO F) (extra : List Fixed
 
 /-- The RAM substitution already checks the shared opening. The register bank
 and the symbolic pulls may therefore use the same edits without another check. -/
-theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
+theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO SP1Field}
     {extra : List FixedCheck} (ok : WithChanges ctx caps cells words c header extra) :
     BootChangeCheck.Accepts c.image.memorySnapshot words := by
   obtain ⟨⟨⟨_, _, _, _, checked, _⟩, _⟩, _⟩ := ok
@@ -89,7 +96,7 @@ theorem WithChanges.accepts {c : BootClaim} {header : SP1PublicIO F}
 
 /-- The verifier pays for live edits once. No equality of the changed addresses
 with an externally supplied inventory is required. -/
-theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
+theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO SP1Field)
     (events : c.limits.events = ctx.limits.events)
     (source : ctx.source.sail.memorySnapshot = c.image.memorySnapshot)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
@@ -98,9 +105,9 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
     (extra : List FixedCheck) (ok : ∀ check ∈ extra, MatchesGroup (assembly ctx) (capacities ctx caps) cells.toArray check) :
     WithChanges ctx caps cells words c header extra ↔
       (TableSystem.Slots.system (assembly ctx)).satisfies (capacities ctx caps) header () cells := by
-  let wires : Var (Opening n) F := varFromOffset (Opening n) 0
+  let wires : Var (Opening n) SP1Field := varFromOffset (Opening n) 0
   let x := toElements (M := Opening n) words
-  let env := Environment.fromArray x.toArray (.empty F)
+  let env := Environment.fromArray x.toArray (.empty SP1Field)
   have read : eval env wires = words := by
     apply EnsembleWiring.eval_input (Q := Opening n)
     intro i hi
@@ -112,12 +119,12 @@ theorem checked_changes_iff (c : BootClaim) (header : SP1PublicIO F)
     rw [decoded, source, ← read]
     exact BootChangeCheck.matches_of_accepts (s := c.image.memorySnapshot)
       (words := wires) (env := env) (by rw [read]; exact good)
-  let hdr : Var (fields (size SP1PublicIO)) F := varFromOffset (fields (size SP1PublicIO)) 0
-  let native := Environment.fromArray (eval (Environment.fromArray cells.toArray (.empty F)) hdr).toArray (.empty F)
+  let hdr : Var (fields (size SP1PublicIO)) SP1Field := varFromOffset (fields (size SP1PublicIO)) 0
+  let native := Environment.fromArray (eval (Environment.fromArray cells.toArray (.empty SP1Field)) hdr).toArray (.empty SP1Field)
   have eq : verifierValues (assembly ctx) FinalMemoryChange.channel.toRaw cells.toArray =
       (FinalMemoryChangeBoundary.closed (p := SP1Prime) ctx.source.sail.memorySnapshot
         ctx.target.sail.memorySnapshot).operations.interactionValuesWith FinalMemoryChange.channel.toRaw native := by
-    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty F),
+    rw [verifierValues, ChannelWiring.eval_row _ _ _ (.empty SP1Field),
       Ensemble.verifier_filter_name _ _ _ (change_registered ctx), change_verifier]
   refine replace_external_iff _ _ _ _ x cells (replace_fixed_iff _ _ _ _ _ ?_) (change_registered ctx) ?_
   · intro check member
@@ -135,7 +142,7 @@ public input from the LogUp statement, even outside the compiler preset. -/
 theorem physical_header_iff :
     let ens := assembly ctx
     let hs := capacities ctx caps
-    let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells.toArray (.empty F))
+    let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray cells.toArray (.empty SP1Field))
     (TableSystem.Slots.system ens).satisfies hs header () cells ↔
       (TableSystem.Slots.system ens).satisfies hs ctx.header () cells := by
   intro ens hs header
@@ -168,7 +175,7 @@ def Satisfies (c : BootClaim) (w : PhysicalWitness c) : Prop :=
     ∃ cells, w.tables[ecallPosition]? = some cells ∧ Flags c cells
 
 /-- The public claim indexes the relation. There is no oracle input or side submission. -/
-def system : ConstraintSystem :=
+@[expose] def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (S := fun _ => Unit) (W := PhysicalWitness) fun c _ w => Satisfies c w
 
 /-- Recover the exact original cells, including the declaration flags. -/
@@ -229,7 +236,7 @@ theorem fields_eq {c : BootClaim} {caps : Vector Nat 130} (v : SlotWitness c cap
 /-- Public row capacities with the current, still privately specialized, boot
 installation. All local equations and channel polynomials share one field vector.
 There is no second submission for a residual native checker. -/
-def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
+@[expose] def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c caps) : Prop :=
   let ctx := context c w.hints w.target
   let ens := assembly ctx
   let hs := capacities ctx caps
@@ -238,7 +245,7 @@ def SlotSatisfies (c : BootClaim) (caps : Vector Nat 130) (w : SlotWitness c cap
 
 /-- The index fixes the claim and all 130 row capacities. The endpoint and
 hint suffix in the witness still determine the native provider constants. -/
-def slotSystem : ConstraintSystem :=
+@[expose] def slotSystem : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := BootClaim × Vector Nat 130) (S := fun _ => Unit)
     (W := fun i => SlotWitness i.1 i.2) fun i _ => SlotSatisfies i.1 i.2
 
@@ -298,28 +305,28 @@ def forgetSlots : ConstraintSystem.Hom slotSystem system where
 
 /-- At the ELF interface the public loader determines the type of the private data.
 An invalid ELF has no assignment, even with arbitrary private hints. -/
-def Assignment : Option BootClaim → Type
+@[expose] def Assignment : Option BootClaim → Type
   | none => PEmpty
   | some c => PhysicalWitness c
 
 /-- Evaluate the table relation at the public decoding. -/
-def accepts : (b : Option BootClaim) → Assignment b → Prop
+@[expose] def accepts : (b : Option BootClaim) → Assignment b → Prop
   | none, _ => False
   | some c, w => Satisfies c w
 
 /-- The ELF file, public inputs, limits, exit code, output and commitments index
 the constraint system. No parsed image has to be sent with the assignment. -/
-def elfSystem : ConstraintSystem :=
+@[expose] def elfSystem : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Assignment c.resolve?) fun c _ => accepts c.resolve?
 
 /-- Project the private input suffix from the assignment. -/
-def suffix : (b : Option BootClaim) → Assignment b → List Bytes
+@[expose] def suffix : (b : Option BootClaim) → Assignment b → List Bytes
   | none, w => PEmpty.elim w
   | some _, w => w.hints
 
 /-- Execute the checker at the public decoding. A malformed ELF has no assignment. -/
-def checkAssignment : (b : Option BootClaim) → Assignment b → Bool
+@[expose] def checkAssignment : (b : Option BootClaim) → Assignment b → Bool
   | none, w => PEmpty.elim w
   | some _, w => w.check
 
@@ -332,12 +339,12 @@ theorem checkAssignment_iff (c : ElfBootClaim) (w : Assignment c.resolve?) :
   | some c => exact check_iff c w
 
 /-- Produce the raw cells at the public decoding. -/
-def compileAssignment? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment b)
+@[expose] def compileAssignment? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment b)
   | none => none
   | some c => (compileOpened? c hs).map OpenedWitness.physical
 
 /-- The original bounded Sail/PolyFun execution relation as an ArkLib problem. -/
-def execution : ConstraintSystem :=
+@[expose] def execution : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun _ => List Bytes) fun c _ => c.Executes
 
@@ -352,12 +359,12 @@ private theorem accepted_execution (c : ElfBootClaim) (b : Option BootClaim) (de
 
 /-- A satisfying assignment always recovers a private suffix executing this very
 file. This direction needs no capacity preset or auxiliary witness. -/
-def extract : ConstraintSystem.Hom elfSystem execution where
+@[expose] def extract : ConstraintSystem.Hom elfSystem execution where
   index c := c
   stmt _ _ := ()
   oStmt _ _ _ := ()
   wit c _ _ := suffix c.resolve?
-  preserves c _ _ := accepted_execution c _ rfl
+  preserves c _ _ := by exact accepted_execution c _ rfl
 
 /-- The ELF assignment generator succeeds exactly on executing suffixes. -/
 theorem compileAssignment?_isSome_iff (c : ElfBootClaim)
@@ -408,7 +415,7 @@ abbrev Policy := BootClaim → BootExecution.Layout
 
 variable (layout : Policy)
 
-private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
+private def providers (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
     List TableSystem.Slots.FixedCheck :=
   HintNodes.checks c (layout c).tables w.advice.source cells ++
     (HintWords.checks c (layout c).tables w.advice.source cells ++
@@ -435,7 +442,7 @@ def Satisfies (c : BootClaim) (w : EditWitness c (layout c)) : Prop :=
   let v := w.packed
   let ctx := context c v.hints v.target
   let header := SlotEnsemble.header SP1PublicIO
-    (Environment.fromArray w.cells.toArray (.empty F))
+    (Environment.fromArray w.cells.toArray (.empty SP1Field))
   Controls w ∧ WithChanges ctx (layout c).tables v.installed w.edits c header
     (providers layout c w v.installed.toArray) ∧
     Declarations.Installed c (layout c).tables w.cells.toArray
@@ -446,7 +453,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     Satisfies layout c w ↔ w.Valid ∧ slotSystem.satisfies (c, (layout c).tables) () () w.packed := by
   let v := w.packed
   let ctx := context c v.hints v.target
-  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
   suffices replace : Satisfies layout c w ↔ w.Valid ∧
       WithChanges ctx (layout c).tables v.installed w.edits c header
         (providers layout c w v.installed.toArray) ∧
@@ -457,7 +464,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
       (w.memory good) _ (providers_cover layout c w good.2)).trans ?_
     have same : v.installed.toArray = w.cells.toArray := fields_eq v
     rw [show header = SlotEnsemble.header SP1PublicIO
-        (Environment.fromArray v.installed.toArray (.empty F)) by rw [same]]
+        (Environment.fromArray v.installed.toArray (.empty SP1Field)) by rw [same]]
     exact physical_header_iff ctx (layout c).tables v.installed
   constructor
   · rintro ⟨controls, changes, decls⟩
@@ -466,7 +473,7 @@ theorem satisfies_iff (c : BootClaim) (w : EditWitness c (layout c)) :
     exact ⟨(controls_iff w).mpr good.2, rest⟩
 
 /-- Public occurrence and address bounds for the queue and WRITE providers. The checks depend only on the boot claim and the chosen layout. -/
-def InRange (c : BootClaim) (l : Layout) : Prop :=
+@[expose] def InRange (c : BootClaim) (l : Layout) : Prop :=
   Gadgets.ByteChunks.cost c.publicInputs.hints + l.advice.queue + l.tables[87] < SP1Prime ∧
     BootStreamRows.publicCost c l.advice < 2^48
 
@@ -489,7 +496,7 @@ theorem boundary_of_satisfies (c : BootClaim) (w : EditWitness c (layout c))
 boundary budgets without assuming any relationship to the compiler. -/
 theorem endpoints_of_satisfies (c : BootClaim) (w : EditWitness c (layout c))
     (ok : Satisfies layout c w) :
-    SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F)) = bootHeader c w.cells.toArray ∧
+    SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field)) = bootHeader c w.cells.toArray ∧
       (c.boot w.hints).resources.Fits c.limits ∧ w.packed.target.resources.Fits c.limits := by
   have valid := boundary_of_satisfies layout c w ok
   have bounds := (ResourceBoundary.checkBounds_iff ..).mp valid.2.2.2
@@ -517,7 +524,7 @@ theorem inRange_of_satisfies (c : BootClaim) (preset : c.limits.LE InstalledAsse
       ((host_cost_le incoming).trans_lt limit) ((host_cost_le outgoing).trans_lt limit)
 
 /-- Every fixed queue and stream bank at a safe layout. -/
-def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array F) :
+@[expose] def sharedProviders (c : BootClaim) (w : EditWitness c (layout c)) (cells : Array SP1Field) :
     List TableSystem.Slots.FixedCheck :=
   let caps := (layout c).tables
   [⟨[HintNodes.position, HintNodes.suffixPosition],
@@ -536,7 +543,7 @@ theorem providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
       let ctx := context c w.hints w.packed.target
       let cells := w.packed.installed.toArray
       let caps := (layout c).tables
-      let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+      let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
       InRange c (layout c) ∧ Controls w ∧ WithChanges ctx caps w.packed.installed w.edits c header
         (sharedProviders layout c w cells) ∧
         Declarations.Installed c caps w.cells.toArray := by
@@ -554,12 +561,12 @@ theorem providers_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
 /-- The public control and provider checks share all their auxiliary inputs
 with the three terminal rows. The remaining row and verifier operations are
 still those of the native installation at the opened context. -/
-def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
-    (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) : Prop :=
+@[expose] def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
+    (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) : Prop :=
   let ctx := context c w.hints w.packed.target
   let cells := w.packed.installed.toArray
   let caps := (layout c).tables
-  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty F))
+  let header := SlotEnsemble.header SP1PublicIO (Environment.fromArray w.cells.toArray (.empty SP1Field))
   InRange c (layout c) ∧ Controls w ∧ Terminals.Clock w.cells.toArray ∧ Terminals.Queues c w q ∧
     WithRam ctx caps w.packed.installed w.edits c header (sharedProviders layout c w cells)
       (Terminals.Charged c (layout c) w cells z) ∧
@@ -569,7 +576,7 @@ def WithTerminals (c : BootClaim) (w : EditWitness c (layout c))
 the other two terminal tuples are forced by the shared counters and bytes. -/
 theorem withTerminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) (q : BootQueueSeal.Counters F) (z : BootPayload.Measurements F) :
+    (w : EditWitness c (layout c)) (q : BootQueueSeal.Counters SP1Field) (z : BootPayload.Measurements SP1Field) :
     WithTerminals layout c w q z ↔
       Satisfies layout c w ∧
       q = BootQueueSeal.encode c (c.boot w.hints).host.io.hints w.packed.target.host.io.hints ∧
@@ -625,7 +632,7 @@ theorem terminals_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fi
 guard equations. All their adder witnesses are local to the gates. -/
 theorem withTerminals_guards (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters SP1Field} {z : BootPayload.Measurements SP1Field}
     (ok : WithTerminals layout c w q z) :
     BootGuards.Checked HintNodes.add c w.advice (BootGuards.header w) := by
   obtain ⟨accepted, _, measured, _⟩ := (withTerminals_iff layout c preset safe w q z).mp ok
@@ -640,7 +647,7 @@ arguments specialize to the native operations at the checked assignment.
 The final-memory ports have their own padded substitution. -/
 theorem withTerminals_verifier (c : BootClaim) (preset : c.limits.LE InstalledAssembly.fixedProviderPreset)
     (safe : (layout c).Safe c)
-    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters F} {z : BootPayload.Measurements F}
+    (w : EditWitness c (layout c)) {q : BootQueueSeal.Counters SP1Field} {z : BootPayload.Measurements SP1Field}
     (ok : WithTerminals layout c w q z) :
     (assembly (context c w.hints w.packed.target)).verifierOperations.interactions =
       BootVerifier.interactions c (BootGuards.values c w.advice (BootGuards.header w) q)
@@ -650,23 +657,23 @@ theorem withTerminals_verifier (c : BootClaim) (preset : c.limits.LE InstalledAs
     (boundary_of_satisfies layout c w accepted) (Nat.lt_of_le_of_lt (Nat.le_add_right _ _) ok.1.1) ok.1.2 queues]
 
 /-- An invalid file has no assignment. -/
-def Assignment : Option BootClaim → Type
+@[expose] def Assignment : Option BootClaim → Type
   | none => PEmpty
   | some c => EditWitness c (layout c)
 
 /-- Read the raw submission directly from the checked edits and occupied rows. -/
-def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
+@[expose] def project : (b : Option BootClaim) → Assignment layout b → BootTables.Assignment b
   | none, w => PEmpty.elim w
   | some _, w => w.packed.physical
 
 /-- Use the fixed-capacity equations at the decoded boot claim. -/
-def accepts : (b : Option BootClaim) → Assignment layout b → Prop
+@[expose] def accepts : (b : Option BootClaim) → Assignment layout b → Prop
   | none, _ => False
   | some c, w => Satisfies layout c w
 
 /-- Public capacities at the ELF interface. Other provider constants inside
 the table relation still use the private boundary opening. -/
-def system : ConstraintSystem :=
+@[expose] def system : ConstraintSystem :=
   ConstraintSystem.ofRelation (Idx := ElfBootClaim) (S := fun _ => Unit)
     (W := fun c => Assignment layout c.resolve?) fun c _ => accepts layout c.resolve?
 
@@ -680,19 +687,19 @@ private theorem preserves (b : Option BootClaim) (w : Assignment layout b) (ok :
 
 /-- Project a single opening, including the original private hints and the
 actual occupied cells. No second assignment or interpreter run is required. -/
-def forget : ConstraintSystem.Hom (system layout) elfSystem where
+@[expose] def forget : ConstraintSystem.Hom (system layout) elfSystem where
   index c := c
   stmt _ _ := ()
   oStmt _ _ _ := ()
   wit c _ _ := project layout c.resolve?
-  preserves c _ _ := preserves layout c.resolve?
+  preserves c _ _ := by exact preserves layout c.resolve?
 
 /-- The extractor is sound for every capacity choice and every submission. -/
-def extract : ConstraintSystem.Hom (system layout) execution :=
+@[expose] def extract : ConstraintSystem.Hom (system layout) execution :=
   BootTables.extract.comp (forget layout)
 
 /-- Reject overlarge public capacities even for empty tables. -/
-def check : (b : Option BootClaim) → Assignment layout b → Bool
+@[expose] def check : (b : Option BootClaim) → Assignment layout b → Bool
   | none, w => PEmpty.elim w
   | some c, w => decide (∀ n ∈ (layout c).tables.toList, n ≤ UInt64.size) && w.check
 
@@ -710,7 +717,7 @@ theorem check_iff (c : ElfBootClaim) (w : Assignment layout c.resolve?) :
       BootTables.check_iff, and_left_comm]
 
 /-- Pack the generated tables and edits at the same public decoding. -/
-def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
+@[expose] def compile? (hs : List Bytes) : (b : Option BootClaim) → Option (Assignment layout b)
   | none => none
   | some c => if ∀ n ∈ (layout c).tables.toList, n ≤ UInt64.size then compileEdits? c (layout c) hs else none
 

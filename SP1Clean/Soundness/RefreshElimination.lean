@@ -1,6 +1,6 @@
 module
 
-import SP1ToMathlib.RankedGrounding
+public import SP1ToMathlib.RankedGrounding
 
 /-! # Refresh elimination: a balanced touch multiset can drop its refresh edges (W3 D3)
 

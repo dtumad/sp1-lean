@@ -1,6 +1,12 @@
+module
+
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Sail.SailControlExecute
+meta import SP1Clean.Semantics.Sail.SailControlFrame
 import SP1Clean.Semantics.Sail.SailControlExecute
 import SP1Clean.Semantics.Sail.SailControlFrame
-import SP1Clean.Semantics.Execution.SourceExecution
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # Normally retiring control flow without circuit rows
@@ -10,6 +16,8 @@ from the Sail execute lemma, and applies the independent normal-retirement frame
 No successor instruction is present for outgoing jumps. Native evaluation checks only finite
 source data and operands; the retirement and preservation proofs run through the Lean kernel.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ControlFrame
 
@@ -23,7 +31,7 @@ private def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapsh
   host := {}
   clock := 17
 
-private def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
+def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
   ∃ target, SailRetiresNormally (source word left right).sail.realize target ∧
     SailConfigured target ∧ target.mem = (source word left right).sail.realize.mem
 

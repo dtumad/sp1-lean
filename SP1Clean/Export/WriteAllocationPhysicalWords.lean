@@ -1,14 +1,20 @@
-import SP1Clean.Export.WriteAllocationWordSeeds
-import SP1Clean.Export.WriteAllocationStoreBinding
+module
+
+public import SP1Clean.Export.WriteAllocationWordSeeds
+public import SP1Clean.Export.WriteAllocationStoreBinding
 import SP1Clean.Soundness.AllocationWordWalk
+import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 
 /-! # The exhaustive physical word cursor ledger of freshly allocated immutable buffers -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 private theorem word_registered : (Words.cursorChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 18) rfl
@@ -23,10 +29,10 @@ theorem allocation_word_cursor_ledger (w : EnsembleWitness (preprocessing image 
   simpa only [support,List.flatMap_cons,List.flatMap_nil,List.append_nil] using fresh_slots_ledger w ch word_registered
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
-private def continuation (r : Words.Row F) : List (Words.Cursor F) :=
+private def continuation (r : Words.Row SP1Field) : List (Words.Cursor SP1Field) :=
   if r.payload.more = 1 then [r.next] else []
 
-private theorem word_nonzero (ws : List (Words.Row F × F))
+private theorem word_nonzero (ws : List (Words.Row SP1Field × SP1Field))
     (sound : ∀ x ∈ ws, IsBool x.2 ∧ (x.2 = 1 → x.1.Valid)) :
     ((ws.flatMap Words.wordCursors).filter (fun i => decide (i.mult ≠ 0))) =
       (enabledInputs ws).flatMap (fun r =>
@@ -43,7 +49,7 @@ private theorem word_nonzero (ws : List (Words.Row F × F))
       rcases flag with stop | more <;> simp [enabledInputs,Words.wordCursors,continuation,
         Channel.pulledIfValue,Channel.pushedIfValue,Channel.pulledValue,Channel.pushedValue, *]
 
-private theorem word_matches (seeds : List (Contents F × F)) (words : List (Words.Row F × F))
+private theorem word_matches (seeds : List (Contents SP1Field × SP1Field)) (words : List (Words.Row SP1Field × SP1Field))
     (seedBool : ∀ x ∈ seeds, IsBool x.2) (checked : ∀ x ∈ words, IsBool x.2 ∧ (x.2 = 1 → x.1.Valid))
     (funded : BalancedInteractions (seeds.flatMap Words.seedCursors ++ words.flatMap Words.wordCursors)) :
     ((enabledInputs seeds).map Words.start ++ (enabledInputs words).flatMap continuation).Perm

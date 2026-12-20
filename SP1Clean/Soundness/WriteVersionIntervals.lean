@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.WriteObservationHistory
+module
+
+public import SP1Clean.Soundness.WriteObservationHistory
 
 /-! # WRITE probes between consecutive physical effect-slot pushes
 
@@ -7,6 +9,8 @@ Cut zero precedes the first event. A push in physical row `i` changes the value 
 the cut after the last event. Both endpoints carry the original typed Memory messages
 where present. Repeated probes can select the same interval without consuming it.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.WriteObservationHistory
 
@@ -28,16 +32,16 @@ structure VersionInterval (p : ℕ) where
   next : Option (MemoryMsg (ZMod p))
 
 /-- The unchanged value throughout the interval, seeded from the incoming complete snapshot. -/
-def VersionInterval.value (interval : VersionInterval p) (seed : Word (ZMod p)) : Word (ZMod p) :=
+@[expose] def VersionInterval.value (interval : VersionInterval p) (seed : Word (ZMod p)) : Word (ZMod p) :=
   (interval.previous.map (·.value)).getD seed
 
 /-- Test whether an execution cut belongs to this version. -/
-def VersionInterval.covers (interval : VersionInterval p) (cut : ℕ) : Bool :=
+@[expose] def VersionInterval.covers (interval : VersionInterval p) (cut : ℕ) : Bool :=
   decide (interval.lower ≤ cut ∧ cut < interval.upper)
 
 /-- Test an incoming CPU clock directly against the original Memory message timestamps.
 A missing boundary imposes no comparison on that side. -/
-def VersionInterval.coversClock (interval : VersionInterval p) (clock : ℕ) : Bool :=
+@[expose] def VersionInterval.coversClock (interval : VersionInterval p) (clock : ℕ) : Bool :=
   interval.previous.all (fun msg => decide (MemoryMsg.timeNat msg < clock)) &&
     interval.next.all (fun msg => decide (clock < MemoryMsg.timeNat msg))
 
@@ -76,7 +80,7 @@ theorem versionIntervals_effects (rows : List (RowFacts p)) (loc : MemLoc) :
 
 /-- A non-genesis interval endpoint is the cut immediately following this actual typed
 effect-slot push at the stated location. -/
-def PushBoundary (rows : List (RowFacts p)) (loc : MemLoc) (cut : ℕ)
+@[expose] def PushBoundary (rows : List (RowFacts p)) (loc : MemLoc) (cut : ℕ)
     (record : Option (MemoryMsg (ZMod p))) : Prop :=
   ∃ i row msg, rows[i]? = some row ∧ effectPush? loc row = some msg ∧ cut = i + 1 ∧ record = some msg
 
@@ -249,22 +253,24 @@ private theorem selected {loc : MemLoc} {rows : List (RowFacts p)} {lower pos cu
 
 variable [Fact p.Prime]
 
+omit [Fact p.Prime] in
 /-- Every in-range cut selects exactly one physical version, whose four limbs agree with
 the existing chronological prefix observer. This includes genesis, the final cut and
 locations with no push anywhere in the segment. -/
 theorem versionIntervals_at (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (loc : MemLoc)
     {cut : ℕ} (within : cut ≤ rows.length) :
     ∃ v, (versionIntervals rows loc).filter (·.covers cut) = [v] ∧
-      v.value (bitVecToWord (snapshot.read loc)) = wordAt snapshot rows cut loc := by
+      v.value (Word.ofBitVec64 (snapshot.read loc)) = wordAt snapshot rows cut loc := by
   simpa [versionIntervals, wordAt] using
-    (selected (loc := loc) (rows := rows) (pos := 0) (previous := none) (bitVecToWord (p := p) (snapshot.read loc))
+    (selected (loc := loc) (rows := rows) (pos := 0) (previous := none) (Word.ofBitVec64 (p := p) (snapshot.read loc))
       (Nat.le_refl 0) (Nat.zero_le cut) (by simpa using within))
 
 /-- A word supplied to a read-only probe has a physical interval at the given cut. -/
-def VersionedWord (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ)
+@[expose] def VersionedWord (snapshot : MemorySnapshot) (rows : List (RowFacts p)) (cut : ℕ)
     (loc : MemLoc) (word : Word (ZMod p)) : Prop :=
-  ∃ v ∈ versionIntervals rows loc, v.covers cut = true ∧ v.value (bitVecToWord (snapshot.read loc)) = word
+  ∃ v ∈ versionIntervals rows loc, v.covers cut = true ∧ v.value (Word.ofBitVec64 (snapshot.read loc)) = word
 
+omit [Fact p.Prime] in
 /-- The private interval join and the existing physical prefix scan accept exactly the same
 four-limb word. Each probe can independently reuse the same matching version. -/
 theorem versionedWord_iff {snapshot : MemorySnapshot} {rows : List (RowFacts p)}

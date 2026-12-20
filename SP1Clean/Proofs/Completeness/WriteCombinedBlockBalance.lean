@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationBlockBalance
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationBlockBalance
 
 /-! # Funding the complete ordered WRITE placement table
 
@@ -7,13 +9,16 @@ provider. Direct placements read private allocation words. Partitioning the dema
 reorders the proof of their signed sum. The physical tables keep the original row order.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- Physical validity, signed closure and the number of all occurrences on the block bus. -/
 structure CombinedBlocksChecked (source target : HostState) (groupCount wordCount : Nat)
-    (placements words fixed : Table F) : Prop where
+    (placements words fixed : Table SP1Field) : Prop where
   /-- The original guarded grouped-placement component and all its local obligations. -/
   placementsValid : placements.component = groupComponent ∧ placements.Constraints ∧ placements.Guarantees
   /-- The original guarded allocation-word component and all its local obligations. -/
@@ -31,7 +36,7 @@ structure CombinedBlocksChecked (source target : HostState) (groupCount wordCoun
 /-- Fund the complete group ledger, including public placements and private tag-14
 placements, and every returned hint word on the original fixed provider. A read is counted
 at its selected physical row each time it occurs. -/
-theorem combined_block_balance (source target : HostState) (groups : List (Group F)) (rows : List (Words.Row F))
+theorem combined_block_balance (source target : HostState) (groups : List (Group SP1Field)) (rows : List (Words.Row SP1Field))
     (privateUses : List (Fin rows.length)) (publicUses returnedUses : List (Fin (blockTable (p := SP1Prime) (.fromEndpoints source target)).height))
     (hg : WitnessGeneration.demandHeight groups.length ≤ UInt64.size) (hw : WitnessGeneration.demandHeight rows.length ≤ UInt64.size)
     (hf : (blockTable (p := SP1Prime) (.fromEndpoints source target)).height < UInt64.size)
@@ -42,17 +47,17 @@ theorem combined_block_balance (source target : HostState) (groups : List (Group
       returnedRequests rows)
     (directOn : ∀ i ∈ privateUses, rows[i].directGate = 1)
     (fixedOn : ∀ i ∈ publicUses ++ returnedUses, ((blockTable (p := SP1Prime) (.fromEndpoints source target)).fixedEntry i.val).eligible = 1)
-    (data : ProverData F) :
+    (data : ProverData SP1Field) :
     let provider := blockTable (p := SP1Prime) (.fromEndpoints source target)
     let counts := ReaderCounts.counts (publicUses ++ returnedUses)
     CombinedBlocksChecked source target groups.length rows.length (groupTable groups data hg)
       (Words.wordTable (fundedWords rows privateUses) data (by rwa [fundedWords_length]))
-      (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => (counts[i] : F)) data) := by
+      (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => (counts[i] : SP1Field)) data) := by
   intro provider counts
   let fixedPayload := fun i : Fin provider.height => (provider.fixedEntry i.val).payload
   have updatedOK := fundedWords_valid rows privateUses wordOK
   have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (fixedCounts_eligible _ fixedOn)
-  have transfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => (counts[i] : F)) data
+  have transfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => (counts[i] : SP1Field)) data
   refine ⟨⟨rfl, groupTable_valid _ groupOK data hg⟩,⟨rfl,?_⟩,⟨rfl,fixedOK⟩,?_,?_⟩
   · apply Table.ofInputs_valid
     exact WitnessGeneration.guardedRows_all Words.Row.Valid updatedOK

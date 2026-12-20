@@ -1,5 +1,7 @@
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Native.Operations.WriteStreamSource
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Native.Operations.WriteStreamSource
 import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
 
 /-! # Physical height of the fixed WRITE transcript
@@ -8,6 +10,10 @@ The output bytes live at the destination. Consumed hook replies and their ordere
 buffers come from the source. A consumed reply also leaves a request at the destination.
 Together these two endpoint budgets pay for all fixed rows and power-of-two padding.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.InstalledAssembly
 

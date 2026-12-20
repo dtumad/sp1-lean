@@ -1,12 +1,19 @@
-import SP1Clean.Alignment.Chips.MulChip.Bridge
+module
+
+public import SP1Clean.Alignment.Chips.MulChip.Bridge
 import SP1Clean.Proofs.Chips.MulChip.Structural
 import SP1Clean.Soundness.TypedMemory
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # MUL — circuit-grounding contracts
 
 Small structural facts crossing the completed MUL circuit boundary.  They expose adapter
 passthrough and the chip-owned selector/routing constraints; multiplication arithmetic remains in
 `MulChip.Spec` and its Sail bridge. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -77,7 +84,7 @@ theorem MulChip.eval_output_adapter (input : Var MulChip.Inputs (ZMod p)) (offse
       (Eval.eval env ((MulChip.circuit (p := p)).output input offset)).adapter := by
   change (Eval.eval env input).adapter =
     (Eval.eval env ((MulChip.elaborated (p := p)).output input offset)).adapter
-  rw [MulChip.directOutput_eq, ProvableStruct.eval_eq_eval, ProvableStruct.eval_eq_eval]
+  rw [MulChip.directOutput_eq, ProvableStruct.Clean.eval_eq_eval, ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
@@ -86,7 +93,7 @@ this generic transport never normalizes MUL's arithmetic columns. -/
 theorem MulChip.eval_selectors {F : Type} [FiniteField F] (env : Environment F)
     (cols : MulChip.Columns (Expression F)) :
     Eval.eval env (MulChip.selectors cols) = MulChip.selectors (Eval.eval env cols) := by
-  rw [ProvableStruct.eval_eq_eval, ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- The physical `op_a_0 = 0` route, projected without unfolding the completed circuit record. -/
@@ -119,12 +126,12 @@ theorem MulChip.selectorOneHot_of_shallowConstraints
 /-! ## Physical row view and the ECALL opcode exclusion -/
 
 /-- The completed MUL columns at one physical component row. -/
-noncomputable def MulChip.physicalCols (env : Environment (ZMod p)) :
+@[expose] noncomputable def MulChip.physicalCols (env : Environment (ZMod p)) :
     MulChip.Columns (ZMod p) :=
   (MulChip.component (p := p)).rowOutput env
 
 /-- The completed MUL row view at one physical component row. -/
-noncomputable def MulChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
+@[expose] noncomputable def MulChip.physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   MulChip.rowView
     ((MulChip.component (p := p)).rowInput env)
     (MulChip.physicalCols env)
@@ -159,7 +166,7 @@ theorem MulChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
       congrArg (fun value : MulChip.Inputs (ZMod p) => value.is_real) inputEq.symm
   have realInput : Expression.eval env input.is_real = 1 := by
     have realValue : (Eval.eval env input).is_real = 1 := viewIsReal.symm.trans real
-    rwa [ProvableStruct.eval_eq_eval, MulChip.eval_isReal] at realValue
+    rwa [ProvableStruct.Clean.eval_eq_eval, MulChip.eval_isReal] at realValue
   have oneHot := MulChip.selectorOneHot_of_shallowConstraints input offset env shallow realInput
   have outputEq : Eval.eval env ((MulChip.circuit (p := p)).output input offset) =
       MulChip.physicalCols env := rfl

@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.SP1Ensemble
-import ToClean.Air.LookupFree
+module
+
+public import SP1Clean.Soundness.SP1Ensemble
+public import ToClean.Air.LookupFree
 
 /-! # Lookup freedom of the core instruction/provider inventory
 
@@ -8,6 +10,10 @@ interactions only, so their physical constraints survive a change from witness-g
 to the data derived from the committed tables (`LookupFree.constraintsHold_setData`). Channel
 guarantees and semantic commitment bindings are separate obligations.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 

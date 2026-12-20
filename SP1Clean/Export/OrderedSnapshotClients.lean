@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeShardBoundary
-import SP1Clean.Export.WriteMixedFixedResources
+module
+
+public import SP1Clean.Export.NativeShardBoundary
+public import SP1Clean.Export.WriteMixedFixedResources
 
 /-! # Rebuilding the installed snapshot memberships and target checkers
 
@@ -8,12 +10,14 @@ read the same boundary-key inventory. Their canonical positions are part of the 
 118-table registry. The four fixed providers count the actual client rows at both endpoints.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SnapshotClients
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe.SparseBoundary WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-private abbrev Resource := WriteMixedFixedResources.Index
 
 /-- The physical source bank, target checker and target bank for each of registers and RAM. -/
 inductive Role where
@@ -21,13 +25,13 @@ inductive Role where
   deriving DecidableEq
 
 /-- The corresponding component in the original fixed-resource registry. -/
-def Role.resource : Role → Bool → Resource
+@[expose] def Role.resource : Role → Bool → WriteMixedFixedResources.Index
   | .source, ram => .initial ram
   | .check, ram => .check ram
   | .target, ram => .final ram
 
 /-- Physical selection delegates to the original fixed-resource registry. -/
-def roleAt (index : ℕ) : Option (Role × Bool) := do
+@[expose] def roleAt (index : ℕ) : Option (Role × Bool) := do
   match ← WriteMixedFixedResources.indexAt index with
   | .initial ram => return (.source,ram)
   | .check ram => return (.check,ram)
@@ -59,7 +63,7 @@ theorem registered (role : Role) (ram : Bool) :
       some (WriteMixedFixedResources.component ctx.image ctx.source ctx.target id) := by
   intro id
   let i := WriteMixedFixedResources.position id
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let base := WriteSourceRegistry.base ctx.image ctx.source ctx.target final
   let decorated := withSources ctx.image ctx.source ctx.target final
   have old := WriteMixedFixedResources.registered_at ctx.image ctx.source ctx.target final id
@@ -83,10 +87,10 @@ variable {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (keys : List ℕ)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (keys : List ℕ)
 
 /-- Build every client and provider from the same requested keys on the original event stream. -/
-noncomputable def table : Role → Bool → Table F
+@[expose] noncomputable def table : Role → Bool → Table SP1Field
   | .source, ram => WriteMixedFixedResources.provider run routed data hint keys false ram
   | .check, ram => WriteMixedFixedResources.client run routed data hint keys true ram
   | .target, ram => WriteMixedFixedResources.provider run routed data hint keys true ram
@@ -114,12 +118,12 @@ theorem check_height (ram : Bool) :
     (table ctx run routed data hint keys .check ram).length = WitnessGeneration.demandHeight (ts.filter (fun r => r.ram == ram)).length :=
   MixedTargetMemory.checkTable_length _ _ _ _ _ _
 
-private def select (family : Role → Bool → Table F) (i : ℕ) (old : Table F) : Table F :=
+private def select (family : Role → Bool → Table SP1Field) (i : ℕ) (old : Table SP1Field) : Table SP1Field :=
   (roleAt i).elim old (fun entry => family entry.1 entry.2)
 
 /-- Install a registered family at the six fixed snapshot positions. Every table is rebound
 to the same canonical data. -/
-def installTables (family : Role → Bool → Table F)
+def installTables (family : Role → Bool → Table SP1Field)
     (layout : ∀ role ram, (family role ram).component = WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram))
     (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
   EnsembleWitness.ofTables _ (w.tables.mapIdx (select family)) w.publicInput (by
@@ -134,7 +138,7 @@ def installTables (family : Role → Bool → Table F)
       | none => rfl
       | some entry =>
         obtain ⟨role,ram⟩ := entry
-        have eq := congrArg (fun cs : List (Component F) => cs[i]?) w.tables_map_component
+        have eq := congrArg (fun cs : List (Component SP1Field) => cs[i]?) w.tables_map_component
         simp only [List.getElem?_map,atRow,Option.map_some] at eq
         have slot := registered ctx role ram
         dsimp only at slot
@@ -142,7 +146,7 @@ def installTables (family : Role → Bool → Table F)
         exact congrArg some ((layout role ram).trans (Option.some.inj slot).symm))
 
 /-- Regenerate the six snapshot slots from the selected keys of the released execution. -/
-noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
+@[expose] noncomputable def install (w : EnsembleWitness (NativeShard.assembly ctx)) : EnsembleWitness (NativeShard.assembly ctx) :=
   installTables ctx (table ctx run routed data hint keys) (table_component ctx run routed data hint keys) w
 
 theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :
@@ -150,7 +154,7 @@ theorem install_publicInput (w : EnsembleWitness (NativeShard.assembly ctx)) :
 
 /-- Regenerating the six snapshot clients preserves every ordered occurrence on channels
 outside those six components. The other tables keep their original physical rows. -/
-theorem install_other_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel F)
+theorem install_other_ledger (w : EnsembleWitness (NativeShard.assembly ctx)) (ch : RawChannel SP1Field)
     (other : ∀ (role : Role) (ram : Bool), ch ∉ (WriteMixedFixedResources.component ctx.image ctx.source ctx.target (role.resource ram)).circuit.channels) :
     (install ctx run routed data hint keys w).interactionsWith ch = w.interactionsWith ch := by
   let updated := w.tables.mapIdx (select (table ctx run routed data hint keys))

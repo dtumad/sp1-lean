@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Native.Operations.WriteBuffer
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 import ToClean.Circuit.ComputableWitnesses
 
 /-! # Checked cursor and span meanings
@@ -15,7 +15,7 @@ public section
 open Clean
 
 namespace SP1Clean.WriteBuffer
-open Circuit Semantics
+open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -112,7 +112,7 @@ private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p
 
 /-- Use the full untruncated byte sum when building the exclusive endpoint. -/
 @[expose] def Span.populate (h : WritePacket.Header (ZMod p)) : Span (ZMod p) :=
-  let finish := bitVecToWord (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
+  let finish := Word.ofBitVec64 (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
   let first := Endpoint.populate false h.address
   let stop := Endpoint.populate true finish
   ⟨h, finish, first.quotients, stop.quotients, first.index, stop.index⟩
@@ -120,10 +120,10 @@ private theorem eval_division (env : Environment (ZMod p)) (s : Var Step (ZMod p
 theorem Span.populate_honest (h : WritePacket.Header (ZMod p)) (addr : h.address.isU64) (len : h.length.isU64)
     (lower : 2 ^ 16 ≤ h.address.toNat) (bound : h.address.toNat + h.length.toNat ≤ 2 ^ 48) :
     (Span.populate h).Honest := by
-  let finish := bitVecToWord (p := p) (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
-  have fWord : finish.isU64 := isU64_bitVecToWord _
+  let finish := Word.ofBitVec64 (p := p) (BitVec.ofNat 64 (h.address.toNat + h.length.toNat))
+  have fWord : finish.isU64 := Word.isU64_ofBitVec64 _
   have fValue : finish.toNat = h.address.toNat + h.length.toNat := by
-    rw [← Word.toBitVec64_toNat fWord, toBitVec64_bitVecToWord, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
+    rw [← Word.toBitVec64_toNat fWord, Word.toBitVec64_ofBitVec64, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
   have first := Endpoint.populate_valid false h.address addr (by omega)
   have stop := Endpoint.populate_valid true finish fWord (fValue ▸ bound)
   refine ⟨⟨addr, len, fWord, lower, fValue, fValue ▸ bound, first.1.2.2.1, stop.1.2.2.1,

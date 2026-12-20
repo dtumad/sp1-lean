@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MixedCommitHistory
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Completeness.MixedCommitHistory
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Physical commitment tables for a mixed native execution
 
@@ -7,18 +9,20 @@ The original eight lane components consume the selected inputs of their bank. Ea
 real target words and the clock of its last update in its single physical terminal row.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Machine Semantics Soundness FormalModel.Shard HostCommitChip
 open WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-
 /-- Stable projection of the chronological stream onto the original lane. -/
-def lane (slot : Fin 8) (rows : List Entry) : List (Inputs F) :=
+@[expose] def lane (slot : Fin 8) (rows : List Entry) : List (Inputs SP1Field) :=
   rows.filterMap fun entry => if entry.1 = slot then some entry.2 else none
 
-theorem lane_mem (slot : Fin 8) (rows : List Entry) (input : Inputs F) :
+theorem lane_mem (slot : Fin 8) (rows : List Entry) (input : Inputs SP1Field) :
     input ∈ lane slot rows ↔ (slot,input) ∈ rows := by
   constructor
   · intro seen
@@ -31,23 +35,23 @@ theorem lane_mem (slot : Fin 8) (rows : List Entry) (input : Inputs F) :
     exact List.mem_filterMap.mpr ⟨_, seen, ite_eq_left rfl⟩
 
 /-- Normal Clean witness generation on the selected lane, including its inactive padding. -/
-def laneTable (deferred : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F)
-    (fits : demandHeight (lane slot rows).length ≤ UInt64.size) : Table F :=
+@[expose] def laneTable (deferred : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field)
+    (fits : demandHeight (lane slot rows).length ≤ UInt64.size) : Table SP1Field :=
   Table.ofInputs (HostCommitHistory.view deferred slot).component (guardedRows (lane slot rows)) data
     ((guardedRows_length _).trans_le fits) (fun _ => trivial)
 
-theorem laneTable_valid (deferred : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData F) (fits)
+theorem laneTable_valid (deferred : Bool) (slot : Fin 8) (rows : List Entry) (data : ProverData SP1Field) (fits)
     (valid : ∀ r ∈ rows, ProverAssumptions deferred r.1 r.2) :
     (laneTable deferred slot rows data fits).Constraints ∧ (laneTable deferred slot rows data fits).Guarantees := by
   apply Table.ofInputs_valid
   exact guardedRows_all _ (fun input member => valid (slot,input) ((lane_mem ..).mp member))
 
 /-- The bank terminal retains the private timestamp of its actual last update. -/
-def terminalTable (deferred : Bool) (last : State F) (data : ProverData F) : Table F :=
+@[expose] def terminalTable (deferred : Bool) (last : State SP1Field) (data : ProverData SP1Field) : Table SP1Field :=
   Table.ofInputs (HostCommitBank.terminalView deferred).component [last] data
     (by decide : 1 ≤ UInt64.size) (fun _ => trivial)
 
-theorem terminalTable_valid (deferred : Bool) (last : State F) (data : ProverData F)
+theorem terminalTable_valid (deferred : Bool) (last : State SP1Field) (data : ProverData SP1Field)
     (valid : HostCommitBoundary.TerminalSpec last) :
     (terminalTable deferred last data).Constraints ∧ (terminalTable deferred last data).Guarantees := by
   apply Table.ofInputs_valid
@@ -71,12 +75,12 @@ theorem lane_fits {limits : ResourceLimits} {image : ProgramImage} {source targe
   omega
 
 /-- Both physical forms of an original bank component. -/
-def bankTable (deferred : Bool) (rows : List Entry) (last : State F) (data : ProverData F)
-    (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : HostCommitBank.Index → Table F
+@[expose] def bankTable (deferred : Bool) (rows : List Entry) (last : State SP1Field) (data : ProverData SP1Field)
+    (fits : ∀ slot, demandHeight (lane slot rows).length ≤ UInt64.size) : HostCommitBank.Index → Table SP1Field
   | some slot => laneTable deferred slot rows data (fits slot)
   | none => terminalTable deferred last data
 
-theorem bankTable_component (deferred : Bool) (rows : List Entry) (last : State F) (data : ProverData F) (fits)
+theorem bankTable_component (deferred : Bool) (rows : List Entry) (last : State SP1Field) (data : ProverData SP1Field) (fits)
     (index : HostCommitBank.Index) :
     (bankTable deferred rows last data fits index).component = (HostCommitBank.view deferred index).component := by
   cases index <;> rfl
@@ -84,7 +88,7 @@ theorem bankTable_component (deferred : Bool) (rows : List Entry) (last : State 
 /-- A real execution constructs all sixteen original receiver tables and both terminal tables.
 Every lane has its own actual height and its original scheduler. -/
 theorem physical_banks {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
-    {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events) (data : ProverData F)
+    {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events) (data : ProverData SP1Field)
     (deferred : Bool) :
     let selected := calls deferred events
     let clock := selected.foldl (fun _ c => c.clock) 0

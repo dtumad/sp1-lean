@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.ExecutionReplay
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Released jump-link encoding on complete local execution paths
 

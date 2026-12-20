@@ -1,3 +1,4 @@
+import SP1Clean.Math.SP1Field
 import SP1CleanTest.Alignment.Core.BootExecution
 import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
@@ -6,33 +7,32 @@ import ToClean.Backends.Circom.ProductWitness
 publications from both complete executions of the branching guest. -/
 
 open Lean Clean Circuit Air.Flat Backends.Circom SP1Clean Semantics Semantics.HintQueue HostHintQueue PrivateSource
-private abbrev Fp := ZMod SP1Prime
 private abbrev nodes := 3
 private abbrev bytes := 8
 private abbrev capacity := Export.BootExecution.hintCapacity nodes bytes 4
 private abbrev Input := Providers.Opening capacity
 private abbrev Ports := StaticTable.Ports HintNodeOccupancy.Receipt capacity.suffixPorts
 
-private def entry (pointer nodes bytes : Nat) (weight : Fp) : HintNodeOccupancy.Receipt Fp × Fp :=
+private def entry (pointer nodes bytes : Nat) (weight : SP1Field) : HintNodeOccupancy.Receipt SP1Field × SP1Field :=
   (⟨Address.ofNat pointer,⟨Address.ofNat nodes,Address.ofNat bytes⟩⟩,weight)
 
-private def sample (xs : List Bytes) (ports : Ports Fp) : Input Fp :=
+private def sample (xs : List Bytes) (ports : Ports SP1Field) : Input SP1Field :=
   ⟨(pack nodes bytes xs,Suffix.packTotals nodes xs),Vector.replicate _ (0,0),Vector.replicate _ (0,0),ports⟩
 
-private def boot (hs : List Bytes) : Option (Input Fp) :=
+private def boot (hs : List Bytes) : Option (Input SP1Field) :=
   let claim := SP1CleanTest.Core.BootExecution.claim
   match Export.BootExecution.compileOpened? claim hs with
   | none => none
   | some w => some (w.toHintOpening nodes bytes 4).source
 
-private def cases (zero one : Input Fp) : List (String × Input Fp × Bool) := Id.run do
+private def cases (zero one : Input SP1Field) : List (String × Input SP1Field × Bool) := Id.run do
   let root := entry 0 0 0 1
   let junk := entry 235 9 99 0
   let full := sample [[],[7,8],[9]] #v[entry 2 2 3 4,entry 3 3 3 1,entry 2 2 3 (-4),root]
   let oneByte := sample [[0]] #v[entry 1 1 1 1,root,junk,junk]
   let onlyEmpty := sample [[]] #v[entry 1 1 0 1,root,junk,junk]
   let vacantData := (oneByte.fifo.1.1,oneByte.fifo.1.2.set 1 (Gadgets.ByteBuffer.pack bytes [88,77]))
-  let changeTotal (x : Input Fp) (i : Fin nodes) (total : Vector Fp 3) : Input Fp :=
+  let changeTotal (x : Input SP1Field) (i : Fin nodes) (total : Vector SP1Field 3) : Input SP1Field :=
     {x with fifo := (x.fifo.1,x.fifo.2.set i.val total)}
   let node := zero.nodes[0]
   let funded := {zero with
@@ -57,7 +57,7 @@ private def cases (zero one : Input Fp) : List (String × Input Fp × Bool) := I
 
 private def writeJson (path : System.FilePath) (v : Json) : IO Unit := IO.FS.writeFile path (v.pretty ++ "\n")
 
-private def prefixCases : List (String × Input Fp × Bool) := Id.run do
+private def prefixCases : List (String × Input SP1Field × Bool) := Id.run do
   let checked (xs : List Bytes) := sample xs (Vector.replicate _ (entry 0 0 0 1))
   return [("exact",checked [[0],[7,8]],true), ("unread",checked [[0],[7,8],[9]],true),
     ("unread-empty",checked [[0],[7,8],[]],true), ("missing-buffer",checked [[0]],false),
@@ -65,7 +65,7 @@ private def prefixCases : List (String × Input Fp × Bool) := Id.run do
     ("length-before-padding",checked [[0],[7,8,0]],false), ("empty-for-zero",checked [[],[7,8]],false),
     ("public-after-private",checked [[9],[0],[7,8]],false)]
 
-private def budgetCases : List (String × Input Fp × Bool) := Id.run do
+private def budgetCases : List (String × Input SP1Field × Bool) := Id.run do
   let checked (xs : List Bytes) := sample xs (Vector.replicate _ (entry 0 0 0 1))
   let one := checked [[0]]
   let unused := one.fifo.1.2.set 1 (Gadgets.ByteBuffer.pack bytes [1,2,3,4])
@@ -76,7 +76,7 @@ private def budgetCases : List (String × Input Fp × Bool) := Id.run do
     ("two-bytes",checked [[0,0]],false), ("forged-total",{one with fifo := (one.fifo.1,
       one.fifo.2.set 2 (Address.ofNat 0))},false)]
 
-private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : List (String × Input Fp × Bool))
+private def exportCases (dir : System.FilePath) (ps : List Bytes) (examples : List (String × Input SP1Field × Bool))
     (limit : Fin (2^48) := Providers.nativeBudget) : IO Unit := do
   let w := size Input
   let names := (List.range w).map fun i => s!"field{i}"

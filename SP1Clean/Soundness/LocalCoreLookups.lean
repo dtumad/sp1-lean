@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.LocalCoreEnsemble
+module
+
+public import SP1Clean.Soundness.LocalCoreEnsemble
 import SP1Clean.Soundness.EnsembleLookups
-import ToClean.Air.TableExtension
+public import ToClean.Air.TableExtension
 
 /-! # Lookup freedom of the local execution assembly
 
@@ -11,6 +13,10 @@ constraints therefore survive canonical-data changes when physical row cells are
 Channel guarantees remain separate obligations, established from actual balance and fixed
 prefixes.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.LocalCore
 

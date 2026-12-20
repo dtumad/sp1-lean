@@ -1,6 +1,10 @@
-import SP1Clean.Soundness.LocalCoreMemory
-import SP1Clean.Soundness.LocalCoreDecode
+module
+
+import SP1ToMathlib.ListFilterMap
+public import SP1Clean.Soundness.LocalCoreMemory
+public import SP1Clean.Soundness.LocalCoreDecode
 import SP1Clean.Soundness.CoreTableProjection
+public import SP1Clean.Soundness.CoreExecutionRow
 
 /-! # Physical mixed rows of the local shard assembly
 
@@ -10,6 +14,10 @@ only disabled rows and Memory-silent providers, retaining every active HALT and 
 This module establishes the row-level balance needed before refresh elimination and timed walking;
 it does not assert an execution order or host semantics.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.LocalCore
 
@@ -26,7 +34,7 @@ private theorem witness_length {image : ProgramImage} {source : ExecutionSnapsho
   exact tables_length image source
 
 /-- The fixed register inventory is separate from the sparse source Memory providers. -/
-def registerMembershipTable {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] def registerMembershipTable {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
   witness.tables[59]'(by have := witness_length witness; omega)
 
@@ -37,11 +45,11 @@ theorem registerMembershipTable_component {image : ProgramImage} {source : Execu
   (witness.same_circuits 59 (by change 59 < (tables image source).length; rw [tables_length]; decide)).symm
 
 /-- Fixed interval rows remain in the physical inventory, independently of RAM demand. -/
-def ramMembershipTable {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] def ramMembershipTable {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
   witness.tables[60]'(by have := witness_length witness; omega)
 
-theorem ramMembershipTable_component {image : ProgramImage} {source : ExecutionSnapshot}
+private theorem ramMembershipTable_component {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     (ramMembershipTable witness).component = SnapshotMemoryEnsemble.ramMembership source.sail.memorySnapshot :=
   (witness.same_circuits 60 (by
@@ -60,7 +68,7 @@ theorem ramMembershipTable_silent {image : ProgramImage} {source : ExecutionSnap
   exact different (congrArg RawChannel.name (List.mem_singleton.mp member))
 
 /-- The physical refresh, StateBump, HALT, and syscall tables, in their registered order. -/
-def systemTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source))
+@[expose] def systemTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source))
     (index : Fin 4) : Table (ZMod p) :=
   witness.tables[55 + index.val]'(by have := witness_length witness; omega)
 
@@ -147,19 +155,19 @@ theorem memoryInterior_split {image : ProgramImage} {source : ExecutionSnapshot}
     List.append_nil, List.append_assoc, instructionTables]
 
 /-- Active ordinary rows decoded from the unchanged physical instruction batch. -/
-noncomputable def activeInstructionRows {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def activeInstructionRows {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (DecodedInstructionRow p) :=
   (instructionRows witness).filter (fun row => (row.toChipRow witness.data).is_real = 1)
 
 /-- The complete physical event inventory, before State-bus ordering. -/
-noncomputable def executionRows {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def executionRows {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) : List (ExecutionRow p) :=
   (activeInstructionRows witness).map .instruction ++
     (activeSystemRows (systemTable witness 2) (haltRow witness.data) (·.is_real)).map .halt ++
     (activeSystemRows (systemTable witness 3) (syscallInstrsRow witness.data) (·.is_real)).map .syscall
 
 /-- Actual active refresh pairs, kept separate from instruction execution. -/
-noncomputable def memoryRefreshes {image : ProgramImage} {source : ExecutionSnapshot}
+@[expose] noncomputable def memoryRefreshes {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   (activeSystemRows (systemTable witness 0) (memoryBumpRow witness.data) (·.is_real)).flatMap MemoryBumpChip.memoryPairs

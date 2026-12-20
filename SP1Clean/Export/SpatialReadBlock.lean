@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteSplitSourceLedgers
-import SP1Clean.Export.SpatialReadInstallation
+module
+
+public import SP1Clean.Export.WriteSplitSourceLedgers
+public import SP1Clean.Export.SpatialReadInstallation
 
 /-! # The physical WRITE block and its paid local protocols
 
@@ -7,37 +9,40 @@ The five replaced roles and two appended roles expose their physical padded coun
 before the final shard-wide ledger projections.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 
 /-- The five original packet consumers and suppliers, the quiet opening and its fixed source. -/
 structure Block where
   /-- Temporal versions backed by the original physical Memory publishers. -/
-  point : Table F
+  point : Table SP1Field
   /-- Version reads for the packet length and aligned buffer words. -/
-  probe : Table F
+  probe : Table SP1Field
   /-- Packet headers recovered from the authenticated length reads. -/
-  packet : Table F
+  packet : Table SP1Field
   /-- Buffer spans connecting packet headers to the word cursor. -/
-  spans : Table F
+  spans : Table SP1Field
   /-- Aligned word reads and their successive cursor positions. -/
-  words : Table F
+  words : Table SP1Field
   /-- Counted versions of unchanged words over a gap in ordered Memory. -/
-  opening : Table F
+  opening : Table SP1Field
   /-- Aligned source-word membership table for the opening rows. -/
-  fixed : Table F
+  fixed : Table SP1Field
 
 /-- The native order of the five existing observer roles. -/
-def Block.previous (b : Block) := [b.point,b.probe,b.packet,b.spans,b.words]
+@[expose] def Block.previous (b : Block) := [b.point,b.probe,b.packet,b.spans,b.words]
 
 /-- The two additional roles after the ordered native shard. -/
-def Block.added (b : Block) := [b.opening,b.fixed]
+@[expose] def Block.added (b : Block) := [b.opening,b.fixed]
 
 /-- Local proof obligations of the actual seven generated tables, including all publisher
 occurrences on the original temporal channel and the aligned-word snapshot source. -/
-structure Block.Certified (b : Block) (ctx : InstalledAssembly.Context) (original : Source → Table F)
+structure Block.Certified (b : Block) (ctx : InstalledAssembly.Context) (original : Source → Table SP1Field)
     (registered : ∀ id, (original id).component = AccessInventory.original id) : Prop where
   previous_roles : b.previous.map Table.component = packetComponents
   added_roles : b.added.map Table.component = extra ctx

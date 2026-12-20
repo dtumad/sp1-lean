@@ -1,12 +1,21 @@
-import ToClean.Air.PackedRows
-import ToClean.Air.EnsembleCheck
+module
+
+meta import ToClean.Air.EnsembleCheck
+meta import ToClean.Air.PackedRows
+public import Mathlib.Basic.Logic.Basic
+public import ToClean.Air.PackedRows
+public import ToClean.Air.EnsembleCheck
 
 /-! # Ordered compaction and the characteristic bound -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Core.PackedRows
 open Circuit Air.Flat
 
-private def compareRows {p : Nat} [Fact p.Prime] (xs ys : List (ZMod p × ZMod p)) : Bool :=
+def compareRows {p : Nat} [Fact p.Prime] (xs ys : List (ZMod p × ZMod p)) : Bool :=
   let wrap := fun x : ZMod p × ZMod p => (x.1, #v[x.2])
   checkLogUpBalance (Air.Flat.PackedRows.ledger (Row := fields 1) (F := ZMod p)
     { name := "test.compaction", Guarantees _ _ := True } (xs.map wrap) (ys.map wrap))

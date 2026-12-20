@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteCollectedGroups
-import SP1Clean.Proofs.Completeness.WriteBufferBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WriteCollectedGroups
+public import SP1Clean.Proofs.Completeness.WriteBufferBatch
 
 /-! # Routing one chronological collection through the WRITE classifier and word decoder
 
@@ -7,18 +9,21 @@ The located buffer rows and the dispatcher come from the same successful WRITE. 
 observed aligned word determine the receiver inputs, including reads shared by distinct packets.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- All aligned words of this actual entry, including boundary words of a partial slice. -/
-def Entry.decoderRows (entry : Entry) : List (WordRow F) :=
+@[expose] def Entry.decoderRows (entry : Entry) : List (WordRow SP1Field) :=
   let header := entry.dispatch.request.header
   (effectRows (p := SP1Prime) (Address.toNat header.clock) header.descriptor.toBitVec64 header.address.toBitVec64
     entry.packet.1 entry.packet.2).2
 
 /-- The actual header is classified once; all decoder inputs use exactly the original physical reads in order. -/
-def MatchesBuffer (buffer : WriteBuffer.PacketRows F) (entry : Entry) : Prop :=
+@[expose] def MatchesBuffer (buffer : WriteBuffer.PacketRows SP1Field) (entry : Entry) : Prop :=
   entry.dispatch.request = Request.populate buffer.span.header ∧ entry.dispatch.request.Valid ∧
     entry.decoderRows = buffer.steps.map (fun step => WordRow.populate step.read)
 
@@ -48,10 +53,10 @@ theorem native_collected_effects {image : ProgramImage} {source target : Executi
   let h := WriteBuffer.headerOfCall (p := SP1Prime) current.clock call len
   have header : row.dispatch.request = Request.populate h := by rw [dispatch]; rfl
   have cleanClock : Address.toNat h.clock = current.clock := Address.toNat_ofNat _ (by omega)
-  have cleanAddress : h.address.toBitVec64 = call.arg2 := toBitVec64_bitVecToWord _
+  have cleanAddress : h.address.toBitVec64 = call.arg2 := Word.toBitVec64_ofBitVec64 _
   unfold MatchesBuffer
   rw [header,packet]
-  refine ⟨?_,Request.populate_valid _ (isU64_bitVecToWord _),?_⟩
+  refine ⟨?_,Request.populate_valid _ (Word.isU64_ofBitVec64 _),?_⟩
   · simp only [WriteBuffer.makePacketRows,clock]
     rfl
   · unfold Entry.decoderRows
@@ -62,14 +67,14 @@ theorem native_collected_effects {image : ProgramImage} {source target : Executi
     rfl
 
 /-- The private word decoder always receives the four bounded limbs of its actual guest word. -/
-theorem Entry.decoderRows_honest (entry : Entry) (data : ProverData F) (hint : ProverHint F) :
+theorem Entry.decoderRows_honest (entry : Entry) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∀ r ∈ entry.decoderRows, wordCircuit.ProverAssumptions r data hint := by
   intro r mem
   obtain ⟨⟨_,_⟩,_,rfl⟩ := List.mem_map.mp mem
-  exact WordRow.populate_honest _ (isU64_bitVecToWord _) data hint
+  exact WordRow.populate_honest _ (Word.isU64_ofBitVec64 _) data hint
 
 /-- Ordered classifier headers, aligned words and word octets agree across the three actual collector projections. -/
-theorem effect_projections {batch : List (WriteBuffer.PacketRows F)} {entries : List Entry}
+theorem effect_projections {batch : List (WriteBuffer.PacketRows SP1Field)} {entries : List Entry}
     (matched : List.Forall₂ MatchesBuffer batch entries) (streams : WriteStreams) :
     (batch.map (fun p => p.span.header)) = (entries.map (fun e => e.dispatch.request.header)) ∧
     ((batch.flatMap WriteBuffer.PacketRows.steps).map WriteBuffer.Step.read) = ((entries.flatMap Entry.decoderRows).map WordRow.read) ∧

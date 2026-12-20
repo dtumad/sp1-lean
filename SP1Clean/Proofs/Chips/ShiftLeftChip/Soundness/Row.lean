@@ -4,6 +4,7 @@ Authors: Devon Tuma
 module
 
 public import SP1Clean.Circuits.Gadgets.U16MSB
+import SP1Clean.Math.ShiftAmount
 public import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Native.Operations.ShiftLeftOperation.Core
 import SP1Clean.Proofs.Chips.ShiftLeftChip.Core
@@ -116,7 +117,8 @@ lemma CoreSpec.shiftPower {cols : Columns (ZMod p)} (hcore : CoreSpec cols) :
     (sub_eq_zero.mp v01) (sub_eq_zero.mp v012) (sub_eq_zero.mp v0123)
   refine ⟨S, hS, power, bits, ?_⟩
   rw [ShiftBounds.withinLimb_eq]
-  exact ⟨ShiftLeftCore.inner_val hS bits, ShiftLeftCore.inner_hi_val hS bits⟩
+  have small := hS.trans (by decide : 15 ≤ 16)
+  exact ⟨ShiftBounds.inner_val small bits, ShiftBounds.inner_hi_val small bits⟩
 
 /-- Every active left shift writes a word. The high part of the final source limb
 is shifted out, so its lookup is only needed for the instruction semantics. -/

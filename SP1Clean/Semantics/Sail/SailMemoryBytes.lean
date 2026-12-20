@@ -33,11 +33,6 @@ lemma run_seq_bind_eq {α β : Type} (x : ArchSemSeqM exception α) (f : α → 
   have h' : x s = EStateM.Result.ok a s' := h
   simp only [EStateM.bind, h']
 
-/-- Transport a byte observation along equality of its base address. -/
-lemma mem_at (s : SailState) {a b : ℕ} (hab : a = b) (k : ℕ) {d : BitVec 8}
-    (h : s.mem[a + k]? = some d) : s.mem[b + k]? = some d := by
-  subst hab; exact h
-
 /-- Read one byte through the upstream sequential interpreter. -/
 lemma run_readBytes_one (addr : ℕ) (b : BitVec 8) (s : SailState)
     (hb : s.mem[addr]? = some b) :

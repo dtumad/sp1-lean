@@ -1,9 +1,12 @@
-import SP1Clean.Export.CheckedLedger
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+module
+
+public import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 import SP1Clean.Export.WriteObservationHandoff
-import SP1Clean.Export.WriteMixedHostData
+public import SP1Clean.Export.WriteMixedHostData
 import SP1Clean.Soundness.HostHintReadBanks
 import SP1Clean.Soundness.HostObservedProducers
+import ToClean.Air.TableEvaluation
 
 /-! # The complete WRITE observer balances both mutable commitment-bank channels
 
@@ -12,19 +15,21 @@ channel. Neither receipt installation nor the appended observation components al
 occurrences, and the original mixed execution supplies both endpoint banks.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteSourceRegistry
 
-private abbrev F := ZMod SP1Prime
-
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}
 
 private abbrev boundary (w : EnsembleWitness (base image source target finish)) :=
   HostFinalMemory.baseWitness (HostObserved.baseWitness w)
 
-private theorem bank_silent (d : Bool) (suffix : List (Table F))
+private theorem bank_silent (d : Bool) (suffix : List (Table SP1Field))
     (physical : suffix.map Table.component = WriteObservationAssembly.tables source target) :
     suffix.flatMap (·.interactionsWith (HostCommitChip.stateChannel d).toRaw) = [] := by
   have absent : (HostCommitChip.stateChannel (p := SP1Prime) d).name ∉
@@ -38,12 +43,12 @@ private theorem bank_silent (d : Bool) (suffix : List (Table F))
 variable {events : List ExecutionEvent} (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (header : SP1PublicIO F) (remaining : Remaining image source target finish)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (header : SP1PublicIO SP1Field) (remaining : Remaining image source target finish)
     (packets : List WriteObservations.Packet)
 
 /-- The physical bank is precisely the two verifier endpoints and nine generated tables,
 including disabled occurrences and their original multiplicities. -/
-theorem installed_bank_ledger (suffix : List (Table F)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
+theorem installed_bank_ledger (suffix : List (Table SP1Field)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
     (d : Bool) :
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (install run.1 data remaining) packets
     let full := WriteObservationAssembly.build w suffix physical
@@ -74,11 +79,11 @@ theorem installed_bank_ledger (suffix : List (Table F)) (physical : suffix.map T
         (sourceNames := HostFinalMemory.source_unique_names image source target.sail.memorySnapshot) d idx
     have before := original_arrays run routed data hint header remaining packets (.bank d idx)
     change (w.tables.map Table.table)[position (.bank d idx)]? = _ at before
-    have actual := congrArg (fun xs : List (List (Array F)) => xs[slot.index.val]?) arrays
+    have actual := congrArg (fun xs : List (List (Array SP1Field)) => xs[slot.index.val]?) arrays
     change ((boundary w).tables.map Table.table)[slot.index.val]? = (w.tables.map Table.table)[slot.index.val]? at actual
     rw [whereAt, before, ← whereAt, List.getElem?_map, List.getElem?_eq_getElem (by rw [← (boundary w).same_length]; exact slot.index.isLt)] at actual
     apply Table.interactionsWith_eq_of_rows (slot.table (boundary w)) (table run.1 data (.bank d idx)) ch (Option.some.inj actual)
-    exact congrArg (fun c : Component F => c.operations.interactionsWith ch)
+    exact congrArg (fun c : Component SP1Field => c.operations.interactionsWith ch)
       ((slot.table_component (boundary w)).trans (registered run.1 data (.bank d idx)).symm)
   have family : (HostHintReadBanks.bankTables d (boundary w)).flatMap (·.interactionsWith ch) =
       HostCommitBank.indices.flatMap (fun idx => (table run.1 data (.bank d idx)).interactionsWith ch) := by
@@ -89,11 +94,11 @@ theorem installed_bank_ledger (suffix : List (Table F)) (physical : suffix.map T
 
 /-- Two public endpoints and two terminal entries surround the two occurrences per
 physical row in each of the eight commitment lanes. -/
-def bankStateSites {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
+@[expose] def bankStateSites {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
     (d : Bool) : Nat := 4 + 2 * CommitBanks.declarationSites (bankRows execution d)
 
 /-- The generated bank ledger fits and matches on the complete original observer. -/
-theorem installed_bank_checked (suffix : List (Table F)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
+theorem installed_bank_checked (suffix : List (Table SP1Field)) (physical : suffix.map Table.component = WriteObservationAssembly.tables source target)
     (d : Bool) :
     let w := WriteMixedSourceTables.ofExecution run routed finish data hint header (install run.1 data remaining) packets
     let full := WriteObservationAssembly.build w suffix physical
@@ -105,7 +110,7 @@ theorem installed_bank_checked (suffix : List (Table F)) (physical : suffix.map 
   have each (i : HostCommitBank.Index) : (ts i).length = match i with
       | none => 2
       | some slot => 2 * WitnessGeneration.demandHeight (CommitBanks.lane slot rs).length :=
-    CommitBanks.bank_state_count d rs _ data (bankLaneFits run.1 d) i
+    WriteMixedHostTables.bank_state_count run.1 data d i
   have total : (HostCommitBank.indices.flatMap ts).length = 2 * CommitBanks.declarationSites rs + 2 := by
     simp only [HostCommitBank.indices,List.flatMap_append,List.length_append,List.flatMap_map,List.length_flatMap,
       each,List.map_cons,List.map_nil,List.sum_cons,List.sum_nil,Nat.add_zero,

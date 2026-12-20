@@ -1,12 +1,18 @@
-import SP1Clean.Export.BootTableRelease
-import SP1Clean.FormalModel.ElfBootClaim
-import CleanArkLib.Assertion
+module
+
+public import SP1Clean.Export.BootTableRelease
+public import SP1Clean.FormalModel.ElfBootClaim
+public import CleanArkLib.Assertion
 
 /-! # The boot table assertion in ArkLib's matrix relation
 
 The public boot claim fixes the circuit. All typed fields are private. The remaining
 native obligations refer to the very same fields decoded from the ArkLib witness.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.BootTableRelease
 open Circuit FormalModel Machine BootExecution BootTableRows CleanArkLib
@@ -30,20 +36,19 @@ theorem r1cs_language_iff (c : BootClaim) (preset : c.limits.LE InstalledAssembl
   exact (assignment_language_iff c preset).trans
     (system.private_language_with_iff _ (fun value _ => assumptions c _ _ _ _ _ value))
 
-private abbrev Fp := ZMod SP1Prime
 variable {n b k : Nat} {c : BootClaim} {r : BootProviders.RamCapacity} {regs rows : Nat} {capacity : Family → Nat}
 
 /-- Verify a single submitted native opening and the actual private ArkLib coordinates.
 Public allocations determine the size of the private witness. -/
-def checkWitness (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
-    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → Fp) : Bool :=
-  let pub := fun _ : Fin 0 => (0 : Fp)
+@[expose] def checkWitness (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
+    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → SP1Field) : Bool :=
+  let pub := fun _ : Fin 0 => (0 : SP1Field)
   system.checkWith pub wit (assumptions c _ r regs rows capacity _) (checkOpening c r regs rows capacity s)
 
 /-- Acceptance binds the native opening to the decoded fields of this same matrix witness. -/
 theorem checkWitness_iff (system : AssertionR1CS (circuit c (hintCapacity n b k) r regs rows capacity))
-    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → Fp) :
-    let pub := fun _ : Fin 0 => (0 : Fp)
+    (s : BootProviders.Submission c n b k r) (wit : Fin (system.signals - 1) → SP1Field) :
+    let pub := fun _ : Fin 0 => (0 : SP1Field)
     checkWitness system s wit = true ↔ CleanArkLib.check system.rows pub wit = true ∧
       input? c r regs rows capacity s = some (system.readInput pub wit) ∧
       BootProviders.AcceptsWith c r s.opening s.bank (residualRows c s.opening) := by

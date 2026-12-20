@@ -29,7 +29,9 @@ variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]
 
 /-- A bounded contiguous block of registered components in physical order. -/
 structure TableWindow (registry roles : List (Component F)) where
+  /-- Zero-based position of the first role in the registry. -/
   start : ℕ
+  /-- Number of consecutive physical tables occupied by the roles. -/
   count : ℕ
   inside : start + count ≤ registry.length
   registered : (registry.drop start).take count = roles

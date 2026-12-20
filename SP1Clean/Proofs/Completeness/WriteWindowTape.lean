@@ -1,4 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteGroupRows
+module
+
+public import SP1Clean.Proofs.Completeness.WriteGroupRows
+public import SP1Clean.Proofs.Completeness.WriteEffectRows
 
 /-! # Grouped words from a successful WRITE cut
 
@@ -7,6 +10,10 @@ ignored writes, and the payload bytes are obtained by executing the released rea
 The owner is a routing identity; a separate chronological allocation assigns persistent pointers.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard TraceGen Soundness
 open TraceGen.WriteObservations Semantics
@@ -14,35 +21,35 @@ open TraceGen.WriteObservations Semantics
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Destination tag used on the physical placement channel. Hooks address the consumed reply. -/
-def effectSink : WriteRoute → Nat
+@[expose] def effectSink : WriteRoute → Nat
   | .hook _ => 3
   | route => route.tag
 
-private def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
-  let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
+/-- The observed clock, word address and byte lanes of a WRITE source row. -/
+@[expose] def observedOctets (clock word : Nat) (w : BitVec 64) : Octets (ZMod p) :=
+  let row := WordRow.populate ⟨Address.ofNat (8*word),Address.ofNat clock,Word.ofBitVec64 w⟩
   row.octets
 
 private theorem observed_lane (clock word : Nat) (w : BitVec 64) (lane : Fin 8) :
-    (observedOctets (p := p) clock word w).bytes[lane] = ((Soundness.wordBytes w)[lane].toNat : ZMod p) := by
-  let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,bitVecToWord w⟩
+    (observedOctets (p := p) clock word w).bytes[lane] = ((Word.toBytes w)[lane].toNat : ZMod p) := by
+  let read : WriteProbe.Read (ZMod p) := ⟨Address.ofNat (8*word),Address.ofNat clock,Word.ofBitVec64 w⟩
   let row := WordRow.populate read
-  have valid : row.Valid := WordRow.valid_of_bounded _ (isU64_bitVecToWord w)
+  have valid : row.Valid := WordRow.valid_of_bounded _ (Word.isU64_ofBitVec64 w)
   obtain ⟨bound,value⟩ := valid lane
   have exactByte := congrArg BitVec.toNat value
   change row.octets.bytes[lane].val % 256 = _ at exactByte
   rw [Nat.mod_eq_of_lt bound] at exactByte
-  have decode : row.read.value.toBitVec64 = w := toBitVec64_bitVecToWord _
+  have decode : row.read.value.toBitVec64 = w := Word.toBitVec64_ofBitVec64 _
   rw [decode] at exactByte
   apply ZMod.val_injective p
   have hp : 2^17 < p := Fact.out
-  rw [ZMod.val_natCast_of_lt (by have := (Soundness.wordBytes w)[lane].isLt; omega)]
+  rw [ZMod.val_natCast_of_lt (by have := (Word.toBytes w)[lane].isLt; omega)]
   change row.octets.bytes[lane].val = _
-  rw [exactByte]
-  fin_cases lane <;> rfl
+  rw [exactByte, Word.getElem_toBytes]
 
 /-- Place the exact physical group inputs at their starting position in a destination stream. The list order is the real
 aligned read order; all full words are retained, even when a word contributes no selected bytes. -/
-def packetGroups (clk address length : Nat) (sink : ZMod p) (owner : fields 3 (ZMod p))
+@[expose] def packetGroups (clk address length : Nat) (sink : ZMod p) (owner : fields 3 (ZMod p))
     (buffer : List (BitVec 64)) (start : Nat) (destination : Bytes) : List (Group (ZMod p)) :=
   buffer.zipIdx.map fun (w,i) =>
     let word := address / 8 + i
@@ -100,7 +107,7 @@ theorem packetGroups_honest (clk address length : Nat) (sink : ZMod p) (owner : 
       rw [Nat.add_assoc, List.append_assoc, List.getElem?_append_right (by omega), Nat.add_sub_cancel_left,
         List.getElem?_append_left inCall]
     rw [select, actual, Option.getD_some, atWord]
-    change (observedOctets (p := p) clk word w).bytes[(first+slot.val)%8] = ((Soundness.wordBytes w)[first+slot.val].toNat : ZMod p)
+    change (observedOctets (p := p) clk word w).bytes[(first+slot.val)%8] = ((Word.toBytes w)[first+slot.val].toNat : ZMod p)
     simpa only [Fin.getElem_fin,Nat.mod_eq_of_lt small] using observed_lane (p := p) clk word w ⟨first+slot.val,small⟩
 
 /-- The real admitted host event determines the group data, byte contents, route and complete

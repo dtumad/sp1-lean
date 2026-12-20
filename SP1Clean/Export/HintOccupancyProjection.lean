@@ -1,4 +1,6 @@
-import SP1Clean.Export.HintOccupancyInstallation
+module
+
+public import SP1Clean.Export.HintOccupancyInstallation
 import SP1Clean.Export.SpatialAllocationCompleteness
 
 /-! # Projecting the suffix-checked verifier onto its original native witness
@@ -8,35 +10,25 @@ all original protocols. Thus removing them and restoring the allocation componen
 preserves the canonical public header and each earlier signed occurrence.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics HintNodeOccupancy
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.withAllocationLimit
 
-theorem old_distinct (ch : RawChannel F) (mem : ch ∈ (prior ctx).channels) : ch ≠ nodeTicket.toRaw ∧ ch ≠ channel.toRaw := by
+theorem old_distinct (ch : RawChannel SP1Field) (mem : ch ∈ (prior ctx).channels) : ch ≠ nodeTicket.toRaw ∧ ch ≠ channel.toRaw := by
   have listed := List.mem_map_of_mem (f := RawChannel.name) mem
   constructor <;> rintro rfl
   · exact (channel_names_fresh ctx).1 listed
   · exact (channel_names_fresh ctx).2 listed
 
 /-- Compare the row layouts before and after marking the allocator. -/
-theorem preserved : Ensemble.SameRows (fun ch => ch ≠ nodeTicket.toRaw) (prior ctx) (marked ctx) := by
-  apply Ensemble.SameRows.ofDecoration _ (prior ctx) (marked ctx) (List.length_set ..) rfl
-  intro i
-  let slot := allocator ctx
-  let new := AllocationSource.component (p := SP1Prime)
-  have inSet : i.val < ((prior ctx).tables.set slot.index.val new).length := by simpa only [List.length_set] using i.isLt
-  change Component.SameRows _ (prior ctx).tables[i.val] (((prior ctx).tables.set slot.index.val new)[i.val]'inSet)
-  rw [List.getElem_set inSet]
-  split
-  next here =>
-    have same : i = slot.index := Fin.ext here.symm
-    subst i
-    rw [slot.component_eq]
-    exact AllocationSource.sameRows.symm
-  next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩
+theorem preserved : Ensemble.SameRows (fun ch => ch ≠ nodeTicket.toRaw) (prior ctx) (marked ctx) :=
+  Ensemble.SameRows.ofSet (prior ctx) (marked ctx) (allocator ctx) AllocationSource.sameRows.symm rfl rfl
 
 theorem prior_free : LookupFree (prior ctx).tables := by
   unfold prior HostResources.withAllocationLimit
@@ -52,7 +44,7 @@ theorem lookupFree : LookupFree (assembly ctx).tables := by
     intro input offset
     exact Guarded.main_lookups (stepCircuit ctx.limits) (stepSupported ctx.limits) input offset
 
-theorem extra_silent (ch : RawChannel F) (mem : ch ∈ (prior ctx).channels) : ∀ t ∈ extra ctx, ch ∉ t.circuit.channels := by
+theorem extra_silent (ch : RawChannel SP1Field) (mem : ch ∈ (prior ctx).channels) : ∀ t ∈ extra ctx, ch ∉ t.circuit.channels := by
   obtain ⟨ticket,occ⟩ := old_distinct ctx ch mem
   intro t added
   rcases List.mem_cons.mp added with rfl | last
@@ -62,7 +54,8 @@ theorem extra_silent (ch : RawChannel F) (mem : ch ∈ (prior ctx).channels) : �
     change ch ∉ [nodeTicket.toRaw,channel.toRaw] ++ [nodeTicket.toRaw,channel.toRaw]
     simp [ticket,occ]
 
-private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
+/-- The extension keeps the original rows and is silent on the retained channels. -/
+theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assembly ctx)
     (fun ch => ch ≠ nodeTicket.toRaw) (extra ctx) where
   preserved := preserved ctx
   appended := appended ctx
@@ -71,13 +64,13 @@ private theorem stage : Machine.StageProjection (prior ctx) (marked ctx) (assemb
   silent := extra_silent ctx
 
 /-- Erase the two appended tables and the mandatory ticket without rewriting the original cells. -/
-def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
+@[expose] def project (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (prior ctx) :=
   (stage ctx).project w
 
 theorem project_header (w : EnsembleWitness (assembly ctx)) : (project ctx w).publicInput = w.publicInput :=
   (stage ctx).header w
 
-theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel F) (old : ch ∈ (prior ctx).channels) :
+theorem project_ledger (w : EnsembleWitness (assembly ctx)) (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) :
     (project ctx w).interactionsWith ch = w.interactionsWith ch :=
   (stage ctx).ledger w ch old
 
@@ -87,10 +80,10 @@ theorem project_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Constrai
   (stage ctx).valid w (prior_free ctx) checked fit raw
 
 /-- The same 114th indexed physical role after registration and decoration. -/
-def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=
+@[expose] def markedAllocator : TableSlot (marked ctx).tables AllocationSource.component :=
   (allocator ctx).setSelf AllocationSource.component
 
-private theorem verifier_silent (ch : RawChannel F) (fresh : ∀ c ∈ (prior ctx).channels, c ≠ ch)
+private theorem verifier_silent (ch : RawChannel SP1Field) (fresh : ∀ c ∈ (prior ctx).channels, c ≠ ch)
     (w : EnsembleWitness (marked ctx)) : w.verifierInteractionsWith ch = [] := by
   have quiet : (prior ctx).verifierOperations.interactionsWith ch = [] := by
     apply List.filter_eq_nil_iff.mpr

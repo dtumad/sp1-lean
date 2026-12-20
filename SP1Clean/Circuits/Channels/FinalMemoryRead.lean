@@ -28,12 +28,12 @@ abbrev Opening (n : Nat) := ProvableVector Entry n
 variable {p : Nat} [Fact p.Prime]
 
 /-- Store a native change with its complete key and value in the private opening. -/
-def live (e : MemLoc × BitVec 64) : Entry (ZMod p) := ((1,encode e.1),bitVecToWord e.2)
+def live (e : MemLoc × BitVec 64) : Entry (ZMod p) := ((1,encode e.1),Word.ofBitVec64 e.2)
 
 /-- Encode a native change or an unoccupied slot. -/
 def encodeSlot : Option (MemLoc × BitVec 64) → Entry (ZMod p)
   | some e => live e
-  | none => ((0,encode (.reg 0)),bitVecToWord 0)
+  | none => ((0,encode (.reg 0)),Word.ofBitVec64 0)
 
 /-- The all-zero fallback for the sparse source ROM. -/
 def zeroSnapshot : MemorySnapshot := ⟨Vector.replicate 32 0, ⟨[]⟩⟩
@@ -47,7 +47,7 @@ def sourceRows (s : MemorySnapshot) : List (Entry (ZMod p)) := (zeroSnapshot.pat
 
 /-- A functional read of the private opening over the public source. -/
 def read (s : MemorySnapshot) (es : List (Entry (ZMod p))) (key : Key (ZMod p)) : Word (ZMod p) :=
-  (((es ++ sourceRows s).lookup (1,key)).getD (bitVecToWord 0))
+  (((es ++ sourceRows s).lookup (1,key)).getD (Word.ofBitVec64 0))
 
 /-- Private slots, query, expected complete word, and physical activity. -/
 abbrev Query (n : Nat) := ProvablePair (Opening n) (ProvablePair Key (ProvablePair Word field))
@@ -62,8 +62,8 @@ def readCircuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Query
   let rows := sourceRows (p := p) s
   let rom : Opening rows.length (ZMod p) := ⟨rows.toArray, by simp⟩
   (Gadgets.AssocRead.check ReadKey 4 (n + rows.length)).contramap (J := Query n)
-    (args (const (M := Opening rows.length) rom) (const (M := Word) (bitVecToWord 0)))
-    (args rom (bitVecToWord 0)) (fun env x => by
+    (args (const (M := Opening rows.length) rom) (const (M := Word) (Word.ofBitVec64 0)))
+    (args rom (Word.ofBitVec64 0)) (fun env x => by
       simp [args, circuit_norm])
 
 theorem readCircuit_spec (s : MemorySnapshot) (n : Nat) (x : Query n (ZMod p)) :
@@ -73,8 +73,8 @@ theorem readCircuit_spec (s : MemorySnapshot) (n : Nat) (x : Query n (ZMod p)) :
 variable [Fact (2 ^ 17 < p)]
 
 private theorem lookup_live (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) (q : MemLoc) :
-    (((es.map live).lookup (1,encode (p := p) q)).getD (bitVecToWord (s.read q))) =
-    bitVecToWord ((s.applyPatch es).read q) := by
+    (((es.map live).lookup (1,encode (p := p) q)).getD (Word.ofBitVec64 (s.read q))) =
+    Word.ofBitVec64 ((s.applyPatch es).read q) := by
   induction es with
   | nil => rfl
   | cons e es ih =>
@@ -86,7 +86,7 @@ private theorem lookup_live (s : MemorySnapshot) (es : List (MemLoc × BitVec 64
         MemorySnapshot.applyPatch, MemorySnapshot.read_setWord, Ne.symm same] using ih
 
 theorem sourceRows_read (s : MemorySnapshot) (q : MemLoc) (bound : q.busAddress < 2 ^ 48) :
-    ((sourceRows s).lookup (1,encode (p := p) q)).getD (bitVecToWord 0) = bitVecToWord (s.read q) := by
+    ((sourceRows s).lookup (1,encode (p := p) q)).getD (Word.ofBitVec64 0) = Word.ofBitVec64 (s.read q) := by
   have h := lookup_live (p := p) zeroSnapshot (zeroSnapshot.patch s) q
   rwa [zero_read, MemorySnapshot.read_applyPatch_of_checkFinal (MemorySnapshot.checkFinal_patch ..) q bound] at h
 
@@ -103,8 +103,8 @@ theorem read_decodes (s : MemorySnapshot) (es : List (Entry (ZMod p))) (q : MemL
     Word.toBitVec64 (read s es (encode q)) = (s.applyPatch (es.filterMap decodeSlot)).read q := by
   induction es with
   | nil =>
-    change Word.toBitVec64 (((sourceRows s).lookup (1, encode q)).getD (bitVecToWord 0)) = s.read q
-    rw [sourceRows_read (p := p) s q bound, toBitVec64_bitVecToWord]
+    change Word.toBitVec64 (((sourceRows s).lookup (1, encode q)).getD (Word.ofBitVec64 0)) = s.read q
+    rw [sourceRows_read (p := p) s q bound, Word.toBitVec64_ofBitVec64]
   | cons e rest ih =>
     obtain ⟨⟨on,k⟩,w⟩ := e
     by_cases hit : (1,encode (p := p) q) = (on,k)
@@ -122,7 +122,7 @@ physical order differs from the order chosen by the patch generator. -/
 theorem read_slots (s : MemorySnapshot) {n} (slots : Vector (Option (MemLoc × BitVec 64)) n)
     (q : MemLoc) (bound : q.busAddress < 2 ^ 48) :
     read s (slots.map (encodeSlot (p := p))).toList (encode q) =
-      bitVecToWord ((s.applyPatch (slots.toList.filterMap id)).read q) := by
+      Word.ofBitVec64 ((s.applyPatch (slots.toList.filterMap id)).read q) := by
   have skip (xs : List (Option (MemLoc × BitVec 64))) :
       (xs.map (encodeSlot (p := p))).lookup (1,encode q) = ((xs.filterMap id).map live).lookup (1,encode q) := by
     induction xs with
@@ -142,7 +142,7 @@ theorem read_slots (s : MemorySnapshot) {n} (slots : Vector (Option (MemLoc × B
 /-- Every honest bounded opening reads the complete original outgoing word in the arithmetic field. -/
 theorem read_encoded (s t : MemorySnapshot) {n} {slots} (opened : s.openPatch? t n = some slots)
     (q : MemLoc) (bound : q.busAddress < 2 ^ 48) :
-    read s (slots.map (encodeSlot (p := p))).toList (encode q) = bitVecToWord (t.read q) := by
+    read s (slots.map (encodeSlot (p := p))).toList (encode q) = Word.ofBitVec64 (t.read q) := by
   rw [read_slots _ _ _ bound, MemorySnapshot.openPatch?_entries opened,
     MemorySnapshot.read_applyPatch_of_checkFinal (MemorySnapshot.checkFinal_patch s t) q bound]
 

@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryHandoffs
+module
+
+public import SP1Clean.Export.ShardMemoryHandoffs
 
 /-! # The first use of a stock supervisor address
 
@@ -7,13 +9,15 @@ At an active cut the final CPU access is strictly earlier than the register
 refresh. This leaves just the first-use convention for RAM initializers.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 /-- At the first access, check the credited origin against either the boot word or
 the initializer. Later CPU values and clocks are derived from native execution. -/
-def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
+@[expose] def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTouch → Bool
   | [] => true
   | op :: rest =>
     if op.posted.key = origin.key then
@@ -25,7 +29,7 @@ def firstUseMatchesOrigin (origin : Event) (source : Option Nat) : List MemoryTo
 supply the first word, including padding, only if that entire post agrees with
 the worker's credited initialization. No later initializer may reset the address.
 This check does not inspect CPU pulls, their clocks or the local endpoint rows. -/
-def checkInitializers (image : ProgramImage) (activity : Activity) (inputs : List LocalMemoryInput) : Bool :=
+@[expose] def checkInitializers (image : ProgramImage) (activity : Activity) (inputs : List LocalMemoryInput) : Bool :=
   let ops := inputs.flatMap LocalMemoryInput.touches
   (activity.keys image.loadedWordAddresses).all fun k =>
     firstUseMatchesOrigin (memoryOrigin image activity k) (some (image.initialMemory.readWord k).toNat) ops
@@ -131,15 +135,12 @@ private theorem retirement_projects {image : ProgramImage} {source target : Exec
       exact mem
     exact ⟨(MixedMemoryHistory.rowsAt_hint_address run member).symm,rfl,.inl ⟨rfl,rfl⟩⟩
 
-private def transfer (r : MemoryHistoryAccess) : (Nat × Option (BitVec 64)) × (Nat × Option (BitVec 64)) :=
-  ((r.previous,some r.pulled),(r.current,some r.pushed))
-
 private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {records : List MemoryHistoryAccess}
     (pairs : List.Forall₂ (projects lo hi) ops records)
     (canonical : MemoryAddressesCanonical records) (strict : ∀ r ∈ records, r.previous < r.current)
     {loc : MemLoc} (valid : loc.CanonicalAddress) {start : Event} (key : start.key = loc.busAddress)
     {f g : Nat} {value final : Option (BitVec 64)}
-    (chain : LookupAccessList.IsHandoffChain (f,value) ((memoryHistoryAt records loc).map transfer) (g,final))
+    (chain : LookupAccessList.IsHandoffChain (f,value) ((memoryHistoryAt records loc).map MemoryHistoryAccess.endpoints) (g,final))
     (previous : start.clock ≤ max lo f) (ok : firstUseMatchesOrigin start (value.map BitVec.toNat) (ops ++ extra) = true) :
     ∃ last, ops.foldlM MemoryTouch.step? start = some last ∧ last.key = loc.busAddress ∧
       (last.clock = start.clock ∨ last.clock + 2 ≤ hi ∨ last.clock = 0) ∧
@@ -159,7 +160,7 @@ private theorem projected_scan {lo hi : Nat} {ops extra : List MemoryTouch} {rec
     by_cases same : r.loc = loc
     · have hit : op.posted.key = start.key := by rw [proj.1,same,key]
       simp only [memoryHistoryAt,List.filter_cons,same,decide_true,↓reduceIte,List.map_cons,
-        LookupAccessList.IsHandoffChain,transfer,Prod.mk.injEq] at chain
+        LookupAccessList.IsHandoffChain,MemoryHistoryAccess.endpoints,Prod.mk.injEq] at chain
       obtain ⟨⟨rfl,rfl⟩,tail⟩ := chain
       have step := firstUse_step ok hit (by
         intro v pulled
@@ -391,7 +392,7 @@ open FormalModel in
 Every subsequent initialization test runs on these native shards. -/
 theorem compileElfCore?_memory_run {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w) :
     ∃ (ctx : Context), ∃ events host, Elf.supervisor? claim.file = some ctx.image ∧
       ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ∧
@@ -423,7 +424,7 @@ on a boot tape respecting the first-use initialization convention. The only
 remaining Global check conditions are the record count and a defined curve scan. -/
 theorem compileElfCore?_global_sum_of_initializers {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     let pieces := w.shards.map SubmittedShard.piece

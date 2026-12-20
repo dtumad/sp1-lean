@@ -1,5 +1,7 @@
-import SP1Clean.Export.ShortShard
-import SP1Clean.Export.ShardChain
+module
+
+public import SP1Clean.Export.ShortShard
+public import SP1Clean.Export.ShardChain
 
 /-! # Composing short native shards
 
@@ -7,6 +9,8 @@ Every piece of an accepted chain with public clock intervals shorter than sixtee
 satisfies its complete release statement. Their tapes concatenate to one authenticated
 execution, preserving native encodings at the joined cuts. The bounds belong to each shard.
 -/
+
+public section
 
 namespace SP1Clean.Export.InstalledAssembly
 

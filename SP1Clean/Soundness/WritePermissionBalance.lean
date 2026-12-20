@@ -1,6 +1,9 @@
-import SP1Clean.Native.Operations.WritePermission
+module
+
+public import SP1Clean.Native.Operations.WritePermission
 import ToClean.Air.ChannelClosure
 import ToClean.Circuit.InteractionRecovery
+import Mathlib.Tactic.IntervalCases
 
 /-! # Byte permission authentication from a structural ledger
 
@@ -10,6 +13,10 @@ inactive or unit pull permission interactions. This separates the generic matchi
 exhaustive source classification and from the store's byte-footprint proof.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.WritePermission
 
 open Circuit Air.Flat SP1Clean.Semantics
@@ -17,7 +24,7 @@ open Circuit Air.Flat SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Consumers cannot forge a positive permission source, including on padding rows. -/
-def Pulls (component : Component (ZMod p)) : Prop :=
+@[expose] def Pulls (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
     ∀ interaction ∈ component.operations.interactionValuesWith WritePermissionProvider.channel.toRaw
       (Environment.fromArray physical data), interaction.mult = 0 ∨ interaction.Pull
@@ -32,7 +39,7 @@ theorem pulls_of_silent (component : Component (ZMod p))
   rw [InteractionRecovery.interactionsWith_main_eq_nil component.circuit.base _ _ _ silent] at member
   contradiction
 
-theorem provider_constraints (image : ProgramImage) (env : Environment (ZMod p))
+private theorem provider_constraints (image : ProgramImage) (env : Environment (ZMod p))
     (constraints : (WritePermissionProvider.component image : Component (ZMod p)).operations.ConstraintsHold env)
     (membership : (WritePermissionProvider.component image : Component (ZMod p)).operations.ChannelGuarantees
       image.writePermissionTable.channel.toRaw env) :
@@ -47,7 +54,7 @@ theorem provider_constraints (image : ProgramImage) (env : Environment (ZMod p))
     [image.writePermissionTable.channel.toRaw] env (component.inChannelsOrGuarantees env)).mpr
   simpa only [List.mem_singleton, forall_eq] using membership
 
-theorem active_provider_emission (image : ProgramImage) (input : Var WritePermissionProvider.Inputs (ZMod p))
+private theorem active_provider_emission (image : ProgramImage) (input : Var WritePermissionProvider.Inputs (ZMod p))
     (offset : ℕ) :
     ((WritePermissionProvider.activeCircuit image).main input |>.operations offset).interactionsWith
       WritePermissionProvider.channel.toRaw = [(WritePermissionProvider.channel.pushed input.address).toRaw] := by

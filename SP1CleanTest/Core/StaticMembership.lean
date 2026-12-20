@@ -1,6 +1,8 @@
-import Clean.Air.Balance
-import ToClean.Air.StaticProvider
-import ToClean.Air.TableBuild
+module
+
+public import Clean.Air.Balance
+public import ToClean.Air.StaticProvider
+public import ToClean.Air.TableBuild
 
 /-! # Physical static-membership fixtures
 
@@ -9,6 +11,10 @@ consumer ledger; the fixed messages and every physical row come from the compone
 fixed-column program. Actual circuit generation and interaction evaluation remain Clean's.
 These fixtures do not implement the production channel scheduler.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1CleanTest.StaticMembership
 
@@ -22,7 +28,7 @@ abbrev Ledger (F : Type) := List (String × List F × F)
 open WitnessGeneration
 
 /-- Evaluate the upstream input program with no private hint, keeping each fixed cell literal. -/
-def inputAt {Input : TypeMap} [ProvableType Input] (mode : PreallocatedMode F Input)
+@[expose] def inputAt {Input : TypeMap} [ProvableType Input] (mode : PreallocatedMode F Input)
     (index : UInt64) (multiplicity : F) : Input F :=
   let (cells, steps) := inputCells (mode.input .idx)
   fromElements (cells.map (Cell.eval (inputContext steps (rowEnvironment (.empty F)) index.toNat) multiplicity))
@@ -37,7 +43,7 @@ private theorem inputAt_fixed {Input : TypeMap} [ProvableType Input]
   cases cell <;> simp [Cell.FixedMatches, Cell.eval]
 
 /-- Counts are allocated to the first eligible occurrence; all later and padding rows remain. -/
-def count {Input : TypeMap} [ProvableType Input] (mode : PreallocatedMode F Input)
+@[expose] def count {Input : TypeMap} [ProvableType Input] (mode : PreallocatedMode F Input)
     (ledger : Ledger F) (index : UInt64) : F :=
   let cells := (toElements (inputAt mode index 0)).toArray
   let message := cells.take (size mode.Message)
@@ -47,7 +53,7 @@ def count {Input : TypeMap} [ProvableType Input] (mode : PreallocatedMode F Inpu
   else -((ledger.filter fun entry => entry.1 == mode.channel.name && entry.2.1 == message.toList).map (·.2.2)).sum
 
 /-- Materialize every upstream preallocated row, including unused rows. -/
-def preallocatedTable (component : Component F) (mode : PreallocatedMode F component.Input)
+@[expose] def preallocatedTable (component : Component F) (mode : PreallocatedMode F component.Input)
     (generation : component.generation = .preallocated mode) (ledger : Ledger F)
     (data : ProverData F) (hint : ProverHint F) : Table F :=
   let inputs := List.ofFn fun index : Fin mode.height.toNat =>
@@ -65,19 +71,19 @@ def preallocatedTable (component : Component F) (mode : PreallocatedMode F compo
     (component.inputData_consistent inputs data)
 
 /-- Evaluate the actual physical provider, including every zero-count occurrence. -/
-def table {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row) (ledger : Ledger F)
+@[expose] def table {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row) (ledger : Ledger F)
     (bounded : source.height < UInt64.size := by decide) : Table F :=
   preallocatedTable (source.component bounded) (source.generation bounded) rfl ledger
     (.empty F) (.empty F)
 
 /-- The canonical interaction ledger of the actual provider rows. -/
-def providerLedger {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row)
+@[expose] def providerLedger {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row)
     (ledger : Ledger F) (bounded : source.height < UInt64.size := by decide) : Ledger F :=
   (table source ledger bounded).interactions.map fun interaction =>
     (interaction.channel.name, interaction.msg.toList, interaction.signedMult)
 
 /-- Evaluate a fixed payload provider on its semantic channel, retaining unused occurrences. -/
-def payloadLedger {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row)
+@[expose] def payloadLedger {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row)
     (channel : Channel F Row) (valid : ∀ row, source.Spec row → ∀ data, channel.Guarantees row data)
     (ledger : Ledger F) (bounded : source.height < UInt64.size) : Ledger F :=
   let physical := preallocatedTable (source.payloadComponent channel valid bounded)
@@ -86,7 +92,7 @@ def payloadLedger {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row
     (interaction.channel.name, interaction.msg.toList, interaction.signedMult)
 
 /-- A subsystem membership check retains forged messages in the complete ledger. -/
-def check {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row) (ledger : Ledger F)
+@[expose] def check {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row) (ledger : Ledger F)
     (bounded : source.height < UInt64.size := by decide) : Bool :=
   let complete := (ledger ++ providerLedger source ledger bounded).filter (fun entry => entry.1 == source.channel.name)
   complete.all fun entry =>
@@ -95,7 +101,7 @@ def check {Row : TypeMap} [ProvableType Row] (source : StaticTable F Row) (ledge
 /-- Generate demand only from components declaring the selected channel. Unrelated rows need
 not be regenerated to compute membership counts; their full constraints and ledgers are still
 checked in the assembled witness. Channel declarations cover actual circuit interactions. -/
-def demandLedger (components : List (Component F)) (inputs : ℕ → List (List F))
+@[expose] def demandLedger (components : List (Component F)) (inputs : ℕ → List (List F))
     (channels : List String) (data : ProverData F) (hint : ProverHint F) : Ledger F :=
   components.zipIdx.flatMap fun (component, index) =>
     if component.circuit.channels.any (fun declared => channels.contains declared.name) then
@@ -110,13 +116,13 @@ def demandLedger (components : List (Component F)) (inputs : ℕ → List (List 
     else []
 
 /-- Fixture seeds supply dynamic rows; preallocated rows come from their declared input program. -/
-def acceptsSeed (component : Component F) : Bool :=
+@[expose] def acceptsSeed (component : Component F) : Bool :=
   match component.generation with
   | .demand _ => true
   | .preallocated _ => false
 
 /-- Ordinary fixture inputs retain order; fixed providers retain their entire upstream inventory. -/
-def buildTable (component : Component F) (inputs : List (component.Input F))
+@[expose] def buildTable (component : Component F) (inputs : List (component.Input F))
     (ledger : Ledger F) (data : ProverData F) (hint : ProverHint F)
     (bounded : inputs.length ≤ UInt64.size) : Table F :=
   match generation : component.generation with
@@ -132,7 +138,7 @@ def buildTable (component : Component F) (inputs : List (component.Input F))
   split <;> rfl
 
 /-- Build all registered fixtures without dropping inactive or repeated entries. -/
-def buildTables (components : List (Component F)) (inputs : ℕ → List (List F))
+@[expose] def buildTables (components : List (Component F)) (inputs : ℕ → List (List F))
     (ledger : Ledger F) (data : ProverData F) (hint : ProverHint F)
     (bounded : ∀ index : Fin components.length, (inputs index.val).length ≤ UInt64.size) : List (Table F) :=
   List.ofFn fun index : Fin components.length =>

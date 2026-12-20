@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.LocalCoreBoundaries
-import SP1Clean.Soundness.CoreProgramBalance
+module
+
+public import SP1Clean.Soundness.LocalCoreBoundaries
+public import SP1Clean.Soundness.CoreProgramBalance
 
 /-! # Committed Program fetches in local shards
 
@@ -7,6 +9,10 @@ Source and final providers cannot contribute to Program balance. The common exec
 one possible producer, the fixed decoded image. Count-bounded balance therefore authenticates
 all active ordinary, HALT, and syscall fetches independently of execution ordering and host effects.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.LocalCore
 
@@ -109,8 +115,8 @@ private theorem programIndex_bound {image : ProgramImage} {source : ExecutionSna
   decide
 
 /-- The sole Program provider in the combined assembly. -/
-def programTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
-  witness.tables[6]'(programIndex_bound witness)
+@[expose] def programTable {image : ProgramImage} {source : ExecutionSnapshot} (witness : EnsembleWitness (ensemble (p := p) image source)) : Table (ZMod p) :=
+  witness.tables[6]'(by exact programIndex_bound witness)
 
 theorem programTable_component {image : ProgramImage} {source : ExecutionSnapshot}
     (witness : EnsembleWitness (ensemble (p := p) image source)) :

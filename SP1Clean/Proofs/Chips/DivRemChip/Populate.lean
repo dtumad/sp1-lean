@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.Math.Word
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Circuits.Gadgets.U16MSB
 public import SP1Clean.Circuits.Gadgets.U16Compare
 public import SP1Clean.Circuits.Gadgets.Mul.Witness
@@ -65,14 +65,6 @@ theorem selectorFlags_zero :
     selectorFlags (p := p) #v[0, 0, 0, 0, 0, 0, 0] = #v[0, 1, 0, 0, 0, 0, 0, 0] := by
   simp [selectorFlags]
 
-/-- The four base-2^16 limbs of a `ℕ` (the u64 bit pattern → committed word). -/
-@[expose] def wordOfNat (n : ℕ) : Word (ZMod p) :=
-  #v[((n % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p),
-     ((n / 2 ^ 32 % 2 ^ 16 : ℕ) : ZMod p), ((n / 2 ^ 48 % 2 ^ 16 : ℕ) : ZMod p)]
-
-/-- The committed word of a 64-bit value. -/
-@[expose] def wordOfBits (x : BitVec 64) : Word (ZMod p) := wordOfNat x.toNat
-
 /-- Two's-complement absolute value (Rust `unsigned_abs`: `|intMin| = intMin`'s bit pattern). -/
 @[expose] def bvAbs {w : ℕ} (x : BitVec w) : BitVec w := if x.msb then -x else x
 
@@ -116,11 +108,11 @@ Rust's truncated `wrapping_rem` (sign of the dividend, `intMin % -1 = 0`). -/
 
 /-- The committed `quotient` word (the RISC-V writeback form, W-variants sign-extended). -/
 @[expose] def populateQuotient (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  wordOfBits (quotBits B C f)
+  Word.ofBitVec64 (quotBits B C f)
 
 /-- The committed `remainder` word. -/
 @[expose] def populateRemainder (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  wordOfBits (remBits B C f)
+  Word.ofBitVec64 (remBits B C f)
 
 /-- The computational quotient: the low 32 bits **zero**-extended for the unsigned W-variants
 (`quotient as u32 as u64`), the writeback form otherwise. -/
@@ -133,11 +125,11 @@ Rust's truncated `wrapping_rem` (sign of the dividend, `intMin % -1 = 0`). -/
 
 /-- The committed `quotient_comp` word. -/
 @[expose] def populateQuotComp (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  wordOfBits (quotCompBits B C f)
+  Word.ofBitVec64 (quotCompBits B C f)
 
 /-- The committed `remainder_comp` word. -/
 @[expose] def populateRemComp (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  wordOfBits (remCompBits B C f)
+  Word.ofBitVec64 (remCompBits B C f)
 
 /-- The result word `a` (the register writeback): the quotient on the `div`-family flags, the
 remainder on the `rem`-family flags, zero otherwise. On the padding template (`is_divu`, `0 / 1`)
@@ -248,13 +240,13 @@ c_neg]`. On the padding template all are zero except `b_not_neg_not_overflow = 1
 /-- The committed `abs_c`: `|c|` (two's complement, on the computational operand) for the signed
 variants, the computational operand itself for the unsigned ones. -/
 @[expose] def populateAbsC (C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  if f[0] + f[2] + f[4] + f[5] = 1 then wordOfBits (bvAbs (Word.toBitVec64 (cComp C f)))
+  if f[0] + f[2] + f[4] + f[5] = 1 then Word.ofBitVec64 (bvAbs (Word.toBitVec64 (cComp C f)))
   else cComp C f
 
 /-- The committed `abs_remainder`: `|remainder|` for the signed variants, `remainder_comp` for the
 unsigned ones. -/
 @[expose] def populateAbsRem (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) : Word (ZMod p) :=
-  if f[0] + f[2] + f[4] + f[5] = 1 then wordOfBits (bvAbs (remBits B C f))
+  if f[0] + f[2] + f[4] + f[5] = 1 then Word.ofBitVec64 (bvAbs (remBits B C f))
   else populateRemComp B C f
 
 /-- The committed `max_abs_c_or_1 = max(1, abs_c)`: `Word(1)` exactly when `abs_c = 0`. -/

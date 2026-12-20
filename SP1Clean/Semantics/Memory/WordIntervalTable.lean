@@ -33,20 +33,22 @@ variable {p : ℕ} [Fact p.Prime]
 
 /-- Encode cell indices as aligned byte addresses and retain the four value limbs. -/
 def MemoryInterval.encodeWords (r : MemoryInterval (BitVec 64)) : WordIntervalRow (ZMod p) where
-  lower := bitVecToWord (BitVec.ofNat 64 (r.lower * 8))
-  upper := bitVecToWord (BitVec.ofNat 64 (r.upper * 8))
-  value := bitVecToWord r.value
+  lower := Word.ofBitVec64 (BitVec.ofNat 64 (r.lower * 8))
+  upper := Word.ofBitVec64 (BitVec.ofNat 64 (r.upper * 8))
+  value := Word.ofBitVec64 r.value
 
 /-- The preprocessed RAM rows for a named source or target memory. -/
 @[irreducible] def ByteMemory.wordTable (memory : ByteMemory) (cells : ℕ) (name : String) :
     StaticTable (ZMod p) WordIntervalRow :=
   StaticTable.ofRows name ((memory.wordPartition cells).rows.map MemoryInterval.encodeWords)
 
+omit [Fact p.Prime] in
 /-- Before padding, the fixed table contains exactly one entry per aligned-word run. -/
 theorem ByteMemory.wordTable_length (memory : ByteMemory) (cells : ℕ) (name : String) :
     (memory.wordTable (p := p) cells name).length = (memory.wordPartition cells).rows.length := by
   simp only [wordTable, StaticTable.ofRows, List.length_map]
 
+omit [Fact p.Prime] in
 /-- Exactly the computed interval rows can supply a membership request. -/
 theorem ByteMemory.wordTable_spec (memory : ByteMemory) (cells : ℕ) (name : String) (row : WordIntervalRow (ZMod p)) :
     (memory.wordTable cells name).Spec row ↔ ∃ r ∈ (memory.wordPartition cells).rows, r.encodeWords = row :=
@@ -60,7 +62,7 @@ theorem ByteMemory.wordTable_bounds (memory : ByteMemory) (cells : ℕ) (name : 
     {row : WordIntervalRow (ZMod p)} (member : (memory.wordTable cells name).Spec row) :
     Word.isU64 row.lower ∧ Word.isU64 row.upper ∧ Word.isU64 row.value := by
   obtain ⟨original,_,rfl⟩ := (memory.wordTable_spec cells name row).mp member
-  exact ⟨isU64_bitVecToWord _, isU64_bitVecToWord _, isU64_bitVecToWord _⟩
+  exact ⟨Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _, Word.isU64_ofBitVec64 _⟩
 
 private theorem endpoints {memory : ByteMemory} {cells : ℕ} (bounded : cells * 8 < 2 ^ 64)
     {r : MemoryInterval (BitVec 64)} (member : r ∈ (memory.wordPartition cells).rows) :
@@ -80,7 +82,7 @@ theorem ByteMemory.wordTable_read (memory : ByteMemory) (cells : ℕ) (name : St
   rw [lo,hi] at inside
   have value := (memory.wordPartition cells).sound mem (address / 8) ⟨by omega,by omega⟩
   have exactAddress : address / 8 * 8 = address := by omega
-  exact ⟨by omega, isU64_bitVecToWord _, (toBitVec64_bitVecToWord r.value).trans (by simpa only [exactAddress] using value.2.symm)⟩
+  exact ⟨by omega, Word.isU64_ofBitVec64 _, (Word.toBitVec64_ofBitVec64 r.value).trans (by simpa only [exactAddress] using value.2.symm)⟩
 
 /-- The semantics of a single fixed lookup for any nonempty run of aligned words. -/
 theorem ByteMemory.wordTable_span_iff (memory : ByteMemory) (cells : ℕ) (name : String) (bounded : cells * 8 < 2 ^ 64)
@@ -95,9 +97,9 @@ theorem ByteMemory.wordTable_span_iff (memory : ByteMemory) (cells : ℕ) (name 
     obtain ⟨lower,upper⟩ := endpoints (p := p) bounded mem
     rw [lower] at lo
     rw [upper] at hi
-    exact ⟨r,mem,by omega,by omega,(toBitVec64_bitVecToWord r.value).symm.trans equal⟩
+    exact ⟨r,mem,by omega,by omega,(Word.toBitVec64_ofBitVec64 r.value).symm.trans equal⟩
   · rintro ⟨r,mem,lo,hi,rfl⟩
     obtain ⟨lower,upper⟩ := endpoints (p := p) bounded mem
-    exact ⟨r.encodeWords, (memory.wordTable_spec ..).mpr ⟨r,mem,rfl⟩, by omega, by omega, toBitVec64_bitVecToWord _⟩
+    exact ⟨r.encodeWords, (memory.wordTable_spec ..).mpr ⟨r,mem,rfl⟩, by omega, by omega, Word.toBitVec64_ofBitVec64 _⟩
 
 end SP1Clean.Semantics

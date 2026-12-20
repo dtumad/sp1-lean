@@ -1,10 +1,16 @@
-import SP1Clean.Proofs.Completeness.WriteQuietBatch
+module
+
+public import SP1Clean.Proofs.Completeness.WriteQuietBatch
 
 /-! # The quiet word probes of a complete execution
 
 Both physical tables consume projections of the same ordered packet openings. Their
 read demand is exactly the untouched part of the released word walk at each packet clock.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.QuietOpening
 
@@ -13,6 +19,7 @@ open WriteBuffer.PacketRows (footprint)
 
 variable {p : ℕ} [Fact p.Prime]
 
+omit [Fact p.Prime] in
 /-- Expanding the compiler's actual openings gives exactly the untouched cell occurrences,
 tagged with each packet's incoming clock even for repeated buffers. -/
 theorem packetOpenings_cells (memory : ByteMemory) (touched : Finset ℕ) (keys : Array ℕ)
@@ -59,8 +66,6 @@ theorem probes_le_words [Fact (2^17 < p)] {limits : ResourceLimits} {image : Pro
   simp only [List.length_map] at width
   exact (List.length_filter_le ..).trans width.ge
 
-private abbrev F := ZMod SP1Prime
-
 /-- Real packet openings supply honest probes whose ordered receipts are precisely their
 source words at the original packet clock. The bounds come from the executed word walk. -/
 theorem packetOpening_reads {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -68,14 +73,14 @@ theorem packetOpening_reads {image : ProgramImage} {source target : ExecutionSna
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let terminals := SparseBoundary.terminals source.sail.memorySnapshot stream (SparseBoundary.registerRequests (!batch.isEmpty)) data hint
     let openings := packetOpenings source.sail.memory (QuietWordIntervals.touchedCells stream) (terminals.map SparseBoundary.Terminal.key).toArray batch
     ∀ o ∈ openings, (∀ q ∈ o.probes, WriteProbe.ProverAssumptions q) ∧
       o.probes.map WriteProbe.Inputs.read = o.span.cells.map (fun i =>
-        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Semantics.bitVecToWord (source.sail.memory.readWord (8 * i)))) := by
+        WriteProbe.Read.mk (Address.ofNat (8 * i)) o.clock (Word.ofBitVec64 (source.sail.memory.readWord (8 * i)))) := by
   intro stream batch terminals openings o used
   obtain ⟨packet,real,selected⟩ := List.mem_flatMap.mp used
   obtain ⟨s,clipped,original⟩ := List.mem_flatMap.mp selected
@@ -102,7 +107,7 @@ theorem compiled_probes {image : ProgramImage} {source target : ExecutionSnapsho
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream image source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let terminals := SparseBoundary.terminals source.sail.memorySnapshot stream (SparseBoundary.registerRequests (!batch.isEmpty)) data hint
@@ -123,7 +128,7 @@ theorem compiled_probes {image : ProgramImage} {source target : ExecutionSnapsho
   have count := probes_le_words run collected (QuietWordIntervals.touchedCells stream) (terminals.map SparseBoundary.Terminal.key).toArray
   have small : WitnessGeneration.demandHeight queries.length ≤ 2^28 := WitnessGeneration.demandHeight_le_pow (count.trans (by omega))
   have hq := small.trans (by decide : 2^28 ≤ UInt64.size)
-  have honest (q : WriteProbe.Inputs F) (inside : q ∈ queries) : WriteProbe.ProverAssumptions q := by
+  have honest (q : WriteProbe.Inputs SP1Field) (inside : q ∈ queries) : WriteProbe.ProverAssumptions q := by
     obtain ⟨o,used,probe⟩ := List.mem_flatMap.mp inside
     exact (packetOpening_reads run routed collected data hint o used).1 q probe
   obtain ⟨valid,guarantees⟩ := WriteProbe.table_complete honest data hq

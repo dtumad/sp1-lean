@@ -1,10 +1,15 @@
-import SP1Clean.Export.WriteObservedStreams
+module
+
+public import SP1Clean.Export.WriteObservedStreams
 
 /-! # Reassemble the three released output streams from chronological guest writes -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem split_stream {R C B : Type} (stream : List B) (position width : R → Nat)
@@ -27,19 +32,19 @@ private theorem count_output (wanted : WriteRoute)
 
 /-- Each matching call contributes its entire x12-byte guest buffer. Their ordered concatenation
 is exactly the local output stream, including the zero-call and zero-length cases. -/
-def OutputTranscript (w : EnsembleWitness (native image source target)) (path : List (Dispatch F)) (wanted : WriteRoute) (stream : Bytes) : Prop :=
-  ∃ payload : Dispatch F → Bytes, stream = path.flatMap payload ∧ ∀ d ∈ path,
+@[expose] def OutputTranscript (w : EnsembleWitness (native image source target)) (path : List (Dispatch SP1Field)) (wanted : WriteRoute) (stream : Bytes) : Prop :=
+  ∃ payload : Dispatch SP1Field → Bytes, stream = path.flatMap payload ∧ ∀ d ∈ path,
     (d.route ≠ wanted → payload d = []) ∧ (d.route = wanted → (payload d).length = d.request.header.length.toNat ∧
       ∀ i : Fin (payload d).length, GuestByteAt w d i.val (payload d)[i.val])
 
-private theorem ordered_output {w : EnsembleWitness (native image source target)} {store : Store} {path : List (Dispatch F)}
+private theorem ordered_output {w : EnsembleWitness (native image source target)} {store : Store} {path : List (Dispatch SP1Field)}
     (tape : ObservedWriteTape w store path) (wanted : WriteRoute) (key : StreamKey) (stream : Bytes)
     (output : wanted = .stdout ∨ wanted = .stderr ∨ wanted = .publicValues)
     (selected : ∀ n, destinationKey wanted n = some key) (found : key.contents (.fromEndpoints source.host target.host) = some stream)
     (length : (StreamCounts.ofStreams (.fromEndpoints source.host target.host)).offset wanted = stream.length) :
     OutputTranscript w path wanted stream := by
-  let position (d : Dispatch F) := (StreamCounts.ofCursor d.previous).offset wanted
-  let width (d : Dispatch F) := if d.route = wanted then d.request.header.length.toNat else 0
+  let position (d : Dispatch SP1Field) := (StreamCounts.ofCursor d.previous).offset wanted
+  let width (d : Dispatch SP1Field) := if d.route = wanted then d.request.header.length.toNat else 0
   let start : StreamCounts := ⟨0,0,0,0⟩
   have zero : start.offset wanted = 0 := by rcases output with rfl|rfl|rfl <;> rfl
   have chunks := split_stream stream position width (fun c => c.offset wanted)
@@ -60,7 +65,7 @@ private theorem ordered_output {w : EnsembleWitness (native image source target)
 
 /-- All three appended byte strings are the ordered concatenations of the corresponding
 physical CPU guest buffers, starting after the incoming snapshot's existing bytes. -/
-theorem ObservedWriteTape.outputs {w : EnsembleWitness (native image source target)} {store : Store} {path : List (Dispatch F)}
+theorem ObservedWriteTape.outputs {w : EnsembleWitness (native image source target)} {store : Store} {path : List (Dispatch SP1Field)}
     (tape : ObservedWriteTape w store path) :
     let streams := WriteStreams.fromEndpoints source.host target.host
     OutputTranscript w path .stdout streams.stdout ∧ OutputTranscript w path .stderr streams.stderr ∧

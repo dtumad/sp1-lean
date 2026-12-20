@@ -27,9 +27,8 @@ namespace SP1Clean.DivRemChip.CoreComplete
 
 open Circuit
 
-variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
+variable {p : ℕ} [Fact p.Prime]
 
-omit [Fact (2 ^ 24 < p)] in
 /-- Cell readback for the opaque evaluated Mul block.  The small `Eq.trans` is intentional: it
 crosses the component-wise evaluator spelling to Clean's generic `varFromOffset` theorem without
 asking unification to unfold the generated struct. -/
@@ -48,6 +47,8 @@ theorem evaluatedMulBlock_eq_of_pins (env : Environment (ZMod p)) (off : ℕ)
   apply SubSpecs.mul_cols_eq_of_pins env off _ wit
   · exact evaluatedMulBlock_cell env off
   · exact hpop
+
+variable [Fact (2 ^ 24 < p)]
 
 /-- The honestly populated lower product supplies the arithmetic evidence for the Mul contract. -/
 theorem mulLowerProductSpec (ir : ZMod p) (B C : Word (ZMod p)) {a : Word (ZMod p)} (f : Vector (ZMod p) 8)

@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialReadLedgerRegistry
-import SP1Clean.Export.SpatialReadBlock
+module
+
+public import SP1Clean.Export.SpatialReadLedgerRegistry
+public import SP1Clean.Export.SpatialReadBlock
+import ToClean.Air.AppendedAuthentication
 
 /-! # Complete private packet ledgers of the event-counted spatial shard
 
@@ -8,16 +11,19 @@ no occurrences on these four channels. The marked ROM and its scalar counter pre
 each complete ledger. All seven packet roles are evaluated at their canonical positions.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness TraceGen Machine FormalModel.Shard
 open WriteProbe
-private abbrev F := ZMod SP1Prime
 
-private noncomputable def select (ch : RawChannel F) (c : Component F) : Bool := (c.circuit.channels.map RawChannel.name).contains ch.name
+private noncomputable def select (ch : RawChannel SP1Field) (c : Component SP1Field) : Bool := (c.circuit.channels.map RawChannel.name).contains ch.name
 
 private def chosen {α : Type*} (xs : List α) (bits : List Bool) := (xs.zip bits).filterMap (fun (x,b) => if b then some x else none)
 
-private theorem only_registered (ch : RawChannel F) (rows : List (Table F)) :
+private theorem only_registered (ch : RawChannel SP1Field) (rows : List (Table SP1Field)) :
     rows.flatMap (·.interactionsWith ch) =
       (chosen rows ((rows.map Table.component).map (select ch))).flatMap (·.interactionsWith ch) := by
   induction rows with
@@ -39,7 +45,7 @@ private def sites : Protocol → List Bool
   | .reads => [false,true,true,false,true,false,false]
   | .versions => [true,true,false,false,false,true,false]
 
-private theorem protocol_slots (ctx : InstalledAssembly.Context) (ch : RawChannel F) :
+private theorem protocol_slots (ctx : InstalledAssembly.Context) (ch : RawChannel SP1Field) :
     (packetComponents ++ extra ctx).map (select ch) = packetComponents.map (select ch) ++
       [["sp1.native.write_source_words",(OrderedMemoryGap.channel (p := SP1Prime)).name,(versionChannel (p := SP1Prime)).name],
         ["sp1.native.write_source_words"]].map (fun ns => ns.contains ch.name) := by
@@ -65,14 +71,14 @@ theorem readback_role (b : Block) {ctx : InstalledAssembly.Context} (roles : b.p
   simp [chosen,Block.previous,Block.added]
 
 /-- The four complete private packet ledgers use the original issued receipt ordering. -/
-noncomputable def Block.ledger (b : Block) : Protocol → List (Interaction F)
+@[expose] noncomputable def Block.ledger (b : Block) : Protocol → List (Interaction SP1Field)
   | .headers => b.packet.interactionsWith WritePacket.channel.toRaw ++ b.spans.interactionsWith WritePacket.channel.toRaw
   | .buffer => b.spans.interactionsWith WriteBuffer.channel.toRaw ++ b.words.interactionsWith WriteBuffer.channel.toRaw
   | .reads => b.probe.interactionsWith readChannel.toRaw ++ b.packet.interactionsWith readChannel.toRaw ++ b.words.interactionsWith readChannel.toRaw
   | .versions => b.point.interactionsWith versionChannel.toRaw ++ b.opening.interactionsWith versionChannel.toRaw ++ b.probe.interactionsWith versionChannel.toRaw
 
 /-- Natural occurrence count for each complete channel, including zero-weight padding. -/
-def Block.siteCount (b : Block) : Protocol → ℕ
+@[expose] def Block.siteCount (b : Block) : Protocol → ℕ
   | .headers => b.packet.length + b.spans.length
   | .buffer => 2 * (b.spans.length + b.words.length)
   | .reads => b.probe.length + b.packet.length + b.words.length
@@ -86,7 +92,7 @@ private theorem roles_paid (b : Block) {ctx : InstalledAssembly.Context} (roles 
   exact List.Perm.append_left _ List.perm_append_comm
 
 variable {ctx : InstalledAssembly.Context} (w : EnsembleWitness (OrderedGaps.assembly ctx)) (b : Block)
-    {original : WriteProbe.AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg)
+    {original : WriteProbe.AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg)
 
 /-- Each of these four channels is paid on the complete 121-table public witness itself. -/
 theorem whole_packet_ledgers :
@@ -122,10 +128,11 @@ theorem whole_word_ledger :
   have noOld := w.interactionsWith_nil_of_not_registered ch absent
   change w.verifierInteractionsWith ch ++ w.tables.flatMap (·.interactionsWith ch) = [] at noOld
   obtain ⟨verifier,tables⟩ := List.append_eq_nil_iff.mp noOld
-  have quiet (xs : List (Table F)) (included : xs ⊆ w.tables) : xs.flatMap (·.interactionsWith ch) = [] :=
+  have quiet (xs : List (Table SP1Field)) (included : xs ⊆ w.tables) : xs.flatMap (·.interactionsWith ch) = [] :=
     List.flatMap_eq_nil_iff.mpr (fun _ used => List.flatMap_eq_nil_iff.mp tables _ (included used))
-  have before := quiet (w.tables.take 98) (fun _ mod => List.mem_of_mem_take mod)
-  have after := quiet (w.tables.drop 103) (fun _ mod => List.mem_of_mem_drop mod)
+  have before := quiet (w.tables.take (packetWindow ctx).start) (fun _ mod => List.mem_of_mem_take mod)
+  have after := quiet (w.tables.drop ((packetWindow ctx).start + (packetWindow ctx).count))
+    (fun _ mod => List.mem_of_mem_drop mod)
   have previous : b.previous.flatMap (·.interactionsWith ch) = [] := by
     apply List.flatMap_eq_nil_iff.mpr
     intro t member

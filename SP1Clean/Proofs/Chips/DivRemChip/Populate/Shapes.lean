@@ -154,28 +154,28 @@ lemma cComp_limb3 (C : Word (ZMod p)) {f : Vector (ZMod p) 8}
 
 /-! ## Comp links (E48–E91)
 
-The word-class high-limb facts factor through one ℕ-level core: a `wordOfNat` word whose limbs
+The word-class high-limb facts factor through one ℕ-level core: a `Word.ofNat` word whose limbs
 2/3 satisfy the `msb·65535` fill equations (at the ℕ level) satisfies them at the field level,
 with the msb read off limb 1 by `U16MSBOperation.populate_msb`. `signExtend32_limbs` (the sign
 extension of any 32-bit value) and `allOnes64_limbs` (the divisor-zero `allOnes` quotient)
 instantiate it; `quotBits_shape`/`remBits_shape` show every word-class bit pattern is one of
 those two forms. -/
 
-omit [Fact (2 ^ 24 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Truncation `setWidth 32 |>.setWidth 64` keeps limb 0 (bits 0–15). -/
 private lemma wordOfBits_setWidth32_limb0 (x : BitVec 64) :
-    (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[0] = (wordOfBits (p := p) x)[0] := by
-  simp only [wordOfBits, wordOfNat, Vector.getElem_mk, List.getElem_toArray,
+    (Word.ofBitVec64 (p := p) ((x.setWidth 32).setWidth 64))[0] = (Word.ofBitVec64 (p := p) x)[0] := by
+  simp only [Word.ofBitVec64, Word.ofNat, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero]
   congr 1
   rw [BitVec.toNat_setWidth_of_le (by decide : (32 : ℕ) ≤ 64), BitVec.toNat_setWidth]
   omega
 
-omit [Fact (2 ^ 24 < p)] in
+omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- Truncation `setWidth 32 |>.setWidth 64` keeps limb 1 (bits 16–31). -/
 private lemma wordOfBits_setWidth32_limb1 (x : BitVec 64) :
-    (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[1] = (wordOfBits (p := p) x)[1] := by
-  simp only [wordOfBits, wordOfNat, Vector.getElem_mk, List.getElem_toArray,
+    (Word.ofBitVec64 (p := p) ((x.setWidth 32).setWidth 64))[1] = (Word.ofBitVec64 (p := p) x)[1] := by
+  simp only [Word.ofBitVec64, Word.ofNat, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ]
   congr 1
   rw [BitVec.toNat_setWidth_of_le (by decide : (32 : ℕ) ≤ 64), BitVec.toNat_setWidth]
@@ -184,12 +184,12 @@ private lemma wordOfBits_setWidth32_limb1 (x : BitVec 64) :
 omit [Fact (2 ^ 24 < p)] in
 /-- Truncation `setWidth 32 |>.setWidth 64` zeroes limbs 2 and 3 (the value is `< 2^32`). -/
 private lemma wordOfBits_setWidth32_hi (x : BitVec 64) :
-    (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[2] = 0 ∧
-      (wordOfBits (p := p) ((x.setWidth 32).setWidth 64))[3] = 0 := by
+    (Word.ofBitVec64 (p := p) ((x.setWidth 32).setWidth 64))[2] = 0 ∧
+      (Word.ofBitVec64 (p := p) ((x.setWidth 32).setWidth 64))[3] = 0 := by
   have ht : ((x.setWidth 32).setWidth 64).toNat = x.toNat % 2 ^ 32 := by
     rw [BitVec.toNat_setWidth_of_le (by decide : (32 : ℕ) ≤ 64), BitVec.toNat_setWidth]
   refine ⟨?_, ?_⟩ <;>
-    simp only [wordOfBits, wordOfNat, Vector.getElem_mk, List.getElem_toArray,
+    simp only [Word.ofBitVec64, Word.ofNat, Vector.getElem_mk, List.getElem_toArray,
       List.getElem_cons_zero, List.getElem_cons_succ, ht] <;>
     exact (congrArg Nat.cast (by omega : _ = 0)).trans Nat.cast_zero
 
@@ -199,15 +199,15 @@ private lemma wordOfBits_setWidth32_hi (x : BitVec 64) :
 private lemma wordOfNat_limbs23_eq_msb_fill {n : ℕ}
     (h2 : n / 2 ^ 32 % 2 ^ 16 = n / 2 ^ 16 % 2 ^ 16 / 32768 * 65535)
     (h3 : n / 2 ^ 48 % 2 ^ 16 = n / 2 ^ 16 % 2 ^ 16 / 32768 * 65535) :
-    (wordOfNat (p := p) n)[2]
-        = U16MSBOperation.populate_msb ((wordOfNat (p := p) n)[1]) * 65535 ∧
-      (wordOfNat (p := p) n)[3]
-        = U16MSBOperation.populate_msb ((wordOfNat (p := p) n)[1]) * 65535 := by
+    (Word.ofNat (p := p) n)[2]
+        = U16MSBOperation.populate_msb ((Word.ofNat (p := p) n)[1]) * 65535 ∧
+      (Word.ofNat (p := p) n)[3]
+        = U16MSBOperation.populate_msb ((Word.ofNat (p := p) n)[1]) * 65535 := by
   have hp : 2 ^ 24 < p := Fact.out
   have h1v : ((n / 2 ^ 16 % 2 ^ 16 : ℕ) : ZMod p).val = n / 2 ^ 16 % 2 ^ 16 :=
     ZMod.val_natCast_of_lt (by omega)
   refine ⟨?_, ?_⟩ <;>
-    simp only [wordOfNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
+    simp only [Word.ofNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
       List.getElem_cons_succ, U16MSBOperation.populate_msb, h1v] <;>
     first
       | (rw [h2, Nat.cast_mul]; norm_num)
@@ -217,10 +217,10 @@ private lemma wordOfNat_limbs23_eq_msb_fill {n : ℕ}
 `x.signExtend 64` word are the all-`msb` fill `populate_msb (limb 1) · 65535`
 (`BitVec.toNat_signExtend`: the extension adds `2^64 - 2^32` exactly when `x.msb`). -/
 private lemma signExtend32_limbs (x : BitVec 32) :
-    (wordOfBits (p := p) (x.signExtend 64))[2]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) (x.signExtend 64))[1]) * 65535 ∧
-      (wordOfBits (p := p) (x.signExtend 64))[3]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) (x.signExtend 64))[1]) * 65535 := by
+    (Word.ofBitVec64 (p := p) (x.signExtend 64))[2]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (x.signExtend 64))[1]) * 65535 ∧
+      (Word.ofBitVec64 (p := p) (x.signExtend 64))[3]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (x.signExtend 64))[1]) * 65535 := by
   have hx : x.toNat < 2 ^ 32 := x.isLt
   have hse : (x.signExtend 64).toNat = x.toNat + if x.msb then 2 ^ 64 - 2 ^ 32 else 0 := by
     rw [BitVec.toNat_signExtend, BitVec.toNat_setWidth_of_le (by decide : (32 : ℕ) ≤ 64)]
@@ -232,10 +232,10 @@ private lemma signExtend32_limbs (x : BitVec 32) :
 /-- The divisor-zero quotient `allOnes 64` also carries the msb fill (all limbs `65535`,
 `populate_msb 65535 = 1`). -/
 private lemma allOnes64_limbs :
-    (wordOfBits (p := p) (BitVec.allOnes 64))[2]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) (BitVec.allOnes 64))[1]) * 65535 ∧
-      (wordOfBits (p := p) (BitVec.allOnes 64))[3]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) (BitVec.allOnes 64))[1]) * 65535 := by
+    (Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[2]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[1]) * 65535 ∧
+      (Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[3]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) (BitVec.allOnes 64))[1]) * 65535 := by
   have hall : (BitVec.allOnes 64).toNat = 2 ^ 64 - 1 := BitVec.toNat_allOnes
   have h2 : (BitVec.allOnes 64).toNat / 2 ^ 32 % 2 ^ 16
       = (BitVec.allOnes 64).toNat / 2 ^ 16 % 2 ^ 16 / 32768 * 65535 := by
@@ -249,10 +249,10 @@ private lemma allOnes64_limbs :
 limbs 2/3 are the `populate_msb (limb 1) · 65535` fill. -/
 private lemma wordOfBits_msb_fill {y : BitVec 64}
     (hy : y = BitVec.allOnes 64 ∨ ∃ x : BitVec 32, y = x.signExtend 64) :
-    (wordOfBits (p := p) y)[2]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) y)[1]) * 65535 ∧
-      (wordOfBits (p := p) y)[3]
-        = U16MSBOperation.populate_msb ((wordOfBits (p := p) y)[1]) * 65535 := by
+    (Word.ofBitVec64 (p := p) y)[2]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 ∧
+      (Word.ofBitVec64 (p := p) y)[3]
+        = U16MSBOperation.populate_msb ((Word.ofBitVec64 (p := p) y)[1]) * 65535 := by
   rcases hy with rfl | ⟨x, rfl⟩
   · exact allOnes64_limbs
   · exact signExtend32_limbs x

@@ -118,8 +118,10 @@ interpreter or scheduler.
   activity; semantic projections select active rows while physical ledgers retain every occurrence
   and their count bounds. Rust tests accept arbitrary disabled cells and reject non-Boolean
   activity, missing real checks/transfers and activated padding. Repeated queue observations and overlapping reads also compare intermediate transfers with
-  released execution, so the final RAM state cannot mask a bad earlier write. General generation
-  completeness and WRITE installation remain open.
+  released execution, so the final RAM state cannot mask a bad earlier write.
+  These fixtures cover the selected handler assemblies. The separate
+  [native Lean proof](../SP1Clean/Export/NativeShardRealization.lean) constructs a
+  witness for all eight handlers, including WRITE, within the fixed provider preset.
 - Source and target register authentication export their production sparse Memory provider and
   final-receipt consumer with separate fixed membership channels. Rust independently reconstructs
   register values and complete ledgers, including receipt clocks, and tests public binding and
@@ -130,7 +132,8 @@ interpreter or scheduler.
   Byte/word reads and source/target row programs export through Clean. Independent Rust checks
   cover sparse gaps, first-entry precedence, address bounds, generated rows and complete ledgers.
   Closed interval-provider ensembles test fixed endpoints/bytes, counts, padding and public binding.
-  General ordered RAM/host assembly generation and SP1 global-memory comparison remain open.
+  The Rust fixtures do not establish general ordered RAM and host witness generation
+  or equivalence to SP1 global memory.
 - Native write permissions authenticate writable intervals through a separate verifier-fixed
   provider. Requests carry only an address; the circuit selects interval witnesses internally
   using the same Clean IR selector as memory reads. Boolean row activity disables assertions

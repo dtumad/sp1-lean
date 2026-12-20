@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Semantics.Memory.SailMemory
 public import SP1Clean.Semantics.Transition.Truth
 
 /-! # Shard-local truth over a trajectory

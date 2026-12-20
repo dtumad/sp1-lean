@@ -46,7 +46,7 @@ private lemma MemoryEvent.toLoadHalfInputs_selected_half (e : MemoryEvent) :
       = ((memLimb e.prevMem e.addr : ℕ) : ZMod p) := rfl
 
 private lemma MemoryEvent.toLoadHalfInputs_prev_value (e : MemoryEvent) :
-    (e.toLoadHalfInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+    (e.toLoadHalfInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 private lemma MemoryEvent.toLoadHalfInputs_is_lh (e : MemoryEvent) :
     (e.toLoadHalfInputs (p := p)).is_lh = if e.opcode = 30 then 1 else 0 := rfl
@@ -87,12 +87,12 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     ZMod.val_natCast_of_lt (by omega)
   have hval1 : (((memLimbIndex e.addr / 2 : ℕ) : ZMod p)).val = memLimbIndex e.addr / 2 :=
     ZMod.val_natCast_of_lt (by omega)
-  have hlimbs := Word.lt_cases_of_isU64 (wordOfNat_isU64 (p := p) e.prevMem)
+  have hlimbs := Word.lt_cases_of_isU64 (Word.isU64_ofNat (p := p) e.prevMem)
   have hselHigh_lt : memLimb e.prevMem e.addr < 2 ^ 16 := by
     rw [memLimb]; omega
   -- the four address branches: the two committed offset bits, and which limb they select
   have hsel := memLimb_cases (p := p) e.prevMem e.addr
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_,
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_,
     hlimbs.1, hlimbs.2.1, hlimbs.2.2.1, hlimbs.2.2.2, ?_, ?_, ?_,
     iTypeReaderCols_op_a_0_eq_zero hi.opA_ne_zero, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩,
     cpuState_spec e.clk e.pc hi.clk_mod _ _ _,

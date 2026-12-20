@@ -14,14 +14,13 @@ adjacent keys suffices to recover the physical list from a permutation.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Export.BootWordOrder
 open Semantics Semantics.HintQueue Gadgets
 
-/-- The field of the native word provider. -/
-abbrev Fp := ZMod SP1Prime
-
 /-- Enumerate pointers starting at one and local word indices starting at zero. -/
-def rows (xs : List Bytes) : List (WordRecord Fp) :=
+def rows (xs : List Bytes) : List (WordRecord SP1Field) :=
   xs.reverse.zipIdx.flatMap fun (bs, i) =>
     (List.range (wordCount bs)).map (WordRecord.encode (i+1) bs)
 
@@ -55,20 +54,20 @@ theorem source_eq (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48) :
       simp only [nodeWordRows, List.getElem_ofFn, List.getElem_map, List.getElem_range]
 
 /-- Compare the full decoded pointer first and the local index second. -/
-def follows (a b : WordRecord Fp) : Prop :=
+def follows (a b : WordRecord SP1Field) : Prop :=
   Address.toNat a.pointer < Address.toNat b.pointer ∨
     Address.toNat a.pointer = Address.toNat b.pointer ∧ Address.toNat a.index < Address.toNat b.index
 
 instance : Std.Irrefl follows where
   irrefl a := by simp [follows]
 
-instance : IsTrans (WordRecord Fp) follows where
+instance : IsTrans (WordRecord SP1Field) follows where
   trans a b c ab bc := by
     unfold follows at ab bc ⊢
     omega
 
 /-- The row order can be checked at consecutive indices only. -/
-theorem ordered_iff (rs : List (WordRecord Fp)) :
+theorem ordered_iff (rs : List (WordRecord SP1Field)) :
     rs.Pairwise follows ↔ ∀ (i : Nat) (hi : i+1 < rs.length), follows rs[i] rs[i+1] :=
   List.isChain_iff_pairwise.symm.trans List.isChain_iff_getElem
 
@@ -107,7 +106,7 @@ theorem nodup (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48) : (rows xs).No
 
 /-- A permutation and adjacent key checks identify the original inventory. -/
 theorem ordered_perm_iff (xs : List Bytes) (fit : ByteChunks.cost xs < 2^48)
-    (rs : List (WordRecord Fp)) :
+    (rs : List (WordRecord SP1Field)) :
     rs.Perm (rows xs) ∧ rs.IsChain follows ↔ rs = sourceWordRows (p := SP1Prime) xs := by
   rw [source_eq xs fit]
   constructor

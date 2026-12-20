@@ -1,6 +1,10 @@
-import SP1Clean.FormalModel.Contracts.SailBoundary
+module
+
+public import SP1Clean.FormalModel.Contracts.SailBoundary
 
 /-! # Reading the Sail retirement count from the terminal word -/
+
+public section
 
 namespace SP1Clean.Soundness.HostObserved
 
@@ -27,10 +31,10 @@ theorem retirement_of_counter {image : ProgramImage} {source target : ExecutionS
       (fun value => value + BitVec.ofNat 64 (if retirementEnabled source.sail.realize then n else 0)) := by
   have startValue : Word.toBitVec64 (startFor (p := p) source.sail).counter =
       (source.sail.registers.get? Register.minstret).getD 0 :=
-    Semantics.toBitVec64_bitVecToWord _
+    Word.toBitVec64_ofBitVec64 _
   have finalValue : Word.toBitVec64 (finalFor (p := p) source.sail target.sail).counter =
       (target.sail.registers.get? Register.minstret).getD 0 :=
-    Semantics.toBitVec64_bitVecToWord _
+    Word.toBitVec64_ofBitVec64 _
   exact present_counter (Std.ExtDHashMap.isSome_get?_iff_mem.mpr (valid.2.1.init Register.minstret))
     (Std.ExtDHashMap.isSome_get?_iff_mem.mpr (boundary.initialized Register.minstret))
     (by simpa only [terminal, finalValue, startValue, startFor_enabled_count] using sum)

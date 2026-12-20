@@ -16,6 +16,8 @@ every concrete chip circuit.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -102,7 +104,7 @@ theorem subwViewOf_state (env : Environment (ZMod p)) :
     (subwViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) SubwChip.Inputs 0)).state := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_state, SubwChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_state, SubwChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar adapter projection of the completed SUBW view. -/
@@ -110,7 +112,7 @@ theorem subwViewOf_adapter (env : Environment (ZMod p)) :
     (subwViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) SubwChip.Inputs 0)).adapter.toAdapterView := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_adapter, SubwChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_adapter, SubwChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Scalar selector projection of the completed SUBW view. -/
@@ -130,7 +132,7 @@ theorem subwViewOf_rdWrite (env : Environment (ZMod p)) :
           var { index := size SubwChip.Inputs + 2 } * 65535,
           var { index := size SubwChip.Inputs + 2 } * 65535] : Var Word (ZMod p)) := by
   simp only [subwViewOf, SubwChip.rowView, subwChip_rowOutput_eq, subwChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, SubwChip.Columns.eval_subw_operation]
+    ProvableStruct.Clean.eval_eq_eval, SubwChip.Columns.eval_subw_operation]
   simp only [circuit_norm]
 
 omit [Fact (2 ^ 25 < p)] in
@@ -266,7 +268,7 @@ theorem mulViewOf_state (env : Environment (ZMod p)) :
     (mulViewOf env).state =
       (Eval.eval env (varFromOffset (F := ZMod p) MulChip.Inputs 0)).state := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_state, MulChip.Inputs.eval_state]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_state, MulChip.Inputs.eval_state]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar adapter projection of the completed MUL view. -/
@@ -274,7 +276,7 @@ theorem mulViewOf_adapter (env : Environment (ZMod p)) :
     (mulViewOf env).adapter =
       (Eval.eval env (varFromOffset (F := ZMod p) MulChip.Inputs 0)).adapter.toAdapterView := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_adapter, MulChip.Inputs.eval_adapter]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_adapter, MulChip.Inputs.eval_adapter]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar selector projection of the completed MUL view, in the symbolic evaluator spelling. -/
@@ -291,7 +293,7 @@ theorem mulViewOf_rdWrite (env : Environment (ZMod p)) :
       Eval.eval env
         (Vector.mapRange 4 fun i => (var { index := size MulChip.Inputs + 45 + i } : Expression (ZMod p))) := by
   simp only [mulViewOf, MulChip.rowView, mulChip_rowOutput_eq, mulChip_circuit_output_eq,
-    ProvableStruct.eval_eq_eval, MulChip.Columns.eval_a]
+    ProvableStruct.Clean.eval_eq_eval, MulChip.Columns.eval_a]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- MUL's exposed Memory list evaluates to the canonical R-type six-pack. -/
@@ -422,10 +424,9 @@ omit [Fact (2 ^ 17 < p)] in
 theorem divRemViewOf_isReal_eval (env : Environment (ZMod p)) :
     (divRemViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) DivRemChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset DivRemChip.Inputs 0) =
-      (DivRemChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env
-  rw [divRemViewOf_isReal, inputEq]
+  rw [divRemViewOf_isReal]
+  exact congrArg (fun input : DivRemChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset DivRemChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Scalar destination-word projection of the completed DivRem view. -/

@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialRetainedProtocols
+module
+
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialRetainedProtocols
+public import SP1Clean.Export.NativeShardCompilation
 
 /-! # Funding the retained observer protocols on the spatial witness
 
@@ -8,17 +11,20 @@ inventory. The immutable declaration, spatial replacement, both resource counter
 new Byte bank preserve the full ledgers of its retained HINT and host protocols.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteEffects.Witness WriteProbe
-private abbrev F := ZMod SP1Prime
 
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
 
 /-- Independent scheduled occurrence count when the original release constructor proves one.
 The four allocation protocols have bounds on their complete physical ledgers. -/
-noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    (rows : List MixedCompiledRow) (data : ProverData F) (entries : List Entry) : RetainedProtocol → Option Nat
+@[expose] noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
+    (rows : List MixedCompiledRow) (data : ProverData SP1Field) (entries : List Entry) : RetainedProtocol → Option Nat
   | .hintNode => some (InstalledAssembly.immutableNodeSites run data entries)
   | .hintWord => some (InstalledAssembly.immutableWordSites run data entries)
   | .hintState => some (mutableQueueSites (ctx := ctx) run data entries)
@@ -39,9 +45,9 @@ noncomputable def RetainedProtocol.sites (run : AdmissibleExecution (.native SP1
 /-- Fit, matching and signed balance on the full physical ledger, with the separately
 scheduled size for the protocols whose allocator also supplies an exact count. -/
 structure RetainedProtocol.Funded (k : RetainedProtocol) (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    (rows : List MixedCompiledRow) (data : ProverData F) (entries : List Entry) (ledger : List (Interaction F)) : Prop where
+    (rows : List MixedCompiledRow) (data : ProverData SP1Field) (entries : List Entry) (ledger : List (Interaction SP1Field)) : Prop where
   /-- All physical entries, including zero-weight sites, fit the released field. -/
-  fits : (Balance.logUp (F := F)).fits ledger.length = true
+  fits : (Balance.logUp (F := SP1Field)).fits ledger.length = true
   /-- The total signed multiplicity of every payload vanishes. -/
   signed : LogUpBalanced ledger
   /-- Active physical occurrences match in the opposite direction. -/
@@ -52,17 +58,15 @@ structure RetainedProtocol.Funded (k : RetainedProtocol) (run : AdmissibleExecut
 variable (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List Entry} {suffix : List (Table F)}
-
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List Entry} {suffix : List (Table SP1Field)}
 
 attribute [local irreducible] build withPublicChecks WriteMixedSourceTables.ofExecution EnsembleWitness.interactionsWith
 
 private theorem original_receipts (registered : suffix.map Table.component = tables ctx.source ctx.target)
-    (bank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target (last ctx))
-    (checked : ObservationInstallation (ctx := ctx) run routed data hint (last ctx) ctx.header packets entries suffix registered bank) :
-    let w := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
+    (bank : WriteMixedControlTables.Remaining ctx.image ctx.source ctx.target ctx.rebasedHintQueue)
+    (checked : ObservationInstallation (ctx := ctx) run routed data hint ctx.rebasedHintQueue ctx.header packets entries suffix registered bank) :
+    let w := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let old := withPublicChecks (build w suffix registered)
     ∀ k : RetainedProtocol, k.Funded (ctx := ctx) run.1 rows data entries (old.interactionsWith k.channel) := by
   intro w old k
@@ -98,23 +102,22 @@ private theorem original_receipts (registered : suffix.map Table.component = tab
   | contents => exact allocated .contents rfl (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self))
   | wordCursor => exact allocated .wordCursor rfl (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ List.mem_cons_self)))
 
-
 variable (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
-  ProgramCounterInstallation.compile CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
+  CumulativeInstallation.compile install OrderedGaps.withSnapshots fundedWitness
 
 /-- A retained channel keeps its complete original ledger on the actual funded provider
 bank, through installation of the spatial and accounting tables and final Byte funding. -/
-theorem RetainedLedger.compiler_ledger {ch : RawChannel F} (scope : RetainedLedger ctx ch)
+theorem RetainedLedger.compiler_ledger {ch : RawChannel SP1Field} (scope : RetainedLedger ctx ch)
     (seen : ch ∈ (observer ctx).channels) (notDeclaration : ch ≠ (CommitmentDeclaration.channel (p := SP1Prime)).toRaw)
     (notByte : ch ≠ (Channels.byteChannel (p := SP1Prime)).toRaw)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
+    let supervisor := WriteGeneratedByteClients.supervisor native routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
@@ -138,10 +141,10 @@ theorem RetainedLedger.compiler_ledger {ch : RawChannel F} (scope : RetainedLedg
 tables and the regenerated spatial Byte bank. The observer is instantiated at the
 actual original provider bank constructed from its own suffix and the release header. -/
 theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let native := execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let supervisor := WriteGeneratedByteClients.supervisor native routed (last ctx) data hint ctx.header packets bank
+    let supervisor := WriteGeneratedByteClients.supervisor native routed ctx.rebasedHintQueue data hint ctx.header packets bank
     let previous := withPublicChecks (build supervisor suffix prepared.registered)
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial
@@ -157,9 +160,9 @@ theorem RetainedProtocol.compiled_ledger (k : RetainedProtocol)
 spatial shard. The original installation works for arbitrary Byte banks; here it is
 applied to the actual bank underlying this same cumulative witness. -/
 theorem compiled_observer_funding
-    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (execution.1.mono bounds) routed data hint (last ctx) ctx.header
+    (previous : ∀ bank, ObservationInstallation (ctx := ctx) (execution.1.mono bounds) routed data hint ctx.rebasedHintQueue ctx.header
       packets entries suffix prepared.registered bank)
-    (block added : List (Table F)) (roles extraRows) :
+    (block added : List (Table SP1Field)) (roles extraRows) :
     let native := execution.1.mono bounds
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx native.1 routed data hint packets initial

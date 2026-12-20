@@ -1,6 +1,8 @@
-import SP1Clean.Export.SpatialByteFunding
-import SP1Clean.Export.SpatialObserverByteReaders
-import SP1Clean.Export.WriteJointObservation
+module
+
+public import SP1Clean.Export.SpatialByteFunding
+public import SP1Clean.Export.SpatialObserverByteReaders
+public import SP1Clean.Export.WriteJointObservation
 
 /-! # Byte capacity of the spatial WRITE observation tables
 
@@ -9,11 +11,13 @@ and dispatcher share the same padded call height. The allocation table uses the
 height of all fresh nodes, including nodes consumed during this execution.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteEffects.Witness WriteAllocation
-private abbrev F := ZMod SP1Prime
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
 
 /-- The release preset pays the padded heights at both call slots and the fresh-node slot. -/
 theorem observer_budget_le {limits : ResourceLimits} (preset : limits.LE InstalledAssembly.fixedProviderPreset) :
@@ -33,23 +37,23 @@ theorem observer_budget_le {limits : ResourceLimits} (preset : limits.LE Install
 Byte count of the observation rows. Each padded span, dispatch and allocation contributes
 all its physical sites independently of its row activity. -/
 theorem observer_byte_count {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
-    {entries : List Entry} (b : Block) (front : List (Table F))
+    {entries : List Entry} (b : Block) (front : List (Table SP1Field))
     (roles : b.previous.map Table.component = packetComponents)
     (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table F) (data : ProverData F)
-    (realized : cap.Realized data) (hints plans : List (Table F)) (queue : hints.length = 2)
+    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table SP1Field) (data : ProverData SP1Field)
+    (realized : cap.Realized data) (hints plans : List (Table SP1Field)) (queue : hints.length = 2)
     (last : plans.length = 2)
     (spans : b.spans.length = demandHeight (inputs entries).packets.length)
     (words : b.words.length = demandHeight (WriteObservations.wordProbes (inputs entries).packets))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
       (front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans)) :
-    (b.previous.flatMap (·.interactionsWith byte) ++
-      ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).drop 5).flatMap (·.interactionsWith byte)).length =
+    (b.previous.flatMap (·.interactionsWith Channels.byteChannel.toRaw) ++
+      ((front ++ fundedSuffix s data (effectMiddle cap data metadata) hints plans).drop 5).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length =
         observerByteSites entries := by
   have first : front.length = 5 := (List.length_map ..).symm.trans (congrArg List.length earlier)
   rw [List.drop_left' first,← List.flatMap_append]
-  apply compiled_observer_byte_count ctx.image (HostHintQueueBoundary.initial ctx.target.host.io.hints) cap s metadata data
+  apply compiled_observer_byte_count ctx.image ctx.rebasedHintQueue cap s metadata data
     realized _ _ _ (a := b.point.length) (b := b.probe.length) (c := b.packet.length) _ queue last
   · have matched : b.previous.map Table.component = front.map Table.component := roles.trans earlier.symm
     rw [List.map_append,matched,← List.map_append]
@@ -60,14 +64,14 @@ variable {ctx : InstalledAssembly.Context}
 
 /-- The full verifier executes twelve Byte lookups for the public clock and program-counter limbs. -/
 theorem verifier_byte_count (w : EnsembleWitness (withCumulativeResources ctx)) :
-    (w.verifierInteractionsWith byte).length = 12 := by
-  change ((withCumulativeResources ctx).verifierOperations.interactionValuesWith byte w.data.publicEnvironment).length = _
+    (w.verifierInteractionsWith Channels.byteChannel.toRaw).length = 12 := by
+  change ((withCumulativeResources ctx).verifierOperations.interactionValuesWith Channels.byteChannel.toRaw w.data.publicEnvironment).length = _
   rw [spatial_verifier_byte_values]
   exact WritePublicByteDemand.supervisor_count ..
 
 /-- The actual suffix and header reservation, with its unweighted physical ledger cost. -/
-noncomputable def observerAndVerifierByteSites (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
-  (w.verifierInteractionsWith byte).length + ((w.tables.drop 98).flatMap (·.interactionsWith byte)).length
+@[expose] noncomputable def observerAndVerifierByteSites (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+  (w.verifierInteractionsWith Channels.byteChannel.toRaw).length + ((w.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length
 
 /-- Scheduled occurrence count and numeric capacity on the witness built from a release execution.
 The twenty-five slots include all three accounting tables and both quiet-opening roles. -/
@@ -75,14 +79,14 @@ theorem compiled_observer_byte_reservation {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
     {entries : List Entry} {readers : Readers} (emitted : native? ctx.image ctx.source events readers = some entries)
-    (b : Block) {original : WriteProbe.AccessInventory.Source → Table F} {reg} (cert : b.Certified ctx original reg)
-    (front : List (Table F)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
+    (b : Block) {original : WriteProbe.AccessInventory.Source → Table SP1Field} {reg} (cert : b.Certified ctx original reg)
+    (front : List (Table SP1Field)) (earlier : front.map Table.component = (tables ctx.source ctx.target).take 5)
     (cap : EffectFits events entries (.fromEndpoints ctx.source.host ctx.target.host))
-    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table F)
-    (realized : cap.Realized data) (hints plans : List (Table F)) (queue : hints.length = 2)
+    (s : SixTables entries ctx.source.host ctx.target.host) (metadata : Table SP1Field)
+    (realized : cap.Realized data) (hints plans : List (Table SP1Field)) (queue : hints.length = 2)
     (last : plans.length = 2) (spans : b.spans.length = demandHeight packets.length)
     (words : b.words.length = demandHeight (WriteObservations.wordProbes packets))
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries
@@ -101,8 +105,8 @@ theorem compiled_observer_byte_reservation {events : List ExecutionEvent}
     cases Option.some.inj (emitted.symm.trans built)
     exact Option.some.inj (collected.symm.trans observed)
   have count : observerAndVerifierByteSites full = 12 + observerByteSites entries := by
-    change (full.verifierInteractionsWith byte).length + ((full.tables.drop 98).flatMap (·.interactionsWith byte)).length = _
-    rw [verifier_byte_count,show (full.tables.drop 98).flatMap (·.interactionsWith byte) = _ from tail]
+    change (full.verifierInteractionsWith Channels.byteChannel.toRaw).length + ((full.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw)).length = _
+    rw [verifier_byte_count,show (full.tables.drop 98).flatMap (·.interactionsWith Channels.byteChannel.toRaw) = _ from tail]
     exact congrArg (12 + ·) (observer_byte_count b front cert.previous_roles earlier cap s metadata data realized hints plans queue last
       (authentic ▸ spans) (authentic ▸ words) prepared)
   have bounded := prepared.byteBound.trans (observer_budget_le preset)
@@ -113,9 +117,9 @@ theorem observerAndVerifierByteSites_replace (w : EnsembleWitness (withCumulativ
     (typed : WriteByteConsumers.Reads (ByteFunding.readers ctx w)) :
     observerAndVerifierByteSites (ByteFunding.replace ctx w typed) = observerAndVerifierByteSites w := by
   let full := ByteFunding.replace ctx w typed
-  have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) byte
-  change (full.verifierInteractionsWith byte).length + _ = _
+  have same := ByteFunding.drop_ledgers ctx w typed 98 (by decide) Channels.byteChannel.toRaw
+  change (full.verifierInteractionsWith Channels.byteChannel.toRaw).length + _ = _
   rw [verifier_byte_count,observerAndVerifierByteSites,verifier_byte_count]
-  exact congrArg (fun xs : List (List (Interaction F)) => 12 + xs.flatten.length) same
+  exact congrArg (fun xs : List (List (Interaction SP1Field)) => 12 + xs.flatten.length) same
 
 end SP1Clean.Export.NativeShard.SpatialReads

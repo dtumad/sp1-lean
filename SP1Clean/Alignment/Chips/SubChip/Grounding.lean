@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.SubChip.Contracts
 
 /-! # Sub instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -20,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Sub's chip-specific residue for the common R-type grounding constructor. -/
 theorem subChip_rtypeGroundingData :
     RTypeChipGroundingData (subChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := subChip_rtypeMemoryInteractionShape
   viewClockBounds := subChip_viewClockBounds
   timestampBounds := subChip_activeTimestampBounds

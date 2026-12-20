@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedSourceAssembly
-import SP1Clean.Soundness.HostTableRegistry
+module
+
+public import SP1Clean.Export.WriteMixedSourceAssembly
+public import SP1Clean.Soundness.HostTableRegistry
 import SP1Clean.Soundness.HostObservedLedger
 
 /-! # Original commitment and observation slots of the WRITE supervisor
@@ -8,12 +10,14 @@ The host block references the actual commitment components and the ordinary obse
 These references are disjoint from all read-back publishers and keep their native positions.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Semantics Soundness FormalModel.Shard
 open WriteSourceRegistry
-
-private abbrev F := ZMod SP1Prime
 
 /-- Host protocol tables built from the semantic execution before deriving global data. -/
 inductive Index
@@ -22,21 +26,21 @@ inductive Index
   deriving DecidableEq
 
 /-- Enumerate the participants in both bank histories and the ordinary observation protocol. -/
-def indices : List Index :=
+@[expose] def indices : List Index :=
   [false,true].flatMap (fun d => HostCommitBank.indices.map (.bank d)) ++ (List.finRange 4).map .observation
 
 /-- Physical table index in the original supervisor component list. -/
-def position : Index → ℕ
+@[expose] def position : Index → ℕ
   | .bank d i => 63 + HostTableRegistry.bankPosition d i
   | .observation i => 90 + i.val
 
 /-- The original Clean component at a commitment or observation slot. -/
-def component : Index → Component F
+@[expose] def component : Index → Component SP1Field
   | .bank d i => (HostCommitBank.view d i).component
   | .observation i => (Soundness.OrdinaryObservation.tables (p := SP1Prime))[i.val]'i.isLt
 
 /-- Find the generated bank or observation participant at a supervisor position. -/
-def indexAt (i : ℕ) : Option Index := indices.find? (fun id => position id == i)
+@[expose] def indexAt (i : ℕ) : Option Index := indices.find? (fun id => position id == i)
 
 theorem position_of_indexAt {i : ℕ} {id : Index} (found : indexAt i = some id) : position id = i :=
   eq_of_beq (List.find?_some (p := fun candidate => position candidate == i) found)
@@ -55,9 +59,9 @@ theorem outside_memory (id : Index) : sourceAt (position id) = none := by
     | none => cases d <;> decide
     | some i => cases d <;> fin_cases i <;> decide
 
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
-attribute [local irreducible] HostObserved.observationSlot HostObserved.ensemble in
+attribute [local irreducible] HostObserved.ensemble in
 /-- Typed component identity in the literal 98-table supervisor. -/
 theorem registered_at (id : Index) :
     (base image source target finish).tables[position id]? = some (component id) := by
@@ -71,14 +75,8 @@ theorem registered_at (id : Index) :
   | bank d idx =>
     have lim := HostTableRegistry.bankPosition_lt d idx
     simp only [position]
-    rw [retained_at _ _ _ _ _ (by omega) (by omega) (by omega), HostFinalMemory.beforeChecks, HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set, ProtectedLocalCore.tables_length]; omega),
-      List.length_set, ProtectedLocalCore.tables_length, Nat.add_sub_cancel_left]
-    let slot := HostTableRegistry.bankSlot (p := SP1Prime) source.host.io.hints [] d idx
-    have found : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[slot.index.val]? = some (component (.bank d idx)) :=
-      slot.lookup
-    change (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints [])[HostTableRegistry.bankPosition d idx]? = _ at found
-    simpa only [HostTableRegistry.auxiliary, List.append_nil] using found
+    rw [host_at _ _ _ _ _ (by omega) (by omega), Nat.add_sub_cancel_left]
+    exact (HostTableRegistry.bankSlot (p := SP1Prime) source.host.io.hints [] d idx).lookup
 
 /-- The other original providers occupy exactly 41 of the 98 physical slots after the ordered
 boundaries, Memory publishers, commitment banks and ordinary observations have been built. -/

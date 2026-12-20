@@ -81,7 +81,7 @@ theorem pcBits_canonState [Fact (2 ^ 25 < p)] {m : StateMsg (ZMod p)}
   have hp := Fact.out (p := 2 ^ 25 < p)
   have hpc0 : m.pc0.val < p := ZMod.val_lt _
   have hval : StateMsg.pcVal m = m.pc0.val + m.pc1.val * 2 ^ 16 + m.pc2.val * 2 ^ 32 := rfl
-  simp only [Semantics.StateMsg.pcBits, Semantics.pcBits, canonState]
+  simp only [Semantics.StateMsg.pcBits, Semantics.pcBits, Semantics.pcBitsOfVals, canonState]
   set v := StateMsg.pcVal m with hv
   have h0 : v % 2 ^ 16 < p := lt_trans (Nat.mod_lt _ (by norm_num)) (by omega)
   have h1 : v / 2 ^ 16 % 2 ^ 16 < p := lt_trans (Nat.mod_lt _ (by norm_num)) (by omega)

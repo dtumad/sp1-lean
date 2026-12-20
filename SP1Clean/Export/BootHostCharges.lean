@@ -1,8 +1,10 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootHostBudget
-import SP1Clean.Export.BootTotals
+module
+
+public import SP1Clean.Export.BootHostBudget
+public import SP1Clean.Export.BootTotals
 
 /-! # Nonwrapping host charges
 
@@ -13,22 +15,23 @@ before the final comparison, the outgoing total is then at most three budgets
 and seven eighths, below the field characteristic on the release preset.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHostCheck
 
 open FormalModel BootHostBudget
-private abbrev Fp := ZMod SP1Prime
 
 /-- Bind a field expression to an address and check its public ceiling. -/
-def Checked (add : AddressSum.Inputs Fp → Prop) (limit : Nat) (a : fields 3 Fp) (v : Fp) : Prop :=
+@[expose] def Checked (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (a : fields 3 SP1Field) (v : SP1Field) : Prop :=
   BootTotals.Bounded add limit a ∧ BootWordKey.scalar a = v
 
 /-- Intermediate subtotals need no address outside the range check. -/
-def Within (add : AddressSum.Inputs Fp → Prop) (limit : Nat) (v : Fp) : Prop :=
+@[expose] def Within (add : AddressSum.Inputs SP1Field → Prop) (limit : Nat) (v : SP1Field) : Prop :=
   ∃ a, Checked add limit a v
 
-theorem checked_iff (limit : Nat) (a : fields 3 Fp) (k : Nat)
+theorem checked_iff (limit : Nat) (a : fields 3 SP1Field) (k : Nat)
     (bound : limit < SP1Prime) (small : k < SP1Prime) :
-    Checked AddressSum.Spec limit a (k : Fp) ↔ k ≤ limit ∧ a = Address.ofNat k := by
+    Checked AddressSum.Spec limit a (k : SP1Field) ↔ k ≤ limit ∧ a = Address.ofNat k := by
   rw [Checked, BootTotals.bounded_iff (bound.trans (by decide))]
   constructor
   · rintro ⟨⟨n, le, rfl⟩, val⟩
@@ -42,7 +45,7 @@ theorem checked_iff (limit : Nat) (a : fields 3 Fp) (k : Nat)
     exact ⟨⟨k, le, rfl⟩, ((BootQueueCounts.address_iff (Address.ofNat k) k small).mpr rfl).2⟩
 
 theorem within_iff (limit k : Nat) (bound : limit < SP1Prime) (small : k < SP1Prime) :
-    Within AddressSum.Spec limit (k : Fp) ↔ k ≤ limit := by
+    Within AddressSum.Spec limit (k : SP1Field) ↔ k ≤ limit := by
   constructor
   · rintro ⟨a, ok⟩
     exact ((checked_iff limit a k bound small).mp ok).1
@@ -51,18 +54,18 @@ theorem within_iff (limit k : Nat) (bound : limit < SP1Prime) (small : k < SP1Pr
 
 /-- The two public guards precede three intermediate bounds and the two host totals.
 Both live counts include one slot per marker. -/
-def Charges (add : AddressSum.Inputs Fp → Prop) (c : BootClaim) (src dst : fields 3 Fp)
-    (ms ls mt lt stdout stderr retained : Fp) : Prop :=
+@[expose] def Charges (add : AddressSum.Inputs SP1Field → Prop) (c : BootClaim) (src dst : fields 3 SP1Field)
+    (ms ls mt lt stdout stderr retained : SP1Field) : Prop :=
   initial c 0 0 ≤ c.limits.boundaryBytes ∧ c.output.length ≤ c.limits.boundaryBytes ∧
   Within add (c.limits.boundaryBytes / 8) ms ∧ Within add (c.limits.boundaryBytes / 8) mt ∧
-  Within add c.limits.boundaryBytes (117 + (c.output.length : Fp) + stdout + stderr) ∧
-  Checked add c.limits.boundaryBytes src ((initial c 0 0 : Fp) + 7 * ms + ls) ∧
+  Within add c.limits.boundaryBytes (117 + (c.output.length : SP1Field) + stdout + stderr) ∧
+  Checked add c.limits.boundaryBytes src ((initial c 0 0 : SP1Field) + 7 * ms + ls) ∧
   Checked add c.limits.boundaryBytes dst
-    (117 + (c.output.length : Fp) + 7 * mt + lt + stdout + stderr + retained)
+    (117 + (c.output.length : SP1Field) + 7 * mt + lt + stdout + stderr + retained)
 
 /-- For counts within the tape capacities the checks characterize exactly
 the two host budgets and the unique address limbs carrying each charge. -/
-theorem charges_iff (c : BootClaim) (src dst : fields 3 Fp)
+theorem charges_iff (c : BootClaim) (src dst : fields 3 SP1Field)
     (ms ls mt lt stdout stderr used : Nat)
     (small : c.limits.boundaryBytes ≤ 2^29 + 124)
     (srcMarkers : ms ≤ ls) (srcLive : ls ≤ c.limits.boundaryBytes)
@@ -75,13 +78,13 @@ theorem charges_iff (c : BootClaim) (src dst : fields 3 Fp)
       dst = Address.ofNat (final c mt lt stdout stderr used) := by
   have bound : c.limits.boundaryBytes < SP1Prime := small.trans_lt (by decide)
   have eighth : c.limits.boundaryBytes / 8 < SP1Prime := by omega
-  have output : (117 : Fp) + c.output.length + stdout + stderr =
-      ((117 + c.output.length + stdout + stderr : Nat) : Fp) := by
+  have output : (117 : SP1Field) + c.output.length + stdout + stderr =
+      ((117 + c.output.length + stdout + stderr : Nat) : SP1Field) := by
     simp only [Nat.cast_add, Nat.cast_ofNat]
-  have start : (initial c 0 0 : Fp) + 7 * (ms : Fp) + ls = (initial c ms ls : Fp) := by
+  have start : (initial c 0 0 : SP1Field) + 7 * (ms : SP1Field) + ls = (initial c ms ls : SP1Field) := by
     simp [initial]
-  have stop : (117 : Fp) + c.output.length + 7 * (mt : Fp) + lt + stdout + stderr + hooks c used =
-      (final c mt lt stdout stderr used : Fp) := by
+  have stop : (117 : SP1Field) + c.output.length + 7 * (mt : SP1Field) + lt + stdout + stderr + hooks c used =
+      (final c mt lt stdout stderr used : SP1Field) := by
     simp only [final, Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
   rw [Charges, output, start, stop,
     within_iff _ _ eighth ((srcMarkers.trans srcLive).trans_lt bound),

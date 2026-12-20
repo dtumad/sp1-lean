@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Chips.WriteProbeFinal
-import SP1Clean.Proofs.Chips.WriteProbeRefresh
-import SP1Clean.Soundness.WriteReadbackSupply
-import SP1Clean.Soundness.FinalMemoryReceipts
+module
+
+public import SP1Clean.Proofs.Chips.WriteProbeFinal
+public import SP1Clean.Proofs.Chips.WriteProbeRefresh
+public import SP1Clean.Soundness.WriteReadbackSupply
+public import SP1Clean.Soundness.FinalMemoryReceipts
 
 /-! # Authenticating the genuine physical WRITE sources
 
@@ -9,6 +11,10 @@ The same structural receipts used by the counted supplier originate in the regis
 MemoryBump row or the original register/RAM ordered finalizers. The latter publish the
 very records consumed by the legacy Memory bus, also when the key finishes at genesis.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.WriteProbe
 
@@ -41,12 +47,12 @@ private theorem actual_rows (table : Table (ZMod p)) (physical : List (Array (ZM
   · simpa only [rows, List.map_map, Function.comp_def] using ledger
 
 /-- A positive refresh receipt refers to an actual physical row and its exact unchanged-word packet. -/
-def FromRefresh (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
+@[expose] def FromRefresh (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
   ∃ row ∈ table.table, let r := valueFromOffset MemoryBumpChip.Inputs 0 (table.environment row)
                        r.is_real ≠ 0 ∧ refreshReadback r = record
 
 /-- A positive finalizer receipt refers to an actual finalized key, timestamp and output word. -/
-def FromFinal (ram : Bool) (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
+@[expose] def FromFinal (ram : Bool) (table : Table (ZMod p)) (record : Readback (ZMod p)) : Prop :=
   ∃ row ∈ table.table, let env := table.environment row
                        (valueFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0 env).2 ≠ 0 ∧
                          finalReadback (finalRecordAt ram env) = record
@@ -142,12 +148,12 @@ theorem original_final_memory_values (ram : Bool) (env : Environment (ZMod p)) :
   have gate : env (varFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0).2 =
       (valueFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0 env).2 := by
     rw [← eval_varFromOffset_valueFromOffset, eval_pair (α := OrderedMemoryProvider.Inputs MemoryMsg) (β := field)]
-    simp only [ProvableType.eval_field]
+    simp only [ProvableType.Clean.eval_field]
   have active : env (FinalMemoryEnsemble.viewFor (p := p) id).activity =
       (valueFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0 env).2 := by
     cases ram <;> simpa only [id, Bool.false_eq_true, ↓reduceIte, FinalMemoryEnsemble.viewFor,
       FinalMemoryEnsemble.registerView_activity, FinalMemoryEnsemble.ramView_activity,
-      FinalMemoryEnsemble.activity, varFromOffset_pair, ProvableType.varFromOffset_field, Nat.zero_add] using gate
+      FinalMemoryEnsemble.activity, varFromOffset_pair, ProvableType.Clean.varFromOffset_field, Nat.zero_add] using gate
   rw [active] at ledger
   cases ram <;> exact ledger
 

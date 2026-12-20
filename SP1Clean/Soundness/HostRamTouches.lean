@@ -1,7 +1,9 @@
-import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
-import SP1Clean.Soundness.TypedTime
+module
+
+public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
+public import SP1Clean.Soundness.TypedTime
 import SP1Clean.Soundness.TypedInteractions
-import SP1Clean.Soundness.TouchChains
+public import SP1Clean.Soundness.TouchChains
 
 /-! # Host RAM touches before value grounding
 
@@ -11,6 +13,10 @@ prior Memory values. Prior low-clock bounds remain conditional until the complet
 transfers them from produced records. These are the facts needed to include host writes in
 mixed grounding; their value truth is a later conclusion of that walk.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostRamTouches
 
@@ -80,7 +86,7 @@ private theorem local_bounds (input : Var Inputs (ZMod p))
   have checked := addressChecked (by change [byteChannel.toRaw] ⊆ _; exact List.Subset.refl _)
   clear addressChecked
   simp only [circuit_norm, AddressOperation.circuit] at checked
-  have evaluated : ProvableStruct.eval env (FinalRamProvider.addressInput input.pushed) =
+  have evaluated : ProvableStruct.Clean.eval env (FinalRamProvider.addressInput input.pushed) =
       FinalRamProvider.addressInput (eval env input).pushed := by
     rcases input with ⟨access, high, low0, low1, addr0, addr1, addr2, value⟩
     simp only [FinalRamProvider.addressInput, Inputs.pushed, MemoryBoundary.address, circuit_norm]

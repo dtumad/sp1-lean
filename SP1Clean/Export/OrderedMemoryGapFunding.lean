@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedMemoryGapInstallation
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
+module
+
+public import SP1Clean.Export.OrderedMemoryGapInstallation
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapExecution
 
 /-! # Exact funding at the installed native Memory positions
 
@@ -8,12 +10,14 @@ execution the full shard's gap publications fund the compiled quiet openings, wi
 each physical occurrence counted at the actual field characteristic.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
-private abbrev gap := (OrderedMemoryGap.channel (p := SP1Prime)).toRaw
 
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] NativeShard.assembly assembly
@@ -21,19 +25,13 @@ attribute [local irreducible] NativeShard.assembly assembly
 /-- The exact register and RAM heights appear in both boundary trios. All subsequent
 heights are those of the supplied native shard witness. -/
 theorem install_heights (w : EnsembleWitness (NativeShard.assembly ctx))
-    (rows : List (Terminal F)) (data : ProverData F) (fits) (openings : List (QuietOpening.Inputs F)) :
+    (rows : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (openings : List (QuietOpening.Inputs SP1Field)) :
     let reg := WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == false)).length
     let ram := WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == true)).length
     (install ctx w rows data fits openings).heights = [reg,ram,1,reg,ram,1] ++ w.heights.drop 6 := by
   intro reg ram
   let s := ctx.source.sail.memorySnapshot
-  have one (kind : Bool) : (fundedInitial s kind rows data (fits kind) (openingEdges openings)).length =
-      WitnessGeneration.demandHeight (rows.filter (fun r => r.ram == kind)).length := by
-    change (List.map _ (initialTable s kind rows data (fits kind)).table).length = _
-    rw [List.length_map,initialTable_length]
-  have heads : (gapTables s rows data fits openings).map Table.length = [reg,ram,1] := by
-    simp only [gapTables,List.map_cons,List.map_nil,one]
-    rfl
+  have heads := gapTables_heights s rows data fits openings
   have counts := congrArg (List.map List.length) (install_arrays ctx w rows data fits openings)
   change (install ctx w rows data fits openings).tables.map Table.length = _
   simp only [List.map_map] at counts
@@ -52,7 +50,7 @@ theorem compiled (w : EnsembleWitness (NativeShard.assembly ctx)) {events : List
       ctx.source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let s := ctx.source.sail.memorySnapshot
     let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
@@ -63,15 +61,15 @@ theorem compiled (w : EnsembleWitness (NativeShard.assembly ctx)) {events : List
     let witness := install ctx w rows data fits openings
     ∃ h : WitnessGeneration.demandHeight openings.length ≤ UInt64.size,
       let quiet := QuietOpening.table s.memory openings data h
-      let ledger := witness.interactionsWith gap ++ quiet.interactionsWith gap
+      let ledger := witness.interactionsWith OrderedMemoryGap.channel.toRaw ++ quiet.interactionsWith OrderedMemoryGap.channel.toRaw
       quiet.Constraints ∧ quiet.Guarantees ∧ ledger.length = gapCost rows openings.length ∧
-        LogUpBalanced ledger ∧ (Balance.logUp (F := F)).fits ledger.length ∧ BalancedInteractions ledger := by
+        LogUpBalanced ledger ∧ (Balance.logUp (F := SP1Field)).fits ledger.length ∧ BalancedInteractions ledger := by
   intro s stream batch requests rows openings fits witness
   obtain ⟨h,verified,count,signed,bounded,matched⟩ := compiled_gaps run routed collected data hint
   refine ⟨h,?_⟩
   intro quiet ledger
   have valid := verified quiet (List.mem_append_right _ List.mem_cons_self)
-  have same : ledger = (gapTables s rows data fits openings ++ [quiet]).flatMap (·.interactionsWith gap) := by
+  have same : ledger = (gapTables s rows data fits openings ++ [quiet]).flatMap (·.interactionsWith OrderedMemoryGap.channel.toRaw) := by
     simp only [ledger,witness,s,install_ledger,List.flatMap_append,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   exact ⟨valid.1,valid.2,same ▸ count,same ▸ signed,same ▸ bounded,same ▸ matched⟩
 

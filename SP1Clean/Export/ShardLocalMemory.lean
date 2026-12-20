@@ -1,4 +1,7 @@
-import SP1Clean.Export.ShardGlobalMemory
+module
+
+public import SP1Clean.Export.ShardGlobalMemory
+import SP1ToMathlib.ListStateTraversal
 
 /-! # Supervisor MemoryLocal records and the clock carried between shards
 
@@ -6,10 +9,12 @@ The released tracer retains the minimum incoming and maximum outgoing timestamp 
 address. HINT_READ writes update the carried RAM clock without adding local rows.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 /-- Latest timestamp posted at each register or aligned RAM address. A missing
 entry has initial timestamp zero when the tracer first reads it. -/
@@ -49,18 +54,18 @@ structure LocalMemoryInput where
   refresh : List (Nat × Nat × Nat)
 
 /-- Compute the input at this cut from its submitted native source, tape, and target. -/
-def localMemoryInput? (image : ProgramImage) (piece : Context × List ExecutionEvent) (refresh : Bool) :
+@[expose] def localMemoryInput? (image : ProgramImage) (piece : Context × List ExecutionEvent) (refresh : Bool) :
     Option LocalMemoryInput := do
   let (groups,_) ← SparseTape.retirements? image piece.1.source piece.2
   let posts ← if refresh then (registerRefresh? piece.1.target).map Activity.posts else some []
   return ⟨groups,posts⟩
 
 /-- The actual chronological posts, including the zero-clock writes of padded hint words. -/
-def LocalMemoryInput.posts (input : LocalMemoryInput) : List (Nat × Nat × Nat) :=
+@[expose] def LocalMemoryInput.posts (input : LocalMemoryInput) : List (Nat × Nat × Nat) :=
   input.groups.flatMap (fun g => (stockActivity g.instruction g.words).posts) ++ input.refresh
 
 /-- Only CPU accesses and register refreshes produce local endpoint pairs. -/
-def LocalMemoryInput.addresses (input : LocalMemoryInput) : List Nat :=
+@[expose] def LocalMemoryInput.addresses (input : LocalMemoryInput) : List Nat :=
   input.groups.flatMap (fun g => (stockActivity g.instruction g.words).touched) ++ input.refresh.map Prod.fst
 
 /-- Emit the local rows in address order and carry the outgoing clocks to the next record. -/
@@ -71,17 +76,17 @@ def LocalMemoryInput.compile (input : LocalMemoryInput) (before : MemoryClocks) 
   (final.rows,final.clocks)
 
 /-- The terminal CPU shard and records with no CPU work have no register refresh. -/
-def localMemorySchedule (shards : List (Context × List ExecutionEvent)) :=
+@[expose] def localMemorySchedule (shards : List (Context × List ExecutionEvent)) :=
   let executionEnd := shards.length - (shards.reverse.takeWhile (·.2.isEmpty)).length
   shards.zipIdx.map fun (s,i) => (s, !s.2.isEmpty && i + 1 < executionEnd)
 
 /-- Stateful traversal of the released MemoryLocal records. -/
-def localMemoryRecord? (image : ProgramImage) (item : (Context × List ExecutionEvent) × Bool) :
+@[expose] def localMemoryRecord? (image : ProgramImage) (item : (Context × List ExecutionEvent) × Bool) :
     StateT MemoryClocks Option (List (Event × Event)) := fun before =>
   (localMemoryInput? image item.1 item.2).map (fun input => input.compile before)
 
 /-- The released MemoryLocal endpoint pairs for the submitted shards, in address order. -/
-def localMemoryRows? (image : ProgramImage) (shards : List (Context × List ExecutionEvent)) :
+@[expose] def localMemoryRows? (image : ProgramImage) (shards : List (Context × List ExecutionEvent)) :
     Option (List (List (Event × Event))) :=
   ((localMemorySchedule shards).mapM (localMemoryRecord? image)).run' ∅
 
@@ -108,7 +113,7 @@ private theorem LocalMemory.retire_clock (m : LocalMemory) (g : SparseTape.Retir
   let after := cpu.foldl step m
   have current := fold_updates_clock step LocalMemory.clocks (fun (h : MemoryHistoryAccess) => (h.loc.busAddress,h.current))
     (fun _ _ => rfl) cpu m k
-  have hints := fold_updates_clock (fun (cs : MemoryClocks) (w : Bool × HintReadWordChip.RowInput Fp) =>
+  have hints := fold_updates_clock (fun (cs : MemoryClocks) (w : Bool × HintReadWordChip.RowInput SP1Field) =>
     cs.insert (Address.toNat w.2.1.address) 0) id (fun w => (Address.toNat w.2.1.address,0))
     (fun _ _ => rfl) g.words after.clocks k
   rw [show (m.retire g).clocks[k]? = _ from hints]
@@ -209,7 +214,7 @@ theorem LocalMemoryInput.compile_keys (input : LocalMemoryInput) (before : Memor
 
 /-- A carried clock map agrees at every key with the last post in the processed
 record prefix. This distinguishes a missing entry from an actual zero-clock hint. -/
-def MemoryClocks.After (clocks : MemoryClocks) (inputs : List LocalMemoryInput) : Prop :=
+@[expose] def MemoryClocks.After (clocks : MemoryClocks) (inputs : List LocalMemoryInput) : Prop :=
   ∀ k, clocks[k]? = (((inputs.flatMap LocalMemoryInput.posts).reverse.lookup k).map Prod.snd)
 
 private theorem MemoryClocks.After.append {before : MemoryClocks} {inputs}
@@ -223,7 +228,7 @@ private theorem MemoryClocks.After.append {before : MemoryClocks} {inputs}
 /-- For each emitted local record the incoming clocks come from the actual preceding
 posts, the outgoing clocks incorporate its own posts, and the keyed rows cover exactly
 the CPU and register-refresh addresses with one pair per address. -/
-def LocalMemoryHistory (inputs : List LocalMemoryInput) (rows : List (List (Event × Event))) : Prop :=
+@[expose] def LocalMemoryHistory (inputs : List LocalMemoryInput) (rows : List (List (Event × Event))) : Prop :=
   rows.length = inputs.length ∧
   ∀ (i : Nat) (input : LocalMemoryInput), inputs[i]? = some input →
     ∃ (before : MemoryClocks) (r : List (Event × Event)), rows[i]? = some r ∧ before.After (inputs.take i) ∧
@@ -282,20 +287,20 @@ structure MemoryTouch where
   pulled : Option Nat
 
 /-- One retirement contributes ordered CPU accesses, then any initialized words. -/
-def retirementTouches (g : SparseTape.Retirement) : List MemoryTouch :=
+@[expose] def retirementTouches (g : SparseTape.Retirement) : List MemoryTouch :=
   (MixedMemoryHistory.cpu g.instruction).map (fun h =>
     ⟨⟨h.loc.busAddress,h.pushed.toNat,h.current⟩,some h.pulled.toNat⟩) ++
     g.words.map (fun w => ⟨⟨Address.toNat w.2.1.address,(Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩)
 
 /-- Original uncompressed operations in retirement order, before any minimum
 or maximum timestamp is selected. Include all padding words and final refreshes. -/
-def LocalMemoryInput.touches (input : LocalMemoryInput) : List MemoryTouch :=
+@[expose] def LocalMemoryInput.touches (input : LocalMemoryInput) : List MemoryTouch :=
   input.groups.flatMap retirementTouches ++ input.refresh.map (fun (k,v,t) => ⟨⟨k,v,t⟩,some v⟩)
 
 /-- A CPU operation must read the value held and strictly advance its clock.
 An initializer has no MemoryLocal edge, so its full posted event must already
 be the event credited to this address. Other addresses leave it alone. -/
-def MemoryTouch.step? (held : Event) (op : MemoryTouch) : Option Event :=
+@[expose] def MemoryTouch.step? (held : Event) (op : MemoryTouch) : Option Event :=
   if op.posted.key ≠ held.key then some held else
     match op.pulled with
     | none => if op.posted = held then some held else none
@@ -309,7 +314,7 @@ private def LocalMemory.step (m : LocalMemory) (op : MemoryTouch) : LocalMemory 
 
 private theorem LocalMemory.retire_eq (m : LocalMemory) (g : SparseTape.Retirement) :
     m.retire g = (retirementTouches g).foldl LocalMemory.step m := by
-  have words (xs : List (Bool × HintReadWordChip.RowInput Fp)) (m : LocalMemory) :
+  have words (xs : List (Bool × HintReadWordChip.RowInput SP1Field)) (m : LocalMemory) :
       { m with clocks := xs.foldl (fun cs w => cs.insert (Address.toNat w.2.1.address) 0) m.clocks } =
         xs.foldl (fun mem w => mem.step ⟨⟨Address.toNat w.2.1.address,
           (Word.toBitVec64 w.2.1.ram.new_value).toNat,0⟩,none⟩) m := by

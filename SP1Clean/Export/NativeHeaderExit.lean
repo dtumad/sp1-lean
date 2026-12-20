@@ -1,7 +1,16 @@
-import SP1Clean.Export.NativeExecutionEncoding
-import SP1Clean.Soundness.HostFinalMemoryExit
+module
+
+public import SP1Clean.Export.NativeExecutionEncoding
+public import SP1Clean.Soundness.HostFinalMemoryExit
+import SP1Clean.Semantics.Execution.ParkedSyscall
+import SP1Clean.Soundness.HostHintReadExit
+import SP1Clean.Soundness.LocalCoreExitEvent
 
 /-! # The public SP1 Exit field on the complete mixed CPU tape -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Machine Soundness HostHintReadCPU HostHintReadLocal NativeCore WriteSourceRegistry

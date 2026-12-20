@@ -1,6 +1,13 @@
-import CleanArkLib.LocalAssertions
+module
+
+public import CleanArkLib.LocalAssertions
 import ToClean.Gadgets.ReadLookups
-import SP1Clean.Export.BootRamTarget
+public import SP1Clean.Export.BootRamTarget
+-- Locality is a claim about the private gate bodies. Keep these imports inside this proof module.
+import all ToClean.Gadgets.TablePadding
+import all SP1Clean.Export.PrivateRamWindow
+import all SP1Clean.Export.BootRamBytes
+import all SP1Clean.Export.BootRamPartition
 
 /-! # Polynomial checks for RAM interval openings
 
@@ -9,10 +16,12 @@ witnesses. The same field inputs feed the signed endpoint ledger, including
 all zero weights and both occurrences of every repeated endpoint.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.RamGates
 open Circuit Semantics CleanArkLib.TableSystem
-
-private abbrev Fp := ZMod SP1Prime
 
 private theorem window_local :
     Gates.LocalAssertion (PrivateRamByte.windowCircuit (p := SP1Prime)) := by
@@ -55,14 +64,14 @@ theorem bytes_local (n : Nat) : Gates.Local (BootRamBytes.circuit n) := by
   exact fun _ => byte_row_local.contramap _ _ _
 
 private theorem prefix_local (m : Nat) :
-    Gates.LocalAssertion (Gadgets.PrefixMask.circuit (F := Fp) m) := by
+    Gates.LocalAssertion (Gadgets.PrefixMask.circuit (F := SP1Field) m) := by
   refine Gates.LocalAssertion.of_channels _ rfl ?_
   intro x k
   simp [Gadgets.PrefixMask.circuit, circuit_norm]
 
 /-- Both prefix checks and the power-of-two padding sentinel are local. -/
 theorem padding_local (m : Nat) :
-    Gates.LocalAssertion (Gadgets.TablePadding.circuit (F := Fp) m) := by
+    Gates.LocalAssertion (Gadgets.TablePadding.circuit (F := SP1Field) m) := by
   unfold Gadgets.TablePadding.circuit
   refine Gates.LocalAssertion.conjunction ((prefix_local m).contramap _ _ _)
     (Gates.LocalAssertion.all _ ?_)
@@ -95,7 +104,7 @@ theorem shape_local (m : Nat) : Gates.Local (BootRamShape.circuit m) := by
 variable {n m : Nat}
 
 /-- Only the source image and the two capacities determine the installation. -/
-def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n Fp) (bank : BootRamShape.Input m Fp) : Prop :=
+@[expose] def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) : Prop :=
   (∃ aux, Gates.Holds (BootRamBytes.circuit n) edits aux) ∧
   (∃ aux, Gates.Holds (BootRamShape.circuit m) bank aux) ∧
   LogUpBalanced (BootRamEdges.ledger false
@@ -103,7 +112,7 @@ def Valid (s : MemorySnapshot) (edits : BootRamBytes.Input n Fp) (bank : BootRam
     BootRamEdges.ledger true (bank.2.toList.map Prod.snd))
 
 /-- Neither the edits nor the target rows need to be authenticated in advance. -/
-theorem valid_iff (s : MemorySnapshot) (edits : BootRamBytes.Input n Fp) (bank : BootRamShape.Input m Fp) :
+theorem valid_iff (s : MemorySnapshot) (edits : BootRamBytes.Input n SP1Field) (bank : BootRamShape.Input m SP1Field) :
     Valid s edits bank ↔ BootRamTarget.Valid s edits bank := by
   rw [Valid, Gates.exists_iff _ (bytes_local n) edits (BootRamBytes.assumptions edits),
     Gates.exists_iff _ (shape_local m) bank (BootRamShape.assumptions bank)]

@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Circuits.Channels.HostExit
 public import ToClean.Air.VerifierExtension
 
@@ -22,7 +22,7 @@ open scoped Classical
 
 variable {p : ℕ} [Fact p.Prime]
 
-@[expose] def encode (code : BitVec 32) : Word (ZMod p) := Semantics.bitVecToWord (code.setWidth 64)
+@[expose] def encode (code : BitVec 32) : Word (ZMod p) := Word.ofBitVec64 (code.setWidth 64)
 
 @[expose] def main (source target : Option (BitVec 32)) (_ : Var unit (ZMod p)) : Circuit (ZMod p) Unit := do
   assertZero (.const (if source = none ∨ source = target then 0 else 1))

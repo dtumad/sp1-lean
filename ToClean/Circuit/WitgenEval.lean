@@ -9,13 +9,11 @@ Two small layers Clean's witness IR is missing for *struct-shaped* witness paylo
 
 * **The `toElements` evaluation collapse.** Clean has the `Expression.eval` versions
   (`ProvableType.Clean.toElements_eval` / `ProvableType.getElem_eval_toElements`,
-  `Clean/Circuit/Provable.lean`) but no `Witgen` counterparts, so every per-cell fact about a
-  flattened struct payload today needs a hand-written per-struct `toElements`-navigator family
-  (see the 45-cell battery in SP1's `MulOperation`). `Witgen.toElements_eval` and
-  `Witgen.getElem_eval_toElements` close that gap generically: one `rw` turns a flattened-cell
-  evaluation into a cell of the struct-level `Witgen.eval`, where the payload's own semantic
-  lemma applies. Both are definitional one-liners — the entire content is that `Witgen.eval` is
-  `fromElements ∘ map eval ∘ toElements`.
+  `Clean/Circuit/Provable.lean`). For witness expressions, `Witgen.toElements_eval` and
+  `Witgen.getElem_eval_toElements` reduce a flattened cell to a projection of the evaluated
+  struct. A single evaluation theorem then covers every output cell, including the 45 cells
+  of SP1's multiplication witness. Both rewrites follow from the definition of `Witgen.eval`
+  as `fromElements ∘ map eval ∘ toElements`.
 
 * **Gated struct payloads.** Provers routinely populate a whole column struct only under a flag
   (`if is_real = 1 then populate … else zeroCols`). The witness IR has cell-level `.ite` only, so

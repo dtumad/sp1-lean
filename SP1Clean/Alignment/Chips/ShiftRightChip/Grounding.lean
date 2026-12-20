@@ -1,6 +1,12 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # ShiftRight instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -19,7 +25,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- ShiftRight's residue for the shared immediate-capable ALU constructor. -/
 theorem shiftRightChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (shiftRightChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := shiftRightChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := shiftRightChip_viewClockBounds
   timestampBounds := shiftRightChip_activeTimestampBounds

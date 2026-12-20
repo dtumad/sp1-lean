@@ -1,7 +1,9 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BoundaryPayloadInstallation
+module
+
+public import SP1Clean.Export.BoundaryPayloadInstallation
 import SP1Clean.Export.FinalMemoryLedgerRegistry
 import ToClean.Air.ComputedReadCounts
 
@@ -12,6 +14,10 @@ Its registered final-memory channel pulls the canonical snapshot difference in
 order, at every evaluation environment. The count includes precisely those
 pulls, independently of the two physical publisher tables.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics NativeShard NativeShard.SpatialReads

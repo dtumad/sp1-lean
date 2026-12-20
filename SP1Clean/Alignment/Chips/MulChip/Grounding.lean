@@ -1,7 +1,15 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.MulChip.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Mul instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -21,7 +29,6 @@ variable [Fact (2 ^ 25 < p)]
 five-way readiness fact is derived from the seven chip-owned physical control assertions. -/
 theorem mulChip_rtypeGroundingData :
     RTypeChipGroundingData (mulChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := mulChip_rtypeMemoryInteractionShape
   viewClockBounds := mulChip_viewClockBounds
   timestampBounds := mulChip_activeTimestampBounds
@@ -72,7 +79,7 @@ theorem mulChip_rtypeGroundingData :
     have realInput : Expression.eval env input.is_real = 1 := by
       change ((mulChipDescriptor (p := p)).decodeRow proverData physical).view.is_real = 1 at realView
       rw [mulViewOf_decodeRow, mulViewOf_isReal, ← inputEq,
-        ProvableStruct.eval_eq_eval, MulChip.eval_isReal] at realView
+        ProvableStruct.Clean.eval_eq_eval, MulChip.eval_isReal] at realView
       exact realView
     have oneHot := MulChip.selectorOneHot_of_shallowConstraints input offset env shallow realInput
     rw [MulChip.eval_selectors, outputEq] at oneHot

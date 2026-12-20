@@ -1,4 +1,8 @@
-import SP1Clean.FormalModel.Shard
+module
+
+meta import SP1Clean.FormalModel.Shard
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+public import SP1Clean.FormalModel.Shard
 import SP1Clean.Semantics.Execution.Boot
 import SP1Clean.Proofs.Sail.InstructionDecode
 
@@ -9,13 +13,15 @@ Every nonempty execution beginning with that ordinary event is rejected by the n
 even under an unrestricted resource profile. Empty identities remain admissible.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.ExecutionWritePolicy
 
 open SP1Clean SP1Clean.Semantics LeanRV64D
 
-private def image : ProgramImage := ⟨[(65536, 0x00112023)], 65536, []⟩
+def image : ProgramImage := ⟨[(65536, 0x00112023)], 65536, []⟩
 
-private def source : ExecutionSnapshot where
+def source : ExecutionSnapshot where
   sail := { registers := ((configuredState 65536).regs.insert .x1 0x00112023).insert .x2 65536
             memory := image.initialMemory }
   host := {}

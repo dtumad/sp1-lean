@@ -1,7 +1,10 @@
-import SP1Clean.Proofs.Completeness.WritePacketHandoff
-import SP1Clean.Proofs.Chips.HostCommitChip.Populate
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketHandoff
+public import SP1Clean.Proofs.Chips.HostCommitChip.Populate
 import SP1Clean.Proofs.Operations.ClockOrderPopulate
-import SP1Clean.Semantics.Host.BankReplay
+public import SP1Clean.Semantics.Host.BankReplay
+import SP1Clean.Proofs.Completeness.MixedSyscallHandoff
 
 /-! # Commitment-bank calls selected from the released execution
 
@@ -9,14 +12,16 @@ The two commitment banks use the original ECALL fields. Successful host dispatch
 the slot, result and 32-bit operand bounds, including the field bound for deferred commits.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.CommitBanks
 
 open Circuit Air.Flat Machine Semantics FormalModel.Shard HostCommitChip
 
-private abbrev F := ZMod SP1Prime
-
 /-- The canonical ECALL message before projecting a call into one of the sixteen bank lanes. -/
-def message (call : CoreSyscallEvent) : HostCallChip.Message F :=
+@[expose] def message (call : CoreSyscallEvent) : HostCallChip.Message SP1Field :=
   HostCallChip.message (syscallInstruction AccessFrontier.initial call)
 
 /-- The physical message agrees with the actual CPU row at every incoming AccessFrontier. -/
@@ -25,7 +30,7 @@ theorem message_eq (execution : HostExecution) (clock : ℕ) (pc : BitVec 64) (f
   unfold message
   rw [syscallInstruction_hostMessage, syscallInstruction_hostMessage]
 
-private theorem slot_word (slot : Fin 8) : bitVecToWord (p := SP1Prime) (BitVec.ofNat 64 slot.val) = slotWord slot := by
+private theorem slot_word (slot : Fin 8) : Word.ofBitVec64 (p := SP1Prime) (BitVec.ofNat 64 slot.val) = slotWord slot := by
   fin_cases slot <;> rfl
 
 private theorem call_of_run (deferred : Bool) (clock : ℕ) (pc : BitVec 64) (execution : HostExecution)
@@ -54,15 +59,15 @@ private theorem call_of_run (deferred : Bool) (clock : ℕ) (pc : BitVec 64) (ex
   refine ⟨slot, rfl, ?_⟩
   unfold message
   rw [syscallInstruction_hostMessage]
-  have code : bitVecToWord (p := SP1Prime) execution.kind.code = codeWord deferred := by
+  have code : Word.ofBitVec64 (p := SP1Prime) execution.kind.code = codeWord deferred := by
     rw [kind]; cases deferred <;> rfl
-  have returns : bitVecToWord (p := SP1Prime) execution.result = codeWord deferred := by
-    rw [result]; cases deferred <;> simp [bankKind, HostState.result, codeWord, bitVecToWord, SyscallKind.code]
-  have reg : bitVecToWord (p := SP1Prime) execution.arg1 = slotWord slot := by
+  have returns : Word.ofBitVec64 (p := SP1Prime) execution.result = codeWord deferred := by
+    rw [result]; cases deferred <;> simp [bankKind, HostState.result, codeWord, Word.ofBitVec64_eq_limbs, SyscallKind.code]
+  have reg : Word.ofBitVec64 (p := SP1Prime) execution.arg1 = slotWord slot := by
     simpa only [slot, BitVec.ofNat_toNat, BitVec.setWidth_eq] using slot_word slot
-  refine ⟨code, reg, returns, isU64_bitVecToWord _, ?_⟩
-  change Word.toNat (bitVecToWord (p := SP1Prime) execution.arg2) < _
-  rwa [← Word.toBitVec64_toNat (isU64_bitVecToWord _), toBitVec64_bitVecToWord]
+  refine ⟨code, reg, returns, Word.isU64_ofBitVec64 _, ?_⟩
+  change Word.toNat (Word.ofBitVec64 (p := SP1Prime) execution.arg2) < _
+  rwa [← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
 
 /-- Every committed event supplies its genuine lane and native message at its original CPU clock. -/
 theorem call_at {limits : ResourceLimits} {image : ProgramImage} {source target : ExecutionSnapshot}
@@ -86,12 +91,12 @@ theorem call_at {limits : ResourceLimits} {image : ProgramImage} {source target 
     exact ⟨rfl, rfl⟩
 
 /-- Select exactly one bank from the chronological execution tape, retaining its real CPU events. -/
-def select (deferred : Bool) : ExecutionEvent → Option CoreSyscallEvent
+@[expose] def select (deferred : Bool) : ExecutionEvent → Option CoreSyscallEvent
   | .ordinary => none
   | .syscall call => if call.rawCode = (bankKind deferred).code then some call else none
 
 /-- Bank calls in the original execution order. -/
-def calls (deferred : Bool) (events : List ExecutionEvent) := events.filterMap (select deferred)
+@[expose] def calls (deferred : Bool) (events : List ExecutionEvent) := events.filterMap (select deferred)
 
 theorem select_iff (deferred : Bool) (event : ExecutionEvent) (call : CoreSyscallEvent) :
     select deferred event = some call ↔ event = .syscall call ∧ call.rawCode = (bankKind deferred).code := by

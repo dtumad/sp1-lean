@@ -13,25 +13,11 @@ entry per changed location, regardless of the sparse byte history of either endp
 
 namespace SP1Clean.Semantics.MemorySnapshot
 
-/-- Little-endian bytes of a complete word to install. -/
-def wordBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
-  Vector.ofFn fun i => word.extractLsb' (8 * i.val) 8
-
-/-- Decoding the eight little-endian bytes of a word recovers the original word. -/
-theorem wordBytes_roundtrip (word : BitVec 64) : Word.bytesValue (wordBytes word) = word := by
-  apply BitVec.eq_of_getLsbD_eq
-  intro n hn
-  let i : Fin 8 := ⟨n / 8, by omega⟩
-  have h := congrArg (fun b : BitVec 8 => b.getLsbD (n % 8)) (Word.bytesValue_extract (wordBytes word) i)
-  have small : n % 8 < 8 := Nat.mod_lt _ (by decide)
-  simpa only [wordBytes, Fin.getElem_fin, Vector.getElem_ofFn, BitVec.getLsbD_extractLsb',
-    small, decide_true, Bool.true_and, show 8 * i.val + n % 8 = n by dsimp [i]; omega] using h
-
 /-- Replace exactly one GPR or aligned RAM word. RAM address zero and x0 are distinct. -/
 def setWord (s : MemorySnapshot) (key : MemLoc) (word : BitVec 64) : MemorySnapshot :=
   match key with
   | .reg i => {s with registers := s.registers.set i.toNat word i.isLt}
-  | .ram cell => {s with memory := s.memory.writeBytes (cell.toNat * 8) (wordBytes word).toList}
+  | .ram cell => {s with memory := s.memory.writeBytes (cell.toNat * 8) (Word.toBytes word).toList}
 
 theorem read_setWord (s : MemorySnapshot) (key query : MemLoc) (word : BitVec 64) :
     (s.setWord key word).read query = if key = query then word else s.read query := by
@@ -52,7 +38,7 @@ theorem read_setWord (s : MemorySnapshot) (key query : MemLoc) (word : BitVec 64
       by_cases eq : i = j
       · subst j
         simp only [ite_true, setWord, read, ByteMemory.readWord]
-        conv_rhs => rw [← wordBytes_roundtrip word]
+        conv_rhs => rw [← Word.bytesValue_toBytes word]
         congr 1
         apply Vector.ext
         intro n hn

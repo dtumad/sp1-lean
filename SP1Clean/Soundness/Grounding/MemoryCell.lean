@@ -1,14 +1,14 @@
 module
 
 public import SP1Clean.Soundness.GroundingAdapter
-import SP1Clean.Math.ByteWord
+public import SP1Clean.Math.ByteWord
 
 /-! # Aligned RAM-cell updates
 
 SP1's Memory bus represents RAM as aligned 8-byte cells, while Sail's architectural memory is
 byte-addressed.  This module is the small semantic bridge between those views:
 
-* `cellBytesToWord` assembles one little-endian cell;
+* `Word.bytesValue` assembles one little-endian cell;
 * `updatedCellBytes` applies a committed byte-range `MemWrite` to that cell;
 * `RamCellUpdate` states that the resulting bytes are the word pushed on the Memory bus; and
 * `ramCellPost_of_update` combines that relation with `RowEffect.mem` and the grounded prior-cell
@@ -34,17 +34,6 @@ theorem RamCell.baseAddr_toNat (cell : RamCell) :
   rw [RamCell.baseAddr, BitVec.toNat_ofNat, Nat.mod_eq_of_lt]
   have := cell.isLt
   omega
-
-/-- Assemble eight little-endian bytes into the Memory bus's 64-bit cell value. -/
-@[expose] def cellBytesToWord (bytes : Vector (BitVec 8) 8) : BitVec 64 :=
-  bytes[7] ++ bytes[6] ++ bytes[5] ++ bytes[4] ++
-    bytes[3] ++ bytes[2] ++ bytes[1] ++ bytes[0]
-
-/-- The eight little-endian bytes of one 64-bit Memory-bus value. -/
-@[expose] def wordBytes (word : BitVec 64) : Vector (BitVec 8) 8 :=
-  #v[word.extractLsb' 0 8, word.extractLsb' 8 8, word.extractLsb' 16 8,
-    word.extractLsb' 24 8, word.extractLsb' 32 8, word.extractLsb' 40 8,
-    word.extractLsb' 48 8, word.extractLsb' 56 8]
 
 /-- A field element decomposed into two range-checked bytes has the canonical base-256
 decomposition of its representative. -/
@@ -96,7 +85,7 @@ private theorem extractByte_eq_of_shift (word : Word (ZMod p))
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte zero of a canonical four-limb word. -/
 theorem wordBytes_zero (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[0] = BitVec.ofNat 8 word[0].val := by
+    (Word.toBytes (Word.toBitVec64 word))[0] = BitVec.ofNat 8 word[0].val := by
   change (Word.toBitVec64 word).extractLsb' 0 8 = _
   apply extractByte_eq_of_shift word bound
   rw [Word.toNat_def]
@@ -106,7 +95,7 @@ theorem wordBytes_zero (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte one of a canonical four-limb word. -/
 theorem wordBytes_one (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[1] =
+    (Word.toBytes (Word.toBitVec64 word))[1] =
       BitVec.ofNat 8 (word[0].val >>> 8) := by
   change (Word.toBitVec64 word).extractLsb' 8 8 = _
   apply extractByte_eq_of_shift word bound
@@ -118,7 +107,7 @@ theorem wordBytes_one (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte two of a canonical four-limb word. -/
 theorem wordBytes_two (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[2] = BitVec.ofNat 8 word[1].val := by
+    (Word.toBytes (Word.toBitVec64 word))[2] = BitVec.ofNat 8 word[1].val := by
   change (Word.toBitVec64 word).extractLsb' 16 8 = _
   apply extractByte_eq_of_shift word bound
   rw [Word.toNat_def]
@@ -129,7 +118,7 @@ theorem wordBytes_two (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte three of a canonical four-limb word. -/
 theorem wordBytes_three (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[3] =
+    (Word.toBytes (Word.toBitVec64 word))[3] =
       BitVec.ofNat 8 (word[1].val >>> 8) := by
   change (Word.toBitVec64 word).extractLsb' 24 8 = _
   apply extractByte_eq_of_shift word bound
@@ -141,7 +130,7 @@ theorem wordBytes_three (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte four of a canonical four-limb word. -/
 theorem wordBytes_four (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[4] = BitVec.ofNat 8 word[2].val := by
+    (Word.toBytes (Word.toBitVec64 word))[4] = BitVec.ofNat 8 word[2].val := by
   change (Word.toBitVec64 word).extractLsb' 32 8 = _
   apply extractByte_eq_of_shift word bound
   rw [Word.toNat_def]
@@ -152,7 +141,7 @@ theorem wordBytes_four (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte five of a canonical four-limb word. -/
 theorem wordBytes_five (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[5] =
+    (Word.toBytes (Word.toBitVec64 word))[5] =
       BitVec.ofNat 8 (word[2].val >>> 8) := by
   change (Word.toBitVec64 word).extractLsb' 40 8 = _
   apply extractByte_eq_of_shift word bound
@@ -164,7 +153,7 @@ theorem wordBytes_five (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte six of a canonical four-limb word. -/
 theorem wordBytes_six (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[6] = BitVec.ofNat 8 word[3].val := by
+    (Word.toBytes (Word.toBitVec64 word))[6] = BitVec.ofNat 8 word[3].val := by
   change (Word.toBitVec64 word).extractLsb' 48 8 = _
   apply extractByte_eq_of_shift word bound
   rw [Word.toNat_def]
@@ -175,7 +164,7 @@ theorem wordBytes_six (word : Word (ZMod p)) (bound : Word.isU64 word) :
 omit [Fact (2 ^ 17 < p)] in
 /-- Byte seven of a canonical four-limb word. -/
 theorem wordBytes_seven (word : Word (ZMod p)) (bound : Word.isU64 word) :
-    (wordBytes (Word.toBitVec64 word))[7] =
+    (Word.toBytes (Word.toBitVec64 word))[7] =
       BitVec.ofNat 8 (word[3].val >>> 8) := by
   change (Word.toBitVec64 word).extractLsb' 56 8 = _
   apply extractByte_eq_of_shift word bound
@@ -241,34 +230,6 @@ theorem wordByte_seven (word : Word (ZMod p)) (bound : Word.isU64 word) :
       BitVec.ofNat 8 (word[3].val >>> 8) :=
   wordBytes_seven word bound
 
-/-- Splitting a 64-bit word into bytes and reassembling it is the identity. -/
-theorem cellBytesToWord_wordBytes (word : BitVec 64) :
-    cellBytesToWord (wordBytes word) = word := by
-  simp [cellBytesToWord, wordBytes]
-  bv_decide
-
-/-- Byte `i` occupies bits `[8*i, 8*i+8)` of the assembled cell. -/
-theorem extractLsb_cellBytesToWord (bytes : Vector (BitVec 8) 8) (i : Fin 8) :
-    (cellBytesToWord bytes).extractLsb' (8 * i.val) 8 = bytes[i] :=
-  Word.bytesValue_extract bytes i
-
-/-- Little-endian byte assembly loses no information. -/
-theorem cellBytesToWord_injective : Function.Injective cellBytesToWord := by
-  intro left right assembled
-  apply Vector.ext
-  intro i hi
-  let index : Fin 8 := ⟨i, hi⟩
-  change left[index] = right[index]
-  have extracted := congrArg
-    (fun word : BitVec 64 => word.extractLsb' (8 * index.val) 8) assembled
-  simpa only [extractLsb_cellBytesToWord] using extracted
-
-/-- A byte vector assembling to `word` is its canonical little-endian decomposition. -/
-theorem eq_wordBytes_of_cellBytesToWord_eq {bytes : Vector (BitVec 8) 8}
-    {word : BitVec 64} (assembled : cellBytesToWord bytes = word) :
-    bytes = wordBytes word :=
-  cellBytesToWord_injective (assembled.trans (cellBytesToWord_wordBytes word).symm)
-
 /-- Apply a byte-addressed committed write to one aligned cell's prior bytes. -/
 @[expose] def updatedCellBytes (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
     (old : Vector (BitVec 8) 8) : Vector (BitVec 8) 8 :=
@@ -305,7 +266,7 @@ read-modify-write column equations. -/
     if offset ≤ i.val ∧ i.val < offset + width then
       (Word.toBitVec64 mw.value).extractLsb' (8 * (i.val - offset)) 8
     else
-      (wordBytes old)[i]
+      (Word.toBytes old)[i]
 
 omit [Fact (2 ^ 17 < p)] in
 @[simp] theorem patchedCellBytes_getElem_val (old : BitVec 64)
@@ -314,7 +275,7 @@ omit [Fact (2 ^ 17 < p)] in
       if offset ≤ i.val ∧ i.val < offset + width then
         (Word.toBitVec64 mw.value).extractLsb' (8 * (i.val - offset)) 8
       else
-        (wordBytes old)[i.val] := by
+        (Word.toBytes old)[i.val] := by
   simp [patchedCellBytes]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -325,24 +286,24 @@ private theorem patchedCellBytes_getElem (old : BitVec 64)
       if offset ≤ i.val ∧ i.val < offset + width then
         (Word.toBitVec64 mw.value).extractLsb' (8 * (i.val - offset)) 8
       else
-        (wordBytes old)[i] := by
+        (Word.toBytes old)[i] := by
   change (patchedCellBytes old mw offset width)[i.val] =
     if offset ≤ i.val ∧ i.val < offset + width then
       (Word.toBitVec64 mw.value).extractLsb' (8 * (i.val - offset)) 8
     else
-      (wordBytes old)[i.val]
+      (Word.toBytes old)[i.val]
   exact patchedCellBytes_getElem_val old mw offset width i
 
 omit [Fact (2 ^ 17 < p)] in
 /-- Patching all eight bytes at offset zero is exactly the committed store word. -/
 theorem patchedCellBytes_zero_eight (old : BitVec 64)
     (mw : Trace.MemWrite (ZMod p)) :
-    patchedCellBytes old mw 0 8 = wordBytes (Word.toBitVec64 mw.value) := by
+    patchedCellBytes old mw 0 8 = Word.toBytes (Word.toBitVec64 mw.value) := by
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
-  change (patchedCellBytes old mw 0 8)[index] = (wordBytes (Word.toBitVec64 mw.value))[index]
-  interval_cases i <;> simp [index, patchedCellBytes, wordBytes]
+  change (patchedCellBytes old mw 0 8)[index] = (Word.toBytes (Word.toBitVec64 mw.value))[index]
+  interval_cases i <;> simp [index, patchedCellBytes, Word.toBytes]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The canonical four-byte patch at offset zero, expressed by the limb equalities used by SP1's
@@ -354,17 +315,17 @@ theorem patchedCellBytes_zero_four
     (newBound : Word.isU64 new)
     (new0 : new[0] = stored[0]) (new1 : new[1] = stored[1])
     (new2 : new[2] = old[2]) (new3 : new[3] = old[3]) :
-    cellBytesToWord
+    Word.bytesValue
         (patchedCellBytes (Word.toBitVec64 old)
           ⟨address, stored, 4⟩ 0 4) =
       Word.toBitVec64 new := by
-  rw [← cellBytesToWord_wordBytes (Word.toBitVec64 new)]
-  apply congrArg cellBytesToWord
+  rw [← Word.bytesValue_toBytes (Word.toBitVec64 new)]
+  apply congrArg Word.bytesValue
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
   change (patchedCellBytes (Word.toBitVec64 old) ⟨address, stored, 4⟩ 0 4)[index] =
-    (wordBytes (Word.toBitVec64 new))[index]
+    (Word.toBytes (Word.toBitVec64 new))[index]
   interval_cases i
   · dsimp only [index]
     rw [patchedCellBytes_getElem, ite_eq_left (by change 0 ≤ 0 ∧ 0 < 0 + 4; omega)]
@@ -413,17 +374,17 @@ theorem patchedCellBytes_four_four
     (newBound : Word.isU64 new)
     (new0 : new[0] = old[0]) (new1 : new[1] = old[1])
     (new2 : new[2] = stored[0]) (new3 : new[3] = stored[1]) :
-    cellBytesToWord
+    Word.bytesValue
         (patchedCellBytes (Word.toBitVec64 old)
           ⟨address, stored, 4⟩ 4 4) =
       Word.toBitVec64 new := by
-  rw [← cellBytesToWord_wordBytes (Word.toBitVec64 new)]
-  apply congrArg cellBytesToWord
+  rw [← Word.bytesValue_toBytes (Word.toBitVec64 new)]
+  apply congrArg Word.bytesValue
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
   change (patchedCellBytes (Word.toBitVec64 old) ⟨address, stored, 4⟩ 4 4)[index] =
-    (wordBytes (Word.toBitVec64 new))[index]
+    (Word.toBytes (Word.toBitVec64 new))[index]
   interval_cases i
   · dsimp only [index]
     rw [patchedCellBytes_getElem, ite_eq_right (by change ¬(4 ≤ 0 ∧ 0 < 4 + 4); omega)]
@@ -473,7 +434,7 @@ theorem patchedCellBytes_two
     (newBound : Word.isU64 new)
     (newEq : ∀ i : Fin 4,
       new[i] = if i = selected then stored[0] else old[i]) :
-    cellBytesToWord
+    Word.bytesValue
         (patchedCellBytes (Word.toBitVec64 old)
           ⟨address, stored, 2⟩ (2 * selected.val) 2) =
       Word.toBitVec64 new := by
@@ -481,15 +442,15 @@ theorem patchedCellBytes_two
   have new1 := newEq 1
   have new2 := newEq 2
   have new3 := newEq 3
-  rw [← cellBytesToWord_wordBytes (Word.toBitVec64 new)]
-  apply congrArg cellBytesToWord
+  rw [← Word.bytesValue_toBytes (Word.toBitVec64 new)]
+  apply congrArg Word.bytesValue
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
   change (patchedCellBytes (Word.toBitVec64 old) ⟨address, stored, 2⟩ (2 * selected.val) 2)[index]
-    = (wordBytes (Word.toBitVec64 new))[index]
+    = (Word.toBytes (Word.toBitVec64 new))[index]
   fin_cases selected <;> interval_cases i <;>
-    simp [index, patchedCellBytes, wordBytes] at new0 new1 new2 new3 ⊢
+    simp [index, patchedCellBytes, Word.toBytes] at new0 new1 new2 new3 ⊢
   all_goals
     first
     | rw [wordByte_zero old oldBound, wordByte_zero new newBound, new0]
@@ -536,9 +497,9 @@ theorem lowByteUpdateFacts
       selected.val = 2 * limb.val ∧
       Word.isU64 new ∧
       ∀ i : Fin 8,
-        (wordBytes (Word.toBitVec64 new))[i] =
-          if i = selected then (wordBytes (Word.toBitVec64 stored))[0]
-          else (wordBytes (Word.toBitVec64 old))[i] := by
+        (Word.toBytes (Word.toBitVec64 new))[i] =
+          if i = selected then (Word.toBytes (Word.toBitVec64 stored))[0]
+          else (Word.toBytes (Word.toBitVec64 old))[i] := by
   let selected : Fin 8 := ⟨2 * limb.val, by
     have := limb.isLt
     omega⟩
@@ -567,7 +528,7 @@ theorem lowByteUpdateFacts
   have new2 := newEq 2
   have new3 := newEq 3
   fin_cases limb <;> fin_cases i <;>
-    simp [selected, wordBytes] at new0 new1 new2 new3 newLow newHigh storedLow oldHigh ⊢
+    simp [selected, Word.toBytes] at new0 new1 new2 new3 newLow newHigh storedLow oldHigh ⊢
   all_goals
     first
     | rw [wordByte_zero new newBound, wordByte_zero stored storedBound,
@@ -614,9 +575,9 @@ theorem highByteUpdateFacts
       selected.val = 2 * limb.val + 1 ∧
       Word.isU64 new ∧
       ∀ i : Fin 8,
-        (wordBytes (Word.toBitVec64 new))[i] =
-          if i = selected then (wordBytes (Word.toBitVec64 stored))[0]
-          else (wordBytes (Word.toBitVec64 old))[i] := by
+        (Word.toBytes (Word.toBitVec64 new))[i] =
+          if i = selected then (Word.toBytes (Word.toBitVec64 stored))[0]
+          else (Word.toBytes (Word.toBitVec64 old))[i] := by
   let selected : Fin 8 := ⟨2 * limb.val + 1, by
     have := limb.isLt
     omega⟩
@@ -645,7 +606,7 @@ theorem highByteUpdateFacts
   have new2 := newEq 2
   have new3 := newEq 3
   fin_cases limb <;> fin_cases i <;>
-    simp [selected, wordBytes] at new0 new1 new2 new3 newLow newHigh storedLow oldLow ⊢
+    simp [selected, Word.toBytes] at new0 new1 new2 new3 newLow newHigh storedLow oldLow ⊢
   all_goals
     first
     | rw [wordByte_zero new newBound, wordByte_zero old oldBound,
@@ -681,20 +642,20 @@ theorem patchedCellBytes_one
     (old stored new : Word (ZMod p))
     (selected : Fin 8)
     (newBytes : ∀ i : Fin 8,
-      (wordBytes (Word.toBitVec64 new))[i] =
-        if i = selected then (wordBytes (Word.toBitVec64 stored))[0]
-        else (wordBytes (Word.toBitVec64 old))[i]) :
-    cellBytesToWord
+      (Word.toBytes (Word.toBitVec64 new))[i] =
+        if i = selected then (Word.toBytes (Word.toBitVec64 stored))[0]
+        else (Word.toBytes (Word.toBitVec64 old))[i]) :
+    Word.bytesValue
         (patchedCellBytes (Word.toBitVec64 old)
           ⟨address, stored, 1⟩ selected.val 1) =
       Word.toBitVec64 new := by
-  rw [← cellBytesToWord_wordBytes (Word.toBitVec64 new)]
-  apply congrArg cellBytesToWord
+  rw [← Word.bytesValue_toBytes (Word.toBitVec64 new)]
+  apply congrArg Word.bytesValue
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
   change (patchedCellBytes (Word.toBitVec64 old) ⟨address, stored, 1⟩ selected.val 1)[index] =
-    (wordBytes (Word.toBitVec64 new))[index]
+    (Word.toBytes (Word.toBitVec64 new))[index]
   rw [newBytes index, patchedCellBytes_getElem]
   by_cases selectedEq : index = selected
   · subst selected
@@ -714,8 +675,8 @@ write. -/
 @[expose] def RamCellUpdate (mw : Trace.MemWrite (ZMod p)) (cell : RamCell)
     (old new : BitVec 64) : Prop :=
   ∀ bytes : Vector (BitVec 8) 8,
-    cellBytesToWord bytes = old →
-      cellBytesToWord (updatedCellBytes mw cell bytes) = new
+    Word.bytesValue bytes = old →
+      Word.bytesValue (updatedCellBytes mw cell bytes) = new
 
 /-- A store whose byte address is `offset` bytes into `cell` implements `RamCellUpdate` as soon as
 the chip's read-modify-write columns equal the canonical patched-cell word. This separates the
@@ -725,15 +686,15 @@ theorem ramCellUpdate_of_patchedCell
     {old new : BitVec 64} {offset width : ℕ}
     (address : mw.addrNat = cell.baseAddr.toNat + offset)
     (widthEq : mw.width = width)
-    (newEq : new = cellBytesToWord (patchedCellBytes old mw offset width)) :
+    (newEq : new = Word.bytesValue (patchedCellBytes old mw offset width)) :
     RamCellUpdate mw cell old new := by
   intro bytes assembled
-  rw [eq_wordBytes_of_cellBytesToWord_eq assembled, newEq]
-  apply congrArg cellBytesToWord
+  rw [Word.eq_toBytes_of_bytesValue_eq assembled, newEq]
+  apply congrArg Word.bytesValue
   apply Vector.ext
   intro i hi
   let index : Fin 8 := ⟨i, hi⟩
-  change (updatedCellBytes mw cell (wordBytes old))[index] =
+  change (updatedCellBytes mw cell (Word.toBytes old))[index] =
     (patchedCellBytes old mw offset width)[index]
   rw [updatedCellBytes_getElem, patchedCellBytes_getElem]
   by_cases covered : offset ≤ index.val ∧ index.val < offset + width
@@ -805,7 +766,7 @@ theorem cellBytes_of_ramWord64?_eq_some {state : SailState} {cell : RamCell}
     ∃ bytes : Vector (BitVec 8) 8,
       (∀ i : Fin 8,
         state.mem.get? (cell.baseAddr.toNat + i.val) = some bytes[i]) ∧
-      cellBytesToWord bytes = word := by
+      Word.bytesValue bytes = word := by
   unfold ramWord64? at read
   rcases byte0Eq : state.mem.get? cell.baseAddr.toNat with _ | byte0
   · rw [byte0Eq] at read
@@ -837,14 +798,14 @@ theorem cellBytes_of_ramWord64?_eq_some {state : SailState} {cell : RamCell}
   · intro i
     fin_cases i <;> simp [bytes] <;> assumption
   · rw [byte0Eq, byte1Eq, byte2Eq, byte3Eq, byte4Eq, byte5Eq, byte6Eq, byte7Eq] at read
-    simpa [cellBytesToWord, bytes] using read
+    simpa [Word.bytesValue, bytes] using read
 
 /-- Project one canonical little-endian byte from a grounded Memory-bus cell. -/
 theorem byte_of_ramWord64?_eq_some {state : SailState} {cell : RamCell}
     {word : BitVec 64} (read : ramWord64? state cell.baseAddr = some word) (i : Fin 8) :
-    state.mem.get? (cell.baseAddr.toNat + i.val) = some (wordBytes word)[i] := by
+    state.mem.get? (cell.baseAddr.toNat + i.val) = some (Word.toBytes word)[i] := by
   obtain ⟨bytes, byteRead, assembled⟩ := cellBytes_of_ramWord64?_eq_some read
-  rw [eq_wordBytes_of_cellBytesToWord_eq assembled] at byteRead
+  rw [Word.eq_toBytes_of_bytesValue_eq assembled] at byteRead
   exact byteRead i
 
 /-- The generic byte-addressed-to-cell bridge.  A grounded pull supplies the old cell, the

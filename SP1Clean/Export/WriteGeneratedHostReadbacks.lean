@@ -1,5 +1,8 @@
-import SP1Clean.Export.WriteGeneratedHostSources
+module
+
+public import SP1Clean.Export.WriteGeneratedHostSources
 import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+import SP1Clean.Export.WriteHostSourceGrounding
 
 /-! # Clock bounds of generated HINT_READ and refresh receipts
 
@@ -7,12 +10,14 @@ The positive receipts on the original HINT_READ and register refresh rows retain
 timestamps from the compiler. Disabled physical padding cannot contribute a unit receipt.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
-
-private abbrev F := ZMod SP1Prime
 
 /-- The original refresh receipt closes at its physical installation timestamp. -/
 theorem refresh_eq (e : MemoryBumpEvent) (valid : e.WellFormed) :
@@ -27,7 +32,7 @@ theorem refresh_eq (e : MemoryBumpEvent) (valid : e.WellFormed) :
   rfl
 
 private theorem hint_eq {request : HintReadTransfers.Request} {j : ℕ} {f g : AccessFrontier}
-    {s t : SailState} {store : HintQueue.Store} {entry : Bool × HintReadWordChip.RowInput F}
+    {s t : SailState} {store : HintQueue.Store} {entry : Bool × HintReadWordChip.RowInput SP1Field}
     (span : HintReadSpan.Domain request.address request.bytes.length) (pos : j < HintQueue.wordCount request.bytes)
     (atWord : request.WordAt j f g s t store) (found : (request.rows f s)[j]? = some entry) :
     let ram := entry.2.1.ram
@@ -41,9 +46,9 @@ private theorem hint_eq {request : HintReadTransfers.Request} {j : ℕ} {f g : A
   let a := MixedMemoryHistory.hint r
   have key : a.loc.busAddress = dest := fields.2.1
   have time : a.previous = f (.ram (request.cell j)) := stamp
-  have value : wordOfNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := by
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (Semantics.isU64_bitVecToWord _)
-    rw [toBitVec64_wordOfNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
+  have value : Word.ofNat (p := SP1Prime) a.pulled.toNat = r.1.ram.prior.value := by
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofBitVec64 _)
+    rw [Word.toBitVec64_ofNat, BitVec.ofNat_toNat, BitVec.setWidth_eq]
     rfl
   have recordEq : a.pulledEntry.toMemoryMsg (p := SP1Prime) = r.1.ram.prior := by
     simp only [MemoryHistoryAccess.pulledEntry, MemoryHistoryAccess.busAddress, MemRecordEntry.toMemoryMsg, time, key, value]
@@ -61,7 +66,7 @@ theorem hint_origin {image : ProgramImage} {source target : ExecutionSnapshot} {
     {i : ℕ} {before : ExecutionState} {f : AccessFrontier}
     (prefixAt : mixedAccessPrefix (policy SP1Prime image) image.program source.realize events i = some (before, f))
     {event : ExecutionEvent} (atEvent : events[i]? = some event)
-    {entry : Bool × HintReadWordChip.RowInput F} (used : entry ∈ (HintReadTransfers.rowsAt? image source events i).getD []) :
+    {entry : Bool × HintReadWordChip.RowInput SP1Field} (used : entry ∈ (HintReadTransfers.rowsAt? image source events i).getD []) :
     let ram := entry.2.1.ram
     AccessSupply.atClock (ram.clk_high, ram.clockLow) ram.prior = compiledReadback before.clock (MixedMemoryHistory.hint entry.2) ∧
       Counted.Bounded (AccessSupply.atClock (ram.clk_high, ram.clockLow) ram.prior) := by
@@ -100,9 +105,9 @@ theorem hint_origin {image : ProgramImage} {source target : ExecutionSnapshot} {
 arbitrary evaluation data. The physical input gate excludes every disabled padding row. -/
 theorem generated_hint_bounded {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : AdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
-    (last : Bool) (data evaluation : ProverData F) (fit) {cells : Array F}
+    (last : Bool) (data evaluation : ProverData SP1Field) (fit) {cells : Array SP1Field}
     (position : cells ∈ (HintReadTransfers.wordTable last (HintReadTransfers.history image source events) data fit).table)
-    {receipt : Readback F} (paid : (1, receipt) ∈ rowRecords (.host (.word last)) (Environment.fromArray cells evaluation)) :
+    {receipt : Readback SP1Field} (paid : (1, receipt) ∈ rowRecords (.host (.word last)) (Environment.fromArray cells evaluation)) :
     Counted.Bounded receipt := by
   let entries := HintReadTransfers.history image source events
   let c := HintReadCoverage.component (p := SP1Prime) last
@@ -127,9 +132,9 @@ theorem generated_hint_bounded {image : ProgramImage} {source target : Execution
 /-- Every positive predecessor on the generated original register refresh table is bounded.
 The active inputs use the matching event's two timestamps, and padding has zero weight. -/
 theorem generated_refresh_bounded (registers : List MemoryBumpEvent) (states : List StateBumpEvent)
-    (valid : ∀ e ∈ registers, e.WellFormed) (data evaluation : ProverData F) (mh sh) {cells : Array F}
+    (valid : ∀ e ∈ registers, e.WellFormed) (data evaluation : ProverData SP1Field) (mh sh) {cells : Array SP1Field}
     (position : cells ∈ (InstalledAssembly.bumpTables registers states data mh sh).1.table)
-    {receipt : Readback F} (paid : (1, receipt) ∈ rowRecords .refresh (Environment.fromArray cells evaluation)) :
+    {receipt : Readback SP1Field} (paid : (1, receipt) ∈ rowRecords .refresh (Environment.fromArray cells evaluation)) :
     Counted.Bounded receipt := by
   let original := (InstalledAssembly.bumpTables registers states data mh sh).1
   let c := providerTableFor (p := SP1Prime) .memoryBump

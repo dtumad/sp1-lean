@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Soundness.SystemMemoryRows
 import SP1Clean.Soundness.TypedTimeContracts
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # Component-local syscall inputs
 
@@ -8,6 +11,10 @@ Memory pulls receive their value and clock bounds from the grounding engine's in
 These lemmas apply to any table carrying the syscall component, independently of ensemble layout.
 They do not supply host effects or restrict the complete syscall register to a supported code.
 -/
+
+public section
+
+open Clean hiding Table
 
 open LeanRV64D
 
@@ -69,7 +76,7 @@ theorem syscallInstrsRow_memoryGuarantees_of_component
   · exact Channel.Direction.noConfusion iPull.1
 
 /-- Read the committed ECALL's local Program guarantee at one active physical row. -/
-theorem syscallInstrsRow_programRowSpec_of_component
+private theorem syscallInstrsRow_programRowSpec_of_component
     (table : Table (ZMod p)) (data : ProverData (ZMod p)) (component : table.component = SyscallInstrsChip.component)
     (sameData : table.data = data)
     (program : table.ChannelGuarantees programChannel.toRaw)

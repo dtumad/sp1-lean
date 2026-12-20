@@ -281,6 +281,42 @@ variable {channel : Channel (ZMod p) Message}
   (interactions.filter fun interaction =>
     interaction.raw.direction = .pull ∧ interaction.mult = 1).map TypedInteraction.message
 
+theorem consumedMessages_nil :
+    consumedMessages ([] : List (TypedInteraction channel)) = [] := rfl
+
+theorem producedMessages_nil :
+    producedMessages ([] : List (TypedInteraction channel)) = [] := rfl
+
+/-- Project one gated interaction without unfolding the rest of the ledger.
+Each occurrence with multiplicity one contributes its own message. -/
+theorem consumedMessages_pull (gate : ZMod p) (msg : Message (ZMod p))
+    (rest : List (TypedInteraction channel)) :
+    consumedMessages (TypedInteraction.pulledIfValue channel gate msg :: rest) =
+      (if gate = 1 then [msg] else []) ++ consumedMessages rest := by
+  by_cases h : gate = 1 <;>
+    simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.mult,
+      TypedInteraction.message, Channel.pulledIfValue, ProvableType.fromElements_toElements, h]
+
+theorem producedMessages_pull (gate : ZMod p) (msg : Message (ZMod p))
+    (rest : List (TypedInteraction channel)) :
+    producedMessages (TypedInteraction.pulledIfValue channel gate msg :: rest) =
+      producedMessages rest := by
+  simp [producedMessages, TypedInteraction.pulledIfValue, Channel.pulledIfValue]
+
+theorem consumedMessages_push (gate : ZMod p) (msg : Message (ZMod p))
+    (rest : List (TypedInteraction channel)) :
+    consumedMessages (TypedInteraction.pushedIfValue channel gate msg :: rest) =
+      consumedMessages rest := by
+  simp [consumedMessages, TypedInteraction.pushedIfValue, Channel.pushedIfValue]
+
+theorem producedMessages_push (gate : ZMod p) (msg : Message (ZMod p))
+    (rest : List (TypedInteraction channel)) :
+    producedMessages (TypedInteraction.pushedIfValue channel gate msg :: rest) =
+      (if gate = 1 then [msg] else []) ++ producedMessages rest := by
+  by_cases h : gate = 1 <;>
+    simp [producedMessages, TypedInteraction.pushedIfValue, TypedInteraction.mult,
+      TypedInteraction.message, Channel.pushedIfValue, ProvableType.fromElements_toElements, h]
+
 /-- A unit pull contributes its exact message to the consumed occurrence list. -/
 theorem TypedInteraction.message_mem_consumedMessages
     (interaction : TypedInteraction channel) (interactions : List (TypedInteraction channel))

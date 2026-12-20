@@ -1,10 +1,13 @@
-import SP1Clean.Export.FinalMemoryLedgerRegistry
+module
+
+public import SP1Clean.Export.FinalMemoryLedgerRegistry
 import SP1Clean.Export.OrderedSnapshotSources
-import SP1Clean.Export.SpatialRetainedLedgers
-import SP1Clean.Export.CheckedLedger
+public import SP1Clean.Export.SpatialRetainedLedgers
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.MixedFinalChangeLedger
 import SP1Clean.Proofs.Completeness.MixedFinalValueReceipts
 import ToClean.Air.TableSlotEvaluation
+import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
 
 /-! # Funding all three target Memory ledgers on the event-counted spatial witness
 
@@ -13,18 +16,21 @@ checker tables meet the verifier's complete tagged snapshot difference at their 
 row counts, including the unchanged, restored and padded entries.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.FinalMemoryLedgers
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteObservationAssembly OrderedMemoryGapProviders
 open MixedTargetMemory WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
-private def height (ts : List (Terminal F)) (ram : Bool) := demandHeight (ts.filter (fun r => r.ram == ram)).length
+private def height (ts : List (Terminal SP1Field)) (ram : Bool) := demandHeight (ts.filter (fun r => r.ram == ram)).length
 
 /-- Count the actual two padded receipt tables, or both change tables plus all verifier pulls. -/
 noncomputable def sites (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
-    (packets : List WriteObservations.Packet) (data : ProverData F) (hint : ProverHint F) (k : Kind) :=
+    (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field) (k : Kind) :=
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
   let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   let ts := terminals ctx.source.sail.memorySnapshot stream keys data hint
@@ -46,7 +52,7 @@ variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (old : EnsembleWitness (NativeShard.assembly ctx))
 
 private theorem evaluated (k : Kind) :
@@ -132,19 +138,19 @@ private theorem ordered (k : Kind) :
     exact CheckedLedger.of_size_lt funded.1 small funded.2
 
 /-- All three registered target protocols are checked on the installed event-counted compiler. -/
-theorem compiled (block added : List (Table F)) (roles : block.map Table.component = packetComponents)
+theorem compiled (block added : List (Table SP1Field)) (roles : block.map Table.component = packetComponents)
     (extraRows : added.map Table.component = extra ctx) (k : Kind) :
     let w := OrderedGaps.withSnapshots ctx run routed data hint packets old
     let spatial := install ctx w block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     CheckedLedger (event.interactionsWith k.channel) (sites ctx events mixed packets data hint k) := by
   intro w spatial event
-  have absent {c : Component F} (off : (c.circuit.channels.map RawChannel.name).contains k.channel.name = false) :
+  have absent {c : Component SP1Field} (off : (c.circuit.channels.map RawChannel.name).contains k.channel.name = false) :
       k.channel ∉ c.circuit.channels := fun h => Bool.false_ne_true (off.symm.trans (List.contains_iff_mem.mpr (List.mem_map_of_mem h)))
-  have packet (c : Component F) (used : c ∈ packetComponents) : k.channel ∉ c.circuit.channels := by
+  have packet (c : Component SP1Field) (used : c ∈ packetComponents) : k.channel ∉ c.circuit.channels := by
     simp only [packetComponents,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl | rfl | rfl | rfl <;> apply absent <;> rcases k with ⟨_|_⟩ | _ <;> rfl
-  have extraOff (c : Component F) (used : c ∈ extra ctx) : k.channel ∉ c.circuit.channels := by
+  have extraOff (c : Component SP1Field) (used : c ∈ extra ctx) : k.channel ∉ c.circuit.channels := by
     simp only [extra,List.mem_cons,List.not_mem_nil,or_false] at used
     rcases used with rfl | rfl <;> apply absent
     all_goals change ((QuietOpening.source (p := SP1Prime) ctx.source.sail.memory).name :: _).contains _ = false

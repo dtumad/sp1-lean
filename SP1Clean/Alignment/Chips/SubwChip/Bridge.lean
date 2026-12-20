@@ -15,6 +15,8 @@ given the chip's semantic fact `a_val = sext32→64 (op_b - op_c)` and the regis
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.SubwSail
 
@@ -103,12 +105,7 @@ next-pc, the sign-extended W result `[v0, v1, msb·65535, msb·65535]` as `rdWri
     #v[cols.subw_operation.value[0], cols.subw_operation.value[1],
        cols.subw_operation.msb.msb * 65535, cols.subw_operation.msb.msb * 65535], 20, .regWrite⟩
 
-/-- **`SubwChip.advance`** — the per-Subw-row `try_step` lift (SC Phase 4, the **first W-op chip**): the
-`execute_RTYPEW` twin of `AddChip.advance`, a thin single-op adapter over the generic `advance_of_rtypew`
-(register-only, `RTypeReader`). The only per-chip inputs are the opcode `SUBW` (= 20) and the write-value
-identity `hval` — the chip `Spec`'s gated `RV64.subw op_c op_b` conjunct, threaded through `SubwChip.rv64_subw_eq`
-+ `subw_pure_eq` into `execute_RTYPEW_pure op_b op_c SUBW` (the low-32 subtract sign-extended to 64). Stated to
-match the `ChipKind.advance` obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks. -/
+/-- An active Subw row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -147,7 +144,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
   Cols := SubwChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ (rowView inp cols).adapter.op_a ≠ 0
+  advance := advance
 
 end SP1Clean.SubwChip

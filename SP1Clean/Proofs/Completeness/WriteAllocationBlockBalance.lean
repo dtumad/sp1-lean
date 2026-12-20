@@ -1,5 +1,9 @@
-import SP1Clean.Proofs.Completeness.WriteBlockTally
-import SP1Clean.Proofs.Completeness.WriteFundedWords
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBlockTally
+public import SP1Clean.Proofs.Completeness.WriteFundedWords
+import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
+public import ToClean.Air.StaticPayloadTable
 
 /-! # Signed closure of the external block traffic of WRITE allocation
 
@@ -9,9 +13,12 @@ retains its complete padded inventory. Other public output and hook-request plac
 use the fixed provider and can add their own assigned counts to its same fixed rows.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- The indices record every occurrence in order. They are derived from the native run. -/
 structure BlockFunding (entries : List Entry) (source target : HostState) where
@@ -29,26 +36,26 @@ structure BlockFunding (entries : List Entry) (source target : HostState) where
 variable {entries : List Entry} {source target : HostState}
 
 /-- Actual private guest placements collected in temporal order. -/
-def BlockFunding.placements (fund : BlockFunding entries source target) (data : ProverData F) :=
+@[expose] def BlockFunding.placements (fund : BlockFunding entries source target) (data : ProverData SP1Field) :=
   groupTable (entries.flatMap Entry.directGroups) data fund.groupsFit
 
 /-- The same complete allocation-word table with its reader-count column filled. -/
-def BlockFunding.words (fund : BlockFunding entries source target) (data : ProverData F) :=
+@[expose] def BlockFunding.words (fund : BlockFunding entries source target) (data : ProverData SP1Field) :=
   Words.wordTable (fundedWords (inputs entries).words fund.direct) data (by rw [fundedWords_length]; exact fund.wordsFit)
 
 /-- The verifier's registered payload component using the actual host endpoints and every physical fixed row. -/
-def BlockFunding.fixed (fund : BlockFunding entries source target) (data : ProverData F) :=
+@[expose] def BlockFunding.fixed (fund : BlockFunding entries source target) (data : ProverData SP1Field) :=
   let sourceTable := blockTable (p := SP1Prime) (.fromEndpoints source target)
   let counts := ReaderCounts.counts fund.returned
-  sourceTable.buildPayload blockChannel (by intros; trivial) fund.fixedFit (fun i => (counts[i] : F)) data
+  sourceTable.buildPayload blockChannel (by intros; trivial) fund.fixedFit (fun i => (counts[i] : SP1Field)) data
 
 /-- Concatenate all four signed sites across the three actual tables, including zero-weight rows. -/
-noncomputable def BlockFunding.ledger (fund : BlockFunding entries source target) (data : ProverData F) : List (Interaction F) :=
+@[expose] noncomputable def BlockFunding.ledger (fund : BlockFunding entries source target) (data : ProverData SP1Field) : List (Interaction SP1Field) :=
   (fund.placements data).interactionsWith blockChannel.toRaw ++ (fund.words data).interactionsWith blockChannel.toRaw ++
     (fund.fixed data).interactionsWith blockChannel.toRaw
 
 /-- Full table constraints, component identities, and exact signed funding on the original block bus. -/
-structure BlockFunding.Checked (fund : BlockFunding entries source target) (data : ProverData F) : Prop where
+structure BlockFunding.Checked (fund : BlockFunding entries source target) (data : ProverData SP1Field) : Prop where
   /-- Every grouped query is counted at its actual original allocation word. -/
   directOrder : fund.direct.map (fun i => ((inputs entries).words[i]).direct) =
     (entries.flatMap Entry.directGroups).flatMap directRequests
@@ -73,7 +80,7 @@ structure BlockFunding.Checked (fund : BlockFunding entries source target) (data
 same chronological collector. No semantic resource or reader-count certificate is required.
 The result gives signed balance and the exact full occurrence count separately. -/
 theorem native_allocation_block_balance {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData F)
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (readers : Readers) (data : ProverData SP1Field)
     {entries : List Entry} (collected : native? image source events readers = some entries) :
     ∃ fund : BlockFunding entries source.host target.host, fund.Checked data := by
   obtain ⟨⟨direct,directOrder,directOn⟩,⟨returned,returnedOrder,returnedOn⟩⟩ := native_block_indices run readers collected
@@ -93,7 +100,7 @@ theorem native_allocation_block_balance {image : ProgramImage} {source target : 
   have groupOK := native_direct_groups_valid run readers collected
   have wordOK := fundedWords_valid rows direct honest.words
   have fixedOK := provider.buildPayload_valid blockChannel (by intros; trivial) hf _ data (fixedCounts_eligible returned returnedOn)
-  have fixedTransfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts returned)[i] : F)) data
+  have fixedTransfers := provider.buildPayload_interactions blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts returned)[i] : SP1Field)) data
   refine ⟨fund,directOrder,returnedOrder,groupTable_valid _ groupOK data hg,?_,⟨rfl,fixedOK⟩,?_,?_⟩
   · change (Words.wordTable updated data tableFit).Constraints ∧ (Words.wordTable updated data tableFit).Guarantees
     apply Table.ofInputs_valid
@@ -121,8 +128,8 @@ theorem native_allocation_block_balance {image : ProgramImage} {source target : 
 /-- Run the one-pass collector with no guessed block-reader counts. The completed tables
 retain independently supplied immutable node/word reader counts for the queue channel. -/
 theorem native_funded_block_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
-    (nodes : Semantics.HintQueue.NodeRecord F → F) (words : Semantics.HintQueue.WordRecord F → F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
+    (nodes : Semantics.HintQueue.NodeRecord SP1Field → SP1Field) (words : Semantics.HintQueue.WordRecord SP1Field → SP1Field) :
     let readers : Readers := ⟨nodes,fun _ => 0,words⟩
     ∃ entries, native? image source events readers = some entries ∧
       ∃ fund : BlockFunding entries source.host target.host, fund.Checked data := by

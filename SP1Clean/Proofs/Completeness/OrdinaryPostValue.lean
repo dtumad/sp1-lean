@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.SyscallGrounding
+module
+
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # The architectural word committed by an ordinary Memory push
 
@@ -6,6 +8,8 @@ SP1's two effect offsets determine which Sail state supplies a pushed RAM or reg
 A genuine store uses its read-modify-write theorem. A register write uses the chip's destination
 effect. All immutable operands use their physically bound prior, including aliases and x0.
 -/
+
+public section
 
 namespace SP1Clean.Soundness.RowWiring
 open Channels Semantics

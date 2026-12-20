@@ -1,8 +1,10 @@
-import SP1Clean.Export.SpatialExecutionFacts
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialExecutionFacts
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialByteFunding
 import SP1Clean.Export.NativeHintWordCharges
-import SP1Clean.Proofs.Completeness.HintWordCharges
+public import SP1Clean.Proofs.Completeness.HintWordCharges
 
 /-! # Padded guest writes on the spatial shard witness
 
@@ -11,20 +13,23 @@ word count equals the guest-write demand of the original CPU events. A public wr
 limit needs a funded counter in addition to this exact charge identity.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness HostHintReadCPU WriteSourceRegistry WriteObservationAssembly TraceGen FormalModel.Shard Machine
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly
   WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
 
 /-- The sum counts enabled HINT transfers from the two actual registered tables. -/
-def hintWriteBytes (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] def hintWriteBytes (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   HintWordCharges.writeBytes (originalTable ctx w 84).table (originalTable ctx w 85).table
 
-private theorem original_cells_of_present {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {rows : List (Array F)}
+private theorem original_cells_of_present {w : EnsembleWitness (withCumulativeResources ctx)} {i : Fin 98} {rows : List (Array SP1Field)}
     (found : (w.tables.map Table.table)[i.val]? = some rows) : (originalTable ctx w i).table = rows := by
   have inside : i.val < w.tables.length := by rw [← w.same_length, withCumulativeResources_count]; omega
   rw [List.getElem?_map, List.getElem?_eq_getElem inside, Option.map_some] at found
@@ -57,7 +62,7 @@ theorem supervisor_cells (w : EnsembleWitness (withCumulativeResources ctx)) (i 
     let old := supervisor (observed (hostObserver ctx w))
     (old.tables[i.val]'(by rw [← old.same_length,base_length]; exact i.isLt)).table = (originalTable ctx w i).table := by
   intro old
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let obs := hostObserver ctx w
   let src := (WriteObservationAssembly.appended ctx.image ctx.source ctx.target final).project (observed obs)
   let native := projectNative ctx w
@@ -85,11 +90,7 @@ private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources
 theorem observer_hint_cells (w : EnsembleWitness (withCumulativeResources ctx)) :
     (HostHintReadLocal.handlerTable (nativeHost (hostObserver ctx w))).table = (originalTable ctx w 63).table := by
   let old := supervisor (observed (hostObserver ctx w))
-  have arrays := host_arrays old
-  have atFive := List.getElem_of_eq arrays (i := 5) (by
-    rw [arrays,List.length_map,List.length_drop,← old.same_length,base_length]; decide)
-  simp only [List.getElem_map,List.getElem_drop] at atFive
-  refine Eq.trans ?_ (atFive.trans (supervisor_cells ctx w 63 (by decide)))
+  refine Eq.trans ?_ ((host_array_at old 63).trans (supervisor_cells ctx w 63 (by decide)))
   simp only [HostHintReadLocal.handlerTable,HostLocalHandoff.receiverTable,HostLocalHandoff.receiverTables,
     HostLocalCore.auxiliaryTables,List.getElem_take,List.getElem_drop]
   rfl
@@ -130,7 +131,7 @@ theorem execution_resource_charges (w : EnsembleWitness (withCumulativeResources
 
 /-- An accepting spatial statement supplies one physical witness and one release execution
 with exact read and padded guest-write charges at the supplied public header and heights. -/
-theorem resource_charges_of_statement {header : SP1PublicIO F} {heights : List ℕ}
+theorem resource_charges_of_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = header ∧ w.heights = heights ∧
       w.Constraints ∧ w.InteractionsFit .logUp ∧ w.Balanced .logUp ∧ ∃ c : GroundingCarrier (cpuBoundary (hostObserver ctx w)),

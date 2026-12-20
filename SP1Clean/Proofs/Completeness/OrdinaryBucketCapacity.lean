@@ -1,11 +1,17 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservation
-import ToClean.Air.DemandPadding
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservation
+public import ToClean.Air.DemandPadding
 
 /-! # Total physical height of the chronological ordinary-instruction buckets
 
 Every chronological occurrence increases one registry bucket. Demand padding rounds the
 buckets independently and leaves empty buckets at height zero.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen.EventBuckets
 open Circuit Air.Flat Semantics Machine Soundness FormalModel.Shard
@@ -36,7 +42,7 @@ theorem sum_lengths (events : List RoutedEvent) :
 
 /-- Native physical height of the installed instruction family selected by the released
 typed registry, obtained from the stable chronological bucket. -/
-def paddedHeight (rows : List RoutedEvent) (id : InstructionChipId) : ℕ :=
+@[expose] def paddedHeight (rows : List RoutedEvent) (id : InstructionChipId) : ℕ :=
   WitnessGeneration.demandHeight (ofChronological rows id).length
 
 /-- Separately padding the 25 tables costs at most twice the count of all ordinary events

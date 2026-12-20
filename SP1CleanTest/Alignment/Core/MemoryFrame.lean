@@ -1,7 +1,14 @@
+module
+
+meta import SP1Clean.Proofs.Sail.Advance
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Sail.SailInstructionFrame
 import SP1Clean.Semantics.Sail.SailInstructionFrame
-import SP1Clean.Semantics.Execution.SourceExecution
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Proofs.Sail.Advance
 import SP1Clean.Proofs.Sail.InstructionDecode
+import SP1Clean.Semantics.Sail.SailMemoryExecute
 
 /-! # Independent memory preservation regressions
 
@@ -11,13 +18,15 @@ split anchors exercise the real misaligned splitter; policy anchors reject a pro
 and same-value ROM stores. Native evaluation is confined to finite source data and permissions.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.MemoryFrame
 open SP1Clean SP1Clean.Semantics
 open Sail LeanRV64D LeanRV64D.Functions
 
-private def image (word : BitVec 32) : ProgramImage := ⟨[(65536, word)], 65536, []⟩
+def image (word : BitVec 32) : ProgramImage := ⟨[(65536, word)], 65536, []⟩
 
-private def source (word : BitVec 32) (base data : BitVec 64) : ExecutionSnapshot where
+def source (word : BitVec 32) (base data : BitVec 64) : ExecutionSnapshot where
   sail := { registers := ((configuredState 65536).regs.insert .x2 base).insert .x3 data
             memory := (image word).initialMemory }
   host := {}
@@ -33,7 +42,7 @@ private theorem source_data (word : BitVec 32) (base data : BitVec 64) :
   change (((configuredState 65536).regs.insert .x2 base).insert .x3 data).get? .x3 = some data
   exact Std.ExtDHashMap.get?_insert_self
 
-private def RetiresWithFrame (word : BitVec 32) (base data : BitVec 64) (readOnly : ℕ → Bool) : Prop :=
+def RetiresWithFrame (word : BitVec 32) (base data : BitVec 64) (readOnly : ℕ → Bool) : Prop :=
   ∃ target, SailRetiresNormally (source word base data).sail.realize target ∧ SailConfigured target ∧
     ∀ address, readOnly address = true →
       target.mem.get? address = (source word base data).sail.realize.mem.get? address

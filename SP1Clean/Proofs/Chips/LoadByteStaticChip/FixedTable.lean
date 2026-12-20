@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.Native.Chips.LoadByteStaticChip.Defs
+public import Clean.Gadgets.ByteLookup
 public import ToClean.Air.FiniteLookup
 
 /-! # Authentication of the upstream fixed byte table

@@ -1,8 +1,10 @@
-import SP1Clean.Export.InstalledBumpTables
-import SP1Clean.Proofs.Chips.WriteProbeRefresh
-import SP1Clean.Soundness.WriteReadbackSupply
+module
+
+public import SP1Clean.Export.InstalledBumpTables
+public import SP1Clean.Proofs.Chips.WriteProbeRefresh
+public import SP1Clean.Soundness.WriteReadbackSupply
 import SP1Clean.Soundness.SystemMemoryRows
-import SP1Clean.Proofs.Completeness.MemoryReadbackIntervals
+public import SP1Clean.Proofs.Completeness.MemoryReadbackIntervals
 
 /-! # Constructing physical WRITE sources from actual mixed-execution register refreshes
 
@@ -11,20 +13,24 @@ Private query counts can be chosen freely. Neither validity nor the physical row
 their choice. The source and its fan-out use the same ordered read-back data and disabled padding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.InstalledAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteProbe
 open WriteProbe.ReadbackSupply
 
 /-- The precise read-back packet emitted by the original row for one semantic register refresh. -/
-def refreshEventReceipt (event : MemoryBumpEvent) : Readback Fp := refreshReadback (memoryBumpCols event)
+@[expose] def refreshEventReceipt (event : MemoryBumpEvent) : Readback SP1Field := refreshReadback (memoryBumpCols event)
 
-private theorem pack (x d : ℕ) : ((x % d : ℕ) : Fp) + ((x / d : ℕ) : Fp) * (d : Fp) = (x : Fp) := by
-  simpa only [Nat.cast_add, Nat.cast_mul] using congrArg (fun n : ℕ => (n : Fp)) (Nat.mod_add_div' x d)
+private theorem pack (x d : ℕ) : ((x % d : ℕ) : SP1Field) + ((x / d : ℕ) : SP1Field) * (d : SP1Field) = (x : SP1Field) := by
+  simpa only [Nat.cast_add, Nat.cast_mul] using congrArg (fun n : ℕ => (n : SP1Field)) (Nat.mod_add_div' x d)
 
 private theorem refreshEventReceipt_eq (e : MemoryBumpEvent) :
-    refreshEventReceipt e = ⟨#v[(e.addr : Fp), 0, 0], (e.prevTs / 2 ^ 24 : ℕ), (e.prevTs % 2 ^ 24 : ℕ),
-      (e.currTs / 2 ^ 24 : ℕ), (e.currTs % 2 ^ 24 : ℕ), wordOfNat e.value⟩ := by
+    refreshEventReceipt e = ⟨#v[(e.addr : SP1Field), 0, 0], (e.prevTs / 2 ^ 24 : ℕ), (e.prevTs % 2 ^ 24 : ℕ),
+      (e.currTs / 2 ^ 24 : ℕ), (e.currTs % 2 ^ 24 : ℕ), Word.ofNat e.value⟩ := by
   have high := pack (e.currTs / 2 ^ 24) 256
   have low := pack (e.currTs % 2 ^ 24) 65536
   simp only [Nat.cast_ofNat] at high low
@@ -43,11 +49,11 @@ theorem refresh_transfers (e : MemoryBumpEvent) (valid : e.WellFormed) :
   have mid : e.addr / 2 ^ 16 % 2 ^ 16 = 0 := by omega
   have high : e.addr / 2 ^ 32 % 2 ^ 16 = 0 := by omega
   have small : e.addr % 2 ^ 5 = e.addr := by omega
-  have value : wordOfNat (p := SP1Prime) (BitVec.ofNat 64 e.value).toNat = wordOfNat e.value := by
-    apply Word.eq_of_toBitVec64_eq (wordOfNat_isU64 _) (wordOfNat_isU64 _)
-    rw [toBitVec64_wordOfNat, toBitVec64_wordOfNat, BitVec.ofNat_toNat]
+  have value : Word.ofNat (p := SP1Prime) (BitVec.ofNat 64 e.value).toNat = Word.ofNat e.value := by
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofNat _) (Word.isU64_ofNat _)
+    rw [Word.toBitVec64_ofNat, Word.toBitVec64_ofNat, BitVec.ofNat_toNat]
     rfl
-  change wordOfNat (p := SP1Prime) (e.value % 2 ^ 64) = wordOfNat e.value at value
+  change Word.ofNat (p := SP1Prime) (e.value % 2 ^ 64) = Word.ofNat e.value at value
   have upper := pack (e.currTs / 2 ^ 24) 256
   have lower := pack (e.currTs % 2 ^ 24) 65536
   simp only [Nat.cast_ofNat] at upper lower
@@ -57,9 +63,9 @@ theorem refresh_transfers (e : MemoryBumpEvent) (valid : e.WellFormed) :
     Soundness.MemoryBumpChip.pulledMessage, Soundness.MemoryBumpChip.pushedMessage, memoryBumpCols,
     memoryAccessCols_prev_value, memoryAccessCols_prev_high, memoryAccessCols_prev_low, Nat.shiftRight_eq_div_pow,
     true_and]
-  exact congrArg₂ (fun a b => Channels.MemoryMsg.mk a b (e.addr : Fp) 0 0 (wordOfNat e.value)) upper lower
+  exact congrArg₂ (fun a b => Channels.MemoryMsg.mk a b (e.addr : SP1Field) 0 0 (Word.ofNat e.value)) upper lower
 
-private theorem validInput (e : MemoryBumpEvent) (honest : e.WellFormed) (weight : Fp) :
+private theorem validInput (e : MemoryBumpEvent) (honest : e.WellFormed) (weight : SP1Field) :
     Valid (populate (refreshEventReceipt e) weight) ∧ (populate (refreshEventReceipt e) weight).receipt = refreshEventReceipt e := by
   have primeBound := Fact.out (p := 2 ^ 24 < SP1Prime)
   have advance := honest.increases
@@ -68,7 +74,7 @@ private theorem validInput (e : MemoryBumpEvent) (honest : e.WellFormed) (weight
   apply populate_valid <;> rw [ZMod.val_natCast_of_lt (by omega)] <;> omega
 
 private theorem trueClock (time : ℕ) (fits : time < 2 ^ 48) :
-    clkNat ((time / 2 ^ 24 : ℕ) : Fp) ((time % 2 ^ 24 : ℕ) : Fp) = time := by
+    clkNat ((time / 2 ^ 24 : ℕ) : SP1Field) ((time % 2 ^ 24 : ℕ) : SP1Field) = time := by
   have field := Fact.out (p := 2 ^ 24 < SP1Prime)
   unfold clkNat
   repeat' rw [ZMod.val_natCast_of_lt (by omega)]
@@ -76,7 +82,7 @@ private theorem trueClock (time : ℕ) (fits : time < 2 ^ 48) :
 
 /-- At every time admitted by a constructed refresh version, including both endpoints,
 the physical value is exactly the held word in its original chronological location history. -/
-theorem refreshVersion_heldAt (e : MemoryBumpEvent) (honest : e.WellFormed) (count : Fp)
+theorem refreshVersion_heldAt (e : MemoryBumpEvent) (honest : e.WellFormed) (count : SP1Field)
     (history : MemoryLocationHistory) (chain : history.IsRecordChain)
     (strict : ∀ a ∈ history.accesses, a.previous < a.current)
     (member : MemoryHistoryAccess.ofMemoryBump e ∈ history.accesses) {time : ℕ}
@@ -98,47 +104,46 @@ theorem refreshVersion_heldAt (e : MemoryBumpEvent) (honest : e.WellFormed) (cou
   rw [history.heldAt_memoryBump chain strict member covers]
   change BitVec.ofNat 64 e.value = Word.toBitVec64 (refreshEventReceipt e).value
   rw [refreshEventReceipt_eq]
-  exact (toBitVec64_wordOfNat e.value).symm
+  exact (Word.toBitVec64_ofNat e.value).symm
 
 /-- Gate, output count and both private messages on a disabled supply row. -/
-def refreshSupplyPadding : ReadbackSupply.Inputs Fp := ⟨#v[0, 0, 0], ⟨0, 0, 0, 0⟩, ⟨0, 0, 0, 0⟩, #v[0, 0, 0, 0], 0, 0⟩
+@[expose] def refreshSupplyPadding : ReadbackSupply.Inputs SP1Field := ⟨#v[0, 0, 0], ⟨0, 0, 0, 0⟩, ⟨0, 0, 0, 0⟩, #v[0, 0, 0, 0], 0, 0⟩
 
 private theorem disabled_valid : Valid refreshSupplyPadding := by simp [Valid, refreshSupplyPadding, ClockParts.Bounded]
 
 /-- The explicit disabled physical input is exactly the installed demand scheduler's padding. -/
 theorem refreshSupply_generation_padding :
     ∃ mode, (component (p := SP1Prime)).generation = .demand mode ∧ mode.padding = refreshSupplyPadding := by
-  refine ⟨_, rfl, ?_⟩
+  obtain ⟨mode, registered, padding⟩ := ReadbackSupply.generation_zero_padding (p := SP1Prime)
+  refine ⟨mode, registered, padding.trans ?_⟩
   apply ProvableType.toElements_inj_iff.mp
   decide +kernel
 
 /-- All chronological live supply rows followed by the released demand-padding suffix. -/
-def refreshSupplyInputs (events : List MemoryBumpEvent) (counts : Readback Fp → Fp) : List (ReadbackSupply.Inputs Fp) :=
-  (events.map fun event => populate (refreshEventReceipt event) (counts (refreshEventReceipt event))) ++
-    List.replicate (WitnessGeneration.demandPadding events.length) refreshSupplyPadding
+@[expose] def refreshSupplyInputs (events : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field) : List (ReadbackSupply.Inputs SP1Field) :=
+  WitnessGeneration.demandRows
+    (events.map fun event => populate (refreshEventReceipt event) (counts (refreshEventReceipt event))) refreshSupplyPadding
 
-private theorem supply_height (events : List MemoryBumpEvent) (counts : Readback Fp → Fp) :
+theorem refreshSupplyInputs_length (events : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field) :
     (refreshSupplyInputs events counts).length = WitnessGeneration.demandHeight events.length := by
-  simp only [refreshSupplyInputs, List.length_append, List.length_map, List.length_replicate,
-    WitnessGeneration.add_demandPadding]
+  simp only [refreshSupplyInputs, WitnessGeneration.demandRows_length, List.length_map]
 
-private theorem inputs_valid (events : List MemoryBumpEvent) (counts : Readback Fp → Fp)
+private theorem inputs_valid (events : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field)
     (wf : ∀ event ∈ events, event.WellFormed) : ∀ input ∈ refreshSupplyInputs events counts, Valid input := by
+  refine WitnessGeneration.demandRows_all _ _ _ ?_ disabled_valid
   intro input member
-  rcases List.mem_append.mp member with live | pad
-  · obtain ⟨e, he, rfl⟩ := List.mem_map.mp live
-    exact (validInput e (wf e he) _).1
-  · exact (List.eq_of_mem_replicate pad) ▸ disabled_valid
+  obtain ⟨e, he, rfl⟩ := List.mem_map.mp member
+  exact (validInput e (wf e he) _).1
 
 /-- An honest source table for exactly these mixed-path refreshes, with all witnesses generated by Clean. -/
-def refreshSupplyTable (events : List MemoryBumpEvent) (counts : Readback Fp → Fp) (data : ProverData Fp)
-    (bound : WitnessGeneration.demandHeight events.length ≤ UInt64.size) : Table Fp :=
+@[expose] def refreshSupplyTable (events : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field) (data : ProverData SP1Field)
+    (bound : WitnessGeneration.demandHeight events.length ≤ UInt64.size) : Table SP1Field :=
   let rows := refreshSupplyInputs events counts
   Table.build component rows (component.inputData rows data) (ProverHint.empty _)
-    ((supply_height events counts).trans_le bound) (by trivial) (component.inputData_consistent rows data)
+    ((refreshSupplyInputs_length events counts).trans_le bound) (ReadbackSupply.fixedRowsMatch _) (component.inputData_consistent rows data)
 
 /-- Every private pull, including padding, corresponds to the supplied complete genuine refresh record. -/
-theorem refreshSupply_receipts (events : List MemoryBumpEvent) (counts : Readback Fp → Fp) (data : ProverData Fp)
+theorem refreshSupply_receipts (events : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field) (data : ProverData SP1Field)
     (bound : WitnessGeneration.demandHeight events.length ≤ UInt64.size) :
     (refreshSupplyTable events counts data bound).interactionsWith readbackChannel.toRaw =
       (refreshSupplyInputs events counts).map fun input => readbackChannel.pulledIfValue input.active input.receipt := by
@@ -149,12 +154,12 @@ theorem refreshSupply_receipts (events : List MemoryBumpEvent) (counts : Readbac
 
 private abbrev memory := Soundness.providerTableFor (p := SP1Prime) .memoryBump
 
-private def physicalInputs (events : List MemoryBumpEvent) : List (MemoryBumpChip.Inputs Fp) :=
+private def physicalInputs (events : List MemoryBumpEvent) : List (MemoryBumpChip.Inputs SP1Field) :=
   memoryBumpTraceInputs events ++ List.replicate (WitnessGeneration.demandPadding events.length) MemoryBumpChip.paddingInputs
 
 /-- Both signed original Memory ledgers of the generated table are the complete ordered
 lists of actual refreshes. Disabled rows contribute zero on both sides. -/
-theorem bumpTables_registerMemory (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData Fp)
+theorem bumpTables_registerMemory (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight regs.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) (valid : ∀ e ∈ regs, e.WellFormed) :
     let t := (bumpTables regs states data mh sh).1
@@ -164,10 +169,10 @@ theorem bumpTables_registerMemory (regs : List MemoryBumpEvent) (states : List S
   intro t ledger
   have sides := Soundness.memoryBumpRows_projection t t.data rfl (bumpTables_registerValid _ _ _ _ _ valid).1
   have decoded : Soundness.activeSystemRows t (Soundness.memoryBumpRow t.data) (·.is_real) = regs.map memoryBumpCols := by
-    have roundtrip (row : MemoryBumpChip.Inputs Fp) :
+    have roundtrip (row : MemoryBumpChip.Inputs SP1Field) :
         Soundness.memoryBumpRow t.data (memory.buildRow row t.data (ProverHint.empty _)) = row :=
       memory.rowInput_buildRow row t.data t.data (ProverHint.empty _)
-    let build := fun (r : MemoryBumpChip.Inputs Fp) => memory.buildRow r t.data (ProverHint.empty _)
+    let build := fun (r : MemoryBumpChip.Inputs SP1Field) => memory.buildRow r t.data (ProverHint.empty _)
     have recover : (t.table.map (Soundness.memoryBumpRow t.data)) = physicalInputs regs := by
       rw [bumpTables_registerRows]
       exact (List.map_map (l := physicalInputs regs) (f := build) (g := Soundness.memoryBumpRow t.data)).trans
@@ -182,7 +187,7 @@ theorem bumpTables_registerMemory (regs : List MemoryBumpEvent) (states : List S
   exact ⟨List.map_congr_left (fun e member => (refresh_transfers e (valid e member)).1),
     List.map_congr_left (fun e member => (refresh_transfers e (valid e member)).2)⟩
 
-private theorem original_receipts (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData Fp)
+private theorem original_receipts (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight regs.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     (publishRefresh (bumpTables regs states data mh sh).1 (by rfl)).interactionsWith readbackChannel.toRaw =
@@ -190,8 +195,8 @@ private theorem original_receipts (regs : List MemoryBumpEvent) (states : List S
   refine (publishRefresh_receipts (bumpTables regs states data mh sh).1 (by rfl)).trans ?_
   let original := (bumpTables regs states data mh sh).1
   rw [bumpTables_registerRows regs states data mh sh]
-  let build (r : MemoryBumpChip.Inputs Fp) : Array Fp := memory.buildRow r original.data (ProverHint.empty _)
-  let observe (row : Array Fp) : Interaction Fp :=
+  let build (r : MemoryBumpChip.Inputs SP1Field) : Array SP1Field := memory.buildRow r original.data (ProverHint.empty _)
+  let observe (row : Array SP1Field) : Interaction SP1Field :=
     let input := valueFromOffset MemoryBumpChip.Inputs 0 (original.environment row)
     readbackChannel.pushedIfValue input.is_real (refreshReadback input)
   refine (List.map_map (f := build) (g := observe) (l := physicalInputs regs)).trans ?_
@@ -199,13 +204,13 @@ private theorem original_receipts (regs : List MemoryBumpEvent) (states : List S
   intro r _
   have recovered := memory.rowInput_buildRow r original.data original.data (ProverHint.empty _)
   change valueFromOffset MemoryBumpChip.Inputs 0 _ = r at recovered
-  exact congrArg (fun r : MemoryBumpChip.Inputs Fp => readbackChannel.pushedIfValue r.is_real (refreshReadback r)) recovered
+  exact congrArg (fun r : MemoryBumpChip.Inputs SP1Field => readbackChannel.pushedIfValue r.is_real (refreshReadback r)) recovered
 
-private theorem balance_append (a b : List (Interaction Fp)) (msg : Array Fp) :
+private theorem balance_append (a b : List (Interaction SP1Field)) (msg : Array SP1Field) :
     balanceOf (a ++ b) msg = balanceOf a msg + balanceOf b msg := by
   simp [balanceOf]
 
-private theorem opposite (rows : List (Fp × Readback Fp)) :
+private theorem opposite (rows : List (SP1Field × Readback SP1Field)) :
     LogUpBalanced (rows.map (fun r => readbackChannel.pushedIfValue r.1 r.2) ++
       rows.map (fun r => readbackChannel.pulledIfValue r.1 r.2)) := by
   intro msg
@@ -220,8 +225,8 @@ private theorem opposite (rows : List (Fp × Readback Fp)) :
 /-- On this exact private ledger each live row has the opposite signed partner, and both
 padded tables retain all disabled occurrences. This proves the raw field tally for every
 payload without assuming a count bound or any property of the query multiplicities. -/
-theorem refreshSupply_balanced (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (sourceData supplyData : ProverData Fp)
-    (counts : Readback Fp → Fp) (valid : ∀ e ∈ regs, e.WellFormed)
+theorem refreshSupply_balanced (regs : List MemoryBumpEvent) (states : List StateBumpEvent) (sourceData supplyData : ProverData SP1Field)
+    (counts : Readback SP1Field → SP1Field) (valid : ∀ e ∈ regs, e.WellFormed)
     (mh : WitnessGeneration.demandHeight regs.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     LogUpBalanced ((publishRefresh (bumpTables regs states sourceData mh sh).1 (by rfl)).interactionsWith readbackChannel.toRaw ++
@@ -229,7 +234,7 @@ theorem refreshSupply_balanced (regs : List MemoryBumpEvent) (states : List Stat
   rw [original_receipts, refreshSupply_receipts]
   let rows := (physicalInputs regs).map fun r => (r.is_real, refreshReadback r)
   have matchRows : (refreshSupplyInputs regs counts).map (fun r => (r.active, r.receipt)) = rows := by
-    simp only [refreshSupplyInputs, rows, physicalInputs, memoryBumpTraceInputs, List.map_append, List.map_map,
+    simp only [refreshSupplyInputs, WitnessGeneration.demandRows, List.length_map, rows, physicalInputs, memoryBumpTraceInputs, List.map_append, List.map_map,
       List.map_replicate, Function.comp_def]
     apply congrArg₂ List.append
     · apply List.map_congr_left
@@ -238,17 +243,17 @@ theorem refreshSupply_balanced (regs : List MemoryBumpEvent) (states : List Stat
     · rfl
   have source : (physicalInputs regs).map (fun r => readbackChannel.pushedIfValue r.is_real (refreshReadback r)) =
       rows.map (fun r => readbackChannel.pushedIfValue r.1 r.2) := by simp [rows, List.map_map]
-  have pulls := congrArg (fun inputs : List (Fp × Readback Fp) => inputs.map fun r => readbackChannel.pulledIfValue r.1 r.2) matchRows
+  have pulls := congrArg (fun inputs : List (SP1Field × Readback SP1Field) => inputs.map fun r => readbackChannel.pulledIfValue r.1 r.2) matchRows
   simp only [List.map_map, Function.comp_def] at pulls
   rw [source, pulls]
   exact opposite rows
 
 /-- Reserve the generated supply input entry before building both original bump tables. -/
-def seedRefreshData (regs : List MemoryBumpEvent) (counts : Readback Fp → Fp) (data : ProverData Fp) :=
+@[expose] def seedRefreshData (regs : List MemoryBumpEvent) (counts : Readback SP1Field → SP1Field) (data : ProverData SP1Field) :=
   component.inputData (refreshSupplyInputs regs counts) data
 
 private theorem shared_data (regs : List MemoryBumpEvent) (states : List StateBumpEvent)
-    (counts : Readback Fp → Fp) (data : ProverData Fp)
+    (counts : Readback SP1Field → SP1Field) (data : ProverData SP1Field)
     (mh : WitnessGeneration.demandHeight regs.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) :
     let base := (bumpTables regs states (seedRefreshData regs counts data) mh sh).1
@@ -268,7 +273,7 @@ and a checked, independently padded version source of the same height. Every act
 an actual routed refresh with the exact two clocks and unchanged word. -/
 theorem admissibleExecution_writeRefresh (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (counts : Readback Fp → Fp) (data : ProverData Fp) :
+    (counts : Readback SP1Field → SP1Field) (data : ProverData SP1Field) :
     ∃ inputs, routeBumpInputs? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial
       ctx.source.realize events = some inputs ∧
       ∃ mh sh, let regs := MixedBumpInput.memoryRows inputs
@@ -293,9 +298,9 @@ theorem admissibleExecution_writeRefresh (ctx : Context) {events : List Executio
   · let rows := refreshSupplyInputs regs counts
     let canonical := (bumpTables regs state seeded mh sh).1.data
     exact Table.build_constraints component rows (component.inputData rows canonical) (ProverHint.empty _)
-      ((supply_height regs counts).trans_le mh) (by trivial) (component.inputData_consistent rows canonical)
+      ((refreshSupplyInputs_length regs counts).trans_le mh) (ReadbackSupply.fixedRowsMatch _) (component.inputData_consistent rows canonical)
       (inputs_valid regs counts valid)
-  · exact ((List.length_map ..).trans (supply_height _ _)).trans height.symm
+  · exact ((List.length_map ..).trans (refreshSupplyInputs_length _ _)).trans height.symm
   · exact fun e he => validInput e (valid e he) _
 
 end SP1Clean.Export.InstalledAssembly

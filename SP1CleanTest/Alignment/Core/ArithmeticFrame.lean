@@ -1,5 +1,10 @@
+module
+
+meta import SP1Clean.Proofs.Sail.InstructionDecode
+meta import SP1Clean.Semantics.Execution.SourceExecution
+meta import SP1Clean.Semantics.Sail.SailArithmeticFrame
 import SP1Clean.Semantics.Sail.SailArithmeticFrame
-import SP1Clean.Semantics.Execution.SourceExecution
+public import SP1Clean.Semantics.Execution.SourceExecution
 import SP1Clean.Proofs.Sail.InstructionDecode
 
 /-! # Arithmetic retirement without a circuit witness
@@ -9,6 +14,8 @@ fixtures exercise discarded x0 writes, signed division by zero and overflow, and
 Normal retirement, configuration, and the complete byte-map frame come from the core theorem;
 native evaluation only checks finite source data; parsing reduces in the kernel.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.ArithmeticFrame
 
@@ -22,7 +29,7 @@ private def source (word : BitVec 32) (left right : BitVec 64) : ExecutionSnapsh
   host := {}
   clock := 17
 
-private def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
+def RetiresWithFrame (word : BitVec 32) (left right : BitVec 64) : Prop :=
   ∃ target, SailRetiresNormally (source word left right).sail.realize target ∧
     SailConfigured target ∧ target.mem = (source word left right).sail.realize.mem
 

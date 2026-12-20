@@ -246,24 +246,14 @@ theorem ovcCongr :
         simp only [circuit_norm]))) <;>
   (simp only [wSumF, flagF, selectorF, circuit_norm, hir, hselectors]; all_goals exact decide_eq_decide.mpr Iff.rfl)
 
-/-- A result cell selected from the overflow struct is the same gated dispatch on
-the two corresponding comparison cells. -/
-private theorem gateIteCell {M : TypeMap} [ProvableType M]
-    (active choice : Clean.BExpr (ZMod p)) (x y : M (Clean.FExpr (ZMod p)))
-    (i : ℕ) (hi : i < size M) :
-    (toElements (Witgen.gateFE active (Witgen.iteFE choice x y)))[i] =
-      Clean.FExpr.ite active (.ite choice (toElements x)[i] (toElements y)[i]) (.const 0) := by
-  simp only [Witgen.gateFE, Witgen.iteFE, ProvableType.toElements_fromElements,
-    Vector.getElem_map, Vector.getElem_zip]
-
 include hB hir hselectors in
 private theorem ovbResCongr :
     Witgen.FExprOver.eval { env := env } (ovbResFE selectors ir B)
       = Witgen.FExprOver.eval { env := env' } (ovbResFE selectors ir B) := by
   have cell := Witgen.cell_congr_of_ofCompositeFExpr_congr
     (ovbCongr selectors env env' B ir hB hir hselectors) 10 (by decide)
-  simp only [ovbFE, Vector.getElem_cast, gateIteCell] at cell
-  exact cell
+  rw [ovbResFE, IsEqualWordOperation.result_eq_toElements]
+  simpa only [Vector.getElem_cast] using cell
 
 include hC hir hselectors in
 private theorem ovcResCongr :
@@ -271,8 +261,8 @@ private theorem ovcResCongr :
       = Witgen.FExprOver.eval { env := env' } (ovcResFE selectors ir C) := by
   have cell := Witgen.cell_congr_of_ofCompositeFExpr_congr
     (ovcCongr selectors env env' C ir hC hir hselectors) 10 (by decide)
-  simp only [ovcFE, Vector.getElem_cast, gateIteCell] at cell
-  exact cell
+  rw [ovcResFE, IsEqualWordOperation.result_eq_toElements]
+  simpa only [Vector.getElem_cast] using cell
 
 include hselectors in
 private theorem wSumCongr :

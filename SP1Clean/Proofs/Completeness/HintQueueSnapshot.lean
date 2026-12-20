@@ -1,7 +1,11 @@
-import SP1Clean.Proofs.Completeness.HintInventory
-import SP1Clean.Semantics.Host.HintQueueSnapshot
+module
+
+public import SP1Clean.Proofs.Completeness.HintInventory
+public import SP1Clean.Semantics.Host.HintQueueSnapshot
 
 /-! # Reading the outgoing queue of an arbitrary native shard -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

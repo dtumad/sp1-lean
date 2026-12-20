@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Proofs.Completeness.HintQueuePublishedHistory
-import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
+public import SP1Clean.Proofs.Completeness.HistoricalHintCapacity
+public import SP1Clean.Proofs.Completeness.HintQueueFixedReaders
 
 /-! # Unique immutable providers for every fresh request
 
@@ -7,21 +10,22 @@ The post-source allocation interval contains exactly one node per permanent poin
 pointer and index. A typed read determines its canonical payload from the common final store even after a pop.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.HintQueueReaders
 open Semantics HintQueue Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 
 /-- Canonical node record at a zero-based permanent store index. -/
-def nodeAt (store : Store) (i : Nat) : NodeRecord F :=
+@[expose] def nodeAt (store : Store) (i : Nat) : NodeRecord SP1Field :=
   NodeRecord.encode (i+1) ((node? store (i+1)).getD default)
 
 /-- Canonical padded words at that same zero-based store index. -/
-def wordsAt (store : Store) (i : Nat) : List (WordRecord F) :=
+@[expose] def wordsAt (store : Store) (i : Nat) : List (WordRecord SP1Field) :=
   let n := (node? store (i+1)).getD default
   List.ofFn (fun j : Fin (wordCount n.bytes) => WordRecord.encode (i+1) n.bytes j.val)
 
 /-- Every physical publisher above the incoming frontier, including nodes that will have no consumers. -/
-def fresh (store : Store) (initial : Nat) : Demand :=
+@[expose] def fresh (store : Store) (initial : Nat) : Demand :=
   let indices := List.range' initial (store.size - initial)
   ⟨indices.map (nodeAt store),indices.flatMap (wordsAt store)⟩
 
@@ -93,8 +97,8 @@ theorem fresh_unique (store : Store) (initial : Nat) (width : store.size < 2^48)
   constructor
   · apply unique.map_on
     intro a ar b br eqn
-    have same := congrArg (fun r : NodeRecord F => Address.toNat r.pointer) eqn
-    change Address.toNat (Address.ofNat (a+1) : fields 3 F) = Address.toNat (Address.ofNat (b+1)) at same
+    have same := congrArg (fun r : NodeRecord SP1Field => Address.toNat r.pointer) eqn
+    change Address.toNat (Address.ofNat (a+1) : fields 3 SP1Field) = Address.toNat (Address.ofNat (b+1)) at same
     rw [dec ar,dec br] at same
     omega
   apply List.nodup_flatMap.mpr
@@ -107,16 +111,16 @@ theorem fresh_unique (store : Store) (initial : Nat) (width : store.size < 2^48)
     simp only [wordsAt,found,Option.getD_some]
     apply List.nodup_ofFn.mpr
     intro x y eqn
-    have same := congrArg (fun r : WordRecord F => Address.toNat r.index) eqn
-    change Address.toNat (Address.ofNat x.val : fields 3 F) = Address.toNat (Address.ofNat y.val) at same
+    have same := congrArg (fun r : WordRecord SP1Field => Address.toNat r.index) eqn
+    change Address.toNat (Address.ofNat x.val : fields 3 SP1Field) = Address.toNat (Address.ofNat y.val) at same
     rw [Address.toNat_ofNat _ (x.isLt.trans_le extent),Address.toNat_ofNat _ (y.isLt.trans_le extent)] at same
     exact Fin.ext same
   · apply unique.imp_of_mem
     intro a b ar br diff r left right
     obtain ⟨i,hi⟩ := List.mem_ofFn.mp left
     obtain ⟨j,hj⟩ := List.mem_ofFn.mp right
-    have same := congrArg (fun r : WordRecord F => Address.toNat r.pointer) (hi.trans hj.symm)
-    change Address.toNat (Address.ofNat (a+1) : fields 3 F) = Address.toNat (Address.ofNat (b+1)) at same
+    have same := congrArg (fun r : WordRecord SP1Field => Address.toNat r.pointer) (hi.trans hj.symm)
+    change Address.toNat (Address.ofNat (a+1) : fields 3 SP1Field) = Address.toNat (Address.ofNat (b+1)) at same
     rw [dec ar,dec br] at same
     exact diff (by omega)
 

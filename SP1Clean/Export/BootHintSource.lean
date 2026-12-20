@@ -1,6 +1,8 @@
-import SP1Clean.Export.BootExecution
-import SP1Clean.Export.PrivateHintSource
-import SP1Clean.Native.Operations.PrivateHintNodes
+module
+
+public import SP1Clean.Export.BootExecution
+public import SP1Clean.Export.PrivateHintSource
+public import SP1Clean.Native.Operations.PrivateHintNodes
 
 /-! # Private hint-word ports from the installed boot witness
 
@@ -9,36 +11,39 @@ Its physical multiplicities can be moved to the bounded private queue without
 changing any message balance or forgetting the public prefix of the boot input.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootExecution
 open Circuit Air.Flat Semantics Semantics.HintQueue FormalModel Shard HostHintQueue PrivateSource
 open NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 
 attribute [local irreducible] Payload.assembly sourceWord
 
 /-- The actual private-input word publisher in the complete production verifier. -/
-def hintSourceSlot (ctx : InstalledAssembly.Context) :
+@[expose] def hintSourceSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (sourceWord ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint true) (by decide))
+  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint true) (by simp))
 
 /-- The actual initial node publisher used by the HINT_LEN and HINT_READ handlers. -/
-def hintNodeSlot (ctx : InstalledAssembly.Context) :
+@[expose] def hintNodeSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (HostHintQueue.source ctx.source.host.io.hints) :=
-  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint false) (by decide))
+  TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.hint false) (by simp))
 
 /-- The register or RAM membership provider installed at the outgoing boundary. -/
-def targetMemorySlot (ctx : InstalledAssembly.Context) (ram : Bool) :
+@[expose] def targetMemorySlot (ctx : InstalledAssembly.Context) (ram : Bool) :
     let t := TraceGen.MixedTargetMemory.targetMembers ctx.target.sail.memorySnapshot ram
     TableSlot (Payload.assembly ctx).tables (t.component (TraceGen.MixedTargetMemory.targetMembers_fit _ ram)) :=
   TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.final ram) (by simp))
 
 /-- The physical client of each outgoing membership bank, at position 94 or 95. -/
-def targetCheckSlot (ctx : InstalledAssembly.Context) (ram : Bool) :
+@[expose] def targetCheckSlot (ctx : InstalledAssembly.Context) (ram : Bool) :
     TableSlot (Payload.assembly ctx).tables (TraceGen.MixedTargetMemory.checkComponent ctx.target.sail.memorySnapshot ram) :=
   TableSlot.ofGetElem? (Payload.fixed_provider_at ctx (.check ram) (by simp))
 
 /-- The initial suffix-count and byte-total publisher, including the zero pointer. -/
-def hintSuffixSlot (ctx : InstalledAssembly.Context) :
+@[expose] def hintSuffixSlot (ctx : InstalledAssembly.Context) :
     TableSlot (Payload.assembly ctx).tables (HintNodeOccupancy.source ctx.source.host.io.hints) := by
   apply TableSlot.ofGetElem? (i := 123)
   have size : (HintPeaks.marked ctx).tables.length = 123 :=
@@ -51,7 +56,7 @@ variable {c : BootClaim}
 
 /-- Project the installed source table to a fixed public port budget. Its opening
 includes the public FIFO prefix and the complete external suffix, including unread hints. -/
-def Witness.hintSource (w : Witness c) (nodes bytes count : Nat) : SourcePorts nodes bytes count Fp :=
+@[expose] def Witness.hintSource (w : Witness c) (nodes bytes count : Nat) : SourcePorts nodes bytes count SP1Field :=
   let t := (hintSourceSlot (context c w.hints w.target)).table w.rows
   (pack nodes bytes (c.publicInputs.hints ++ w.hints), StaticTable.packPorts WordRecord count t)
 
@@ -94,7 +99,7 @@ theorem Witness.hintNodes_checked (w : Witness c) (checked : w.check = true) {no
   exact (nodeLookup_spec q e.1 (same ▸ small)).mpr ⟨valid_pack room, same ▸ member⟩
 
 /-- Check that all buffers and the original word inventory fit before allocating port vectors. -/
-def Witness.hasHintCapacity (w : Witness c) (nodes bytes count : Nat) : Bool :=
+@[expose] def Witness.hasHintCapacity (w : Witness c) (nodes bytes count : Nat) : Bool :=
   let xs := c.publicInputs.hints ++ w.hints
   xs.length ≤ nodes && xs.all (fun b => b.length ≤ bytes) &&
     ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count
@@ -105,12 +110,12 @@ theorem Witness.hasHintCapacity_iff (w : Witness c) {nodes bytes count : Nat} :
   simp only [hasHintCapacity,Bool.and_eq_true,decide_eq_true_eq,List.all_eq_true,Fits]
 
 /-- Extract the actual publications when the entire FIFO and physical ledger fit. -/
-def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count Fp) :=
+@[expose] def Witness.hintSource? (w : Witness c) (nodes bytes count : Nat) : Option (SourcePorts nodes bytes count SP1Field) :=
   if w.hasHintCapacity nodes bytes count then some (w.hintSource nodes bytes count) else none
 
 /-- A successful extraction gives the exact bounded source certified by the boot witness. -/
 theorem Witness.hintSource?_eq_some_iff (w : Witness c) {nodes bytes count : Nat}
-    (x : SourcePorts nodes bytes count Fp) :
+    (x : SourcePorts nodes bytes count SP1Field) :
     w.hintSource? nodes bytes count = some x ↔ Fits nodes bytes (c.publicInputs.hints ++ w.hints) ∧
       ((hintSourceSlot (context c w.hints w.target)).table w.rows).length ≤ count ∧
       w.hintSource nodes bytes count = x := by

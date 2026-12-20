@@ -65,14 +65,35 @@ private def writes (o : BootRegisters) : List Write :=
 def restore (o : BootRegisters) (c : BootClaim) : SailRegisterFile.Map :=
   (c.boot []).sail.registers.insertMany o.writes
 
+/-- Restoring writable registers preserves the domain of the boot register map. -/
+theorem mem_restore (o : BootRegisters) (c : BootClaim) {r : Register}
+    (mem : r ∈ (c.boot []).sail.registers) : r ∈ o.restore c := by
+  rw [restore]
+  exact Std.ExtDHashMap.mem_insertMany_of_mem mem
+
+/-- Restoring the integer-register bank leaves each control update in force. -/
+theorem read_control (o : BootRegisters) (c : BootClaim) (r : Register)
+    (other : ∀ i : BitVec 5, r ≠ reg_idx_to_Register i) :
+    (o.restore c).get? r =
+      (((((c.boot []).sail.registers.insert .PC o.pc).insert .nextPC o.nextPC).insert
+        .minstret o.retired).insert .minstret_increment o.increment).get? r := by
+  have absent : ((List.ofFn o.integer).map Sigma.fst).contains r = false := by
+    apply Bool.eq_false_of_not_eq_true
+    intro h
+    obtain ⟨entry, member, eq⟩ := List.mem_map.mp (List.contains_iff_mem.mp h)
+    obtain ⟨i, rfl⟩ := List.mem_ofFn.mp member
+    exact other (index i) eq.symm
+  rw [restore, writes, Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons,
+    Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.insertMany_cons]
+  exact Std.ExtDHashMap.get?_insertMany_list_of_contains_eq_false absent
+
 /-- Restoring arbitrary integer advice cannot overwrite the control register. -/
 theorem pc_restore (o : BootRegisters) (c : BootClaim) :
     (o.restore c).get? .PC = some o.pc := by
-  have other : ((o.writes.tail).map Sigma.fst).contains Register.PC = false := by
-    simp [writes, integer, PC_ne_reg_idx_toRegister]
-  rw [restore, show o.writes = ⟨Register.PC, o.pc⟩ :: o.writes.tail from rfl,
-    Std.ExtDHashMap.insertMany_cons, Std.ExtDHashMap.get?_insertMany_list_of_contains_eq_false other]
-  exact Std.ExtDHashMap.get?_insert_self
+  rw [read_control o c .PC (fun i => (PC_ne_reg_idx_toRegister i).mp)]
+  rw [Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
+    Std.ExtDHashMap.get?_insert, dite_eq_right (by decide),
+    Std.ExtDHashMap.get?_insert, dite_eq_right (by decide), Std.ExtDHashMap.get?_insert_self]
 
 private theorem insert_eq (src dst : SailRegisterFile.Map) (xs : List Write)
     (values : ∀ x ∈ xs, dst.get? x.1 = some x.2)

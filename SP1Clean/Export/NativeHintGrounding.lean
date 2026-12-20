@@ -1,10 +1,15 @@
-import SP1Clean.Export.NativeHintResources
+module
+
+public import SP1Clean.Export.NativeHintResources
 
 /-! # Native HINT execution and timed grounding at the represented current queue -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -13,7 +18,7 @@ attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryE
 step and RAM frame at their real CPU position when their head denotes the incoming queue. -/
 theorem native_hint_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    {store : Store} (stored : PersistentQueue w store) (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs F}
+    {store : Store} (stored : PersistentQueue w store) (i : Fin c.ordered.length) {row : SyscallInstrsChip.Inputs SP1Field}
     (atRow : c.ordered[i.val] = .syscall row) (q : HostQueueOrder.Row (p := SP1Prime)) (matched : QueueMatches w row q)
     (head : ∀ current, c.pairedTrajectory valid i.val = some current →
       Represents store (Address.toNat (HostQueueOrder.edge q).1.head) current.host.io.hints) :
@@ -67,10 +72,10 @@ theorem native_hint_engineFacts (valid : image.Valid) (c : GroundingCarrier (cpu
 
 /-- The entire CPU grounding now follows from agreement of the physical and semantic
 head at matched hint positions. All eight handlers execute internally from that agreement. -/
-theorem SailWrites.ground_of_queue_heads {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.ground_of_queue_heads {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {store : Store} (stored : PersistentQueue w store)
-    (heads : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs F), c.ordered[i.val] = .syscall row →
+    (heads : ∀ (i : Fin c.ordered.length) (row : SyscallInstrsChip.Inputs SP1Field), c.ordered[i.val] = .syscall row →
       ∀ q, QueueMatches w row q → PrefixSteps c valid i.val → ∀ current, c.pairedTrajectory valid i.val = some current →
         Represents store (Address.toNat (HostQueueOrder.edge q).1.head) current.host.io.hints) :
     PrefixSteps c valid c.ordered.length ∧

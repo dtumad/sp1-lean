@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Execution.EventExecution
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-!
 # Proof-independent decode of a located transition

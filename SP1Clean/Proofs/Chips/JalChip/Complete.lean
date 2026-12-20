@@ -38,7 +38,7 @@ theorem linkGate_iff (e : JTypeEvent) :
 
 /-- The witnessed jump target of a built row is the built word of `pc + op_b`. -/
 lemma jumpTargetWord_toJalInputs {e : JTypeEvent} (h : e.pc < 2 ^ 48) :
-    jumpTargetWord (e.toJalInputs (p := p)) = wordOfNat e.jalTarget := by
+    jumpTargetWord (e.toJalInputs (p := p)) = Word.ofNat e.jalTarget := by
   rw [jumpTargetWord]
   simp only [JTypeEvent.toJalInputs_state, JTypeEvent.toJalInputs_adapter,
     jTypeReaderCols_op_b_imm]
@@ -46,7 +46,7 @@ lemma jumpTargetWord_toJalInputs {e : JTypeEvent} (h : e.pc < 2 ^ 48) :
 
 /-- The witnessed link address of a built row is the built word of `pc + 4`. -/
 lemma linkTargetWord_toJalInputs {e : JTypeEvent} (h : e.pc < 2 ^ 48) :
-    linkTargetWord (e.toJalInputs (p := p)) = wordOfNat ((e.pc + 4) % 2 ^ 64) := by
+    linkTargetWord (e.toJalInputs (p := p)) = Word.ofNat ((e.pc + 4) % 2 ^ 64) := by
   rw [linkTargetWord]
   simp only [JTypeEvent.toJalInputs_state]
   rw [wordOfNat_four, populate_pcWord h]
@@ -68,7 +68,7 @@ theorem proverAssumptions_of_event {e : JTypeEvent} (h : e.WellFormedJal) (htgt 
     ProverAssumptions (e.toJalInputs (p := p)) data hint := by
   obtain ⟨htgt48, htgt4, hlink⟩ := htgt
   have hpc : e.pc < 2 ^ 48 := h.pc_lt
-  refine ⟨wordOfNat_isU64 _, cpuStateCols_pcWord_isU64 e.clk e.pc, fun _ => wordOfNat_isU64 _,
+  refine ⟨Word.isU64_ofNat _, cpuStateCols_pcWord_isU64 e.clk e.pc, fun _ => Word.isU64_ofNat _,
     Or.inr rfl, ?_, cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt, ?_, ?_, ?_,
     fun _ => ⟨jTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
@@ -79,12 +79,12 @@ theorem proverAssumptions_of_event {e : JTypeEvent} (h : e.WellFormedJal) (htgt 
     · exact Or.inl (jTypeReaderCols_op_a_0_eq_zero hzero)
   -- the jump target is a program counter: 48 bits, so the committed high limb is zero
   · rw [jumpTargetWord_toJalInputs hpc]
-    exact wordOfNat_three_eq_zero htgt48
+    exact Word.ofNat_limb3_eq_zero htgt48
   -- The physical link addition is enabled only for a nonzero destination register.
   · intro enabled
     have bound := hlink ((linkGate_iff e).mp enabled)
     rw [linkTargetWord_toJalInputs hpc]
-    exact wordOfNat_three_eq_zero (by omega)
+    exact Word.ofNat_limb3_eq_zero (by omega)
   -- and the jump target is 4-byte aligned — the `Range(value[0] / 4, 14)` byte pull
   · intro _
     rw [jumpTargetWord_toJalInputs hpc]

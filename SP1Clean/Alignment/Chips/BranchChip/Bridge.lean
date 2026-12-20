@@ -6,7 +6,8 @@ public import SP1Clean.Math.Word
 public import SP1Clean.Proofs.Chips.BranchChip.Formal
 import SP1Clean.Alignment.Chips.JalChip.Bridge
 public import SP1Clean.Soundness.ChipRow
-import SP1Clean.Proofs.Sail.Advance
+import SP1Clean.Proofs.Sail.Retire
+import SP1Clean.Semantics.ISA.Decode
 import SP1Clean.Semantics.Sail.SailControlExecute
 
 /-! # Native Sail bridge for BRANCH (+ `ChipKind` registration)
@@ -17,6 +18,8 @@ land `nextPC ← next_pc_word`. `branch_chip_reaches_sail` is the six-way BEQ/BN
 conjunction. The whole chain is axiom-clean. -/
 
 public section
+
+open Clean
 
 open LeanRV64D
 namespace SP1Clean.BranchSail
@@ -245,8 +248,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : BranchChip.Columns (ZMod p)) (da
     have hidxa : (rs1.toNat : ZMod p) = cols.adapter.op_a := hopa.symm
     have hrs1 := hopa_bind rs1 hidxa
     have himm_dec : Word.toBitVec64 cols.adapter.op_c_imm = sign_extend (m := 64) imm := by
-      have h : cols.adapter.op_c_imm = bitVecToWord (imm.signExtend 64) := hopc
-      rw [h]; exact toBitVec64_bitVecToWord _
+      have h : cols.adapter.op_c_imm = Word.ofBitVec64 (imm.signExtend 64) := hopc
+      rw [h]; exact Word.toBitVec64_ofBitVec64 _
     have halign : (Word.toBitVec64 (BranchChip.nextPcWord cols)).toNat % 4 = 0 := by
       rw [Word.toBitVec64_toNat_mod_four]
       simpa only [BranchChip.nextPcWord, Vector.getElem_mk, List.getElem_toArray,
@@ -301,6 +304,6 @@ opcode `Σ is_b*·k`; `commit = .noWrite` (no destination write). `advance` is t
   advanceReady := fun _inp cols _ s =>
     ∀ idx : BitVec 5, (idx.toNat : ZMod p) = cols.adapter.op_a →
       s.get_reg? idx = some (Word.toBitVec64 cols.adapter.op_a_memory.prev_value)
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.BranchChip

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.MemoryHistory
-import SP1Clean.Soundness.TouchChains
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryHistory
+public import SP1Clean.Soundness.TouchChains
 
 /-! # Time intervals of genuine Memory records
 
@@ -8,19 +10,21 @@ strictly before the next push observes the pulled value. At the exact push time 
 the final suffix it observes the new version. The empty history retains the incoming source.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MemoryHistoryAccess
 
 open Semantics
 
 /-- Value after all chronological pushes at or before the specified time. -/
-def heldAt (seed : BitVec 64) (time : ℕ) : List MemoryHistoryAccess → BitVec 64
+@[expose] def heldAt (seed : BitVec 64) (time : ℕ) : List MemoryHistoryAccess → BitVec 64
   | [] => seed
   | access :: later =>
     if time < access.current then seed else heldAt access.pushed time later
 
 /-- Enumerate values from real half-open access intervals, plus the final live version.
 An empty location contributes its source value starting at genesis. -/
-def matchingValues (since : ℕ) (seed : BitVec 64) (time : ℕ) : List MemoryHistoryAccess → List (BitVec 64)
+@[expose] def matchingValues (since : ℕ) (seed : BitVec 64) (time : ℕ) : List MemoryHistoryAccess → List (BitVec 64)
   | [] => if since ≤ time then [seed] else []
   | a :: later =>
     (if a.previous ≤ time ∧ time < a.current then [a.pulled] else []) ++
@@ -78,7 +82,7 @@ private theorem terminal (a : MemoryHistoryAccess) (rest : List MemoryHistoryAcc
 
 /-- The two complete physical Memory records determine the word transition and its exact
 natural timestamps. This projection also applies to refreshes, independently of CPU slots. -/
-def ofRecords {p : ℕ} [NeZero p] (pair : Channels.MemoryMsg (ZMod p) × Channels.MemoryMsg (ZMod p)) : MemoryHistoryAccess where
+@[expose] def ofRecords {p : ℕ} [NeZero p] (pair : Channels.MemoryMsg (ZMod p) × Channels.MemoryMsg (ZMod p)) : MemoryHistoryAccess where
   loc := MemoryMsg.locOf pair.1
   previous := MemoryMsg.timeNat pair.1
   current := MemoryMsg.timeNat pair.2
@@ -86,7 +90,7 @@ def ofRecords {p : ℕ} [NeZero p] (pair : Channels.MemoryMsg (ZMod p) × Channe
   pushed := pair.2.value.toBitVec64
 
 /-- The row's read-slot annotation is separate from both Memory-record timestamps. -/
-def ofTouch {p : ℕ} [NeZero p] (touch : Soundness.TimedGrounding.Touch p) : MemoryHistoryAccess :=
+@[expose] def ofTouch {p : ℕ} [NeZero p] (touch : Soundness.TimedGrounding.Touch p) : MemoryHistoryAccess :=
   ofRecords (touch.1.1, touch.2)
 
 /-- Physical per-location balance forces the head record and every intervening link,

@@ -1,11 +1,20 @@
-import SP1Clean.Export.NativeQueuePrepend
-import SP1Clean.Soundness.HostQueueHistory
+module
+
+public import SP1Clean.Export.NativeQueuePrepend
+public import SP1Clean.Soundness.HostQueueHistory
+public import SP1Clean.Export.NativeSyscallReplay
+import SP1Clean.Export.NativeWriteCallCoverage
+import SP1Clean.Soundness.HostHintReadLocalExecution
+import SP1Clean.Soundness.HostQueueCurrent
 
 /-! # Native HINT_READ and HINT_LEN records, clocks and memory permissions -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -37,7 +46,7 @@ theorem native_hint_handler_clocks (checked : w.Constraints) (fit : w.Interactio
 transfer from a represented head. Immutable words, unique handler clocks and all writable
 bytes follow from the complete verifier, including when the head was first allocated by WRITE. -/
 theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {env : Environment F}
+    {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs SP1Field} {env : Environment SP1Field}
     (matched : QueueMatches w row (none,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
     (head : Represents store (Address.toNat (HostHintReadCoverage.input env).previous.head) current.host.io.hints) :
@@ -87,14 +96,14 @@ theorem native_hint_read_run (checked : w.Constraints) (fit : w.InteractionsFit 
   change ((wordsAt (cpuBoundary w).data (TransitionView.readIndexedActiveRows _ _ (wordTables host)) (.syscall row)).map _).Perm _
   rw [wordsAt_tables]
   have stamp : cpuClock (cpuBoundary w).data (.syscall row) = HostHintReadPartition.callClock env :=
-    congrArg (fun m : HostCallChip.Message F => (m.clk_high,m.clk_low)) same
+    congrArg (fun m : HostCallChip.Message SP1Field => (m.clk_high,m.clk_low)) same
   rw [stamp]
   exact words
 
 /-- The two real HINT_LEN selectors read the length of the current persistent queue's
 head on the actual incoming host, including the empty sentinel and a zero-length node. -/
 theorem native_hint_length_run (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs F} {empty : Bool} {env : Environment F}
+    {store : Store} (stored : PersistentQueue w store) {row : SyscallInstrsChip.Inputs SP1Field} {empty : Bool} {env : Environment SP1Field}
     (matched : QueueMatches w row (some empty,env)) {c : GroundingCarrier (cpuBoundary w)} {valid : image.Valid}
     {i : Fin c.ordered.length} {current : ExecutionState} (cut : SyscallReplay valid c i row current)
     (head : Represents store (Address.toNat (valueFromOffset HostHintLengthChip.Inputs 0 env).previous.head) current.host.io.hints) :

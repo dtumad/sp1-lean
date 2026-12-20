@@ -1,18 +1,22 @@
-import SP1Clean.Export.WritePublicPermissions
-import SP1Clean.Export.WriteEndpointJoins
+module
+
+public import SP1Clean.Export.WritePublicPermissions
+public import SP1Clean.Export.WriteEndpointJoins
 import SP1Clean.Export.OrdinaryRowCapacity
 import SP1Clean.Proofs.Completeness.HintReadCapacity
 
 /-! # Exact permission-channel occurrences and characteristic fit for the native observer -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteMixedPermissionLedger
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WritePermissionProvider WriteSourceRegistry WriteProbe.AccessInventory
 open WriteMixedSourceTables WriteObservationAssembly WitnessGeneration
-private abbrev F := ZMod SP1Prime
-private abbrev bus := (channel (p := SP1Prime)).toRaw
 
 private noncomputable def storeCost (rows : List MixedCompiledRow) (id : InstructionChipId) : Nat :=
-  demandHeight (bucket rows id).length * (original (.ordinary id)).channelWidth bus
+  demandHeight (bucket rows id).length * (original (.ordinary id)).channelWidth permissionChannel
 
 /-- The charged height is the guard's own padded height, the height times circuit width
 of each of the four STORE tables, and eight sites per padded HINT_READ word row. -/
@@ -21,44 +25,44 @@ noncomputable def occurrences (events : List ExecutionEvent) (rows : List MixedC
   demandHeight (MixedPermissionDemand.bytes events rows).length + (stores.map (storeCost rows)).sum +
     8 * (demandHeight (HintReadDemand.continuing lengths) + demandHeight lengths.length)
 
-private theorem store_width (id : InstructionChipId) : (original (.ordinary id)).channelWidth bus ≤ 8 := by
-  exact (InstalledAssembly.channelWidth_le_rowOccurrences _ _).trans (InstalledAssembly.ordinary_row_width id bus.name)
+private theorem store_width (id : InstructionChipId) : (original (.ordinary id)).channelWidth permissionChannel ≤ 8 := by
+  exact (InstalledAssembly.channelWidth_le_rowOccurrences _ _).trans (InstalledAssembly.ordinary_row_width id permissionChannel.name)
 
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State F} {events : List ExecutionEvent}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
 
 private theorem store_count (id : InstructionChipId) :
-    ((compiledSource run routed data hint packets (.ordinary id)).interactionsWith bus).length = storeCost rows id := by
+    ((compiledSource run routed data hint packets (.ordinary id)).interactionsWith permissionChannel).length = storeCost rows id := by
   rw [Table.interactionsWith_length,compiledSource_registered,compiledSource_later run routed data hint packets (.ordinary id) (by change 6 ≤ 7 + _; omega),
     table,InstalledInstructionTables.table_length]
   rfl
 
 private theorem word_count (last : Bool) :
-    ((compiledSource run routed data hint packets (.host (.word last))).interactionsWith bus).length =
+    ((compiledSource run routed data hint packets (.host (.word last))).interactionsWith permissionChannel).length =
       (demandHeight (if last then (events.filterMap HintReadDemand.length?).length else HintReadDemand.continuing (events.filterMap HintReadDemand.length?))) * 8 := by
   rw [Table.interactionsWith_length,compiledSource_registered,compiledSource_later run routed data hint packets (.host (.word last)) (by cases last <;> decide),
     table,HintReadTransfers.wordTable_length,HintReadTransfers.selected_length run.1]
   exact congrArg (_ * ·) (HintReadCapacity.widths (p := SP1Prime) last).1
 
-private theorem guard_count : ((MixedPermissionDemand.guardTable run.1 routed data).interactionsWith bus).length =
+private theorem guard_count : ((MixedPermissionDemand.guardTable run.1 routed data).interactionsWith permissionChannel).length =
     demandHeight (MixedPermissionDemand.bytes events rows).length := by
   rw [MixedPermissionDemand.guardTable,PermissionTables.ledger,List.length_map,guardedRows_length,PermissionTables.inputs,List.length_map]
 
 attribute [local irreducible] base ofExecution compiledSource
 
 /-- The entire public WRITE witness has this exact permission occurrence count at all heights. -/
-theorem public_count (header : SP1PublicIO F) (remaining : WriteMixedFixedResources.Remaining image source target finish)
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables source target) :
+theorem public_count (header : SP1PublicIO SP1Field) (remaining : WriteMixedFixedResources.Remaining image source target finish)
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target) :
     let host := WriteMixedFixedResources.install run routed data hint packets remaining
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    ((withPublicChecks (build w suffix registered)).interactionsWith bus).length = occurrences events rows := by
+    ((withPublicChecks (build w suffix registered)).interactionsWith permissionChannel).length = occurrences events rows := by
   intro host w
   rw [public_ledger,supervisor_ledger]
   obtain ⟨guard,sources⟩ := installed_ledgers run routed data hint packets header remaining
-  change ((guardSlot image source target finish).table w).interactionsWith bus = _ at guard
-  change ∀ id, (raw w id).interactionsWith bus = _ at sources
+  change ((guardSlot image source target finish).table w).interactionsWith permissionChannel = _ at guard
+  change ∀ id, (raw w id).interactionsWith permissionChannel = _ at sources
   simp only [guard,sources,List.length_append,List.length_flatMap,
     store_count run routed data hint packets,word_count run routed data hint packets,guard_count run routed data,occurrences,Bool.false_eq_true,↓reduceIte]
   rw [show (fun id => storeCost rows id) = storeCost rows from rfl]
@@ -92,18 +96,18 @@ theorem preset_bound {limits : ResourceLimits} (execution : AdmissibleExecution 
   omega
 
 /-- The public witness has all four native permission checks at the installed preset. -/
-theorem public_checked (header : SP1PublicIO F) (remaining : WriteMixedFixedResources.Remaining image source target finish)
-    (suffix : List (Table F)) (registered : suffix.map Table.component = tables source target)
+theorem public_checked (header : SP1PublicIO SP1Field) (remaining : WriteMixedFixedResources.Remaining image source target finish)
+    (suffix : List (Table SP1Field)) (registered : suffix.map Table.component = tables source target)
     {limits : ResourceLimits} (execution : AdmissibleExecution limits SP1Prime image source target events)
     (preset : limits.LE InstalledAssembly.fixedProviderPreset) :
     let host := WriteMixedFixedResources.install run routed data hint packets remaining
     let w := ofExecution run routed finish data hint header (WriteMixedHostTables.install run.1 data host) packets
-    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith bus) (occurrences events rows) := by
+    CheckedLedger ((withPublicChecks (build w suffix registered)).interactionsWith permissionChannel) (occurrences events rows) := by
   intro host w
-  let ledger := (withPublicChecks (build w suffix registered)).interactionsWith bus
+  let ledger := (withPublicChecks (build w suffix registered)).interactionsWith permissionChannel
   have count : ledger.length = occurrences events rows := public_count run routed data hint packets header remaining suffix registered
   have signed : LogUpBalanced ledger := public_balanced run routed data hint packets header remaining suffix registered
-  have fit : (Balance.logUp (F := F)).fits ledger.length = true := by
+  have fit : (Balance.logUp (F := SP1Field)).fits ledger.length = true := by
     simp only [Balance.logUp,decide_eq_true_eq,ComputableRingChar.char_eq,ZMod.ringChar_zmod_n,count]
     exact preset_bound routed execution preset
   exact ⟨count,signed,fit,Balance.logUp.balancedInteractions_of_balanced _ fit signed⟩

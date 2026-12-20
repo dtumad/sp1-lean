@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.TimedGrounding
-import SP1ToMathlib.MultisetWalk
-import SP1Clean.Semantics.Transition.GenericTruth
+module
+
+public import SP1Clean.Soundness.TimedGrounding
+public import SP1ToMathlib.MultisetWalk
+public import SP1Clean.Semantics.Transition.GenericTruth
 import SP1Clean.Semantics.Transition.EventTime
 
 /-! # The grounding walk
@@ -11,6 +13,8 @@ walk is stated over an arbitrary `Semantics.Trajectory` and timeline; the host g
 instantiates it with the carrier's replay of `ExecutionStep` and the transcript timeline
 (`eventTimeline`). Row windows are `+8 ≤` lower bounds, so a 264-tick syscall row satisfies the
 shape obligations verbatim. -/
+
+public section
 
 namespace SP1Clean.Soundness.TimedGrounding
 

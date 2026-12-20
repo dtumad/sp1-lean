@@ -1,18 +1,23 @@
+module
+
 import SP1Clean.Export.NativeSyscallReplay
-import SP1Clean.Export.NativeWriteHookReplay
+public import SP1Clean.Export.NativeWriteHookReplay
 
 /-! # Complete architectural WRITE transitions on the reconstructed physical CPU -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] WriteSourceRegistry.withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 
 /-- The concrete receipt, real ECALL registers and real host at the incoming cut determine
 the semantic WRITE event and its successor on the same trajectory. Every RAM cell is framed. -/
-theorem SailWrites.cpu_step {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem SailWrites.cpu_step {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} (writes : SailWrites w valid c ds paths position)
     (h : ReplayInputs w) (k : Fin ds.length) (earlier : PrefixSteps c valid (position k).val) :
     let i := position k
@@ -44,7 +49,7 @@ theorem SailWrites.cpu_step {valid : image.Valid} {c : GroundingCarrier (cpuBoun
   have cut := native_syscall_replay h valid c i row ordered before truth original
   let execution : HostExecution := ⟨.write,d.request.header.descriptor.toBitVec64,d.request.header.address.toBitVec64,
     SyscallKind.write.code,⟨host,none⟩⟩
-  have fixed : Word.toBitVec64 (#v[2,0,0,0] : Word F) = SyscallKind.write.code := by decide
+  have fixed : Word.toBitVec64 (#v[2,0,0,0] : Word SP1Field) = SyscallKind.write.code := by decide
   have ran : current.host.run policy (.ofSail current.sail) = some execution := by
     apply (HostState.run_eq_some_iff ..).mpr
     exact ⟨cut.running,cut.registers.1.trans (congrArg some ((congrArg Word.toBitVec64 code).trans fixed)),

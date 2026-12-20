@@ -1,9 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootAdvice
-import SP1Clean.Semantics.Resources.ExecutionResources
-import Mathlib.Algebra.BigOperators.Group.List.Basic
+module
+
+public import SP1Clean.Export.BootAdvice
+public import SP1Clean.Semantics.Resources.ExecutionResources
+public import Mathlib.Algebra.BigOperators.Group.List.Basic
 
 /-! # Host bytes at the two boot boundaries
 
@@ -13,13 +15,14 @@ already pays for one byte of a marker's eight-byte length word. Both formulas
 use the decoded advice, without assuming that a run produced it.
 -/
 
+public section
+
 namespace SP1Clean.Export.BootHostBudget
 
 open Gadgets Semantics Machine FormalModel BootClaim BootExecution
-private abbrev Fp := ZMod SP1Prime
 
 /-- Hook records retained after consuming the indicated public prefix. -/
-def hooks (c : BootClaim) (used : Nat) : Nat :=
+@[expose] def hooks (c : BootClaim) (used : Nat) : Nat :=
   ((c.publicInputs.replies.drop used).map HookReply.payloadCost).sum +
     (((c.publicInputs.replies.take used).map HookReply.request).map HookRequest.payloadCost).sum
 
@@ -49,12 +52,12 @@ theorem queue_cost (xs : List Bytes) :
     omega
 
 /-- At boot, the marker and live counts describe just the private suffix. -/
-def initial (c : BootClaim) (markers live : Nat) : Nat :=
+@[expose] def initial (c : BootClaim) (markers live : Nat) : Nat :=
   117 + (c.publicInputs.hints.map bytePayloadCost).sum +
     (c.publicInputs.replies.map HookReply.payloadCost).sum + 7 * markers + live
 
 /-- At HALT, the queue counts describe the whole remaining queue. -/
-def final (c : BootClaim) (markers live stdout stderr used : Nat) : Nat :=
+@[expose] def final (c : BootClaim) (markers live stdout stderr used : Nat) : Nat :=
   117 + c.output.length + 7 * markers + live + stdout + stderr + hooks c used
 
 private theorem host (h : HostState) :
@@ -64,7 +67,7 @@ private theorem host (h : HostState) :
   simp only [HostState.payloadCost, hintPayloadCost, bytePayloadCost]
   omega
 
-variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+variable {cap : AdviceCapacity} (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
 
 theorem initial_eq :
     (c.boot (ByteChunks.opened x.source)).host.payloadCost =

@@ -1,4 +1,6 @@
-import SP1CleanTest.Alignment.Support.HostProgramFixture
+module
+
+public import SP1CleanTest.Alignment.Support.HostProgramFixture
 
 /-! # Complete queue observations and overlapping padded reads
 
@@ -6,6 +8,10 @@ The first two hint reads reuse the same RAM span, so their memory records distin
 transfers. The nine-byte case also reads an empty hint at a distinct address and peeks the
 exhausted queue three times. The three registered handler tables each need one padding row.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Alignment.HintProgram
 
@@ -17,7 +23,7 @@ private def bytes (length : ℕ) : Bytes :=
   (List.range length).map fun index => BitVec.ofNat 8 (19 * index + 3)
 
 /-- The nine-byte case exercises three distinct calls in each native hint handler. -/
-def actions (length : ℕ) : List Action :=
+@[expose] def actions (length : ℕ) : List Action :=
   let observe := [Action.addi 5 0 240, .ecall]
   let read (length : ℕ) := [Action.addi 5 0 241, .addi 11 0 (BitVec.ofNat 12 length), .ecall]
   let calls := if length = 9 then
@@ -26,7 +32,7 @@ def actions (length : ℕ) : List Action :=
   calls ++ [.addi 5 0 0, .addi 10 0 0, .ecall]
 
 /-- Complete finite instance; the second read overwrites an already authenticated RAM cell. -/
-def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+def prepare (length : ℕ) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   unless length = 0 ∨ length = 9 ∨ length = 16 do throw "unsupported finite hint case"
   let program := actions length
   let incoming : ExecutionSnapshot := {

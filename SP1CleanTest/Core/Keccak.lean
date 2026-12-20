@@ -1,13 +1,18 @@
-import SP1Clean.Semantics.Execution.KeccakReplay
+module
+
+meta import SP1Clean.Proofs.Completeness.KeccakRows
+public import SP1Clean.Semantics.Execution.KeccakReplay
 import SP1Clean.Proofs.Completeness.KeccakRows
 import SP1Clean.FormalModel.Shard
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 
 /-! # Released supervisor Keccak calling convention and known-answer tests
 
 Expected lanes follow XKCP's KeccakF-1600-IntermediateValues.txt, first and second permutations.
 The second call consumes the guest bytes written by the first.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.Keccak
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D

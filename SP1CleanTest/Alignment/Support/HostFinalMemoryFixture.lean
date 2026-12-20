@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostFinalMemory
-import SP1CleanTest.Alignment.Support.LocalCoreFixture
+module
+
+public import SP1Clean.Soundness.HostFinalMemory
+public import SP1CleanTest.Alignment.Support.LocalCoreFixture
 import ToClean.Air.TableBuild
 
 /-! # Shared complete-memory fixture
@@ -8,29 +10,32 @@ The walkthrough and regression theorems share the physical assembly, rows, and e
 The public verifier runs separately at the data derived from the actual physical tables.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1CleanTest.Alignment.Core.HostFinalMemory.Fixture
 
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 
-abbrev Fp := ZMod SP1Prime
-abbrev Row := ℕ × List Fp
+abbrev Row := ℕ × List SP1Field
 
-def image := SP1CleanTest.Core.LocalCore.Fixture.image
-def source := SP1CleanTest.Core.LocalCore.Fixture.source
-def header := SP1CleanTest.Core.LocalCore.Fixture.publicInput
-def coreRows := SP1CleanTest.Core.LocalCore.Fixture.baseRows
-def target : MemorySnapshot :=
+@[expose] def image := SP1CleanTest.Core.LocalCore.Fixture.image
+@[expose] def source := SP1CleanTest.Core.LocalCore.Fixture.source
+@[expose] def header := SP1CleanTest.Core.LocalCore.Fixture.publicInput
+@[expose] def coreRows := SP1CleanTest.Core.LocalCore.Fixture.baseRows
+@[expose] def target : MemorySnapshot :=
   { source.sail.memorySnapshot with registers := source.sail.memorySnapshot.registers.set 1 123 }
 
-def assembly (target : MemorySnapshot) :=
+@[expose] def assembly (target : MemorySnapshot) :=
   Soundness.HostFinalMemory.ensemble (p := SP1Prime) image source target
     (SP1Clean.HostHintQueueBoundary.initial []) source.host HostCallReceivers.available
     (HostHintReadLocal.sourceResources []) (HostFinalMemory.sourceChannels target)
     (Soundness.HostFinalMemory.source_unique_names image source target)
     (Soundness.HostFinalMemory.source_registration image source target)
 
-def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
-def record (address clock value : ℕ) : Channels.MemoryMsg Fp :=
+@[expose] def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
+@[expose] def record (address clock value : ℕ) : Channels.MemoryMsg SP1Field :=
   ⟨0, clock, (word address)[0], (word address)[1], (word address)[2], word value⟩
 
 /-- Source resources follow the actual core and receiver inventory. -/
@@ -43,41 +48,41 @@ private def checkStart : ℕ :=
   (Soundness.HostFinalMemory.beforeChecks (p := SP1Prime) image source
     HostCallReceivers.available (HostHintReadLocal.sourceResources [])).length
 
-def registerCheck (index clock value : ℕ) (selected : Fp) : Row :=
-  (checkStart, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record index clock value, selected⟩, 1) : FinalRegisterCheck.RowInput Fp)).toList)
+def registerCheck (index clock value : ℕ) (selected : SP1Field) : Row :=
+  (checkStart, (toElements (M := FinalRegisterCheck.RowInput) ((⟨record index clock value, selected⟩, 1) : FinalRegisterCheck.RowInput SP1Field)).toList)
 
 def ramCheck (clock : ℕ) : Row :=
-  (checkStart + 1, (toElements (M := FinalRamCheck.RowInput) ((⟨record 65536 clock (target.memory.readWord 65536).toNat, 0⟩, 1) : FinalRamCheck.RowInput Fp)).toList)
+  (checkStart + 1, (toElements (M := FinalRamCheck.RowInput) ((⟨record 65536 clock (target.memory.readWord 65536).toNat, 0⟩, 1) : FinalRamCheck.RowInput SP1Field)).toList)
 
 def terminals : List Row :=
   [2, 3].map fun offset =>
     (resourceStart + offset, (toElements (HostCommitBoundary.initial (p := SP1Prime))).toList)
 
-def rows : List Row :=
+@[expose] def rows : List Row :=
   coreRows ++ terminals ++ [registerCheck 1 13 123 1, registerCheck 2 12 100 0,
     registerCheck 3 11 23 0, ramCheck 0]
 
 /-- Retain every physical table and fixed membership row in the declared assembly order. -/
-def builtTables (target : MemorySnapshot) (rows : List Row)
-    (bounded : rows.length ≤ UInt64.size) : List (Table Fp) :=
+@[expose] def builtTables (target : MemorySnapshot) (rows : List Row)
+    (bounded : rows.length ≤ UInt64.size) : List (Table SP1Field) :=
   let components := (assembly target).tables
   let inputs := fun index => (rows.filter (fun row => row.1 == index)).map (·.2)
   let channels := [(source.sail.memorySnapshot.registerTable (p := SP1Prime)).channel.name,
     (FinalRegisterValue.membership (p := SP1Prime) target).channel.name,
     "sp1.native.initial_memory", "sp1.native.target_memory", "SP1Program"]
-  let ledger := StaticMembership.demandLedger components inputs channels (ProverData.empty Fp) (ProverHint.empty Fp)
-  StaticMembership.buildTables components inputs ledger (ProverData.empty Fp) (ProverHint.empty Fp)
+  let ledger := StaticMembership.demandLedger components inputs channels (ProverData.empty SP1Field) (ProverHint.empty SP1Field)
+  StaticMembership.buildTables components inputs ledger (ProverData.empty SP1Field) (ProverHint.empty SP1Field)
     (fun _ => (List.length_map _).le.trans ((List.length_filter_le _ _).trans bounded))
 
 /-- Only committed physical rows determine the verifier's data environment. -/
-def witness (target : MemorySnapshot) (input : SP1PublicIO Fp) (rows : List Row)
+@[expose] def witness (target : MemorySnapshot) (input : SP1PublicIO SP1Field) (rows : List Row)
     (bounded : rows.length ≤ UInt64.size) :
     EnsembleWitness (assembly target) :=
   EnsembleWitness.ofTables _ (builtTables target rows bounded) input (by
     unfold builtTables
-    exact StaticMembership.buildTables_components (F := Fp) ..)
+    exact StaticMembership.buildTables_components (F := SP1Field) ..)
 
-def check (target : MemorySnapshot) (input : SP1PublicIO Fp) (rows : List Row) : Bool :=
+@[expose] def check (target : MemorySnapshot) (input : SP1PublicIO SP1Field) (rows : List Row) : Bool :=
   if bounded : rows.length ≤ UInt64.size then
   let installed := assembly target
   let registered := installed.channels.map RawChannel.name
@@ -102,10 +107,10 @@ def check (target : MemorySnapshot) (input : SP1PublicIO Fp) (rows : List Row) :
   else false
   else false
 
-def identityHeader : SP1PublicIO Fp :=
+@[expose] def identityHeader : SP1PublicIO SP1Field :=
   { header with final_clk_0_16 := 9, final_pc0 := 0, is_execution_shard := 0 }
 
-def identityRows : List Row :=
+@[expose] def identityRows : List Row :=
   [2, 5].map (fun index => (index, (toElements (OrderedBoundaryEnd.populate (word 0)
     (OrderedMemoryEnsemble.endKey (p := SP1Prime)))).toList)) ++ terminals ++
       [(57, List.replicate (size HaltChip.Inputs) 0)]

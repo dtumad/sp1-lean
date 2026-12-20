@@ -1,10 +1,12 @@
-import SP1Clean.Export.BoundaryPayloadSchedule
+module
+
+public import SP1Clean.Export.BoundaryPayloadSchedule
 import SP1Clean.Export.BoundaryPayloadAdmittedCuts
 import SP1Clean.Export.BoundaryPayloadRamActivity
 import SP1Clean.Export.BoundaryPayloadReceiptMeaning
-import SP1Clean.Export.BoundaryPayloadRamOrigins
+public import SP1Clean.Export.BoundaryPayloadRamOrigins
 import SP1Clean.Export.BoundaryPayloadHostOrigins
-import SP1Clean.Export.BoundaryPayloadOriginalFunding
+public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupCuts
 import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiptBounds
 
@@ -15,10 +17,13 @@ by the original 125 tables. The chronological scan therefore measures the
 complete admitted execution at its actual intermediate and final cuts.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness BoundaryPayload NativeCore WriteObservationAssembly HostHintReadCPU
 open Machine FormalModel.Shard
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
@@ -26,13 +31,13 @@ attribute [local irreducible] HostResources.assembly SpatialReads.assembly Nativ
 private abbrev receipts (w : EnsembleWitness (prior ctx)) :=
   receiverReceipts (scheduledInputs ctx w).ram (scheduledInputs ctx w).host
 
-private theorem measured_ram (m : HostRamAccessChip.Message F) (hi : m.clk_high.val < 2^24) (lo : m.clk_low.val < 2^24)
+private theorem measured_ram (m : HostRamAccessChip.Message SP1Field) (hi : m.clk_high.val < 2^24) (lo : m.clk_low.val < 2^24)
     (t : ℕ) : (Ram.encode m).measured.beforeCut t = ramBefore t m := by
   obtain ⟨same,clock,_⟩ := Ram.encode_transfer m hi lo
   exact (ram_before t (Ram.encode m) clock).trans (congrArg (ramBefore t) same)
 
-private theorem measured_host (h : HostHeader F) (encoded : h.Encoded)
-    (tag : h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : F)) (t : ℕ) :
+private theorem measured_host (h : HostHeader SP1Field) (encoded : h.Encoded)
+    (tag : h.hint = 0 → ∃ fd, h.route = ((WriteRoute.ofDescriptor fd).tag : SP1Field)) (t : ℕ) :
     (Host.fromHeader h).receipt.beforeCut t = hostBefore t h :=
   (host_before t (Host.fromHeader h) (Host.fromHeader_valid h encoded tag)).trans
     (congrArg (hostBefore t) (Host.fromHeader_source h encoded).1)
@@ -73,7 +78,7 @@ theorem scheduled_valid {events : List ExecutionEvent}
   have known := source_facts ctx w ok fit paid limits c
   let input := scheduledInputs ctx w
   have rows := known.receivers ctx input.groups
-  have receiver (h : Host F) (live : h ∈ input.host) :
+  have receiver (h : Host SP1Field) (live : h ∈ input.host) :
       Address.toNat h.receipt.consumed + Address.toNat h.receipt.produced < SP1Prime+8 ∧
         ∃ i : Fin c.ordered.length, h.receipt.time = c.timeline.start i.val := by
     obtain ⟨m,mem,rfl⟩ := List.mem_map.mp live

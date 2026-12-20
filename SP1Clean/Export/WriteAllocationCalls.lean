@@ -1,13 +1,19 @@
-import SP1Clean.Export.WriteReturnedBuffers
-import SP1Clean.Proofs.Operations.WriteAllocationTickets
+module
+
+public import SP1Clean.Export.WriteReturnedBuffers
+public import SP1Clean.Proofs.Operations.WriteAllocationTickets
+import SP1Clean.Export.WriteObservationByte
 
 /-! # Actual dispatch tickets and their ordered allocations in raw native witnesses -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 private theorem ticket_registered : (queueEffectChannel (p := SP1Prime)).toRaw ∈ channels := List.mem_of_getElem? (i := 12) rfl
@@ -24,11 +30,11 @@ theorem allocation_ticket_ledger (w : EnsembleWitness (preprocessing image sourc
     (fun eq => Bool.noConfusion (congrArg (fun c => c.name == "sp1.native.write_readback") eq))
 
 /-- Actual allocating dispatcher inputs, selected by their physical activity and route. -/
-def allocatingDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch F) :=
+@[expose] def allocatingDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
   ((guardedInputs Dispatch ((slot image source target final 8).table w)).filter
     (fun r => decide (ticketGate r = 1))).map Prod.fst
 
-private theorem checked_gate {r : Dispatch F × F} (v : IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) : IsBool (ticketGate r) := by
+private theorem checked_gate {r : Dispatch SP1Field × SP1Field} (v : IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) : IsBool (ticketGate r) := by
   rcases v.1 with off | on
   · simp [ticketGate,off,IsBool]
   · simpa only [ticketGate,on,one_mul] using (v.2 on).allocation_gates.2

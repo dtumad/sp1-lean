@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.HostFinalMemoryTransport
+module
+
+public import SP1Clean.Soundness.HostFinalMemoryTransport
 import SP1Clean.Soundness.HostLocalCoreMemory
 
 /-! # One final inventory for target checks and execution grounding
@@ -8,6 +10,10 @@ rows, even though their selected inventories derive different data maps. Their e
 through `FinalMemoryEnsemble.records`; neither path supplies a second semantic inventory or an
 independently trusted decoder.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostFinalMemory
 
@@ -23,7 +29,7 @@ variable {image : ProgramImage} {source : ExecutionSnapshot} {target : MemorySna
   {registration : Registration image source (FinalMemoryChecks.checkTables target) others resources channels}
 
 /-- The existing grounding projection, retaining the complete source and original row arrays. -/
-def coreWitness
+@[expose] def coreWitness
     (witness : EnsembleWitness (ensemble image source target final bankFinal others resources channels names registration)) :=
   HostLocalCore.localWitness (HostHintQueueBoundary.projected (baseWitness witness))
 

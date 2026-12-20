@@ -49,6 +49,7 @@ private theorem scope (hints : List Bytes) :
   let r : Var Inputs (ZMod p) := varFromOffset Inputs 0
   change Backends.expressionsBadVariable 10 ((((Seal.main hints r).operations 10).interactions).flatMap _) = none
   rw [Seal.ledger]
+  simp only [endpoint, ← Address.ofNat_zero (p := p)]
   cbv
 
 /-- The original assertions occur before every local comparison constraint. -/

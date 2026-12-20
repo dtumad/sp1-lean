@@ -300,7 +300,6 @@ lemma colSum_15 (bb cc : Fin 16 → ZMod p) :
   simp [colSum, Finset.sum_range_succ]
 end ColSumExpand
 
-
 /-- Per-column `ℕ` lift (the `limb_lift` analogue for the multiply schoolbook). The `ZMod`-level
 column equation `prodk + cc · 256 = col + prev` — with `prodk` a byte, `cc` a 16-bit carry, `col`
 a `< 2^21` column sum and `prev` a 16-bit incoming carry — lifts to the `ℕ` equation. Every term
@@ -455,7 +454,6 @@ def aSelector (cols : Circuits.Types.MulOperation (ZMod p))
         + (is_mulh + is_mulhu + is_mulhsu) * (productVal cols 14 + productVal cols 15 * 256)
         + is_mulw * (msb * 65535) ]
 
-set_option linter.unusedSimpArgs false in
 /-- With the five variant flags boolean and exactly one set, the flag-weighted `aSelector` collapses to
 the variant's `resultWord` slice. (`resultWord` ignores `input.b`/`input.c`, so only the flags matter.) -/
 lemma aSelector_eq_resultWord (input : Inputs (ZMod p)) (cols : Circuits.Types.MulOperation (ZMod p))
@@ -474,28 +472,26 @@ lemma aSelector_eq_resultWord (input : Inputs (ZMod p)) (cols : Circuits.Types.M
         · -- is_mulw = 1 (the other four are 0)
           have hw : input.is_mulw = 1 := by linear_combination hsum - h - hh - hu - hs
           rw [h, hh, hu, hs, hw]
-          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-            or_self, ite_true]
+          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add,
+            or_self]
         · -- is_mulhsu = 1
           have hw : input.is_mulw = 0 := by linear_combination hsum - h - hh - hu - hs
           rw [h, hh, hu, hs, hw]
-          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-            or_self, ite_true]
+          simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, or_true]
       · -- is_mulhu = 1
         obtain ⟨_, _, emhsu, emw⟩ := rest_zero (Or.inl h) (Or.inl hh) hmhsu hmw hu (by linear_combination hsum)
         rw [h, hh, hu, emhsu, emw]
-        simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-          or_self, ite_true]
+        simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true]
     · -- is_mulh = 1
       obtain ⟨_, emhu, emhsu, emw⟩ := rest_zero (Or.inl h) hmhu hmhsu hmw hh (by linear_combination hsum)
       rw [h, hh, emhu, emhsu, emw]
-      simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-        or_self, ite_true]
+      simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or,
+        or_self]
   · -- is_mul = 1
     obtain ⟨emh, emhu, emhsu, emw⟩ := rest_zero hmh hmhu hmhsu hmw h hsum
     rw [h, emh, emhu, emhsu, emw]
-    simp only [ite_eq_left, ite_eq_right h01, one_mul, zero_mul, add_zero, zero_add, true_or, or_true,
-      or_self, ite_true]
+    simp only [ite_eq_right h01, one_mul, zero_mul, add_zero,
+      or_self]
 
 /-- Compose a 16-bit limb from its two bytes at the `ℕ`-value level. -/
 lemma byte_compose_val {x lo hi : ZMod p} (hlo : lo.val < 256) (hhi : hi.val < 256)
@@ -717,7 +713,6 @@ def RawSpec (input : Inputs (ZMod p)) (cols : Circuits.Types.MulOperation (ZMod 
   (cols.b_sign_extend = 0 ∨ cols.b_sign_extend = 1) ∧
   (cols.c_sign_extend = 0 ∨ cols.c_sign_extend = 1)
 
-
 /-- The full 16-byte sign/zero-extended operand value: the low eight bytes reassemble to
 `w.toNat` (via `lower_toNat`); the high eight bytes are all the sign fill `s * 255`. -/
 lemma extendedBytes_toNat (w : Word (ZMod p)) (lower : Circuits.Types.U16toU8Operation (ZMod p))
@@ -736,14 +731,14 @@ lemma extendedBytes_toNat (w : Word (ZMod p)) (lower : Circuits.Types.U16toU8Ope
   rw [e8, e9, e10, e11, e12, e13, e14, e15]
   omega
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- `BitVec.ofNat 128 (w.toNat)` is the 128-bit zero-extension `setWidth 128` of the word. -/
 lemma ofNat128_eq_setWidth (w : Word (ZMod p)) (hw : w.isU64) :
     BitVec.ofNat 128 (Word.toNat w) = (Word.toBitVec64 w).setWidth 128 := by
   apply BitVec.eq_of_toNat_eq
   rw [BitVec.toNat_ofNat, BitVec.toNat_setWidth, Word.toBitVec64_toNat hw]
 
-set_option linter.unusedSectionVars false in
+omit [Fact (2 ^ 24 < p)] in
 /-- A 128-bit value is its own `BitVec.ofNat` round-trip. -/
 lemma ofNat128_signExtend (w : Word (ZMod p)) :
     BitVec.ofNat 128 ((Word.toBitVec64 w).signExtend 128).toNat
@@ -835,8 +830,7 @@ lemma high_half_eq (cols : Circuits.Types.MulOperation (ZMod p)) (bb cc : Fin 16
 **All five conjuncts are proved here** — `MUL` (low-64, unsigned) via the native `low_half`
 reassembly, and the four high-half / `MULW` variants off further slices of the full 128-bit
 `product_reassembly`. The `U16toU8`/`U16MSB` sub-op `Spec`s are threaded in (they are discharged by
-the composed subcircuits in `soundness`). This theorem is `[propext, Classical.choice, Quot.sound]`;
-it carries no `sorryAx` and no `bv_decide` axiom. -/
+the composed subcircuits in `soundness`). -/
 theorem mulSemantics_of_raw {input : Inputs (ZMod p)} {cols : Circuits.Types.MulOperation (ZMod p)}
     (hbU : Word.isU64 input.b) (hcU : Word.isU64 input.c)
     (hmul_b : input.is_mul = 0 ∨ input.is_mul = 1) (hmh_b : input.is_mulh = 0 ∨ input.is_mulh = 1)

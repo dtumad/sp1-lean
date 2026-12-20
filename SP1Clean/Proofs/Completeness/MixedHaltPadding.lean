@@ -1,9 +1,11 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.Native.Chips.HaltPaddingChip
-import SP1Clean.FormalModel.Contracts.ShardHeader
-import SP1Clean.Semantics.Host.HostReplay
-import SP1Clean.Soundness.BumpDecode
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.Native.Chips.HaltPaddingChip
+public import SP1Clean.FormalModel.Contracts.ShardHeader
+public import SP1Clean.Semantics.Host.HostReplay
+public import SP1Clean.Soundness.SystemDecode
+public import ToClean.Air.GuardedDemandTable
 
 /-! # Physical legacy Exit padding for arbitrary mixed local segments
 
@@ -11,23 +13,26 @@ The original syscall table owns a real HALT. The legacy padding component suppli
 receipt exactly when the segment has no new terminal event, including a parked empty segment.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.MixedHaltPadding
 open Circuit Air.Flat Semantics Machine Channels Soundness
-private abbrev F := ZMod SP1Prime
 
 /-- The original scheduler input for a checkpoint. A real terminal segment has no legacy row. -/
-def inputs (source target : ExecutionSnapshot) : List (HaltChip.Inputs F) :=
+@[expose] def inputs (source target : ExecutionSnapshot) : List (HaltChip.Inputs SP1Field) :=
   match SP1StateBoundary.haltCode source target with
   | none => [HaltChip.paddingInputs]
   | some _ => []
 
 /-- Compile the original HALT padding component from the complete endpoints. -/
-def table (source target : ExecutionSnapshot) (data : ProverData F) : Table F :=
+@[expose] def table (source target : ExecutionSnapshot) (data : ProverData SP1Field) : Table SP1Field :=
   Table.ofInputs HaltPaddingChip.component (inputs source target) data (by unfold inputs; split <;> decide) (fun _ => trivial)
 
 /-- The legacy physical table has its designated inactive row or zero rows, according to the
 actual source-to-target exit transition. Every generated row is locally checked. -/
-theorem checked (source target : ExecutionSnapshot) (data : ProverData F) :
+theorem checked (source target : ExecutionSnapshot) (data : ProverData SP1Field) :
     let t := table source target data
     t.Constraints ∧ t.Guarantees ∧ t.length = (if (SP1StateBoundary.haltCode source target).isNone then 1 else 0) := by
   intro t
@@ -47,46 +52,47 @@ theorem checked (source target : ExecutionSnapshot) (data : ProverData F) :
   cases SP1StateBoundary.haltCode source target <;> rfl
 
 /-- The original legacy decoder recovers the literal disabled input at any evaluation data. -/
-theorem all_inputs (source target : ExecutionSnapshot) (data evaluation : ProverData F) :
+theorem all_inputs (source target : ExecutionSnapshot) (data evaluation : ProverData SP1Field) :
     (table source target data).table.map (haltRow evaluation) = inputs source target :=
   Table.build_inputs HaltPaddingChip.component (inputs source target) _ (.empty _) (by unfold inputs; split <;> decide) (by trivial)
     (HaltPaddingChip.component.inputData_consistent _ data) evaluation
 
-private def output (r : HaltChip.Inputs F) : List (Interaction F) :=
+/-- Both physical Exit gates in row order, including the zero-weight gate. -/
+@[expose] def exitOutput (r : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=
   [exitChannel.pushedIfValue r.is_real (HaltChip.exitMessage r),exitChannel.pushedIfValue (1-r.is_real) ⟨0⟩]
 
-private theorem emitted (env : Environment F) : HaltPaddingChip.component.operations.interactionValuesWith exitChannel.toRaw env =
-    output (HaltPaddingChip.component.rowInput env) := by
+private theorem emitted (env : Environment SP1Field) : HaltPaddingChip.component.operations.interactionValuesWith exitChannel.toRaw env =
+    exitOutput (HaltPaddingChip.component.rowInput env) := by
   rw [Operations.interactionValuesWith,HaltPaddingChip.interactions,Component.interactionsWith_eq]
-  change List.map (AbstractInteraction.eval env) (((HaltChip.main (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs F)).operations (size HaltChip.Inputs)).interactionsWith exitChannel.toRaw) = _
+  change List.map (AbstractInteraction.eval env) (((HaltChip.main (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs SP1Field)).operations (size HaltChip.Inputs)).interactionsWith exitChannel.toRaw) = _
   rw [HaltChip.interactionsWith_exit_eq]
-  simp only [output,List.map_cons,List.map_nil,Channel.eval_pushedIf]
+  simp only [exitOutput,List.map_cons,List.map_nil,Channel.eval_pushedIf]
   change _ = [exitChannel.pushedIfValue (valueFromOffset HaltChip.Inputs 0 env).is_real (HaltChip.exitMessage (valueFromOffset HaltChip.Inputs 0 env)),exitChannel.pushedIfValue (1-(valueFromOffset HaltChip.Inputs 0 env).is_real) ⟨0⟩]
   rw [← eval_varFromOffset_valueFromOffset HaltChip.Inputs]
   simp only [HaltChip.exitMessage,HaltChip.exitMsg,HaltChip.exitPaddingMsg,circuit_norm]
 
 /-- All actual physical Exit occurrences on the original table, including its disabled push.
 A real HALT with code zero takes the empty branch just like any other real HALT. -/
-theorem ledger (source target : ExecutionSnapshot) (data : ProverData F) :
+theorem ledger (source target : ExecutionSnapshot) (data : ProverData SP1Field) :
     (table source target data).interactionsWith exitChannel.toRaw =
       if (SP1StateBoundary.haltCode source target).isNone then
         [exitChannel.pushedIfValue 0 ⟨0⟩,exitChannel.pushedIfValue 1 ⟨0⟩] else [] := by
-  trans (inputs source target).flatMap output
-  · exact Table.ofInputs_ledger HaltPaddingChip.component (inputs source target) data _ _ _ output emitted
+  trans (inputs source target).flatMap exitOutput
+  · exact Table.ofInputs_ledger HaltPaddingChip.component (inputs source target) data _ _ _ exitOutput emitted
   unfold inputs
   cases SP1StateBoundary.haltCode source target
-  · simp [output,HaltChip.paddingInputs,HaltChip.exitMessage]
+  · simp [exitOutput,HaltChip.paddingInputs,HaltChip.exitMessage]
   · rfl
 
-private def fetch (row : HaltChip.Inputs F) : List (Interaction F) :=
+private def fetch (row : HaltChip.Inputs SP1Field) : List (Interaction SP1Field) :=
   [programChannel.pulledIfValue row.is_real (HaltChip.programMessage row)]
 
-private theorem program_emitted (env : Environment F) :
+private theorem program_emitted (env : Environment SP1Field) :
     HaltPaddingChip.component.operations.interactionValuesWith programChannel.toRaw env =
       fetch (HaltPaddingChip.component.rowInput env) := by
   rw [Operations.interactionValuesWith,HaltPaddingChip.interactions,Component.interactionsWith_eq]
   change List.map (AbstractInteraction.eval env) (((HaltChip.main
-    (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs F)).operations (size HaltChip.Inputs)).interactionsWith programChannel.toRaw) = _
+    (varFromOffset HaltChip.Inputs 0 : Var HaltChip.Inputs SP1Field)).operations (size HaltChip.Inputs)).interactionsWith programChannel.toRaw) = _
   rw [HaltChip.interactionsWith_program_eq]
   simp only [fetch,List.map_cons,List.map_nil,Channel.eval_pulledIf]
   change _ = [programChannel.pulledIfValue (valueFromOffset HaltChip.Inputs 0 env).is_real
@@ -95,7 +101,7 @@ private theorem program_emitted (env : Environment F) :
   simp only [HaltChip.programMessage,HaltChip.programMsg,circuit_norm]
 
 /-- The checkpoint has one disabled physical Program pull. A genuine HALT has no legacy row. -/
-theorem program_ledger (source target : ExecutionSnapshot) (data : ProverData F) :
+theorem program_ledger (source target : ExecutionSnapshot) (data : ProverData SP1Field) :
     (table source target data).interactionsWith programChannel.toRaw =
       if (SP1StateBoundary.haltCode source target).isNone then
         [programChannel.pulledIfValue 0 (HaltChip.programMessage HaltChip.paddingInputs)] else [] := by

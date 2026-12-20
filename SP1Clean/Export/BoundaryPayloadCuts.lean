@@ -1,11 +1,19 @@
+module
+
 import SP1Clean.Export.BoundaryPayloadHostReplay
-import SP1Clean.Export.BoundaryPayloadRamSoundness
+public import SP1Clean.Export.BoundaryPayloadRamSoundness
+import SP1Clean.Export.BoundaryPayloadCarrier
+import SP1Clean.Export.SpatialExecutionEndpoint
 
 /-! # Complete payload at every cut of an accepted native execution
 
 All thirteen original publisher families contribute on the same witness and the
 same CPU clock. The supported execution frame preserves the Sail output component.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Soundness NativeCore WriteObservationAssembly HostHintReadCPU

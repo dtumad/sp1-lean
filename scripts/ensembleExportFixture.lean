@@ -1,3 +1,6 @@
+module
+
+import Clean.Circuit.ExpressionPolynomial
 import SP1CleanTest.Core.Keccak
 import SP1CleanTest.Core.KeccakExport
 import SP1CleanTest.Core.EnsembleExport
@@ -30,14 +33,10 @@ Generated sources and Lean reference rows stay under the ignored .lake/ensemble-
 The comparison script regenerates twice, checks the completion marker and compiles the output.
 -/
 
+open Clean
+
 open Lean SP1CleanTest.Core.EnsembleExport SP1CleanTest.Alignment.InstalledAssemblyReference
 open SP1CleanTest.Core.ComponentExport (physicalReference)
-
-private def expressionDegree : Expression (ZMod SP1Clean.SP1Prime) → ℕ
-  | .var _ => 1
-  | .const _ => 0
-  | .add left right => max (expressionDegree left) (expressionDegree right)
-  | .mul left right => expressionDegree left + expressionDegree right
 
 private def installedReference : IO Json := do
   let context := SP1Clean.Audit.BranchEnsemble.context SP1Clean.Audit.BranchEnsemble.target
@@ -241,7 +240,7 @@ private def componentMetrics (component : Air.Flat.Component (ZMod SP1Clean.SP1P
   let constraints := component.rowOperations.constraints
   Json.mkObj [("name", toJson component.circuit.name), ("width", toJson component.width),
     ("constraints", toJson constraints.length),
-    ("degreeBound", toJson ((constraints.map expressionDegree).foldl max 0))]
+    ("degreeBound", toJson ((constraints.map Expression.degreeBound).foldl max 0))]
 
 private def permissionReference (rom : SP1Clean.Semantics.ProgramImage) (empty : Bool) : IO Json := do
   let cases ← SP1CleanTest.Core.WritePermissionExport.cases.mapM fun (name, requests, expected) => do
@@ -567,4 +566,4 @@ private def exportEnsembleFixture : IO Unit := do
   IO.println "EXPORTED ensemble Rust and Lean reference cases"
 
 /-- Run the same built-in exporter and checked native references as a Lake executable. -/
-def main : IO Unit := exportEnsembleFixture
+public def main : IO Unit := exportEnsembleFixture

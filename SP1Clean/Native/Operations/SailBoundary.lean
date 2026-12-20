@@ -25,9 +25,9 @@ variable {p : ℕ} [Fact p.Prime]
   assertZero (.const (if checkStatic source target then 0 else 1))
   assertZero (input.final_clk_high - .const (target.clock / 2 ^ 24 : ℕ))
   assertZero (input.final_clk_low - .const (target.clock % 2 ^ 24 : ℕ))
-  assertZero (input.final_pc0 - .const ((bitVecToWord target.pc)[0]))
-  assertZero (input.final_pc1 - .const ((bitVecToWord target.pc)[1]))
-  assertZero (input.final_pc2 - .const ((bitVecToWord target.pc)[2]))
+  assertZero (input.final_pc0 - .const ((Word.ofBitVec64 target.pc)[0]))
+  assertZero (input.final_pc1 - .const ((Word.ofBitVec64 target.pc)[1]))
+  assertZero (input.final_pc2 - .const ((Word.ofBitVec64 target.pc)[2]))
   assertZero (input.is_execution_shard - .const (executionShardFlag source target))
 
 /-- Proof-complete static frame and public-endpoint subcircuit. -/

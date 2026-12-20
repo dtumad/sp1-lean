@@ -1,7 +1,11 @@
-import SP1Clean.Export.SpatialCpuState
+module
+
+public import SP1Clean.Export.SpatialCpuState
 import SP1Clean.Export.MixedCpuStatePayloads
 import SP1Clean.Proofs.Completeness.GeneratedControlState
-import SP1Clean.Proofs.Completeness.MixedStateBalance
+public import SP1Clean.Proofs.Completeness.MixedStateBalance
+import SP1Clean.Export.MixedCpuStateRows
+import ToClean.Air.GuardedLedger
 
 /-! # The physical CPU State ledger of the mixed compiler
 
@@ -9,31 +13,28 @@ Each instruction bucket pays the State edge of every routed event. Decoding the
 actual projected tables preserves the cells and evaluator, including all padding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.MixedCpuState
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteSourceRegistry WriteProbe.AccessInventory WriteMixedSourceTables
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
 
-private def ordinaryPair (r : RoutedEvent) := MixedStateBalance.pair (r.pullState,r.rawPushState)
+/-- The two signed State occurrences of a routed ordinary event, before any carry. -/
+@[expose] def ordinaryPair (r : RoutedEvent) := MixedStateBalance.pair (r.pullState,r.rawPushState)
 
-private noncomputable def physicalPair (evaluation : ProverData F) (r : DecodedInstructionRow SP1Prime) :=
+/-- The same pair decoded from a physical instruction row, retaining its activity weight. -/
+@[expose] noncomputable def physicalPair (evaluation : ProverData SP1Field) (r : DecodedInstructionRow SP1Prime) :=
   (statePairInteractions (r.toChipRow evaluation).is_real (decodedStateEdge evaluation r)).map TypedInteraction.raw
 
-private theorem disabled (edge : StateMsg F × StateMsg F) (msg : Array F) :
+private theorem disabled (edge : StateMsg SP1Field × StateMsg SP1Field) (msg : Array SP1Field) :
     balanceOf ((statePairInteractions 0 edge).map TypedInteraction.raw) msg = 0 := by
   simp only [statePairInteractions,List.map_cons,List.map_nil,TypedInteraction.pulledIfValue_raw,
-    TypedInteraction.pushedIfValue_raw,balanceOf_cons,show balanceOf ([] : List (Interaction F)) msg = 0 from rfl,
+    TypedInteraction.pushedIfValue_raw,balanceOf_cons,show balanceOf ([] : List (Interaction SP1Field)) msg = 0 from rfl,
     Channel.pulledIfValue,Channel.pushedIfValue,Interaction.signedMult,neg_zero,ite_self,add_zero]
 
-private theorem disabled_padding {α : Type*} (n : ℕ) (pad : α) (pairs : α → List (Interaction F))
-    (msg : Array F) (off : balanceOf (pairs pad) msg = 0) :
-    balanceOf ((List.replicate n pad).flatMap pairs) msg = 0 := by
-  induction n with
-  | zero => rfl
-  | succ n ih => rw [List.replicate_succ,List.flatMap_cons,balanceOf_append,off,ih,add_zero]
-
-private theorem collect {α : Type*} (xs : List α) (f g : α → List (Interaction F)) (msg : Array F)
+private theorem collect {α : Type*} (xs : List α) (f g : α → List (Interaction SP1Field)) (msg : Array SP1Field)
     (same : ∀ x ∈ xs, balanceOf (f x) msg = balanceOf (g x) msg) :
     balanceOf (xs.flatMap f) msg = balanceOf (xs.flatMap g) msg := by
   induction xs with
@@ -42,20 +43,20 @@ private theorem collect {α : Type*} (xs : List α) (f g : α → List (Interact
     rw [List.flatMap_cons,List.flatMap_cons,balanceOf_append,balanceOf_append,same a List.mem_cons_self,
       ih (fun x h => same x (List.mem_cons_of_mem _ h))]
 
-private theorem decoded_buckets (ids : List InstructionChipId) (tables : InstructionChipId → Table F) :
+private theorem decoded_buckets (ids : List InstructionChipId) (tables : InstructionChipId → Table SP1Field) :
     decodeInstructionTables (ids.map (supportedChipFor (p := SP1Prime))) (ids.map tables) =
-      ids.flatMap (fun id => (tables id).table.map (⟨supportedChipFor id,·⟩ : Array F → DecodedInstructionRow SP1Prime)) := by
+      ids.flatMap (fun id => (tables id).table.map (⟨supportedChipFor id,·⟩ : Array SP1Field → DecodedInstructionRow SP1Prime)) := by
   induction ids with
   | nil => rfl
   | cons id tail ih => simp only [List.map_cons,decodeInstructionTables,List.flatMap_cons,ih]
 
 private theorem bucket_balance (id : InstructionChipId) (es : List id.Event)
-    (valid : ∀ e ∈ es, id.Valid e) (data evaluation : ProverData F) (hint : ProverHint F) (fit) (msg : Array F) :
+    (valid : ∀ e ∈ es, id.Valid e) (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) (msg : Array SP1Field) :
     balanceOf ((InstalledInstructionTables.table id es data hint fit).table.flatMap (fun cells =>
       physicalPair evaluation ⟨supportedChipFor id,cells⟩)) msg = balanceOf (es.flatMap fun e => ordinaryPair ⟨id,e⟩) msg := by
-  let c := installed id
+  let c := installedInstruction id
   let d := c.inputData (InstalledInstructionTables.inputs id es) data
-  let value (i : c.Input F) := physicalPair evaluation ⟨supportedChipFor id,c.buildRow i d hint⟩
+  let value (i : c.Input SP1Field) := physicalPair evaluation ⟨supportedChipFor id,c.buildRow i d hint⟩
   let pad := InstalledInstructionTables.paddingInput id
   have off : balanceOf (value pad) msg = 0 := by
     change balanceOf ((statePairInteractions ((supportedChipFor id).decodeRow evaluation (c.buildRow pad d hint)).is_real _).map _) msg = 0
@@ -64,7 +65,7 @@ private theorem bucket_balance (id : InstructionChipId) (es : List id.Event)
   change balanceOf (((InstalledInstructionTables.inputs id es).map (c.buildRow · d hint)).flatMap _) msg = _
   rw [List.flatMap_map]
   change balanceOf ((InstalledInstructionTables.inputs id es).flatMap value) msg = _
-  rw [InstalledInstructionTables.inputs_eq,List.flatMap_append,balanceOf_append,disabled_padding _ pad value msg off,add_zero,List.flatMap_map]
+  rw [InstalledInstructionTables.inputs_eq,List.flatMap_append,balanceOf_append,WitnessGeneration.balanceOf_padding _ pad value msg off,add_zero,List.flatMap_map]
   apply congrArg (fun xs => balanceOf xs msg)
   apply List.flatMap_congr
   intro e he
@@ -80,15 +81,15 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : Li
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
-    (finish : HostHintQueue.State F) (data : ProverData F) (hint : ProverHint F)
-    (header : SP1PublicIO F) (packets : List WriteObservations.Packet)
+    (finish : HostHintQueue.State SP1Field) (data : ProverData SP1Field) (hint : ProverHint SP1Field)
+    (header : SP1PublicIO SP1Field) (packets : List WriteObservations.Packet)
     (bank : WriteMixedControlTables.Remaining image source target finish)
 
 /-- The physical decoder reconstructs every active ordinary State edge with its event's
 multiplicity. The disabled cells in all twenty-five padded arrays contribute zero signed weight. -/
-theorem ordinary_state_sum (msg : Array F) :
+theorem ordinary_state_sum (msg : Array SP1Field) :
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
-    let core := HostLocalCore.localWitness (hostWitness w)
+    let core := HostObserved.coreWitness w
     balanceOf ((LocalCore.instructionRows core).flatMap (physicalPair core.data)) msg =
       balanceOf ((rows.filterMap MixedCompiledRow.ordinaryObservation?).flatMap ordinaryPair) msg := by
   intro w core
@@ -100,7 +101,7 @@ theorem ordinary_state_sum (msg : Array F) :
   cases Option.some.inj emitted
   have cells := ordinary_cells run routed finish data hint header packets bank
   have placed : LocalCore.instructionRows core =
-      InstructionChipId.all.flatMap (fun id => (src id).table.map (⟨supportedChipFor id,·⟩ : Array F → DecodedInstructionRow SP1Prime)) := by
+      InstructionChipId.all.flatMap (fun id => (src id).table.map (⟨supportedChipFor id,·⟩ : Array SP1Field → DecodedInstructionRow SP1Prime)) := by
     apply (decodeInstructionTables_congr_rows supportedChips (tables := InstructionChipId.all.map src) ?_).trans
       (decoded_buckets _ src)
     simpa only [List.map_map,Function.comp_def] using cells
@@ -114,11 +115,11 @@ theorem ordinary_state_sum (msg : Array F) :
   have perm := (EventBuckets.physical_perm es).flatMap_right ordinaryPair
   exact balanceOf_perm (by simpa only [EventBuckets.physical,List.flatMap_assoc,List.flatMap_map,Function.comp_def] using perm)
 
-private def bumpsAt (r : MixedCompiledRow) : List (Interaction F) :=
+private def bumpsAt (r : MixedCompiledRow) : List (Interaction SP1Field) :=
   if r.bumpInput.raw = r.bumpInput.raw.normalize then []
   else MixedStateBalance.pair (r.bumpInput.raw,r.bumpInput.raw.normalize)
 
-private theorem tape_sum (rows : List MixedCompiledRow) (msg : Array F) :
+private theorem tape_sum (rows : List MixedCompiledRow) (msg : Array SP1Field) :
     balanceOf ((rows.filterMap MixedCompiledRow.ordinaryObservation?).flatMap ordinaryPair) msg +
       balanceOf (rows.flatMap bumpsAt) msg +
       balanceOf ((rows.flatMap ecallAt).map TypedInteraction.raw) msg =
@@ -149,7 +150,7 @@ generated projected core pays the chronological release chain on the canonical p
 theorem core_state_balanced (statement : CommitmentStatement) :
     let header := SP1StateBoundary.ofExecution (p := SP1Prime) source target statement
     let w := WriteGeneratedByteClients.supervisor run routed finish data hint header packets bank
-    let core := HostLocalCore.localWitness (hostWitness w)
+    let core := HostObserved.coreWitness w
     LogUpBalanced ((NativeShard.SpatialReads.cpuStateRows core).map TypedInteraction.raw) := by
   intro h w core msg
   let ins := rows.map MixedCompiledRow.bumpInput
@@ -159,7 +160,7 @@ theorem core_state_balanced (statement : CommitmentStatement) :
   have bump : balanceOf (((LocalCore.systemTable core 1).table.flatMap (fun cells => bumpPair (stateBumpRow core.data cells))).map TypedInteraction.raw) msg =
       balanceOf (rows.flatMap bumpsAt) msg := by
     rw [← List.flatMap_map,inputs.1,List.flatMap_append,List.map_append,balanceOf_append,bump_active]
-    have rest := disabled_padding (WitnessGeneration.demandPadding stateRows.length) StateBumpChip.paddingInputs
+    have rest := WitnessGeneration.balanceOf_padding (WitnessGeneration.demandPadding stateRows.length) StateBumpChip.paddingInputs
       (fun i => (bumpPair i).map TypedInteraction.raw) msg (disabled _ _)
     rw [← List.map_flatMap] at rest
     rw [rest,add_zero]
@@ -172,7 +173,7 @@ theorem core_state_balanced (statement : CommitmentStatement) :
   have halt : balanceOf (((LocalCore.systemTable core 2).table.flatMap (fun cells =>
       let r := haltRow core.data cells
       statePairInteractions r.is_real (HaltChip.statePulledMessage r,HaltChip.statePushedMessage r))).map TypedInteraction.raw) msg = 0 := by
-    let value (r : SP1Clean.HaltChip.Inputs F) := statePairInteractions r.is_real (HaltChip.statePulledMessage r,HaltChip.statePushedMessage r)
+    let value (r : SP1Clean.HaltChip.Inputs SP1Field) := statePairInteractions r.is_real (HaltChip.statePulledMessage r,HaltChip.statePushedMessage r)
     change balanceOf (((LocalCore.systemTable core 2).table.flatMap (fun c => value (haltRow core.data c))).map _) msg = 0
     rw [← List.flatMap_map,inputs.2.1,MixedHaltPadding.inputs]
     split
@@ -182,7 +183,7 @@ theorem core_state_balanced (statement : CommitmentStatement) :
   have system : balanceOf (((LocalCore.systemTable core 3).table.flatMap (fun cells => ecallPair (syscallInstrsRow core.data cells))).map TypedInteraction.raw) msg =
       balanceOf ((rows.flatMap ecallAt).map TypedInteraction.raw) msg := by
     rw [← List.flatMap_map,inputs.2.2,ecall_pairs,List.map_append,balanceOf_append]
-    have rest := disabled_padding (WitnessGeneration.demandPadding (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length)
+    have rest := WitnessGeneration.balanceOf_padding (WitnessGeneration.demandPadding (rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length)
       MixedSyscallTable.padding (fun i => (ecallPair i).map TypedInteraction.raw) msg (disabled _ _)
     rw [← List.map_flatMap] at rest
     rw [rest,add_zero]
@@ -208,12 +209,9 @@ end SP1Clean.Export.MixedCpuState
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Channels Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteObservationAssembly WriteSourceRegistry WriteProbe SnapshotMemoryEnsemble
-private abbrev F := ZMod SP1Prime
-private abbrev bus := (Channels.stateChannel (p := SP1Prime)).toRaw
-private abbrev last (ctx : InstalledAssembly.Context) := HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
 
 attribute [local irreducible] NativeShard.assembly OrderedGaps.assembly SpatialReads.assembly OrderedGaps.withSnapshots
-  ProgramCounterInstallation.compile CumulativeInstallation.compile fundedWitness install
+  CumulativeInstallation.compile fundedWitness install
 
 /-- The canonical 123-table compiler funds its public CPU State channel, before and
 after Byte regeneration, using the original observed and paid padded row count. -/
@@ -221,28 +219,28 @@ theorem compiled_cpu_state {ctx : InstalledAssembly.Context} {events : List Exec
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (bounds : ctx.limits.LE (.native SP1Prime)) {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some rows)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (block added : List (Table F)) (roles extraRows) :
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (block added : List (Table SP1Field)) (roles extraRows) :
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds
     let bank := originalObserverBank (ctx := ctx) execution bounds routed data hint packets prepared
-    let original := WriteGeneratedByteClients.supervisor run routed (last ctx) data hint ctx.header packets bank
-    let core := HostLocalCore.localWitness (hostWitness original)
+    let original := WriteGeneratedByteClients.supervisor run routed ctx.rebasedHintQueue data hint ctx.header packets bank
+    let core := HostObserved.coreWitness original
     let initial := fundedWitness (ctx := ctx) execution bounds routed data hint packets prepared
     let ordered := OrderedGaps.withSnapshots ctx run.1 routed data hint packets initial
     let spatial := install ctx ordered block added roles extraRows
     let event := ProgramCounterInstallation.compile (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events
     let full := CumulativeInstallation.compile (withEventCounter ctx) (dispatchSlot ctx) event ctx.limits.readBytes
-    CheckedLedger (full.interactionsWith bus) (cpuStateRows core).length ∧
-      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith bus) (cpuStateRows core).length := by
+    CheckedLedger (full.interactionsWith Channels.stateChannel.toRaw) (cpuStateRows core).length ∧
+      ∀ typed, CheckedLedger ((ByteFunding.replace ctx full typed).interactionsWith Channels.stateChannel.toRaw) (cpuStateRows core).length := by
   intro run bank original core initial ordered spatial event full
   have shape := compiled_cpu_state_geometry (ctx := ctx) execution bounds routed data hint packets prepared block added roles extraRows
   have capacity := compiled_cpu_state_capacity (ctx := ctx) execution bounds routed data hint packets prepared preset block added roles extraRows
   have size := (congrArg List.length shape.1).trans (List.length_map _)
   have small := size ▸ capacity.1
-  have signed := MixedCpuState.core_state_balanced run routed (last ctx) data hint packets bank ctx.commitments
+  have signed := MixedCpuState.core_state_balanced run routed ctx.rebasedHintQueue data hint packets bank ctx.commitments
   have pay := CheckedLedger.of_size_lt size (small.trans_lt (lt_trans (by decide : 6 * 2^21 + 4 < 2^25) pow25_lt_sp1Prime))
     (shape.1.symm ▸ signed)
   exact ⟨pay,fun typed => (shape.1.trans (shape.2 typed).symm) ▸ pay⟩

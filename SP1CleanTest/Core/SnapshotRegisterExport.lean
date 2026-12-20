@@ -1,8 +1,15 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
-import SP1Clean.Native.Operations.FinalRegisterValue
-import SP1Clean.Math.SP1Field
-import ToClean.Air.EnsembleCheck
+module
+
+meta import Clean.Air.WitnessGeneration.Validation
+meta import SP1Clean.Native.Operations.FinalRegisterValue
+meta import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
+meta import SP1CleanTest.Core.ComponentExport
+meta import ToClean.Air.EnsembleCheck
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Chips.SnapshotRegisterProvider
+public import SP1Clean.Native.Operations.FinalRegisterValue
+public import SP1Clean.Math.SP1Field
+public import ToClean.Air.EnsembleCheck
 
 /-! # Built-in export of source and target register authentication
 
@@ -12,26 +19,29 @@ ensemble checks unused fixed rows without introducing a padding row on the spars
 The nonzero local snapshot is independent of SP1's boot-only register initialization.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.SnapshotRegisterExport
 
 open Air.Flat Circuit SP1Clean SP1Clean.Semantics
 
-abbrev Fp := ZMod SP1Prime
 abbrev Requests := ProvableVector RegisterSnapshotRow 2
 
 /-- Nonzero values exercise every limb; architectural x0 still reads as zero. -/
-def snapshot : MemorySnapshot :=
+@[expose] def snapshot : MemorySnapshot :=
   ⟨Vector.ofFn (fun index => BitVec.ofNat 64 (index.val * 0x123456789abcdef)), ⟨[]⟩⟩
 
 /-- The production source table, with all 32 rows supplied by the fixed-column IR. -/
-def membership : Component Fp := snapshot.registerTable.component (by
+@[expose] def membership : Component SP1Field := snapshot.registerTable.component (by
   have padded := (snapshot.registerTable (p := SP1Prime)).height_lt_double
   rw [snapshot.registerTable_length] at padded
   norm_num [UInt64.size] at *
   omega)
 
 /-- The public boundary requests two complete zero-time Memory records. -/
-def verifier : Verifier.Program Fp Requests where
+@[expose] def verifier : Verifier.Program SP1Field Requests where
   Spec _ _ := True
   soundness := by intros; trivial
   main input := do
@@ -39,7 +49,7 @@ def verifier : Verifier.Program Fp Requests where
     Verifier.pull Channels.memoryChannel (SnapshotRegisterProvider.message input[1])
 
 /-- Sparse Memory rows remain separate from the complete fixed register inventory. -/
-def ensemble : Ensemble Fp Requests where
+@[expose] def ensemble : Ensemble SP1Field Requests where
   tables := [{
     circuit := SnapshotRegisterProvider.circuit snapshot
     Assumptions := (SnapshotRegisterProvider.circuit snapshot).Assumptions
@@ -73,7 +83,7 @@ def ensemble : Ensemble Fp Requests where
     simp [member]
 
 /-- Check complete raw constraints and both ledgers, retaining zero-count occurrences. -/
-def description : Air.Flat.EnsembleCheck ensemble where
+@[expose] def description : Air.Flat.EnsembleCheck ensemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
@@ -82,7 +92,7 @@ def description : Air.Flat.EnsembleCheck ensemble where
       SnapshotRegisterProvider.main, circuit_norm]
 
 /-- No sparse consumer is installed when no Memory record is requested. -/
-def emptyEnsemble : Ensemble Fp unit where
+@[expose] def emptyEnsemble : Ensemble SP1Field unit where
   tables := [membership]
   unique_names := by simp
   channels := [snapshot.registerTable.channel.toRaw]
@@ -94,26 +104,26 @@ def emptyEnsemble : Ensemble Fp unit where
     exact List.Subset.refl _
   verifier_channels := by simp [Verifier.Program.channels, circuit_norm]
 
-def emptyDescription : Air.Flat.EnsembleCheck emptyEnsemble where
+@[expose] def emptyDescription : Air.Flat.EnsembleCheck emptyEnsemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
     simp [emptyEnsemble, membership, Component.lookups_eq, Component.rowOperations,
       StaticTable.component, StaticTable.provider, circuit_norm]
 
-def generate (requests : Requests Fp) : Except String (EnsembleWitness ensemble) :=
+@[expose] def generate (requests : Requests SP1Field) : Except String (EnsembleWitness ensemble) :=
   WitnessGeneration.generate ensemble 128 requests () |>.mapError toString
 
-def generateEmpty : Except String (EnsembleWitness emptyEnsemble) :=
+@[expose] def generateEmpty : Except String (EnsembleWitness emptyEnsemble) :=
   WitnessGeneration.generate emptyEnsemble 1 () () |>.mapError toString
 
-def rustExports : List (String × Except String String) :=
+@[expose] def rustExports : List (String × Except String String) :=
   [("snapshot_registers.rs", Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture ensemble) 128),
    ("snapshot_registers_empty.rs",
      Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture emptyEnsemble) 1)]
 
 /-- All indices, one repeated demand, and independently forged indices and limbs. -/
-def cases : List (String × Requests Fp × Bool) :=
+@[expose] def cases : List (String × Requests SP1Field × Bool) :=
   (List.range 32).map (fun index =>
     (s!"register-{index}",
       #v[snapshot.registerRow (BitVec.ofNat 5 index), snapshot.registerRow 31], true)) ++
@@ -147,18 +157,18 @@ namespace Target
 abbrev Requests := ProvableVector Channels.MemoryMsg 2
 
 /-- The target has its own fixed channel, independent of source membership. -/
-def membership : Component Fp := (FinalRegisterValue.membership snapshot).component
+@[expose] def membership : Component SP1Field := (FinalRegisterValue.membership snapshot).component
       (FinalRegisterValue.membership_height_lt_uint64 snapshot)
 
 /-- Public final receipts retain both clock limbs and all address/value limbs. -/
-def verifier : Verifier.Program Fp Requests where
+@[expose] def verifier : Verifier.Program SP1Field Requests where
   Spec _ _ := True
   soundness := by intros; trivial
   main input := do
     Verifier.push (FinalMemoryValue.channel false) input[0]
     Verifier.push (FinalMemoryValue.channel false) input[1]
 
-def ensemble : Ensemble Fp Requests where
+@[expose] def ensemble : Ensemble SP1Field Requests where
   tables := [{
     circuit := FinalRegisterValue.circuit snapshot
     Assumptions := (FinalRegisterValue.circuit snapshot).Assumptions
@@ -198,7 +208,7 @@ def ensemble : Ensemble Fp Requests where
       circuit_norm] at member
     simp [member]
 
-def description : Air.Flat.EnsembleCheck ensemble where
+@[expose] def description : Air.Flat.EnsembleCheck ensemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
@@ -206,7 +216,7 @@ def description : Air.Flat.EnsembleCheck ensemble where
       StaticTable.component, StaticTable.provider, FinalRegisterValue.circuit,
       FinalRegisterValue.main, circuit_norm]
 
-def emptyEnsemble : Ensemble Fp unit where
+@[expose] def emptyEnsemble : Ensemble SP1Field unit where
   tables := [membership]
   unique_names := by simp
   channels := [(FinalRegisterValue.membership snapshot).channel.toRaw]
@@ -218,30 +228,30 @@ def emptyEnsemble : Ensemble Fp unit where
     exact List.Subset.refl _
   verifier_channels := by simp [Verifier.Program.channels, circuit_norm]
 
-def emptyDescription : Air.Flat.EnsembleCheck emptyEnsemble where
+@[expose] def emptyDescription : Air.Flat.EnsembleCheck emptyEnsemble where
   lookups := []
   lookups_unique := by simp
   lookups_complete := by
     simp [emptyEnsemble, membership, Component.lookups_eq, Component.rowOperations,
       StaticTable.component, StaticTable.provider, circuit_norm]
 
-def generate (requests : Requests Fp) : Except String (EnsembleWitness ensemble) :=
+@[expose] def generate (requests : Requests SP1Field) : Except String (EnsembleWitness ensemble) :=
   WitnessGeneration.generate ensemble 128 requests () |>.mapError toString
 
-def generateEmpty : Except String (EnsembleWitness emptyEnsemble) :=
+@[expose] def generateEmpty : Except String (EnsembleWitness emptyEnsemble) :=
   WitnessGeneration.generate emptyEnsemble 1 () () |>.mapError toString
 
-def rustExports : List (String × Except String String) :=
+@[expose] def rustExports : List (String × Except String String) :=
   [("target_registers.rs", Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture ensemble) 128),
    ("target_registers_empty.rs",
      Backends.Plonky3.Print.ensembleToRust (ComponentExport.fixture emptyEnsemble) 1)]
 
-def record (index clock : Nat) : Channels.MemoryMsg Fp :=
+@[expose] def record (index clock : Nat) : Channels.MemoryMsg SP1Field :=
   { SnapshotRegisterProvider.message (snapshot.registerRow (BitVec.ofNat 5 index)) with
     clk_high := (clock / 2 ^ 24 : Nat), clk_low := (clock % 2 ^ 24 : Nat) }
 
 /-- Cover every index, repeated full receipts, forged values/indices and malformed addresses. -/
-def cases : List (String × Requests Fp × Bool) :=
+@[expose] def cases : List (String × Requests SP1Field × Bool) :=
   let last := record 31 (2 * 2 ^ 24 + 31)
   let row := record 5 (2 ^ 24 + 5)
   (List.range 32).map (fun index =>

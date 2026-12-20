@@ -18,10 +18,10 @@ namespace SP1Clean.BoundaryPayload
 open Circuit
 
 /-- Unpadded removals issued by a list of real physical receipts. -/
-def removed (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.consumed)).sum
+@[expose] def removed (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.consumed)).sum
 
 /-- Unpadded additions issued by a list of real physical receipts. -/
-def added (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.produced)).sum
+@[expose] def added (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.produced)).sum
 
 private def earlier (t : ℕ) (xs : List Receipt) : ℤ := (xs.map (Contribution.beforeCut t)).sum
 

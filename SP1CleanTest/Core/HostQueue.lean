@@ -1,6 +1,10 @@
-import SP1Clean.Semantics.Host.HostQueue
-import SP1Clean.Semantics.Host.BankReplay
-import SP1Clean.Math.SP1Field
+module
+
+meta import SP1Clean.Semantics.Host.BankReplay
+meta import SP1Clean.Semantics.Host.HostQueue
+public import SP1Clean.Semantics.Host.HostQueue
+public import SP1Clean.Semantics.Host.BankReplay
+public import SP1Clean.Math.SP1Field
 
 /-! # Stateful queue compilation regressions
 
@@ -8,6 +12,8 @@ Actual host dispatch drives the queue compiler through guest prepends, request-b
 responses, observations, and padded hint reads. These tests check changing lengths and complete
 bytes; they do not claim the queue inventory is already authenticated by the mixed AIR.
 -/
+
+public section
 
 namespace SP1CleanTest.Core.HostQueue
 
@@ -21,21 +27,21 @@ private def context (kind : SyscallKind) (arg1 arg2 length : BitVec 64) : HostRe
     if index = 11 then some arg2 else if index = 12 then some length else none
   byte address := some (if address = 65536 then 9 else if address = 65537 then 8 else 0)
 
-private structure State where
+structure State where
   host : HostState
   store : HintQueue.Store
   head : ℕ
   lengths : List (BitVec 64) := []
   writes : List Bytes := []
 
-private def initial : State :=
+def initial : State :=
   let host : HostState := { io.hints := [[1, 2, 3]], replies := [⟨⟨15, [9, 8]⟩, [[], [7]]⟩] }
   let (store, head) := HintQueue.ofList host.io.hints
   ⟨host, store, head, [], []⟩
 
-private abbrev Call := SyscallKind × BitVec 64 × BitVec 64 × BitVec 64
+abbrev Call := SyscallKind × BitVec 64 × BitVec 64 × BitVec 64
 
-private def step (state : State) (call : Call) : Option State := do
+def step (state : State) (call : Call) : Option State := do
   let execution ← state.host.run policy (context call.1 call.2.1 call.2.2.1 call.2.2.2)
   let update := state.host.hintUpdate execution.kind execution.effect.state
   let (store, head) ← update.apply? state.store state.head
@@ -43,7 +49,7 @@ private def step (state : State) (call : Call) : Option State := do
     if execution.kind = .hintLength then state.lengths ++ [execution.result] else state.lengths,
     state.writes ++ execution.effect.write.toList.map (·.bytes)⟩
 
-private def calls : List Call :=
+def calls : List Call :=
   [(.hintLength, 0, 0, 0), (.write, 14, 65536, 2), (.hintLength, 0, 0, 0),
    (.enterUnconstrained, 0, 0, 0), (.commit, 0, 4, 0), (.commitDeferred, 1, 5, 0),
    (.verifyProof, 65536, 65536, 0), (.hintRead, 65536, 2, 0), (.write, 15, 65536, 2),
@@ -51,9 +57,9 @@ private def calls : List Call :=
    (.hintRead, 65536, 1, 0), (.hintLength, 0, 0, 0), (.hintRead, 65536, 3, 0),
    (.hintLength, 0, 0, 0), (.halt, 0, 0, 0)]
 
-private def finalState : Option State := calls.foldlM step initial
+def finalState : Option State := calls.foldlM step initial
 
-private structure Summary where
+structure Summary where
   lengths : List (BitVec 64)
   writes : List Bytes
   nodes : ℕ
@@ -66,7 +72,7 @@ private structure Summary where
   exitCode : Option (BitVec 32)
 deriving DecidableEq
 
-private def summary (state : State) : Summary :=
+def summary (state : State) : Summary :=
   ⟨state.lengths, state.writes, state.store.size, HintQueue.decode? state.store state.head,
     state.host.io.hints, state.host.committed[0], state.host.deferred[1],
     state.host.requests.length, state.host.replies.length, state.host.exitCode⟩

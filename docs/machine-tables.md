@@ -14,12 +14,15 @@ in the standalone Lake package. It uses Lean dependencies only. It does not impo
 SP1, Sail, the Circom adapter or the Rust comparison suite.
 
 ```sh
-cd backends/arklib
-lake build --wfail CleanArkLibTest.Counter CleanArkLibTest.Memory
+(cd backends/arklib && lake build --wfail --iofail CleanArkLibTest.Counter CleanArkLibTest.Memory)
 ```
 
-For the deterministic statement alone, build `CleanArkLib.Counter`. On a shared
-machine, run the [bounded wrapper](contributing.md#choose-a-validation-run) from the root.
+On a shared machine, run the [bounded wrapper](contributing.md#choose-a-validation-run)
+from the root. To use the counter in a Lean module, import `CleanArkLib.Counter` for
+the deterministic statement or `CleanArkLib.CommittedCounter` for the opening game.
+Both expose the Clean example as `Air.Flat.CounterExample`. For trace cuts, import
+`ToClean.PolyFun.Trace` directly. The counter and memory proofs use that module
+internally.
 
 ## Clean and the compiler
 
@@ -52,17 +55,18 @@ directions when a client only needs the public specification.
 
 [TableSystem](../backends/arklib/CleanArkLib/Table.lean) uses polynomial row and fixed-cell
 equations, finite lookup membership, physical shape checks and exact signed channel
-balance. The witness is the list of row arrays. In the [machine adapter](../backends/arklib/CleanArkLib/Machine.lean)
-three distinctions matter.
+balance. The witness is the list of row arrays. The [machine adapter](../backends/arklib/CleanArkLib/Machine.lean)
+exposes the following theorems in the `CleanArkLib.TableSystem` namespace.
 
 * `compiled_satisfies` preserves the compiler's actual arrays, with their original order.
 * `exists_satisfies_iff_statement` fixes the height vector in both directions.
 * `language_iff` quantifies over heights. A general machine can have padding or several
-  tables per event. [Counter.language_iff](../backends/arklib/CleanArkLib/Counter.lean)
+  tables per event. [`CleanArkLib.Counter.language_iff`](../backends/arklib/CleanArkLib/Counter.lean)
   proves the stronger equivalence at a public height of exactly one row per event.
 
-[BootTables.shard_iff](../backends/arklib/BootTables/Packed.lean) uses the same theorem for the
-installed SP1 shard. It recovers a canonical header and a release execution. The fixed
+[`SP1Clean.Export.BootTables.shard_iff`](../backends/arklib/BootTables/Packed.lean)
+applies `CleanArkLib.TableSystem.language_iff` to the installed SP1 shard.
+It recovers a canonical header and a release execution. The fixed
 context includes the two complete endpoints. The [ELF relation](../backends/arklib/BootTables.lean)
 removes both from setup. Its proof uses the decoded endpoints to show why every
 accepting assignment represents a real execution.
@@ -88,8 +92,10 @@ recover which sequence a particular witness describes?
    for arbitrary cells. `trace_iff` proves both directions for **each sequence**
    recovered by `extract`, including traces with identical public headers.
 
-The [executable cases](../backends/arklib/CleanArkLibTest/Memory.lean) construct
-both sequences. They also submit rows directly, bypassing compilation. Reordering
+The memory example uses `CleanArkLib.TableSystem.Slots.language_iff` with a fixed
+capacity vector. Import `CleanArkLib.Memory` for the proofs. The
+[executable cases](../backends/arklib/CleanArkLibTest/Memory.lean) also use `meta import CleanArkLib.Memory` to run `#guard` checks in module mode.
+They construct both sequences and submit rows directly, bypassing compilation. Reordering
 intact rows preserves the recovered trace. A stale read can satisfy its local
 equation and still fail because its incoming memory disagrees with the preceding
 write. A hole in the occupancy mask fails even when compaction would produce
@@ -141,8 +147,9 @@ python3 scripts/run_bounded.py --expect "0 failed" run .lake/build/bin/sp1Checks
 ```
 
 [BootPublic.lean](../SP1CleanTest/Alignment/Core/BootPublic.lean) connects this
-file to the ArkLib interface. `installation` opens the same public program for
-both branches. `assignment_iff` is the proof to inspect if you change one of
+file to the ArkLib interface. Its theorems live in `SP1CleanTest.Core.BootElf`.
+`installation` opens the same public program for both branches.
+`assignment_iff` is the proof to inspect if you change one of
 the fields. It applies even when the executable checker rejects the assignment.
 
 The case checks the public layout bounds, runs the executable checker for
@@ -160,12 +167,13 @@ start marker needs its own position.
 
 1. [`ExecutionPath`](../SP1Clean/Semantics/Execution/ExecutionPath.lean) is a PolyFun trace.
    Each direction carries a valid ordinary instruction or syscall and its successor state.
-   [Trace.split](../ToClean/PolyFun/Trace.lean) cuts a trace at any event count,
+   [`PFunctor.DynSystem.Labeled.Trace.split`](../ToClean/PolyFun/Trace.lean) cuts a trace at any event count,
    preserving the full intermediate state.
    [`ElfBootClaim.Executes`](../SP1Clean/FormalModel/ElfBootClaim.lean) fixes the
    file, hint suffix and observations. The program comes from loading the file.
-2. [`realizes`](../SP1Clean/Export/NativeShardRealization.lean) gives the
-   installed Clean assembly a checked compiler and the reverse implication from
+2. Import `SP1Clean.Export` and open `SP1Clean.Export.NativeShard.SpatialReads.Payload`.
+   [`realizes`](../SP1Clean/Export/NativeShardRealization.lean) gives the installed
+   Clean assembly a checked compiler and the reverse implication from
    arbitrary accepting tables. `formalEnsemble` projects the resulting Clean
    specification. `checkExecution_sound` recovers the release execution on the
    exact submitted tape even for rows supplied independently of the compiler.
@@ -211,10 +219,12 @@ start marker needs its own position.
    [polynomial parameters](../backends/arklib/BootTables/Parameters.lean) with
    the verifier. The edited memory pulls use the same opening as both
    memory providers.
-7. [`BootTables.Public`](../backends/arklib/BootTables.lean) is the ELF interface.
+7. Import [`BootTables`](../backends/arklib/BootTables.lean) from the root package
+   for the ELF interface in `SP1Clean.Export.BootTables.Public`.
    `checkAssignment_iff` includes the preset and layout guards. `check_iff`
-   applies after the loader and those public checks have succeeded. `extract.preserves` recovers the execution for the
-   submitted suffix. `elf_executes_iff` gives both directions at the release
+   applies after the loader and those public checks have succeeded. For a policy
+   `layout`, `(extract layout).preserves` recovers the execution for the submitted
+   suffix. `elf_executes_iff` gives both directions at the release
    layout, including loader failure. `release_iff` proves that changing the
    installation preserves acceptance of **every** field vector.
 

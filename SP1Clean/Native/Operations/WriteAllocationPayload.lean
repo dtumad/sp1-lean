@@ -1,8 +1,11 @@
 module
 
 public import SP1Clean.FormalModel.Contracts.WriteAllocationWords
-import SP1Clean.Native.Operations.WordRangeCheck
+public import SP1Clean.Math.Word
+public import Clean.Gadgets.Bits
+import Clean.Utils.Tactics
 public import Clean.Gadgets.Boolean
+public import Clean.Circuit.Loops
 import Mathlib.Tactic.IntervalCases
 
 /-! # Exact occupied prefix, zero padding and byte validity for a fresh hint word

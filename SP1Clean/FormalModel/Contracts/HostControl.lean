@@ -53,7 +53,7 @@ abbrev Inputs := HostCallChip.Message
 /-- ENTER clears x5. VERIFY retains the syscall code in x5. -/
 @[expose] def resultWord {p : ℕ} (kind : Kind) : Word (ZMod p) :=
   match kind with
-  | .enter => 0
+  | .enter => #v[0, 0, 0, 0]
   | .verify => codeWord .verify
 
 /-- No-effect calls leave both arguments unrestricted. -/

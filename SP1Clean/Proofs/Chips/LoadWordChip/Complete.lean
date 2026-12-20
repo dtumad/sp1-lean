@@ -127,22 +127,22 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     rw [loadWordSelected, loadWordSelectedHigh]; split <;> rfl
   -- the two address branches, as one disjunction over the offset bit and the selected limbs
   have hsel : (((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 0
-        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[0] = (wordOfNat (p := p) e.prevMem)[0]
-        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[1] = (wordOfNat (p := p) e.prevMem)[1])
+        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[0] = (Word.ofNat (p := p) e.prevMem)[0]
+        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[1] = (Word.ofNat (p := p) e.prevMem)[1])
       ∨ (((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 1
-        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[0] = (wordOfNat (p := p) e.prevMem)[2]
+        ∧ (loadWordSelected (p := p) e.prevMem e.addr)[0] = (Word.ofNat (p := p) e.prevMem)[2]
         ∧ (loadWordSelected (p := p) e.prevMem e.addr)[1]
-            = (wordOfNat (p := p) e.prevMem)[3]) := by
+            = (Word.ofNat (p := p) e.prevMem)[3]) := by
     by_cases hlow : e.addr % 8 < 4
     · refine Or.inl ⟨?_, ?_, ?_⟩
       · rw [loadWordOffsetBit, Nat.div_eq_of_lt hlow, Nat.cast_zero]
-      · rw [loadWordSelected, ite_eq_left hlow, wordOfNat_zero]; rfl
-      · rw [loadWordSelected, ite_eq_left hlow, wordOfNat_one]; rfl
+      · rw [loadWordSelected, ite_eq_left hlow, Word.ofNat_limb0]; rfl
+      · rw [loadWordSelected, ite_eq_left hlow, Word.ofNat_limb1]; rfl
     · refine Or.inr ⟨?_, ?_, ?_⟩
       · rw [loadWordOffsetBit, show e.addr % 8 / 4 = 1 from by omega, Nat.cast_one]
-      · rw [loadWordSelected, ite_eq_right hlow, wordOfNat_two]; rfl
-      · rw [loadWordSelected, ite_eq_right hlow, wordOfNat_three]; rfl
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, wordOfNat_isU64 _, ?_, ?_, ?_,
+      · rw [loadWordSelected, ite_eq_right hlow, Word.ofNat_limb2]; rfl
+      · rw [loadWordSelected, ite_eq_right hlow, Word.ofNat_limb3]; rfl
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, Word.isU64_ofNat _, ?_, ?_, ?_,
     iTypeReaderCols_op_a_0_eq_zero hi.opA_ne_zero, ⟨?_, ?_, ?_, ?_⟩, ?_, ⟨?_, ?_⟩,
     cpuState_spec e.clk e.pc hi.clk_mod _ _ _,
     memoryAccess_spec hi.clk_mod h.clk_lt h.prevTsMem_lt,
@@ -169,31 +169,31 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormed) (halign 
     · rw [zero_add]
   -- the four offset-selection gates: an equality in the selected branch, a zero factor in the other
   · rcases hsel with ⟨ho, hs0, -⟩ | ⟨ho, -, -⟩
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (wordOfNat (p := p) e.prevMem)[0])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (Word.ofNat (p := p) e.prevMem)[0])
         * (((loadWordOffsetBit e.addr : ℕ) : ZMod p) - 1) = 0
       rw [hs0, sub_self, zero_mul]
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (wordOfNat (p := p) e.prevMem)[0])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (Word.ofNat (p := p) e.prevMem)[0])
         * (((loadWordOffsetBit e.addr : ℕ) : ZMod p) - 1) = 0
       rw [ho, sub_self, mul_zero]
   · rcases hsel with ⟨ho, -, hs1⟩ | ⟨ho, -, -⟩
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (wordOfNat (p := p) e.prevMem)[1])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (Word.ofNat (p := p) e.prevMem)[1])
         * (((loadWordOffsetBit e.addr : ℕ) : ZMod p) - 1) = 0
       rw [hs1, sub_self, zero_mul]
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (wordOfNat (p := p) e.prevMem)[1])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (Word.ofNat (p := p) e.prevMem)[1])
         * (((loadWordOffsetBit e.addr : ℕ) : ZMod p) - 1) = 0
       rw [ho, sub_self, mul_zero]
   · rcases hsel with ⟨ho, -, -⟩ | ⟨-, hs0, -⟩
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (wordOfNat (p := p) e.prevMem)[2])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (Word.ofNat (p := p) e.prevMem)[2])
         * ((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 0
       rw [ho, mul_zero]
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (wordOfNat (p := p) e.prevMem)[2])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[0] - (Word.ofNat (p := p) e.prevMem)[2])
         * ((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 0
       rw [hs0, sub_self, zero_mul]
   · rcases hsel with ⟨ho, -, -⟩ | ⟨-, -, hs1⟩
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (wordOfNat (p := p) e.prevMem)[3])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (Word.ofNat (p := p) e.prevMem)[3])
         * ((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 0
       rw [ho, mul_zero]
-    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (wordOfNat (p := p) e.prevMem)[3])
+    · show ((loadWordSelected (p := p) e.prevMem e.addr)[1] - (Word.ofNat (p := p) e.prevMem)[3])
         * ((loadWordOffsetBit e.addr : ℕ) : ZMod p) = 0
       rw [hs1, sub_self, zero_mul]
   -- LWU zero-extends: the sign bit is built as `0` unless the row is an `LW`

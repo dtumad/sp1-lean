@@ -1,8 +1,13 @@
-import SP1Clean.Soundness.InstructionWritePolicy
-import SP1Clean.Soundness.HostHintReadTrajectory
+module
+
+public import SP1Clean.Soundness.InstructionWritePolicy
+public import SP1Clean.Soundness.HostHintReadTrajectory
 import SP1Clean.Soundness.HostLocalCoreRom
 import SP1Clean.Soundness.CoreInstructionExecution
 import SP1Clean.Soundness.LocalCoreWordRanges
+import SP1Clean.Soundness.FetchDiscriminant
+import SP1Clean.Soundness.HostHintReadLocalPermissions
+import SP1Clean.Soundness.HostQueueCurrent
 
 /-! # Ordinary execution on the complete instruction and hint carrier
 
@@ -11,6 +16,10 @@ added RAM rows at its clock. Byte and Program guarantees supply the registered c
 and the extended permission ledger protects ROM. The resulting step/frame facts use the same
 paired Sail/host replay as the hint handlers, with all instruction cases internal to the registry.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -175,7 +184,6 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
       Semantics.SailConfigured current.sail := by
   have contracts := supportedChip_groundingContracts row.chip evidence.static.registered
   have guard := contracts.routingLocal witness.data row rfl evidence.static.constraints evidence.real _ evidence.decoded
-  have migrated : (row.toChipRow witness.data).kind.advance.isSome = true := contracts.migrated
   have memory := row.memoryChannelGuarantees_of_pullCurrency witness.data
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.1⟩)
   have inputs : DecodedRowOpenSoundnessInputs row witness.data :=
@@ -191,7 +199,7 @@ theorem GroundingCarrier.instruction_step_effect (valid : image.Valid)
   rw [sameState] at pc rom configured
   change current.sail.regs.get? LeanRV64D.Register.PC =
     some (StateMsg.pcBits (row.ordinaryRowFacts witness.data).statePull) at pc
-  obtain ⟨next, _, effect⟩ := wiring.advance_at (ChipKind.advancePayload_of_migrated migrated)
+  obtain ⟨next, _, effect⟩ := wiring.advance_at (kind := row.chip.kind)
     evidence.real (evidence.static.chipSpec inputs) evidence.decoded ready before time pc rom configured
     (fun mp hmp => ⟨(currency mp hmp).1, (currency mp hmp).2.2⟩)
   have atPc : current.sail.regs.get? LeanRV64D.Register.PC =

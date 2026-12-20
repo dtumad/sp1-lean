@@ -1,8 +1,12 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationTerminal
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationTerminal
 import SP1Clean.FormalModel.ShardNextPC
 import SP1Clean.Proofs.Completeness.InstructionSuccessor
 
 /-! # Matching the last routed receipt to the semantic successor -/
+
+public section
 
 namespace SP1Clean.TraceGen
 open Semantics Machine FormalModel.Shard LeanRV64D

@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.CoreExecutionRow
-import SP1Clean.Soundness.RefreshWiring
+public import SP1Clean.Soundness.RefreshWiring
 
 /-! # Memory alignment and refresh elimination independent of source policy
 
@@ -8,6 +10,10 @@ mixed read times. Refresh elimination consumes a proved frontier equation and st
 chronology, retaining each row, read time, pushed record, and final value/location. Boot and local
 assemblies derive these inputs from their own physical ledgers.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.NativeCore
 
@@ -48,7 +54,7 @@ theorem rowAggregates_of_permutation {left right : List (RowFacts p)}
       exact congrArg (· + pullsAt rs loc) (Multiset.coe_eq_coe.mpr (aligned.pulls.filter _))
 
 /-- Pair the aligned row's pulls with its pushes. `RowOKCore.touches` guarantees no truncation. -/
-def rowTouches (row : RowFacts p) : List (Touch p) := row.memPulls.zip row.memPushes
+@[expose] def rowTouches (row : RowFacts p) : List (Touch p) := row.memPulls.zip row.memPushes
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 theorem rowTouches_projections (initialClock : ℕ) (row : RowFacts p)

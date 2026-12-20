@@ -1,4 +1,6 @@
-import SP1Clean.Export.BoundaryPayloadSuffixRows
+module
+
+public import SP1Clean.Export.BoundaryPayloadSuffixRows
 
 /-! # Six exact raw ledgers of the signed payload tables
 
@@ -7,19 +9,22 @@ zero gates. Only the two authenticated source ledgers have additional publishers
 outside these five tables.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat BoundaryPayload Classical
-private abbrev F := ZMod SP1Prime
 
 /-- Select a single installed channel from the actual ordered interactions. -/
-noncomputable def SuffixRows.ledger (rs : SuffixRows) (initial final : ℕ) (ch : RawChannel F) :=
+@[expose] noncomputable def SuffixRows.ledger (rs : SuffixRows) (initial final : ℕ) (ch : RawChannel SP1Field) :=
   (rs.interactions initial final).filter (fun i => i.channel = ch)
 
 private inductive Port where
   | ram | header | contribution | prefix | summary | cut
   deriving DecidableEq
 
-private def Port.raw : Port → RawChannel F
+private def Port.raw : Port → RawChannel SP1Field
   | .ram => ramChannel.toRaw
   | .header => headerChannel.toRaw
   | .contribution => contributionChannel.toRaw
@@ -42,11 +47,11 @@ private theorem prefix_raw : (prefixChannel (p := SP1Prime)).toRaw = Port.prefix
 private theorem summary_raw : (summaryChannel (p := SP1Prime)).toRaw = Port.summary.raw := rfl
 private theorem cut_raw : (cutChannel (p := SP1Prime)).toRaw = Port.cut.raw := rfl
 
-private theorem pulledIf_channel {M} [ProvableType M] (ch : Channel F M) (x : M F) (g : F) :
+private theorem pulledIf_channel {M} [ProvableType M] (ch : Channel SP1Field M) (x : M SP1Field) (g : SP1Field) :
     (ch.pulledIfValue g x).channel = ch.toRaw := rfl
-private theorem pushedIf_channel {M} [ProvableType M] (ch : Channel F M) (x : M F) (g : F) :
+private theorem pushedIf_channel {M} [ProvableType M] (ch : Channel SP1Field M) (x : M SP1Field) (g : SP1Field) :
     (ch.pushedIfValue g x).channel = ch.toRaw := rfl
-private theorem pulled_channel {M} [ProvableType M] (ch : Channel F M) (x : M F) :
+private theorem pulled_channel {M} [ProvableType M] (ch : Channel SP1Field M) (x : M SP1Field) :
     (ch.pulledValue x).channel = ch.toRaw := rfl
 
 private theorem empty_rows {R M : Type*} (rows : List R) : rows.flatMap (fun _ => ([] : List M)) = [] := by simp

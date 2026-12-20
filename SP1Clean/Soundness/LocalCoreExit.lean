@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.LocalCoreRows
+module
+
+public import SP1Clean.Soundness.LocalCoreRows
 import SP1Clean.Soundness.ExitAccounting
 import ToClean.Air.UnitBalance
 
@@ -9,6 +11,10 @@ consumes the public code once. Disabled interactions remain in the original coun
 generic unit-balance theorem then identifies every active emission with that code. A legacy
 padding row still emits zero, so this value alone does not authenticate terminal status.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.LocalCore
 
@@ -77,7 +83,7 @@ private theorem prefix_silent (witness : EnsembleWitness (ensemble (p := p) imag
     contradiction
 
 /-- Every physical Exit producer, retaining both gates of each legacy HALT row. -/
-noncomputable def exitProducers (witness : EnsembleWitness (ensemble (p := p) image source)) :
+@[expose] noncomputable def exitProducers (witness : EnsembleWitness (ensemble (p := p) image source)) :
     List (ZMod p × ExitMsg (ZMod p)) :=
   (systemTable witness 2).table.flatMap (fun physical =>
     let row := haltRow witness.data physical
@@ -124,6 +130,7 @@ theorem exit_interactions (witness : EnsembleWitness (ensemble (p := p) image so
     exitProducers, List.map_append, List.map_flatMap, List.map_cons, List.map_nil,
     List.map_map, Function.comp_def, ← List.map_eq_flatMap]
 
+omit [Fact (2 ^ 24 < p)] in
 private theorem legacy_binary {Row : Type*} (rows : List Row)
     (gate : Row → ZMod p) (message : Row → ExitMsg (ZMod p))
     (binary : ∀ row ∈ rows, gate row = 0 ∨ gate row = 1) :

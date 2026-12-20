@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Execution.ProgramCommitment
 public import SP1Clean.Semantics.Transition.MicroTime
-public import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Semantics.ISA.ProgramProjection
 
 /-! # Execution truth — conclusions of global grounding
 

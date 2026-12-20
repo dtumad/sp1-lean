@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+import SP1Clean.Alignment.Chips.AddChip.Contracts
 
 /-! # Add instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -19,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Add's chip-specific residue for the common R-type grounding constructor. -/
 theorem addChip_rtypeGroundingData :
     RTypeChipGroundingData (addChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addChip_rtypeMemoryInteractionShape
   viewClockBounds := addChip_viewClockBounds
   timestampBounds := addChip_activeTimestampBounds

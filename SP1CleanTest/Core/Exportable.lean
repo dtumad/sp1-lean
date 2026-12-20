@@ -1,7 +1,37 @@
-import SP1Clean.Math.SP1Field
+module
+
+meta import Clean.Circuit.Theorems
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Math.SP1Field
+meta import SP1Clean.Proofs.Chips.AddChip.Formal
+meta import SP1Clean.Proofs.Chips.AddiChip.Formal
+meta import SP1Clean.Proofs.Chips.AddwChip.Formal
+meta import SP1Clean.Proofs.Chips.AluX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+meta import SP1Clean.Proofs.Chips.BranchChip.Formal
+meta import SP1Clean.Proofs.Chips.DivRemChip.Formal
+meta import SP1Clean.Proofs.Chips.JalChip.Formal
+meta import SP1Clean.Proofs.Chips.JalrChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadByteChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadWordChip.Formal
+meta import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+meta import SP1Clean.Proofs.Chips.LtChip.Formal
+meta import SP1Clean.Proofs.Chips.MulChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
+meta import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreDoubleChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreHalfChip.Formal
+meta import SP1Clean.Proofs.Chips.StoreWordChip.Formal
+meta import SP1Clean.Proofs.Chips.SubChip.Formal
+meta import SP1Clean.Proofs.Chips.SubwChip.Formal
+meta import SP1Clean.Proofs.Chips.UTypeChip.Formal
+public import SP1Clean.Math.SP1Field
 import SP1Clean.Proofs.Chips.AddChip.Formal
-import Clean.Circuit.Theorems
-import Clean.Circuit.Subcircuit
+public import Clean.Circuit.Theorems
+public import Clean.Circuit.Subcircuit
 import SP1Clean.Proofs.Chips.AddiChip.Formal
 import SP1Clean.Proofs.Chips.AddwChip.Formal
 import SP1Clean.Proofs.Chips.AluX0Chip.Formal
@@ -28,7 +58,7 @@ import SP1Clean.Proofs.Chips.StoreWordChip.Formal
 import SP1Clean.Proofs.Chips.SubChip.Formal
 import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Proofs.Chips.UTypeChip.Formal
-import Clean.Circuit.WitnessExport
+public import Clean.Circuit.WitnessExport
 
 /-! # Witness-generator exportability
 
@@ -52,6 +82,10 @@ of them at once.
 
 These are `#eval`-backed commands rather than proofs, so they contribute no axioms — but they do run
 compiled code, which is why they live in the test library. -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.ExportableTests
 
@@ -144,7 +178,7 @@ not own a second spelling of the production characteristic. -/
 -- Exportability alone cannot detect duplicated expression trees. Serialize every actual DivRem
 -- witness payload so a lost operand binding cannot silently restore the large expression trees.
 #eval show IO Unit from do
-  let input := ProvableType.varFromOffset (F := ZMod SP1Prime) DivRemChip.Inputs 0
+  let input := Clean.varFromOffset (F := ZMod SP1Prime) DivRemChip.Inputs 0
   let ops := ((DivRemChip.populateRow input).operations (ProvableType.size DivRemChip.Inputs)).toFlat
   let mut blocks := 0
   for op in ops do

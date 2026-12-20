@@ -1,4 +1,6 @@
-import SP1Clean.Soundness.TypedState
+module
+
+public import SP1Clean.Soundness.TypedState
 import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.EnsembleChannels
 
@@ -18,6 +20,10 @@ These specializations serve the legacy two-contributor ensemble. They can disapp
 remaining capstone consumers adopt the native host/Exit boundary and retire the separate Halt table.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -27,7 +33,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- Evaluation commutes with the single-cell exit-code projection. -/
-theorem eval_exitCodeMessage (env : Environment (ZMod p))
+private theorem eval_exitCodeMessage (env : Environment (ZMod p))
     (input : Var SP1PublicIO (ZMod p)) :
     Eval.eval env (⟨input.exit_code⟩ : ExitMsg (Expression (ZMod p))) =
       (⟨(Eval.eval env input).exit_code⟩ : ExitMsg (ZMod p)) := by
@@ -42,7 +48,7 @@ theorem stateVerifier_exitInteractions
         (⟨input.exit_code⟩ : ExitMsg (ZMod p))] := by
   have inputEval : Eval.eval (Environment.fromInput input data)
       (varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)) = input :=
-    ProvableType.eval_fromInput_varFromOffset_zero input data
+    ProvableType.Clean.eval_fromInput_varFromOffset_zero input data
   have exitEval : Eval.eval (Environment.fromInput input data)
       (⟨(varFromOffset SP1PublicIO 0 : Var SP1PublicIO (ZMod p)).exit_code⟩ :
         ExitMsg (Expression (ZMod p))) =
@@ -78,37 +84,13 @@ theorem witness_instructionExitInteractions_eq_nil
 /-- The provider suffix retains exactly the Halt and syscall Exit ledgers, in physical order. -/
 theorem witness_providerExitInteractions_eq
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    (witness.tables.drop 25).flatMap (typedTableInteractionsWith · exitChannel) =
+    (witness.tables.drop instructionTableCount).flatMap (typedTableInteractionsWith · exitChannel) =
       typedTableInteractionsWith (haltTable witness) exitChannel ++
         typedTableInteractionsWith (syscallInstrsTable witness) exitChannel := by
-  have length : witness.tables.length = 55 := by
-    rw [← witness.same_length]
-    simp [sp1Ensemble_tables, sp1Tables_length, sp1ProviderTables_length]
-  have silent : ((witness.tables.drop 25).take 28).flatMap
-      (typedTableInteractionsWith · exitChannel) = [] := by
-    have checked : ((sp1ProviderTables (p := p)).take 28).all
-        (fun component => !(component.circuit.channels.map RawChannel.name).contains
-          (exitChannel (p := p)).toRaw.name) = true := rfl
-    apply List.flatMap_eq_nil_iff.mpr
-    intro table member
-    apply List.map_eq_nil_iff.mp
-    rw [typedTableInteractionsWith_raw]
-    apply Table.interactionsWith_nil_of_channel_not_mem
-    have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
-    rw [List.map_take, List.map_drop, witness.tables_map_component] at mapped
-    change table.component ∈ (sp1ProviderTables (p := p)).take 28 at mapped
-    have absent := List.all_eq_true.mp checked table.component mapped
-    intro used
-    rw [List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)] at absent
-    contradiction
-  have tail : (witness.tables.drop 25).drop 28 = [haltTable witness, syscallInstrsTable witness] := by
-    rw [List.drop_drop, List.drop_eq_getElem_cons (by omega),
-      List.drop_eq_getElem_cons (by omega), List.drop_eq_nil_of_le (by omega)]
-    rfl
-  have split := congrArg (List.flatMap (typedTableInteractionsWith · exitChannel))
-    (List.take_append_drop 28 (witness.tables.drop 25))
-  rw [List.flatMap_append, silent, List.nil_append, tail] at split
-  simpa only [List.flatMap_cons, List.flatMap_nil, List.append_nil] using split.symm
+  rw [providerInteractions_eq_suffix witness exitChannel _ sp1ProviderTables_exitChannel_not_mem,
+    ← Nat.add_assoc, ← show stateBumpIndex = instructionTableCount + stateSilentProviderTableCount from rfl,
+    ← List.drop_drop, tables_drop_stateBumpIndex]
+  simp only [List.drop_succ_cons, List.drop_zero, List.flatMap_cons, List.flatMap_nil, List.append_nil]
 
 /-- Exact Exit-channel decomposition of the whole ensemble witness: the verifier's ungated pull,
 the Halt table's per-row gated hand-off pair, then the `SyscallInstrs` table's `is_halt`-gated
@@ -147,38 +129,7 @@ private theorem producedMessages_exitPair {gate : ZMod p}
     producedMessages [TypedInteraction.pushedIfValue exitChannel gate m,
         TypedInteraction.pushedIfValue exitChannel (1 - gate) (⟨0⟩ : ExitMsg (ZMod p))] =
       [if gate = 1 then m else (⟨0⟩ : ExitMsg (ZMod p))] := by
-  rcases hbool with rfl | rfl <;>
-    simp [producedMessages, TypedInteraction.pushedIfValue, TypedInteraction.mult,
-      TypedInteraction.message, Channel.pushedIfValue, ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- A single gated push produces its message exactly when the gate is live, and consumes nothing.
-This is the syscall table's Exit shape — one push, with no anti-gated companion to balance the
-verifier, which is the whole reason a many-row table cannot inherit the halt table's accounting. -/
-private theorem producedMessages_exitPush {gate : ZMod p}
-    (hbool : gate = 0 ∨ gate = 1) (m : ExitMsg (ZMod p)) :
-    producedMessages [TypedInteraction.pushedIfValue exitChannel gate m] =
-      (if gate = 1 then [m] else []) := by
-  rcases hbool with rfl | rfl <;>
-    simp [producedMessages, TypedInteraction.pushedIfValue, TypedInteraction.mult,
-      TypedInteraction.message, Channel.pushedIfValue, ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- The syscall table's Exit pushes consume nothing. -/
-private theorem consumedMessages_exitPush {gate : ZMod p}
-    (m : ExitMsg (ZMod p)) :
-    consumedMessages [TypedInteraction.pushedIfValue exitChannel gate m] = [] := by
-  simp [consumedMessages, TypedInteraction.pushedIfValue, TypedInteraction.mult,
-      Channel.pushedIfValue]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- A gated hand-off pair consumes nothing: both entries are pushes. -/
-private theorem consumedMessages_exitPair {gate : ZMod p}
-    (m : ExitMsg (ZMod p)) :
-    consumedMessages [TypedInteraction.pushedIfValue exitChannel gate m,
-        TypedInteraction.pushedIfValue exitChannel (1 - gate) (⟨0⟩ : ExitMsg (ZMod p))] = [] := by
-  simp [consumedMessages, TypedInteraction.pushedIfValue, TypedInteraction.mult,
-      Channel.pushedIfValue]
+  rcases hbool with rfl | rfl <;> simp [producedMessages_push, producedMessages_nil]
 
 /-- Every Exit interaction has a Boolean count; direction records whether it is a pull or push. -/
 theorem witness_exitInteractions_binary
@@ -220,12 +171,8 @@ theorem witness_exitProduced_eq
         then [SyscallInstrsChip.exitMessage (syscallInstrsRow witness.data row)]
         else []) := by
   rw [typedEnsembleExitInteractions_eq, producedMessages_append, producedMessages_append]
-  have hverifier : producedMessages
-      [TypedInteraction.pulledIfValue exitChannel 1
-        (⟨witness.publicInput.exit_code⟩ : ExitMsg (ZMod p))] = [] := by
-    simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.mult,
-      Channel.pulledIfValue]
-  rw [hverifier, List.nil_append, producedMessages_flatMap, producedMessages_flatMap]
+  rw [producedMessages_pull, producedMessages_nil, List.nil_append,
+    producedMessages_flatMap, producedMessages_flatMap]
   refine congrArg₂ (· ++ ·) ?_ ?_
   · rw [show ((haltTable witness).table.map fun row =>
       if (haltRow witness.data row).is_real = 1
@@ -240,42 +187,17 @@ theorem witness_exitProduced_eq
     exact producedMessages_exitPair
       (witness_haltRows_selectorBinary witness constraints row rowMem) _
   · apply List.flatMap_congr
-    intro row rowMem
-    exact producedMessages_exitPush
-      (witness_syscallInstrsRows_haltSelectorBinary witness constraints row rowMem) _
+    intro row _
+    by_cases halt : (syscallInstrsRow witness.data row).is_halt = 1 <;>
+      simp [producedMessages_push, producedMessages_nil, halt]
 
 /-- Consumed Exit messages of the whole witness: exactly the verifier's committed exit code. -/
 theorem witness_exitConsumed_eq
-    (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    :
+    (witness : EnsembleWitness (sp1Ensemble (p := p))) :
     consumedMessages (typedEnsembleInteractionsWith witness exitChannel) =
       [(⟨witness.publicInput.exit_code⟩ : ExitMsg (ZMod p))] := by
-  rw [typedEnsembleExitInteractions_eq, consumedMessages_append]
-  have hverifier : consumedMessages
-      [TypedInteraction.pulledIfValue exitChannel 1
-        (⟨witness.publicInput.exit_code⟩ : ExitMsg (ZMod p))] =
-      [(⟨witness.publicInput.exit_code⟩ : ExitMsg (ZMod p))] := by
-    simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.mult,
-      TypedInteraction.message, Channel.pulledIfValue, ProvableType.fromElements_toElements]
-  have hhalt : consumedMessages ((haltTable witness).table.flatMap fun row =>
-      [TypedInteraction.pushedIfValue exitChannel
-         (haltRow witness.data row).is_real
-         (HaltChip.exitMessage (haltRow witness.data row)),
-       TypedInteraction.pushedIfValue exitChannel
-         (1 - (haltRow witness.data row).is_real)
-         (⟨0⟩ : ExitMsg (ZMod p))]) = [] := by
-    rw [consumedMessages_flatMap, List.flatMap_eq_nil_iff]
-    intro row _rowMem
-    exact consumedMessages_exitPair _
-  have hsyscall : consumedMessages ((syscallInstrsTable witness).table.flatMap fun row =>
-      [TypedInteraction.pushedIfValue exitChannel
-         (syscallInstrsRow witness.data row).is_halt
-         (SyscallInstrsChip.exitMessage
-           (syscallInstrsRow witness.data row))]) = [] := by
-    rw [consumedMessages_flatMap, List.flatMap_eq_nil_iff]
-    intro row _rowMem
-    exact consumedMessages_exitPush _
-  rw [consumedMessages_append, hverifier, hhalt, hsyscall, List.append_nil, List.append_nil]
+  rw [typedEnsembleExitInteractions_eq]
+  simp [consumedMessages_flatMap, consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- The complete Halt and syscall handoff lists together equal the singleton public exit code.
 Each physical Halt row contributes one message; each active syscall HALT contributes one more. -/

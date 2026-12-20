@@ -1,9 +1,17 @@
+module
+
+meta import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
+meta import SP1Clean.Proofs.Chips.HostCallChip.Formal
+meta import SP1Clean.Proofs.Chips.WritePacket.Ledger
+meta import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
+meta import SP1Clean.Proofs.Operations.WriteProbeLedger
+meta import ToClean.Air.EnsembleCheck
 import SP1Clean.Proofs.Chips.WritePacket.Ledger
 import SP1Clean.Proofs.Operations.WriteProbeLedger
 import SP1Clean.Native.Operations.WriteProbeRegisterBoundary
 import SP1Clean.Proofs.Completeness.MixedSyscallInstruction
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
-import SP1Clean.Math.SP1Field
+public import SP1Clean.Math.SP1Field
 import ToClean.Air.EnsembleCheck
 import ToClean.Air.TableBuild
 
@@ -14,13 +22,15 @@ packet component. The checks read the actual generated rows and apply Clean's co
 LogUp check to each of the four handoff channels, including unused fixed-source occurrences.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.WritePacketHandoff
 
 open Circuit Air.Flat SP1Clean SP1Clean.Machine SP1Clean.Semantics SP1Clean.TraceGen
 
-private abbrev F := ZMod SP1Prime
-
-private def cpu : Component F where
+private def cpu : Component SP1Field where
   circuit := HostCallChip.circuit
   generation := HostCallChip.generation
   Assumptions := HostCallChip.circuit.Assumptions
@@ -33,28 +43,28 @@ private def registers (length : BitVec 64) : MemorySnapshot :=
 private def event (clock : Nat) : CoreSyscallEvent :=
   ⟨clock, 0x10000, 0x10004, 2, 13, 0x10009, 2⟩
 
-private def build (component : Component F) (input : component.Input F) : Environment F :=
+private def build (component : Component SP1Field) (input : component.Input SP1Field) : Environment SP1Field :=
   Environment.fromArray (component.buildRow input (.empty _) (ProverHint.empty _)) (.empty _)
 
-private def emitted (component : Component F) (input : component.Input F) (channel : RawChannel F) :
-    List (Interaction F) :=
+private def emitted (component : Component SP1Field) (input : component.Input SP1Field) (channel : RawChannel SP1Field) :
+    List (Interaction SP1Field) :=
   (component.rowOperations.interactionValues (build component input)).filter (fun i => i.channel.name == channel.name)
 
 /-- Both observation components use only assertions and channels. -/
-private def checked (component : Component F) (input : component.Input F) : Bool :=
+private def checked (component : Component SP1Field) (input : component.Input SP1Field) : Bool :=
   let env := build component input
   component.rowOperations.toFlat.all fun operation => match operation with
     | .assert eq => env eq == 0
     | .lookup .. => false
     | _ => true
 
-private def packetClock (t : Nat) : ClockParts F :=
-  .split ((t / 2 ^ 24 : Nat) : F) ((t % 2 ^ 24 : Nat) : F)
+private def packetClock (t : Nat) : ClockParts SP1Field :=
+  .split ((t / 2 ^ 24 : Nat) : SP1Field) ((t % 2 ^ 24 : Nat) : SP1Field)
 
-private def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : List Bool := Id.run do
+def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : List Bool := Id.run do
   let row := syscallInstruction (p := SP1Prime) AccessFrontier.initial (event start)
   let call := HostCallChip.message row
-  let packet : WritePacket.Inputs F := ⟨packetClock packetTime, call.arg1, call.arg2, Semantics.bitVecToWord length⟩
+  let packet : WritePacket.Inputs SP1Field := ⟨packetClock packetTime, call.arg1, call.arg2, Word.ofBitVec64 length⟩
   let src := registers 9
   let dst := registers 17
   let fixed := WriteProbe.registerBoundaries (p := SP1Prime) src dst start (start + 264)
@@ -67,7 +77,7 @@ private def joins (packetTime probeTime : Nat) (observed length : BitVec 64) : L
   let r := (WriteProbe.readChannel (p := SP1Prime)).toRaw
   let h := (HostCallChip.channel (p := SP1Prime)).toRaw
   let pk := (WritePacket.channel (p := SP1Prime)).toRaw
-  let expected : WritePacket.Header F := ⟨Address.ofNat start, #v[13, 0, 0, 0], #v[9, 1, 0, 0], #v[9, 0, 0, 0]⟩
+  let expected : WritePacket.Header SP1Field := ⟨Address.ofNat start, #v[13, 0, 0, 0], #v[9, 1, 0, 0], #v[9, 0, 0, 0]⟩
   return [
     checked bind (packet, 1) && checked demand (probe, 1),
     checkInteractionBalance SP1Prime (emitted cpu row h ++ emitted bind (packet, 1) h),

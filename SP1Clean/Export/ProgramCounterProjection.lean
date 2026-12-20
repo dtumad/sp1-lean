@@ -1,6 +1,9 @@
-import SP1Clean.Export.ProgramCounterInstallation
-import ToClean.Air.AppendedBuild
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.ProgramCounterInstallation
+public import ToClean.Air.AppendedBuild
+public import ToClean.Air.EnsembleRelabel
+import ToClean.Air.WeightedCounterTable
 
 /-! # Transporting physical traces across the Program counter installation
 
@@ -8,6 +11,10 @@ All existing rows keep their constraint systems and original ledgers through the
 in-place ROM decoration. The appended counter has no occurrences on a base channel.
 Consequently projection recovers the original physical statement at its own heights.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.ProgramCounterInstallation
 open Circuit Air.Flat Semantics FixedProgramProvider
@@ -22,7 +29,7 @@ private theorem channel_fresh : name base ∉ base.channels.map (·.name) :=
   fun old => VerifierChannel.freshName_not_mem _ _ (List.mem_append_left _ old)
 
 /-- The accounting ROM replaces the old slot while all original channels remain registered. -/
-abbrev recorded := decorated base image slot (name base) (channel_fresh base)
+abbrev recorded := decorated base image slot (name base) (by exact channel_fresh base)
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 < p)] in
 private theorem distinct (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
@@ -33,35 +40,21 @@ private theorem distinct (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channel
 omit [Fact (2 < p)] in
 /-- The in-place change is reversible on complete physical rows and every base channel. -/
 theorem decoration : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (recorded base image slot) :=
-  Ensemble.SameRows.ofDecoration _ _ _ (List.length_set ..) rfl (by
-    intro i
-    let replacement := EventCount.component (p := p) (name base) image
-    have inside : i.val < (base.tables.set slot.index.val replacement).length := by
-      simpa only [List.length_set] using i.isLt
-    change Component.SameRows (fun ch => ch ∈ base.channels) base.tables[i.val]
-      ((base.tables.set slot.index.val replacement)[i.val]'inside)
-    rw [List.getElem_set inside]
-    split
-    next here =>
-      have pos : i = slot.index := Fin.ext here.symm
-      subst i
-      rw [slot.component_eq]
-      have same := (EventCount.sameRows (p := p) (name base) image).symm
-      exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch member => same.interactions ch (distinct base ch member)⟩
-    next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
+  Ensemble.SameRows.ofSet base (recorded base image slot) slot
+    ((EventCount.sameRows (p := p) (name base) image).symm.restrict (distinct base)) rfl rfl
 
 /-- The final slot is precisely the bounded preallocated counter. -/
 theorem appended (limit : ℕ) : Ensemble.AppendedTables (recorded base image slot) (assembly base image slot limit)
     [WeightedCounter.component (name base) limit] := ⟨rfl,rfl⟩
 
 /-- The metered ROM and appended event counter leave every other registered slot intact. -/
-def retainedSlot (limit : ℕ) {c : Component (ZMod p)} (other : TableSlot base.tables c)
+@[expose] def retainedSlot (limit : ℕ) {c : Component (ZMod p)} (other : TableSlot base.tables c)
     (different : slot.index.val ≠ other.index.val) : TableSlot (assembly base image slot limit).tables c :=
   (appended base image slot limit).prefixSlot
     (other.setOther slot.index.val (EventCount.component (name base) image) different)
 
 /-- Recover the original physical witness with its own canonical committed data. -/
-def project {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) : EnsembleWitness base :=
+@[expose] def project {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) : EnsembleWitness base :=
   (decoration base image slot).transport ((appended base image slot limit).project w)
 
 /-- Removing the terminal counter and the ROM decoration preserves the public header. -/
@@ -73,7 +66,16 @@ theorem project_header {limit : ℕ} (w : EnsembleWitness (assembly base image s
 theorem project_rows {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit)) (i : Fin base.tables.length) :
     ((project base image slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
       (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base image slot limit).prefix_length; rw [← (decoration base image slot).length]; exact i.isLt)).table := by
-  exact ((decoration base image slot).rows _ i).trans ((appended base image slot limit).rows w ⟨i.val,(decoration base image slot).length ▸ i.isLt⟩)
+  exact (decoration base image slot).project_rows (appended base image slot limit) w i
+
+omit [Fact (2 ^ 17 < p)] in
+/-- The single added table uses only the fresh event-counter channel. -/
+theorem suffix_silent (limit : ℕ) (ch : RawChannel (ZMod p)) (prior : ch ∈ base.channels) :
+    ∀ c ∈ [WeightedCounter.component (name base) limit], ch ∉ c.circuit.channels := by
+  intro c mem
+  obtain rfl := List.mem_singleton.mp mem
+  change ch ∉ [WeightedCounter.channel (ZMod p) (name base)]
+  simpa only [List.mem_singleton] using distinct base ch prior
 
 /-- Every previously registered channel retains its complete signed ledger. -/
 theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image slot limit))
@@ -82,11 +84,7 @@ theorem project_ledger {limit : ℕ} (w : EnsembleWitness (assembly base image s
   unfold project
   rw [(decoration base image slot).ledger _ ch prior]
   symm
-  apply (appended base image slot limit).ledger_of_silent
-  intro c mem
-  obtain rfl := List.mem_singleton.mp mem
-  change ch ∉ [WeightedCounter.channel (ZMod p) (name base)]
-  simpa only [List.mem_singleton] using distinct base ch prior
+  exact (appended base image slot limit).ledger_of_silent w ch (suffix_silent base limit ch prior)
 
 /-- The recovered rows pass the original checks when those checks use only locally
 constrained AIR expressions, as the native shard does. -/
@@ -122,7 +120,7 @@ theorem project_statement {limit : ℕ} (free : LookupFree base.tables)
     publicAt,rfl,project_constraints base image slot w free checked,project_balance base image slot w balanced⟩
 
 /-- The original ROM slot after adding the event-count publication. -/
-def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
+@[expose] def recordedSlot : TableSlot (recorded base image slot).tables (EventCount.component (name base) image) :=
   slot.setSelf _
 
 include slot in

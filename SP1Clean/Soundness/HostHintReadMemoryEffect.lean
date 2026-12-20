@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.HostHintReadTrajectory
+module
+
+public import SP1Clean.Soundness.HostHintReadTrajectory
 import SP1Clean.Soundness.HostFootprint
 import SP1Clean.Soundness.HostExecutionEffect
+import SP1Clean.Soundness.HostLocalCoreProgram
 
 /-! # Hint execution and complete grounding effects
 
@@ -12,6 +15,10 @@ HINT_LEN observes the actual queue and has a proved empty added-word footprint. 
 the timed grounding argument, retaining the instruction's registers and all host RAM accesses.
 Complete outgoing snapshot agreement remains a separate whole-shard obligation.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 
@@ -247,7 +254,7 @@ private theorem source_memory_effect
 /-- The physical HINT_READ executes at its exact position on paired replay. Its semantic
 successor realizes all grouped RAM pushes and preserves every other RAM cell. The only semantic
 antecedents are the incoming State and operand currency supplied by timed grounding. -/
-theorem GroundingCarrier.hintRead_step (valid : image.Valid)
+private theorem GroundingCarrier.hintRead_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     (event : ExecutionRow p)
@@ -373,7 +380,7 @@ private theorem length_not_read (event : ExecutionRow p) (wrapper : SyscallInstr
 
 /-- The physical HINT_LEN executes at its paired-replay position and preserves RAM. Its empty
 added-word footprint follows from authenticated HINT_READ ownership and CPU clock uniqueness. -/
-theorem GroundingCarrier.hintLength_step (valid : image.Valid)
+private theorem GroundingCarrier.hintLength_step (valid : image.Valid)
     {witness : HostHintQueueBoundary.SourceWitness image source final bankFinal extra channels sourceNames} (carrier : GroundingCarrier witness)
     (constraints : witness.Constraints) (balanced : HostHintQueueBoundary.Balanced witness)
     (event : ExecutionRow p)

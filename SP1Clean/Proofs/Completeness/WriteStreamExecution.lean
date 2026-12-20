@@ -1,8 +1,12 @@
-import SP1Clean.Native.Operations.WriteStreamBoundary
-import SP1Clean.Proofs.Completeness.WriteStreamCapacity
+module
+
+public import SP1Clean.Native.Operations.WriteStreamBoundary
+public import SP1Clean.Proofs.Completeness.WriteStreamCapacity
 import SP1Clean.Semantics.Host.HostExecutionLaws
 
 /-! # The verifier's WRITE endpoints on arbitrary mixed execution paths -/
+
+public section
 
 namespace SP1Clean.WriteEffects
 

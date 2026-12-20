@@ -1,5 +1,10 @@
-import SP1Clean.Export.SpatialRetainedLedgers
+module
+
+public import SP1Clean.Export.SpatialRetainedLedgers
 import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+public import SP1Clean.Export.CheckedLedger
+import SP1Clean.Soundness.HostFinalMemoryDeclarations
+import ToClean.Air.TableEvaluation
 
 /-! # The two ordered Memory walks on the spatial witness
 
@@ -7,11 +12,14 @@ The incoming and outgoing walks visit the same sorted register and RAM keys. The
 two verifier endpoints, padded provider rows and terminal give the exact occurrence count.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Machine Soundness TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary WriteObservationAssembly OrderedMemoryGapProviders
-private abbrev F := ZMod SP1Prime
 
 /-- The incoming and final Memory inventories each have their own ordered channel. -/
 inductive MemoryOrder
@@ -21,17 +29,17 @@ inductive MemoryOrder
 namespace MemoryOrder
 
 /-- The name used by the physical ordered register, RAM and terminal components. -/
-def name : MemoryOrder → String
+@[expose] def name : MemoryOrder → String
   | .initial => SnapshotMemoryEnsemble.channelName
   | .final => OrderedFinalProvider.channelName
 
 /-- Full raw channel including the four-limb order cursor. -/
 abbrev channel (k : MemoryOrder) := (OrderedBoundary.channel (p := SP1Prime) k.name).toRaw
 
-private def quiet (k : MemoryOrder) (c : Component F) : Bool :=
+private def quiet (k : MemoryOrder) (c : Component SP1Field) : Bool :=
   !(c.circuit.channels.map RawChannel.name).contains k.name
 
-private theorem silent {k : MemoryOrder} {c : Component F} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
+private theorem silent {k : MemoryOrder} {c : Component SP1Field} (off : quiet k c = true) : k.channel ∉ c.circuit.channels := by
   intro used
   have named : (c.circuit.channels.map RawChannel.name).contains k.name = true :=
     List.contains_iff_mem.mpr (List.mem_map_of_mem (f := RawChannel.name) used)
@@ -40,7 +48,7 @@ private theorem silent {k : MemoryOrder} {c : Component F} (off : quiet k c = tr
   contradiction
 
 private theorem core_tail (k : MemoryOrder) (image : ProgramImage) (source : ExecutionSnapshot)
-    (i : ℕ) (after : 6 ≤ i) (c : Component F) (atSlot : (LocalCore.tables image source)[i]? = some c) :
+    (i : ℕ) (after : 6 ≤ i) (c : Component SP1Field) (atSlot : (LocalCore.tables image source)[i]? = some c) :
     k.channel ∉ c.circuit.channels := by
   have inside (n : ℕ) (h : n ≤ i) : c ∈ (LocalCore.tables (p := SP1Prime) image source).drop n := by
     apply List.mem_iff_getElem?.mpr
@@ -55,30 +63,18 @@ private theorem core_tail (k : MemoryOrder) (image : ProgramImage) (source : Exe
     exact tail
 
 open WriteSourceRegistry WriteProbe.AccessInventory in
-private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
-    (i : ℕ) (after : 6 ≤ i) (c : Component F) (atSlot : (base image source target finish).tables[i]? = some c) :
+private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
+    (i : ℕ) (after : 6 ≤ i) (c : Component SP1Field) (atSlot : (base image source target finish).tables[i]? = some c) :
     k.channel ∉ c.circuit.channels := by
-  have inside := (List.getElem?_eq_some_iff.mp atSlot).1
-  rw [base_length] at inside
-  by_cases ordinary : 7 ≤ i ∧ i < 32
-  · let j : Fin InstructionChipId.all.length := ⟨i-7,by change i-7 < 25; omega⟩
-    let id := InstructionChipId.all[j.val]
-    have pos : position (.ordinary id) = i := by
-      change 7 + InstructionChipId.all.idxOf InstructionChipId.all[j.val] = i
-      rw [InstructionChipId.all_nodup.idxOf_getElem j]; dsimp only [j]; omega
-    have found := original_at image source target finish (.ordinary id)
-    rw [pos,atSlot] at found
-    rw [Option.some.inj found]
-    cases k <;> cases id <;> exact silent rfl
   by_cases early : i < 61
-  · by_cases special : i = 57 ∨ i = 58
-    · rcases special with rfl | rfl
-      · rw [halt_at] at atSlot
-        cases Option.some.inj atSlot; cases k <;> exact silent rfl
-      · rw [show (base image source target finish).tables[58]? = _ from original_at image source target finish (.host .ecall)] at atSlot
-        cases Option.some.inj atSlot; cases k <;> exact silent rfl
-    rw [retained_core_at _ _ _ _ _ early (by omega) (by omega) (by omega) (by omega) (by omega)] at atSlot
-    exact core_tail k image source i after c atSlot
+  · rcases local_slot_cases image source target finish early atSlot with
+      ⟨id, _, rfl⟩ | ⟨reg, _⟩ | ⟨ram, _⟩ | ⟨_, rfl⟩ | ⟨_, rfl⟩ | old
+    · cases k <;> cases id <;> exact silent rfl
+    · omega
+    · omega
+    · cases k <;> exact silent rfl
+    · cases k <;> exact silent rfl
+    · exact core_tail k image source i after c old
   by_cases host : i < 94
   · by_cases guards : i < 63
     · have alternatives : i = 61 ∨ i = 62 := by omega
@@ -93,27 +89,23 @@ private theorem supervisor_tail (k : MemoryOrder) (image : ProgramImage) (source
         apply silent
         change (!((image.writePermissionTable (p := SP1Prime)).name :: _).contains k.name) = true
         rw [ProgramImage.writePermissionTable]; cases k <;> rfl
-    rw [WriteSourceRegistry.retained_at _ _ _ _ i (by omega) host (by omega),HostFinalMemory.beforeChecks,HostLocalCore.tables,
-      List.getElem?_append_right (by rw [List.length_set,ProtectedLocalCore.tables_length]; omega),List.length_set,ProtectedLocalCore.tables_length] at atSlot
-    let hosts : List (Component F) := (HostHintReadHandoff.receiver :: HostCallReceivers.available).map (·.component) ++
-      (HostHintReadHandoff.wordResources ++ HostHintReadLocal.sourceResources source.host.io.hints)
-    change hosts[i-63]? = some c at atSlot
-    have all : hosts.all (quiet k) = true := by cases k <;> rfl
+    rw [host_at _ _ _ _ i (by omega) host] at atSlot
+    have all : (HostTableRegistry.auxiliary (p := SP1Prime) source.host.io.hints []).all
+        (quiet k) = true := by cases k <;> rfl
     exact silent (List.all_eq_true.mp all c (List.mem_of_getElem? atSlot))
-  let j : Fin 4 := ⟨i-94,by omega⟩
-  rw [show i = 94+j.val by dsimp only [j]; omega,target_check_at] at atSlot
+  have mem := target_check_member image source target finish atSlot (by omega)
   have all : (FinalMemoryChecks.checkTables (p := SP1Prime) target.sail.memorySnapshot).all (quiet k) = true := by cases k <;> rfl
-  exact silent (List.all_eq_true.mp all c (List.mem_of_getElem? atSlot))
+  exact silent (List.all_eq_true.mp all c mem)
 
 open WriteSourceRegistry in
 private theorem tail_silent (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
     ∀ c ∈ (NativeShard.assembly ctx).tables.drop 6, k.channel ∉ c.circuit.channels := by
-  let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   let base := WriteSourceRegistry.base ctx.image ctx.source ctx.target finish
   let old := withSources ctx.image ctx.source ctx.target finish
   have count : 6 ≤ old.tables.length := by
     change 6 ≤ (withSources _ _ _ _).tables.length
-    rw [WriteSourceRegistry.tables_eq,List.length_mapIdx,base_length]; decide
+    rw [withSources_length]; decide
   intro c used
   change c ∈ ((old.tables ++ tables ctx.source ctx.target) ++ [CommitmentDeclaration.source ctx.commitments]).drop 6 at used
   rw [List.append_assoc,List.drop_append_of_le_length count,List.mem_append,List.mem_append] at used
@@ -145,10 +137,10 @@ theorem native_registered (ctx : InstalledAssembly.Context) (k : MemoryOrder) :
   · exact List.mem_of_getElem? (i := 23) rfl
   · exact List.mem_of_getElem? (i := 24) rfl
 
-private theorem endpoints (ctx : InstalledAssembly.Context) (k : MemoryOrder) (env : Environment F) :
+private theorem endpoints (ctx : InstalledAssembly.Context) (k : MemoryOrder) (env : Environment SP1Field) :
     (NativeShard.assembly ctx).verifierOperations.interactionValuesWith k.channel env =
       (OrderedBoundaryVerifier.verifierProgram (PublicIO := unit) k.name OrderedMemoryEnsemble.startKey OrderedMemoryEnsemble.endKey).circuitOperations.interactionValuesWith k.channel env := by
-  let finish := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let finish := ctx.rebasedHintQueue
   let cursors := withCursors ctx.image ctx.source ctx.target finish
   let orig := HostFinalMemory.Installed (p := SP1Prime) ctx.image ctx.source ctx.target finish
   have reg : k.channel ∈ cursors.channels := by
@@ -163,7 +155,7 @@ private theorem endpoints (ctx : InstalledAssembly.Context) (k : MemoryOrder) (e
   rw [PublicVerifier.install_verifier_interactions_of_mem _ (withDeclarations ctx) env _ observerReg]
   change ((WriteEffects.checker ctx.source.host ctx.target.host).install cursors).verifierOperations.interactionValuesWith k.channel env = _
   rw [PublicVerifier.install_verifier_interactions_of_mem _ cursors env _ reg,show cursors = _ from rfl,withCursors_ledger]
-  have outside (ch : RawChannel F) (ne : ch.name ≠ k.name) : ch ≠ k.channel := ne_of_apply_ne RawChannel.name ne
+  have outside (ch : RawChannel SP1Field) (ne : ch.name ≠ k.name) : ch ≠ k.channel := ne_of_apply_ne RawChannel.name ne
   have cursor := outside WriteEffects.cursorChannel.toRaw (by cases k <;> decide)
   have close := outside WriteEffects.closeChannel.toRaw (by cases k <;> decide)
   simp only [List.filter_cons,List.filter_nil,Channel.pushedValue,Channel.pulledValue,
@@ -188,42 +180,42 @@ private theorem endpoints (ctx : InstalledAssembly.Context) (k : MemoryOrder) (e
   · exact LocalCore.verifier_source_interactions env
   · exact LocalCore.verifier_final_interactions env
 
-private theorem funded_initial (s : MemorySnapshot) (ram : Bool) (ts : List (Terminal F))
-    (data : ProverData F) (fit) (reads : List (Word F × Word F)) (k : MemoryOrder) :
+private theorem funded_initial (s : MemorySnapshot) (ram : Bool) (ts : List (Terminal SP1Field))
+    (data : ProverData SP1Field) (fit) (reads : List (Word SP1Field × Word SP1Field)) (k : MemoryOrder) :
     (fundedInitial s ram ts data fit reads).interactionsWith k.channel =
       (initialTable s ram ts data fit).interactionsWith k.channel := by
-  apply fundedTable_preserves
+  apply fundedInitial_preserves
   exact ne_of_apply_ne RawChannel.name (by cases k <;> decide)
 
-private theorem published_final (ram : Bool) (ts : List (Terminal F)) (data : ProverData F) (fit)
+private theorem published_final (ram : Bool) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fit)
     (k : MemoryOrder) :
     (AccessInventory.publish (.finalizer ram) (finalTable ram ts data fit) rfl).interactionsWith k.channel =
       (finalTable ram ts data fit).interactionsWith k.channel := by
   apply Table.interactionsWith_eq_of_rows (AccessInventory.publish (.finalizer ram) (finalTable ram ts data fit) rfl) (finalTable ram ts data fit) k.channel rfl
   exact final_original_interactions ram k.channel (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
 
-private noncomputable def generatedLedger (s : MemorySnapshot) (ts : List (Terminal F)) (data : ProverData F)
+private noncomputable def generatedLedger (s : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (ts.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
-    (env : Environment F) : MemoryOrder → List (Interaction F)
+    (env : Environment SP1Field) : MemoryOrder → List (Interaction SP1Field)
   | .initial => orderLedger SnapshotMemoryEnsemble.channelName (initialTable s false ts data (fits false))
       (initialTable s true ts data (fits true)) (terminalTable SnapshotMemoryEnsemble.channelName (by decide) ts data) env
   | .final =>
     let last (ram : Bool) := finalTable ram ts data (by simpa only [finalInputs,orderedInputs_length] using fits ram)
     orderLedger OrderedFinalProvider.channelName (last false) (last true) (terminalTable OrderedFinalProvider.channelName (by decide) ts data) env
 
-private theorem source_ledger (s : MemorySnapshot) (ts : List (Terminal F)) (data : ProverData F)
-    (fits) (opens : List (QuietOpening.Inputs F)) (k : MemoryOrder) :
+private theorem source_ledger (s : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
+    (fits) (opens : List (QuietOpening.Inputs SP1Field)) (k : MemoryOrder) :
     (gapTables s ts data fits opens).flatMap (·.interactionsWith k.channel) =
       (initialTable s false ts data (fits false)).interactionsWith k.channel ++
       ((initialTable s true ts data (fits true)).interactionsWith k.channel ++
         (terminalTable SnapshotMemoryEnsemble.channelName (by decide) ts data).interactionsWith k.channel) := by
   have terminal : (fundedTerminal s ts data (openingEdges opens)).interactionsWith k.channel =
       (terminalTable SnapshotMemoryEnsemble.channelName (by decide) ts data).interactionsWith k.channel :=
-    fundedTable_preserves _ .terminal _ rfl _ k.channel (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
+    fundedTerminal_preserves s ts data (openingEdges opens) k.channel (ne_of_apply_ne RawChannel.name (by cases k <;> decide))
   simp only [gapTables,List.flatMap_cons,List.flatMap_nil,List.append_nil,funded_initial,terminal]
 
-private theorem source_silent (s : MemorySnapshot) (ts : List (Terminal F)) (data : ProverData F)
-    (fits) (opens : List (QuietOpening.Inputs F)) :
+private theorem source_silent (s : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
+    (fits) (opens : List (QuietOpening.Inputs SP1Field)) :
     (gapTables s ts data fits opens).flatMap (·.interactionsWith MemoryOrder.final.channel) = [] := by
   rw [source_ledger]
   have off (ram : Bool) : (initialTable s ram ts data (fits ram)).interactionsWith MemoryOrder.final.channel = [] := by
@@ -236,7 +228,7 @@ private theorem source_silent (s : MemorySnapshot) (ts : List (Terminal F)) (dat
     Table.interactionsWith_nil_of_channel_not_mem (silent rfl)
   rw [off,off,terminal]; rfl
 
-private theorem final_ledger (ts : List (Terminal F)) (data : ProverData F)
+private theorem final_ledger (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
     (fits : ∀ ram : Bool, WitnessGeneration.demandHeight (ts.filter (fun r => r.ram == ram)).length ≤ UInt64.size)
     (k : MemoryOrder) :
     let last (ram : Bool) := finalTable ram ts data (by simpa only [finalInputs,orderedInputs_length] using fits ram)
@@ -247,7 +239,7 @@ private theorem final_ledger (ts : List (Terminal F)) (data : ProverData F)
   simp only [OrderedGaps.finalTables,List.flatMap_cons,List.flatMap_nil,published_final,List.append_nil]
   rfl
 
-private theorem final_silent (ts : List (Terminal F)) (data : ProverData F) (fits) :
+private theorem final_silent (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) :
     (OrderedGaps.finalTables ts data fits).flatMap (·.interactionsWith MemoryOrder.initial.channel) = [] := by
   rw [final_ledger]
   have off (ram : Bool) (fit) : (finalTable ram ts data fit).interactionsWith MemoryOrder.initial.channel = [] := by
@@ -257,8 +249,8 @@ private theorem final_silent (ts : List (Terminal F)) (data : ProverData F) (fit
     Table.interactionsWith_nil_of_channel_not_mem (silent rfl)
   rw [off,off,terminal]; rfl
 
-private theorem boundary_ledger (s : MemorySnapshot) (ts : List (Terminal F)) (data : ProverData F)
-    (fits) (opens : List (QuietOpening.Inputs F)) (k : MemoryOrder) (env : Environment F) :
+private theorem boundary_ledger (s : MemorySnapshot) (ts : List (Terminal SP1Field)) (data : ProverData SP1Field)
+    (fits) (opens : List (QuietOpening.Inputs SP1Field)) (k : MemoryOrder) (env : Environment SP1Field) :
     (OrderedBoundaryVerifier.verifierProgram (PublicIO := unit) k.name OrderedMemoryEnsemble.startKey OrderedMemoryEnsemble.endKey).circuitOperations.interactionValuesWith k.channel env ++
       (gapTables s ts data fits opens ++ OrderedGaps.finalTables ts data fits).flatMap (·.interactionsWith k.channel) =
         generatedLedger s ts data fits env k := by
@@ -274,7 +266,7 @@ private theorem boundary_ledger (s : MemorySnapshot) (ts : List (Terminal F)) (d
     rfl
 
 private theorem install_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWitness (NativeShard.assembly ctx))
-    (ts : List (Terminal F)) (data : ProverData F) (fits) (opens : List (QuietOpening.Inputs F)) (k : MemoryOrder) :
+    (ts : List (Terminal SP1Field)) (data : ProverData SP1Field) (fits) (opens : List (QuietOpening.Inputs SP1Field)) (k : MemoryOrder) :
     let next := OrderedGaps.install ctx w ts data fits opens
     next.interactionsWith k.channel = generatedLedger ctx.source.sail.memorySnapshot ts data fits next.data.publicEnvironment k := by
   intro next
@@ -295,8 +287,8 @@ private theorem install_ledger (ctx : InstalledAssembly.Context) (w : EnsembleWi
 
 /-- The two physical order ledgers have the exact same size at their generated heights.
 The public endpoints and terminal account for four occurrences, including on an empty tape. -/
-noncomputable def sites (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
-    (packets : List WriteObservations.Packet) (data : ProverData F) (hint : ProverHint F) : ℕ :=
+@[expose] noncomputable def sites (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) (mixed : List MixedCompiledRow)
+    (packets : List WriteObservations.Packet) (data : ProverData SP1Field) (hint : ProverHint SP1Field) : ℕ :=
   let keys := registerRequests (!(WriteBuffer.packetRows (p := SP1Prime) events packets).isEmpty)
   orderCost (terminals ctx.source.sail.memorySnapshot (MixedMemoryHistory.stream ctx.image ctx.source events mixed) keys data hint)
 
@@ -305,8 +297,8 @@ theorem compiled (ctx : InstalledAssembly.Context) {events : List ExecutionEvent
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    (old : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table F))
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    (old : EnsembleWitness (NativeShard.assembly ctx)) (block added : List (Table SP1Field))
     (roles : block.map Table.component = packetComponents) (extraRows : added.map Table.component = extra ctx) (k : MemoryOrder) :
     let ordered := OrderedGaps.withSnapshots ctx run routed data hint packets old
     let spatial := install ctx ordered block added roles extraRows
@@ -314,9 +306,9 @@ theorem compiled (ctx : InstalledAssembly.Context) {events : List ExecutionEvent
     CheckedLedger (event.interactionsWith k.channel) (sites ctx events mixed packets data hint) := by
   intro ordered spatial event
   have registry := native_registered ctx k
-  have reg : k.channel ∈ (assembly ctx).channels := List.mem_cons_of_mem _ (List.mem_cons_of_mem _ registry)
+  have reg : k.channel ∈ (assembly ctx).channels := channel_of_native ctx registry
   have read := ProgramCounterInstallation.prior_ledger (assembly ctx) ctx.image (programSlot ctx) spatial ctx.limits.events k.channel reg
-  have empty {cs : List (Component F)} {ts : List (Table F)} (located : ts.map Table.component = cs)
+  have empty {cs : List (Component SP1Field)} {ts : List (Table SP1Field)} (located : ts.map Table.component = cs)
       (off : cs.all (quiet k) = true) : ts.flatMap (·.interactionsWith k.channel) = [] :=
     List.flatMap_eq_nil_iff.mpr fun t inside => t.interactionsWith_nil_of_channel_not_mem
       (silent (List.all_eq_true.mp off _ (located ▸ List.mem_map_of_mem inside)))

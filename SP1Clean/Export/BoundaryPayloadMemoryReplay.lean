@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeExecutionPath
-import SP1Clean.Proofs.Completeness.MemoryPayload
+module
+
+public import SP1Clean.Export.NativeExecutionPath
+public import SP1Clean.Proofs.Completeness.MemoryPayload
 import SP1Clean.Semantics.Execution.ExecutionMemory
 
 /-! # Live RAM bytes at cuts of the physical Memory histories
@@ -9,22 +11,24 @@ difference of its successor and predecessor word counts. Grouping these changes 
 the actual Memory location identifies their sum with the reached Sail state's support.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
 open TraceGen.MemoryHistoryAccess
-private abbrev F := ZMod SP1Prime
 variable {p : ℕ} [NeZero p]
-private abbrev Pair (p : ℕ) := MemoryRecordChain.Pair p
 
 private def delta {A : Type} (time : A → ℕ) (value : A → ℤ) (cut : ℕ) (e : A × A) : ℤ :=
   if time e.2 ≤ cut then value e.2 - value e.1 else 0
 
 /-- Signed word change at a physical cut. The destination timestamp starts the new version. -/
-def wordChangeAt (cut : ℕ) (pair : Pair p) : ℤ :=
+def wordChangeAt (cut : ℕ) (pair : MemoryRecordChain.Pair p) : ℤ :=
   delta MemoryMsg.timeNat (fun m => (liveOctets m.value.toBitVec64 : ℤ)) cut pair
 
-@[simp] theorem wordChangeAt_eq (cut : ℕ) (pair : Pair p) : wordChangeAt cut pair =
-    if MemoryMsg.timeNat pair.2 ≤ cut then (liveOctets pair.2.value.toBitVec64 : ℤ) - liveOctets pair.1.value.toBitVec64 else 0 := rfl
+@[simp] theorem wordChangeAt_eq (cut : ℕ) (pair : MemoryRecordChain.Pair p) : wordChangeAt cut pair =
+    if MemoryMsg.timeNat pair.2 ≤ cut then (liveOctets pair.2.value.toBitVec64 : ℤ) - liveOctets pair.1.value.toBitVec64 else 0 := by rfl
 
 private theorem chain_step (old new final : ℤ) : new - old + (final - new) = final - old := by omega
 
@@ -54,7 +58,7 @@ private theorem walk_sum {A : Type} (time : A → ℕ) (value : A → BitVec 64)
 
 /-- All physical pairs selected for one location account for its live-byte change,
 including a location absent from both frontiers and any value-preserving refreshes. -/
-theorem FrontierPath.word_change {path : List (Pair SP1Prime)} {first last : Option (MemoryMsg F)}
+theorem FrontierPath.word_change {path : List (MemoryRecordChain.Pair SP1Prime)} {first last : Option (MemoryMsg SP1Field)}
     {seed : Option (BitVec 64)} (history : FrontierPath path first last seed) (cut : ℕ) :
     (path.map (wordChangeAt cut)).sum =
       (liveOctets ((seed.map fun word => heldAt word cut (path.map ofRecords)).getD 0) : ℤ) -
@@ -66,7 +70,7 @@ theorem FrontierPath.word_change {path : List (Pair SP1Prime)} {first last : Opt
 
 /-- Restrict a physical edge to represented RAM. A register or out-of-window cell
 contributes zero to the Sail RAM support. -/
-def ramChangeAt (cut : ℕ) (edge : Pair p) : ℤ :=
+@[expose] def ramChangeAt (cut : ℕ) (edge : MemoryRecordChain.Pair p) : ℤ :=
   match MemoryMsg.locOf edge.2 with
   | .reg _ => 0
   | .ram cell => if cell.toNat < 2^45 then wordChangeAt cut edge else 0
@@ -85,11 +89,11 @@ private theorem split_records {A : Type} [DecidableEq A] {B : Type} (site : B �
       by_cases h : site e = key i <;> simp [h]
     simp only [List.map_cons, List.sum_cons, one, Finset.sum_add_distrib, ih, single e]
 
-private theorem partition (cut : ℕ) (edges : List (Pair p)) :
+private theorem partition (cut : ℕ) (edges : List (MemoryRecordChain.Pair p)) :
     (edges.map (ramChangeAt cut)).sum =
       ∑ i ∈ Finset.range (2^45),
         ((MemoryRecordChain.atLocation (.ram (BitVec.ofNat 61 i)) edges).map (wordChangeAt cut)).sum := by
-  apply split_records (fun e : Pair p => MemoryMsg.locOf e.2) (fun i => .ram (BitVec.ofNat 61 i)) _ _ _
+  apply split_records (fun e : MemoryRecordChain.Pair p => MemoryMsg.locOf e.2) (fun i => .ram (BitVec.ofNat 61 i)) _ _ _
   intro e
   cases loc : MemoryMsg.locOf e.2 with
   | reg r => simp only [ramChangeAt, loc, reduceCtorEq, ite_false, Finset.sum_const_zero]

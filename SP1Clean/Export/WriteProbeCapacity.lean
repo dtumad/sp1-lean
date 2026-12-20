@@ -1,11 +1,17 @@
-import SP1Clean.Export.InstalledFixedPreset
-import SP1Clean.Proofs.Completeness.WriteProbeDemand
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
+public import SP1Clean.Proofs.Completeness.WriteProbeDemand
 
 /-! # Observation demand of released WRITE calls under the installed shard preset
 
 The existing tick and read-byte limits pay for one x12 probe per call and its actual aligned
 RAM packet. The row count applies to a demand table storing one probe per row.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics Machine FormalModel.Shard TraceGen.WriteObservations

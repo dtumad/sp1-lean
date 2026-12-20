@@ -1,6 +1,9 @@
-import SP1Clean.Export.BoundaryPayloadCuts
-import SP1Clean.FormalModel.ShardRelease
+module
+
+public import SP1Clean.Export.BoundaryPayloadCuts
+public import SP1Clean.FormalModel.ShardRelease
 import SP1Clean.Semantics.Execution.ClockDeterminacy
+import SP1Clean.Export.SpatialExecutionEndpoint
 
 /-! # The resource bounds at the CPU cuts of a compiled local segment
 
@@ -8,6 +11,10 @@ Determinism at the complete final clock identifies the physical CPU order with
 the supplied release execution. Its bounded prefix ends at the very Sail/host
 snapshot whose payload is determined by the thirteen physical publishers.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine Soundness NativeCore WriteObservationAssembly HostHintReadCPU FormalModel.Shard

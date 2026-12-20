@@ -1,7 +1,10 @@
+module
+
 import SP1Clean.Proofs.Completeness.WriteStreamPeaks
-import SP1Clean.Export.NativeProgramCounter
-import SP1Clean.Export.NativeShardSoundness
+public import SP1Clean.Export.NativeProgramCounter
+public import SP1Clean.Export.NativeShardSoundness
 import SP1Clean.Soundness.LocalCoreProgramCount
+import ToClean.Air.TableEvaluation
 
 /-! # Event-bounded public soundness for the native eight-handler shard
 
@@ -10,19 +13,21 @@ projections. The scalar counter bounds the fetch weight of that exact ROM. The f
 registered fetch ledger then bounds the length of the recovered semantic tape in ℕ.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Channels Semantics Machine FormalModel.Shard Soundness HostHintReadCPU NativeCore WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
-private abbrev program := (programChannel (p := SP1Prime)).toRaw
 variable {ctx : InstalledAssembly.Context}
 
-private theorem registered_observer {ch : RawChannel F}
-    (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target (SP1Clean.HostHintQueueBoundary.initial ctx.target.host.io.hints)).channels) :
+private theorem registered_observer {ch : RawChannel SP1Field}
+    (used : ch ∈ (preprocessing ctx.image ctx.source ctx.target ctx.rebasedHintQueue).channels) :
     ch ∈ (observer ctx).channels := List.mem_append_left _ used
 
 private theorem registered_preprocessing {image : ProgramImage} {source target : ExecutionSnapshot}
-    {final : HostHintQueue.State F} {ch : RawChannel F}
+    {final : HostHintQueue.State SP1Field} {ch : RawChannel SP1Field}
     (used : ch ∈ (WriteSourceRegistry.base image source target final).channels) :
     ch ∈ (preprocessing image source target final).channels := List.mem_append_right _ (List.mem_cons_of_mem _ used)
 
@@ -31,20 +36,20 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
   HostLocalCore.tables LocalCore.tables
 
 /-- Recover the native declaration witness under the two verifier-only boundary checks. -/
-def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
+@[expose] def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
 /-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
 through declaration, observer, receipt and supervisor projection. -/
-theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 57)
+theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 58)
     (enough : i.val < (cpuCore (projectObserver (declarationsOf w))).tables.length)
     (shifted : i.val < w.tables.length) :
     ((cpuCore (projectObserver (declarationsOf w))).tables[i.val]'enough).table = (w.tables[i.val]'shifted).table := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let obs := projectObserver (declarationsOf w)
   let src := (appended ctx.image ctx.source ctx.target final).project (observed obs)
   let old := supervisor (observed obs)
-  have before (i : ℕ) (h : i < 57) : i < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
+  have before (i : ℕ) (h : i < 58) : i < (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).tables.length := by
     change i < (HostObserved.ensemble ctx.image ctx.source ctx.target final).tables.length
     rw [HostObserved.tables_length]
     omega
@@ -66,20 +71,20 @@ theorem program_rows (w : EnsembleWitness (assembly ctx)) :
 Program ROM. This requires only the observer's internally funded channels. -/
 theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (c : GroundingCarrier (cpuBoundary w)) :
-    c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith program).map Interaction.signedMult).sum.val := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+    c.events.length ≤ (((LocalCore.programTable (cpuCore w)).interactionsWith programChannel.toRaw).map Interaction.signedMult).sum.val := by
+  let final := ctx.rebasedHintQueue
   let old := supervisor (observed w)
-  have original : program ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
-    core_registered old (by simp [program,LocalCore.baseEnsemble,sp1Ensemble_channels])
-  have funded : program ∈ (preprocessing ctx.image ctx.source ctx.target final).channels :=
+  have original : programChannel.toRaw ∈ (WriteSourceRegistry.base ctx.image ctx.source ctx.target final).channels :=
+    core_registered old (by simp [LocalCore.baseEnsemble,sp1Ensemble_channels])
+  have funded : programChannel.toRaw ∈ (preprocessing ctx.image ctx.source ctx.target final).channels :=
     registered_preprocessing original
-  have registered : program ∈ (observer ctx).channels := registered_observer funded
-  have ledger : (cpuCore w).interactionsWith program = w.interactionsWith program :=
-    (WriteSourceRegistry.core_program_ledger old).trans ((unchanged_ledger (observed w) program
+  have registered : programChannel.toRaw ∈ (observer ctx).channels := registered_observer funded
+  have ledger : (cpuCore w).interactionsWith programChannel.toRaw = w.interactionsWith programChannel.toRaw :=
+    (WriteSourceRegistry.core_program_ledger old).trans ((unchanged_ledger (observed w) programChannel.toRaw
       (fun eq => Bool.noConfusion (congrArg (fun k => k.name == "sp1.native.write_readback") eq))
-      (of_decide_eq_true rfl)).symm.trans (observed_ledger w program funded (of_decide_eq_true rfl)))
-  have bounded : (w.interactionsWith program).length < SP1Prime := of_decide_eq_true (fit program registered)
-  have full : LogUpBalanced (w.interactionsWith program) := raw program registered
+      (of_decide_eq_true rfl)).symm.trans (observed_ledger w programChannel.toRaw funded (of_decide_eq_true rfl)))
+  have bounded : (w.interactionsWith programChannel.toRaw).length < SP1Prime := of_decide_eq_true (fit programChannel.toRaw registered)
+  have full : LogUpBalanced (w.interactionsWith programChannel.toRaw) := raw programChannel.toRaw registered
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
     (ne_of_apply_ne RawChannel.name (of_decide_eq_true rfl))
   simp only [ExecutionCarrier.events,List.length_map]
@@ -88,7 +93,7 @@ theorem carrier_fetch_bound (w : EnsembleWitness (observer ctx)) (ok : w.Constra
     (ledger ▸ bounded) (ledger ▸ full)
 
 /-- The exact WRITE dispatcher sum projected from this particular 119-table witness. -/
-def eventWitnessReadBytes (w : EnsembleWitness (withEventCounter ctx)) : ℕ :=
+@[expose] def eventWitnessReadBytes (w : EnsembleWitness (withEventCounter ctx)) : ℕ :=
   physicalReadBytes (projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w)))
 
 /-- The supplied table assignment determines a complete endpoint execution, its bounded
@@ -114,14 +119,14 @@ theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (che
   obtain ⟨c,facts,reads⟩ := soundness_of_declarations dec rfl ok fit raw declared resources
   have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
     (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw).effects c
-  have ledger := Table.interactionsWith_eq_of_rows _ _ program (program_rows prior) (by
+  have ledger := Table.interactionsWith_eq_of_rows _ _ programChannel.toRaw (program_rows prior) (by
     rw [LocalCore.programTable_component,(programSlot ctx).table_component prior])
   rw [ledger] at tape
   exact ⟨c.events,facts,tape.trans (ProgramCounterInstallation.project_program_budget _ _ _ w checked funded),reads⟩
 
 /-- Raw acceptance supplies the counted execution independently of the physical heights
 and the size of the advertised event ceiling. -/
-theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem withEventCounter_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withEventCounter ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events := by
   obtain ⟨size,w,rfl,rfl,ok,raw⟩ := accepted
@@ -129,7 +134,7 @@ theorem withEventCounter_soundness {header : SP1PublicIO F} {heights : List ℕ}
   exact ⟨events,facts,count⟩
 
 /-- Output and hook-request occupancy at every CPU cut respects its public ceiling. -/
-theorem ExecutionFacts.stream_peaks {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.stream_peaks {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (kind : ResourceKind) (stream : kind = .requests ∨ kind = .outputBytes) :
     executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events kind ≤ ctx.limits.ceiling kind := by
   have cap := WriteEffects.execution_stream_peaks facts.executes.2 kind stream
@@ -138,7 +143,7 @@ theorem ExecutionFacts.stream_peaks {header : SP1PublicIO F} {events : List Exec
 
 /-- On this exact counted execution, the remaining release obligations are cumulative
 host work and peak live occupancy. Event count and elapsed time have already been measured. -/
-theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.counted_release_iff {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events) :
     ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔
       ∀ k : ResourceKind, k ≠ .events → k ≠ .ticks → k ≠ .requests → k ≠ .outputBytes →

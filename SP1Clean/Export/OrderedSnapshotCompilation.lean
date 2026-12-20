@@ -1,5 +1,7 @@
-import SP1Clean.Export.OrderedSnapshotClients
-import SP1Clean.Export.OrderedMemoryGapFunding
+module
+
+public import SP1Clean.Export.OrderedSnapshotClients
+public import SP1Clean.Export.OrderedMemoryGapFunding
 
 /-! # The native Memory boundaries and their six fixed snapshot clients
 
@@ -9,23 +11,26 @@ checker are compiled with this same key list, while both endpoint membership ban
 are counted from their actual physical clients.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
 open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
-private abbrev F := ZMod SP1Prime
 
 variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
     (w : EnsembleWitness (NativeShard.assembly ctx))
 attribute [local irreducible] NativeShard.assembly assembly
 
 /-- Populate all twelve affected slots from the packet's actual length demand and the
 original sorted Memory stream, then fund the gaps used by the compiled quiet openings. -/
-noncomputable def withSnapshots : EnsembleWitness (assembly ctx) :=
+@[expose] noncomputable def withSnapshots : EnsembleWitness (assembly ctx) :=
   let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
   let keys := registerRequests (!batch.isEmpty)
   let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed

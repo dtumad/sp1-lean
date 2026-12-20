@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.WritePermissionBalance
-import SP1Clean.Proofs.Chips.ProtectedStore
+module
+
+public import SP1Clean.Soundness.WritePermissionBalance
+public import SP1Clean.Proofs.Chips.ProtectedStore
 import SP1Clean.Soundness.TypedSelectors
 
 /-! # Permission requests of the four store components
@@ -8,6 +10,10 @@ The emitted requests use the original chip's computed address and real-row selec
 instruction circuits are silent on the new channel. Their selector constraints therefore make
 all added contributions either zero or unit pulls; padding cannot manufacture a provider.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.WritePermission
 
@@ -109,11 +115,12 @@ theorem double_emission (input : Var StoreDoubleChip.Inputs (ZMod p)) (offset : 
     quiet, List.nil_append, Circuit.forEach.operations_eq, List.ofFn_succ, List.ofFn_zero,
     List.flatten_cons, List.flatten_nil, List.append_nil, Vector.getElem_range]
 
-theorem byte_pulls : Pulls ({ circuit := ProtectedStore.byte (p := p), generation := StoreByteChip.generation, Assumptions := (ProtectedStore.byte (p := p)).Assumptions } : Component (ZMod p)) := by
+theorem byte_pulls : Pulls (ProtectedStore.byteComponent (p := p)) := by
+  unfold ProtectedStore.byteComponent
   intro data physical constraints interaction member
   have checked : (StoreByteChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.byte_constraints,
+    simpa only [StoreByteChip.component, Operations.ConstraintsHold, ProtectedStore.byte_constraints,
       ProtectedStore.byte_lookups] using constraints
   have binary := StoreByteChip.mainSelectorBinary.binary (varFromOffset StoreByteChip.Inputs 0)
     (size StoreByteChip.Inputs) (Environment.fromArray physical data)
@@ -127,11 +134,12 @@ theorem byte_pulls : Pulls ({ circuit := ProtectedStore.byte (p := p), generatio
   simp only [Channel.eval_pulledIf, Channel.pulledIfValue, Interaction.Pull, true_and]
   simpa only [circuit_norm] using binary
 
-theorem half_pulls : Pulls ({ circuit := ProtectedStore.half (p := p), generation := StoreHalfChip.generation, Assumptions := (ProtectedStore.half (p := p)).Assumptions } : Component (ZMod p)) := by
+theorem half_pulls : Pulls (ProtectedStore.halfComponent (p := p)) := by
+  unfold ProtectedStore.halfComponent
   intro data physical constraints interaction member
   have checked : (StoreHalfChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.half_constraints,
+    simpa only [StoreHalfChip.component, Operations.ConstraintsHold, ProtectedStore.half_constraints,
       ProtectedStore.half_lookups] using constraints
   have binary := StoreHalfChip.mainSelectorBinary.binary (varFromOffset StoreHalfChip.Inputs 0)
     (size StoreHalfChip.Inputs) (Environment.fromArray physical data)
@@ -146,11 +154,12 @@ theorem half_pulls : Pulls ({ circuit := ProtectedStore.half (p := p), generatio
   simp only [Channel.eval_pulledIf, Channel.pulledIfValue, Interaction.Pull, true_and]
   simpa only [circuit_norm] using binary
 
-theorem word_pulls : Pulls ({ circuit := ProtectedStore.word (p := p), generation := StoreWordChip.generation, Assumptions := (ProtectedStore.word (p := p)).Assumptions } : Component (ZMod p)) := by
+theorem word_pulls : Pulls (ProtectedStore.wordComponent (p := p)) := by
+  unfold ProtectedStore.wordComponent
   intro data physical constraints interaction member
   have checked : (StoreWordChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.word_constraints,
+    simpa only [StoreWordChip.component, Operations.ConstraintsHold, ProtectedStore.word_constraints,
       ProtectedStore.word_lookups] using constraints
   have binary := StoreWordChip.mainSelectorBinary.binary (varFromOffset StoreWordChip.Inputs 0)
     (size StoreWordChip.Inputs) (Environment.fromArray physical data)
@@ -165,11 +174,12 @@ theorem word_pulls : Pulls ({ circuit := ProtectedStore.word (p := p), generatio
   simp only [Channel.eval_pulledIf, Channel.pulledIfValue, Interaction.Pull, true_and]
   simpa only [circuit_norm] using binary
 
-theorem double_pulls : Pulls ({ circuit := ProtectedStore.double (p := p), generation := StoreDoubleChip.generation, Assumptions := (ProtectedStore.double (p := p)).Assumptions } : Component (ZMod p)) := by
+theorem double_pulls : Pulls (ProtectedStore.doubleComponent (p := p)) := by
+  unfold ProtectedStore.doubleComponent
   intro data physical constraints interaction member
   have checked : (StoreDoubleChip.component (p := p)).operations.ConstraintsHold
       (Environment.fromArray physical data) := by
-    simpa only [Operations.ConstraintsHold, ProtectedStore.double_constraints,
+    simpa only [StoreDoubleChip.component, Operations.ConstraintsHold, ProtectedStore.double_constraints,
       ProtectedStore.double_lookups] using constraints
   have binary := StoreDoubleChip.mainSelectorBinary.binary (varFromOffset StoreDoubleChip.Inputs 0)
     (size StoreDoubleChip.Inputs) (Environment.fromArray physical data)

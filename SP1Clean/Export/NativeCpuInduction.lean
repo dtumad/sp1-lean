@@ -1,17 +1,22 @@
-import SP1Clean.Export.WriteCpuReplay
+module
+
+public import SP1Clean.Export.WriteCpuReplay
 
 /-! # Ordered Host and Sail grounding on the complete native CPU carrier -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views LocalCore.tables HostLocalCore.tables
 
 /-- The single-row proof interface receives exactly the earlier grounded prefix. It
 returns the step and frame for the genuine physical event at the next CPU index. -/
-def CpuAdvance (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) : Prop :=
+@[expose] def CpuAdvance (c : GroundingCarrier (cpuBoundary w)) (valid : image.Valid) : Prop :=
   ∀ i : Fin c.ordered.length, PrefixSteps c valid i.val →
     let row := eventFacts (cpuBoundary w).data (cpuWords w) c.ordered[i.val]
     LocalStepFact (image.toGuestProgram valid) (c.trajectory valid) source.sail.realize c.timeline row ∧
@@ -54,7 +59,7 @@ theorem native_cpu_induction (h : ReplayInputs w) (c : GroundingCarrier (cpuBoun
     ∀ loc msg, LocalCore.memoryFinalFrontier (cpuCore w) loc = some msg →
       LocalValueAt (c.trajectory valid) source.sail.realize c.timeline loc
         (StateMsg.timeNat (finalBoundaryStateMessage (cpuBoundary w).publicInput)) msg.value := by
-  let inv := fun s : StateMsg F => PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat s))
+  let inv := fun s : StateMsg SP1Field => PrefixSteps c valid (c.timeline.stepOf (StateMsg.timeNat s))
   let prog := image.toGuestProgram valid
   let traj := c.trajectory valid
   have len : c.rows.length = c.ordered.length := c.aligned.length_eq.trans (List.length_map _)

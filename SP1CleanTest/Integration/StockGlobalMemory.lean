@@ -1,6 +1,11 @@
-import SP1Clean.Export.ElfBoot
-import SP1Clean.Export.ShardCoreRecords
-import SP1CleanTest.Integration.StockExecutionChain
+module
+
+meta import SP1Clean.Export.ElfBoot
+meta import SP1Clean.Export.ShardCoreRecords
+meta import SP1CleanTest.Integration.StockExecutionChain
+public import SP1Clean.Export.ElfBoot
+public import SP1Clean.Export.ShardCoreRecords
+public import SP1CleanTest.Integration.StockExecutionChain
 
 /-! # Released global memory records for a boot-to-HALT guest
 
@@ -8,18 +13,18 @@ The guest writes 90 to 0x123400 and loads it into x3 before declaring its digest
 The same Rust events arrive in one packed proof record or in five separate records.
 -/
 
+public section
+
 namespace SP1CleanTest.Integration.StockGlobalMemory
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export SP1Clean.FormalModel.StockMemoryLedger
 open SP1Clean.Export.NativeShard.SpatialReads
 open SP1CleanTest.Integration.StockCommitmentChain (banks label)
 open SP1CleanTest.Integration.StockExecutionChain (guestImage)
 
-private abbrev F := ZMod SP1Prime
-
 open SP1Clean.FormalModel.StockGlobalSum in
 /-- The starting point collides in the first or third incomplete addition. Two encoded
 identities take all six steps and return the encoded identity. -/
-def checkExceptional (_ : Unit) : Bool :=
+@[expose] def checkExceptional (_ : Unit) : Bool :=
   (checkedAdd start offset).isNone && (checkedAdd offset start).isNone &&
     checkedAdd offset offset == some offset
 
@@ -32,7 +37,7 @@ private def row : List Nat → Except String Event
   | _ => throw "expected one global address, value and clock"
 
 private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : Bool) :
-    Except String (List ExecutionEvent × List Rows × List (Array F)) := do
+    Except String (List ExecutionEvent × List Rows × List (Array SP1Field)) := do
   let doc ← Lean.Json.parse json
   let labels ← doc.getObjValAs? (List (Option (List Nat))) "labels"
   let records ← doc.getObjValAs? (List Lean.Json) (if packed then "packed" else "split")
@@ -41,19 +46,19 @@ private def fixture (json : String) (layout : SP1PublicValuesLayout) (packed : B
     let fini ← (← v.getObjValAs? (List (List Nat)) "fini").mapM row
     let groups : Rows := fun lane => match lane with | .init => init | .finalize => fini | _ => []
     let wire ← v.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")
-    return (groups, wire.map (fun (n : Nat) => (n : F)))
+    return (groups, wire.map (fun (n : Nat) => (n : SP1Field)))
   return (← labels.mapM label, parts.map Prod.fst, parts.map Prod.snd)
 
 private def sameRows (left right : List Rows) : Bool :=
   [Lane.init, .finalize, .pageInit, .pageFinalize].all fun lane => left.map (· lane) == right.map (· lane)
 
-private def config (layout : SP1PublicValuesLayout) : SP1UntrustedConfig F :=
+private def config (layout : SP1PublicValuesLayout) : SP1UntrustedConfig SP1Field :=
   ⟨0, match layout with | .base => none | .mprotect => some ⟨0,.replicate 3 #v[0,0,0],.replicate 2 #v[0,0,0]⟩⟩
 
 /-- Recompute every cursor and count after changing the submitted rows. This isolates the
 inventory test from record formatting. The forged records must pass the released ledger. -/
 private def rejectsWrongInventory (layout : SP1PublicValuesLayout) (ctx : InstalledAssembly.Context)
-    (events : List ExecutionEvent) (rows : Rows) (wire : Array F) : Bool := Id.run do
+    (events : List ExecutionEvent) (rows : Rows) (wire : Array SP1Field) : Bool := Id.run do
   let some record := SP1PublicValues.decode? layout wire | return false
   let some inventory := Payload.nativeInventory? ctx.image ctx.source events | return false
   let dropKey := fun (key : Nat) (xs : List Event) => xs.filter fun e => e.key != key
@@ -67,11 +72,11 @@ private def rejectsWrongInventory (layout : SP1PublicValuesLayout) (ctx : Instal
     let repaired := write (config layout) record.proof_nonce (fun _ => 0) forged record
     check layout (config layout) [forged] [repaired] && !Payload.opensInventory ctx.target inventory [forged]
 
-private def digest (doc : Lean.Json) (field : String) : Except String (SP1SepticDigest F) := do
+private def digest (doc : Lean.Json) (field : String) : Except String (SP1SepticDigest SP1Field) := do
   let fields ← doc.getObjValAs? (Array Nat) field
   unless fields.size == 14 do throw "expected fourteen digest coefficients"
-  return ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : F)),
-    Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : F))⟩
+  return ⟨Vector.ofFn (fun (i : Fin 7) => (fields[i.val]! : SP1Field)),
+    Vector.ofFn (fun (i : Fin 7) => (fields[7 + i.val]! : SP1Field))⟩
 
 open FormalModel.StockGlobalInteraction in
 /-- Exact signed-message cancellation includes the loaded words and every repeated
@@ -90,7 +95,7 @@ private def checkCase (image : ProgramImage) (hints : List Bytes) (json : String
   let .ok (events, baseChunks, baseRaw) := fixture json .base packed | return false
   let .ok doc := Lean.Json.parse json | return false
   let .ok initial := digest doc "initialDigest" | return false
-  let key := fun layout => (⟨Payload.corePc image.entry,initial,(),config layout⟩ : SP1MachineVerifyingKey F Unit)
+  let key := fun layout => (⟨Payload.corePc image.entry,initial,(),config layout⟩ : SP1MachineVerifyingKey SP1Field Unit)
   let input : HostInputs := { hints }
   let source := Payload.bootSource image input
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
@@ -164,7 +169,7 @@ def checkElf (_ : Unit) : Bool := (do
 
 /-- Compare both ELF classes with the released loader, including partial chunks, shared
 pages, untrusted code and a note after an unrelated padded note. -/
-def checkElfLoader (_ : Unit) : Bool := (do
+@[expose] def checkElfLoader (_ : Unit) : Bool := (do
   let cases ← (← Lean.Json.parse (include_str "../../rust/sp1-comparison/tests/fixtures/elf-loader.json")).getArr?
   for c in cases do
     let file : ByteArray := ⟨(← c.getObjValAs? (Array Nat) "elf").map UInt8.ofNat⟩
@@ -194,7 +199,7 @@ private def checkMemoryHandoffs (image : ProgramImage) (activity : Activity)
     edges.map Prod.fst ++ [Payload.memoryEnd image activity k] ==
       Payload.memoryOrigin image activity k :: edges.map Prod.snd
 
-private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : SP1SepticDigest F)
+private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : SP1SepticDigest SP1Field)
     (run : Lean.Json) : Except String Bool := do
   let hint := BitVec.ofNat 8 (← run.getObjValAs? Nat "hint")
   let output := (← run.getObjValAs? (List Nat) "output").map (BitVec.ofNat 8)
@@ -227,10 +232,10 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
       let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
       let traffic := List.zipWith FormalModel.StockGlobalInteraction.ofMemory localRows chunks
       unless actual == expected && checkMessageBalance image traffic do return false
-      let key : SP1MachineVerifyingKey F Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
+      let key : SP1MachineVerifyingKey SP1Field Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
       let wires ← records.mapM fun r => do
         let fields ← r.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")
-        return fields.map (fun v : Nat => (v : F))
+        return fields.map (fun v : Nat => (v : SP1Field))
       let checks := fun bytes raw => Payload.checkElfPublicCore file layout key false input target statement 0 bytes
         .success shards chunks raw
       unless generated == wires && checks output generated do return false
@@ -246,7 +251,7 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
                           {b with global_cumulative_sum := a.global_cumulative_sum}]
           unless FormalModel.StockGlobalSum.check key swapped do return false
           if Payload.opensShardInteractions image pieces chunks swapped then return false
-          let empty := fun v : SP1PublicValues F => {v with global_count := 0, global_cumulative_sum := ⟨.replicate 7 0,.replicate 7 0⟩}
+          let empty := fun v : SP1PublicValues SP1Field => {v with global_count := 0, global_cumulative_sum := ⟨.replicate 7 0,.replicate 7 0⟩}
           let some [r,t] := Payload.publishShardInteractions? image pieces chunks [empty a,empty b] | return false
           unless r.toBaseVector == a.toBaseVector && t.toBaseVector == b.toBaseVector do return false
   return true
@@ -273,7 +278,7 @@ def checkProgramSetup (_ : Unit) : Bool := (do
   let bytes := (List.range 8).map fun i => (BitVec.ofNat 64 (address + i), word.extractLsb' (8 * i) 8)
   let input : ProgramImage := {image with image := bytes}
   let pages : Std.TreeMap (BitVec 36) (BitVec 8) := (∅ : Std.TreeMap _ _).insert page mask
-  let key := fun flag d => (⟨Payload.corePc input.entry,d,(),{ (config .mprotect) with enable_untrusted_programs := flag }⟩ : SP1MachineVerifyingKey F Unit)
+  let key := fun flag d => (⟨Payload.corePc input.entry,d,(),{ (config .mprotect) with enable_untrusted_programs := flag }⟩ : SP1MachineVerifyingKey SP1Field Unit)
   let wk := key 0 (← digest doc "wordOnly")
   let pk := key 1 (← digest doc "withPage")
   let opens := FormalModel.StockProgramSetup.opensSetup input
@@ -297,14 +302,14 @@ def checkPages (_ : Unit) : Bool := (do
     let init ← (← j.getObjValAs? (List (List Nat)) "init").mapM row
     let fini ← (← j.getObjValAs? (List (List Nat)) "fini").mapM row
     let raw ← j.getObjValAs? (Array Nat) "wire"
-    let some v := SP1PublicValues.decode? .mprotect (raw.map (fun (n : Nat) => (n : F))) | throw "invalid record width"
+    let some v := SP1PublicValues.decode? .mprotect (raw.map (fun (n : Nat) => (n : SP1Field))) | throw "invalid record width"
     let groups : Rows := fun lane => match lane with | .pageInit => init | .pageFinalize => fini | _ => []
     return (groups, v)
   let (left, first) ← parse a
   let (right, last) ← parse b
   let start := fun _ : Lane => 0
   let cfg := { (config .mprotect) with enable_untrusted_programs := 1 }
-  let nonce : Vector F 4 := .replicate 4 1
+  let nonce : Vector SP1Field 4 := .replicate 4 1
   let next := cursor start [left]
   let opened := opensRecord .mprotect cfg nonce
   let bad : Rows := fun lane => (left lane).map fun e => {e with value := 7}

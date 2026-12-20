@@ -5,6 +5,7 @@ module
 
 public import SP1Clean.Semantics.ISA.RV64
 public import SP1Clean.Circuits.Gadgets.U16MSB
+import SP1Clean.Math.ShiftAmount
 public import SP1Clean.Math.ShiftBounds
 public import SP1Clean.Native.Operations.ShiftRightOperation.Core
 import SP1Clean.Proofs.Chips.ShiftRightChip.Core
@@ -242,10 +243,10 @@ lemma CoreSpec.wordSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have shift : cols.adapter.op_c_memory.prev_value[0].val % 32 =
       (cols.c_bits[0] + cols.c_bits[1] * 2 + cols.c_bits[2] * 4 +
         cols.c_bits[3] * 8 + cols.c_bits[4] * 16).val := by
-    refine ShiftRightMath.is_mod_32 bit0 bit1 bit2 bit3 bit4 (bool_of_mul_pred b5) (hcount 0) ?_
+    have small := ShiftBounds.lowCount_lt bit0 bit1 bit2 bit3
     have bound := (byteRowSpec_range (n := 10) _ (by decide)).mp count
     rw [ShiftBounds.withinLimb_eq, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
-    exact bound
+    exact (ShiftBounds.countModuli small bit4 (bool_of_mul_pred b5) bound).2
   -- Only two source limbs survive. The disabled third split contributes no carry.
   have dec0 := sub_eq_zero.mp split0
   have dec1 := sub_eq_zero.mp split1
@@ -310,7 +311,6 @@ complement, then complements the quotient. The single placement proof above
 accounts for all four possible whole-limb offsets in both cases. -/
 lemma CoreSpec.fullSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
     (hsrc : cols.adapter.op_b_memory.prev_value.isU64)
-    (hcount : cols.adapter.op_c_memory.prev_value.isU64)
     (hmsb : U16MSBOperation.circuit.Assumptions
         ⟨cols.adapter.op_b_memory.prev_value[3], cols.b_msb, cols.is_sra⟩ →
       U16MSBOperation.circuit.Spec ⟨cols.adapter.op_b_memory.prev_value[3], cols.b_msb, cols.is_sra⟩)
@@ -356,11 +356,10 @@ lemma CoreSpec.fullSemantics {cols : Columns (ZMod p)} (hcore : CoreSpec cols)
   have shift : cols.adapter.op_c_memory.prev_value[0].val % 64 =
       (cols.c_bits[0] + cols.c_bits[1] * 2 + cols.c_bits[2] * 4 + cols.c_bits[3] * 8 +
         cols.c_bits[4] * 16 + cols.c_bits[5] * 32).val := by
-    have small := cbsum_val_lt_64 bit0 bit1 bit2 bit3 (bool_of_mul_pred b4) (bool_of_mul_pred b5)
-    refine ShiftRightMath.is_mod_64 small (hcount 0) ?_
+    have small := ShiftBounds.lowCount_lt bit0 bit1 bit2 bit3
     have bound := (byteRowSpec_range (n := 10) _ (by decide)).mp count
     rw [ShiftBounds.withinLimb_eq, show (2 : ℕ) ^ 10 = 1024 by norm_num] at bound
-    exact bound
+    exact (ShiftBounds.countModuli small (bool_of_mul_pred b4) (bool_of_mul_pred b5) bound).1
   rw [full, mul_one] at split2 split3
   have dec0 := sub_eq_zero.mp split0
   have dec1 := sub_eq_zero.mp split1

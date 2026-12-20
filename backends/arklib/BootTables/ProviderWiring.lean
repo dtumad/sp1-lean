@@ -1,11 +1,13 @@
-import CleanArkLib.Wiring
-import SP1Clean.Export.BootSnapshotOrder
-import SP1Clean.Native.Operations.HintQueueSnapshot
-import SP1Clean.Native.Operations.HintOccupancySource
-import SP1Clean.Native.Operations.HintQueueSource
-import SP1Clean.Native.Operations.HintQueueWordSource
-import SP1Clean.Native.Operations.WriteStreamSource
-import SP1Clean.Native.Operations.WriteBlockSource
+module
+
+public import CleanArkLib.Wiring
+public import SP1Clean.Export.BootSnapshotOrder
+public import SP1Clean.Native.Operations.HintQueueSnapshot
+public import SP1Clean.Native.Operations.HintOccupancySource
+public import SP1Clean.Native.Operations.HintQueueSource
+public import SP1Clean.Native.Operations.HintQueueWordSource
+public import SP1Clean.Native.Operations.WriteStreamSource
+public import SP1Clean.Native.Operations.WriteBlockSource
 
 /-! # Row circuits shared by the public and opened provider installations
 
@@ -13,14 +15,17 @@ The fixed prefix of a provider can change without changing the equation
 on the eligibility flag or the message emitted at its supplied weight.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.ProviderWiring
 open Air.Flat Circuit Semantics Gadgets
 open CleanArkLib.TableSystem.Wiring
-private abbrev F := ZMod SP1Prime
 
 section Static
 
-variable {R : TypeMap} [ProvableType R] {a b : StaticTable F R}
+variable {R : TypeMap} [ProvableType R] {a b : StaticTable SP1Field R}
     {ha : a.height < UInt64.size} {hb : b.height < UInt64.size}
 
 /-- Multiplicity is the only private input of the static provider. -/
@@ -36,7 +41,7 @@ theorem membership (name : a.name = b.name) :
   rfl
 
 /-- The installed target channel fixes the arithmetic for a payload table. -/
-theorem payload (ch : Channel F R)
+theorem payload (ch : Channel SP1Field R)
     (va : ∀ r, a.Spec r → ∀ data, ch.Guarantees r data)
     (vb : ∀ r, b.Spec r → ∀ data, ch.Guarantees r data) :
     Row (a.payloadComponent ch va ha) (b.payloadComponent ch vb hb) :=
@@ -67,12 +72,12 @@ theorem snapshot (xs ys : List Bytes) (x : ByteChunks.cost xs < SP1Prime)
   refine ⟨rfl, ?_, ?_⟩
   case refine_2 =>
     rw [Component.interactions_eq, Component.interactions_eq]
-    let r : Var HostHintSnapshot.Inputs F := varFromOffset HostHintSnapshot.Inputs 0
+    let r : Var HostHintSnapshot.Inputs SP1Field := varFromOffset HostHintSnapshot.Inputs 0
     change Same ((HostHintSnapshot.main xs r).operations (size HostHintSnapshot.Inputs)).interactions
       ((HostHintSnapshot.main ys r).operations (size HostHintSnapshot.Inputs)).interactions
     simp only [Same, HostHintSnapshot.main, circuit_norm]
   rw [Component.constraints_eq, Component.constraints_eq]
-  let r : Var HostHintSnapshot.Inputs F := varFromOffset HostHintSnapshot.Inputs 0
+  let r : Var HostHintSnapshot.Inputs SP1Field := varFromOffset HostHintSnapshot.Inputs 0
   change ((HostHintSnapshot.main xs r).operations (size HostHintSnapshot.Inputs)).constraints =
     ((HostHintSnapshot.main ys r).operations (size HostHintSnapshot.Inputs)).constraints
   simp only [HostHintSnapshot.main, BootSnapshotOrder.fits_of_cost xs x,

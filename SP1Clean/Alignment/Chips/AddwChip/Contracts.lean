@@ -12,6 +12,8 @@ assertion.  These are structural circuit facts; arithmetic meaning remains in `A
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit

@@ -25,14 +25,16 @@ abbrev Input := ProvablePair Dispatch field
 /-- Resource key zero owns the recorded WRITE length. -/
 @[expose] def receipt {T : Type} [Zero T] (r : Dispatch T) : Charge T := ((0,r.request.header.clock),r.payloadLength)
 
-private abbrev old : GeneralFormalCircuit (ZMod p) Input unit := Guarded.circuit dispatchCircuit inferInstance
+/-- The guarded provider before publishing its work receipt. -/
+abbrev old : GeneralFormalCircuit (ZMod p) Input unit := Guarded.circuit dispatchCircuit inferInstance
 
-private def projection : Receipt.Projection (ZMod p) Input Charge where
+/-- Publish the actual guarded row activity and its charge. -/
+def projection : Receipt.Projection (ZMod p) Input Charge where
   gate r _ := r.2
   message r _ := receipt r.1
 
 /-- Keep the original dispatch generation policy and assumptions without another table key. -/
-def component : Component (ZMod p) where
+@[expose] def component : Component (ZMod p) where
   circuit := Receipt.circuit old (chargeChannel names) (fun _ _ => trivial) projection
   generation := dispatchComponent.generation
   Assumptions := (dispatchComponent (p := p)).Assumptions

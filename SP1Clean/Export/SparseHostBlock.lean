@@ -1,6 +1,8 @@
-import SP1Clean.Export.SparseMemoryBlock
-import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Proofs.Completeness.SparseQueueInputs
+module
+
+public import SP1Clean.Export.SparseMemoryBlock
+public import SP1Clean.Export.WriteMixedControlTables
+public import SP1Clean.Proofs.Completeness.SparseQueueInputs
 
 /-! # Commitment, observation and handler tables from the sparse retirement pass
 
@@ -9,11 +11,13 @@ tables use one chronological group per event. Immutable queue multiplicities may
 be computed after this pass without changing any recorded host input.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export
 open WriteAllocation WriteEffects
-
-private abbrev F := ZMod SP1Prime
 
 /-- The complete HINT and WRITE projections of the same retirements as the Memory publishers. -/
 theorem host_inputs {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
@@ -32,8 +36,8 @@ theorem host_inputs {image : ProgramImage} {source target : ExecutionSnapshot} {
   exact ⟨r.host,by simp [found],checked.host⟩
 
 /-- Generate all 22 bank/observation and seven control/handler tables. -/
-def hostTables? (source target : ExecutionSnapshot) (events : List ExecutionEvent)
-    (groups : List Retirement) (data : ProverData F) := do
+@[expose] def hostTables? (source target : ExecutionSnapshot) (events : List ExecutionEvent)
+    (groups : List Retirement) (data : ProverData SP1Field) := do
   let instructions := groups.map Retirement.instruction
   let bank ← WriteMixedHostTables.tables? source target events
     (instructions.filterMap MixedCompiledRow.ordinaryObservation?) data
@@ -45,7 +49,7 @@ def hostTables? (source target : ExecutionSnapshot) (events : List ExecutionEven
 tables, with exactly the semantic compiler's arrays at both authenticated endpoints. -/
 theorem originalTables?_of_release {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (requested : List Nat) (data : ProverData F) (hint : ProverHint F) :
+    (requested : List Nat) (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∃ (rows : List MixedCompiledRow)
       (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows),
       ∃ groups out, retirements? image source events = some (groups,out) ∧

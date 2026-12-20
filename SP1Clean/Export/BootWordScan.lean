@@ -14,6 +14,8 @@ The node table carries the length, so the incoming word keys omit it.
 
 @[expose] public section
 
+open Clean
+
 namespace SP1Clean.Export.BootWordScan
 open Semantics Semantics.HintQueue BootWordOrder BootWordKey
 open Air.Flat Gadgets.ByteChunks PackedRows
@@ -21,15 +23,15 @@ open Air.Flat Gadgets.ByteChunks PackedRows
 /-- The shared window interpreted as a four-limb SP1 word. -/
 theorem value_eq (ptr : Nat) (bs : Bytes) (j : Nat) :
     Word.ofBytes (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
-      bitVecToWord (wordValue bs j) := by
+      Word.ofBitVec64 (wordValue bs j) := by
   have bytes : (ChunkRows.word (p := SP1Prime) ptr bs j).bytes =
-      (wordBytes bs j).map (fun b => (b.toNat : Fp)) := by
+      (wordBytes bs j).map (fun b => (b.toNat : SP1Field)) := by
     apply Vector.ext
     intro i hi
     simp only [ChunkRows.word, wordBytes, Vector.getElem_map, Vector.getElem_ofFn]
   rw [bytes]
-  apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _)
-  rw [Word.toBitVec64_ofBytes, toBitVec64_bitVecToWord]
+  apply Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofBytes, Word.toBitVec64_ofBitVec64]
   rfl
 
 /-- The two compressed coordinates, all four value limbs and the final flag. -/
@@ -48,7 +50,7 @@ def candidates {R : Type} [Zero R] [One R] [OfNat R 8] [OfNat R 256] [Mul R] [Su
     (ts : List (Slot R)) : List (R × fields 7 R) :=
   ChunkRows.candidates message ts
 
-theorem candidates_length (ts : List (Slot Fp)) : (candidates ts).length = ts.length :=
+theorem candidates_length (ts : List (Slot SP1Field)) : (candidates ts).length = ts.length :=
   ChunkRows.candidates_length _ _
 
 private theorem sequence_perm (xs : List Bytes) (fit : cost xs < 2^48) :

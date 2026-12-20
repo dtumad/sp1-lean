@@ -3,7 +3,7 @@ module
 import SP1Clean.Math.SP1Field
 public import SP1Clean.Proofs.Chips.JalChip.Formal
 public import SP1Clean.Proofs.Chips.JalrChip.Formal
-public import SP1Clean.Semantics.ISA.JumpLink
+public import SP1Clean.Semantics.ISA.ProgramCounter
 
 /-! # Released physical link-write bounds
 

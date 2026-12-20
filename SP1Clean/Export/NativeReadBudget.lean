@@ -1,4 +1,6 @@
-import SP1Clean.Export.NativeProgramCounter
+module
+
+public import SP1Clean.Export.NativeProgramCounter
 
 /-! # Public read ceilings of the event-counted native shard
 
@@ -6,10 +8,13 @@ A snapshot carries zero cumulative byte reads. The public boundary verifier and 
 installed Program counter therefore admit the identical raw ensemble at every read ceiling.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat Semantics Soundness FixedProgramProvider
 
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 private theorem endpoint_fits (limits : ResourceLimits) (s : ExecutionSnapshot) (n : ℕ) :
@@ -20,7 +25,7 @@ private theorem endpoint_bounds (limits : ResourceLimits) (s t : ExecutionSnapsh
     ResourceBoundary.Bounds {limits with readBytes := n} s t ↔ ResourceBoundary.Bounds limits s t := by
   simp only [ResourceBoundary.Bounds,endpoint_fits]
 
-private theorem install_eq (base : Ensemble F SP1PublicIO) (limits : ResourceLimits) (s t : ExecutionSnapshot) (n : ℕ) :
+private theorem install_eq (base : Ensemble SP1Field SP1PublicIO) (limits : ResourceLimits) (s t : ExecutionSnapshot) (n : ℕ) :
     ResourceEnsemble.install {limits with readBytes := n} s t base = ResourceEnsemble.install limits s t base := by
   have bounds := endpoint_bounds limits s t n
   let a := ResourceBoundary.checker (p := SP1Prime) {limits with readBytes := n} s t
@@ -35,7 +40,7 @@ private theorem install_eq (base : Ensemble F SP1PublicIO) (limits : ResourceLim
   congr 1
   exact congrArg (Verifier.Program.andThen base.verifier) prog
 
-private theorem attach_eq {a b : Ensemble F SP1PublicIO} (image : ProgramImage)
+private theorem attach_eq {a b : Ensemble SP1Field SP1PublicIO} (image : ProgramImage)
     (x : TableSlot a.tables (Preprocessed.component image)) (y : TableSlot b.tables (Preprocessed.component image))
     (n : ℕ) (same : a = b) (index : x.index.val = y.index.val) :
     ProgramCounterInstallation.assembly a image x n = ProgramCounterInstallation.assembly b image y n := by

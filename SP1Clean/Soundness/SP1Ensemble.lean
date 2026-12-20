@@ -18,28 +18,24 @@ public import SP1Clean.FormalModel.Contracts.PublicValues
 public import ToClean.Circuit.VerifierInteractions
 public import Clean.Air.FlatEnsemble
 
-/-! # The supported native SP1 machine as a plain Clean `Ensemble`
+/-! # The native SP1 ensemble
 
-This module packages the 25 supported instruction tables and 30 native provider/boundary tables over
-seven channels, together with the pull-final/push-init State verifier. It also proves the
-physical-table alignment and typed-interaction partition used by the timed grounding capstone in
-`Soundness/AIR.lean`.
+The instruction prefix and provider suffix share Clean's `Ensemble`.
+Its registry certifies name uniqueness and channel membership. Its
+`Statement` checks the table constraints and balances the public verifier
+and all physical rows on those channels.
 
-**Why a plain `Ensemble`, not a `SoundEnsemble`/`addVm`.** `SoundEnsemble.addTable` demands each
-table's `channelsWithGuarantees ⊆ finished`; post-flip every chip's is `[byte, program, memory]`, and
-`memoryChannel` can never be a *finished* channel (chips pull-then-push it — the circular VM-channel
-shape, `Clean/Air/Vm.lean` top doc). Nor can `addVm` compose it (single-VM-channel engine; State and
-Memory are both VM-shaped). A plain `Ensemble` carries no composition obligations — its `Statement`
-supplies the constraints and channel balance — and the per-channel
-soundness facts are proven separately (byte/program grounding via the finished-channel machinery;
-State via the trail; memory `isU64` via the boundary balance). The SP1 argument needs an explicitly
-ordered execution and per-location memory history in addition to Clean's channel-level results.
-
-Semantic program/provider binding and syscall-row semantics do not follow from
-`Ensemble.Statement` alone; the installed assemblies establish them separately. Memory timestamp
-bounds are derived by the grounding proof. -/
+Both State and Memory have consumers that produce new records. The State
+trail orders active instructions. Per-location histories use timestamp
+bounds and Memory balance to relate reads to writes. Byte and Program
+use finished-channel reasoning. Program authentication, boundary binding
+and the meaning of individual syscalls are obligations of the enclosing
+machine.
+-/
 
 public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness
 
@@ -50,9 +46,8 @@ open Circuit
 open Sail LeanRV64D LeanRV64D.Functions
 
 -- `Mul` (wired into `sp1Tables`) carries `Fact (2 ^ 24 < p)`; the whole machine is stated under the
--- stronger bound with the project-standard `Fact (2 ^ 17 < p)` derived locally. KoalaBear satisfies it.
+-- stronger bound with the project-standard `Fact (2 ^ 17 < p)` inferred from that bound. KoalaBear satisfies it.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
 
 /-! ## The boundary verifier
 
@@ -254,6 +249,13 @@ def rangeProviderTableCount : ℕ := 17
 @[expose] def preprocessedProviderTableCount : ℕ := 24
 @[expose] def nonBumpProviderTableCount : ℕ := 26
 @[expose] def stateSilentProviderTableCount : ℕ := 27
+/-- The final provider in the ordered provider registry. -/
+@[expose] def syscallProviderIndex : Fin ProviderTableId.all.length :=
+  ⟨stateSilentProviderTableCount + 2, by decide⟩
+
+/-- The syscall table follows the instruction prefix in the complete witness. -/
+@[expose] def syscallInstrsIndex : ℕ := instructionTableCount + syscallProviderIndex.val
+
 def providerTableCount : ℕ := ProviderTableId.count
 def ensembleTableCount : ℕ := NativeTableId.all.length
 
@@ -313,148 +315,168 @@ theorem sp1ProviderTables_explicit :
 theorem sp1ProviderTables_length : (sp1ProviderTables (p := p)).length = 30 := by
   simp [sp1ProviderTables]
 
-/-- Every boundary/provider circuit before the bump/halt tail — positions 25–51 — stays off the
-State channel. StateBump (52), Halt (53), and SyscallInstrs (54) form the remaining State-contributing
-tail. The `take 27` prefix supports the typed State decomposition. -/
-theorem sp1ProviderTables_stateChannel_not_mem :
-    ∀ component ∈ (sp1ProviderTables (p := p)).take stateSilentProviderTableCount,
-      Channels.stateChannel.toRaw ∉ component.circuit.channels := by
-  intro component componentMem
-  rw [sp1ProviderTables_explicit] at componentMem
-  fin_cases componentMem <;>
-    simp [GeneralFormalCircuit.channels,
-      ByteChip.U8Range.component, ByteChip.MSB.component, ByteChip.AndByte.component,
-      ByteChip.OrByte.component, ByteChip.XorByte.component, ByteChip.Ltu.component,
-      RangeChip.componentFor, ProgramProviderChip.component, MemoryProviderChip.component,
-      MemoryFinalizeChip.component, MemoryBumpChip.component,
-      ByteChip.U8Range.circuit, ByteChip.MSB.circuit,
-      ByteChip.AndByte.circuit, ByteChip.OrByte.circuit, ByteChip.XorByte.circuit,
-      ByteChip.Ltu.circuit, RangeChip.circuitFor,
-      ProgramProviderChip.circuit, MemoryProviderChip.circuit, MemoryFinalizeChip.circuit,
-      MemoryBumpChip.circuit, circuit_norm]
+/-! ## Channel permissions
 
-/-- Complete registry of channel identities used by the supported machine. -/
+The data providers need only Byte, Program and Memory. Instructions and
+StateBump can also use State. Halt and the public verifier stay within the
+five core buses. Only SyscallInstrs can use the final two channels.
+These are upper bounds on channel use. They place no restriction on how many
+times a row uses a channel or on the multiplicity of each interaction.
+-/
+
+open SP1Clean.Channels (byteChannel stateChannel programChannel memoryChannel exitChannel)
+
+/-- Buses available to providers before the StateBump row. -/
+@[expose] def sp1DataChannels : List (RawChannel (ZMod p)) :=
+  [byteChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw]
+
+/-- Buses available to an instruction chip. -/
+@[expose] def sp1InstructionChannels : List (RawChannel (ZMod p)) :=
+  stateChannel.toRaw :: sp1DataChannels
+
+/-- The core buses include the exit-code handoff. -/
+@[expose] def sp1CoreChannels : List (RawChannel (ZMod p)) :=
+  sp1InstructionChannels ++ [exitChannel.toRaw]
+
+omit [Fact (2 ^ 24 < p)] in
+@[circuit_norm] lemma sp1CoreChannels_eq :
+    sp1CoreChannels (p := p) =
+      [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
+       Channels.programChannel.toRaw, Channels.memoryChannel.toRaw,
+       Channels.exitChannel.toRaw] := rfl
+
+/-- All channels declared by the native ensemble. -/
 @[expose] def sp1Channels : List (RawChannel (ZMod p)) :=
-  [Channels.stateChannel.toRaw, Channels.byteChannel.toRaw,
-     Channels.programChannel.toRaw, Channels.memoryChannel.toRaw,
-     Channels.exitChannel.toRaw, Channels.syscallChannel.toRaw,
-     Channels.publicValuesChannel.toRaw]
+  sp1CoreChannels ++ [Channels.syscallChannel.toRaw, Channels.publicValuesChannel.toRaw]
+
+/-- The provider identity determines the buses available to the component. -/
+@[expose] def providerChannels : ProviderTableId → List (RawChannel (ZMod p))
+  | .syscallInstrs => sp1Channels
+  | .halt => sp1CoreChannels
+  | .stateBump => sp1InstructionChannels
+  | _ => sp1DataChannels
 
 private theorem instruction_channels (id : InstructionChipId) :
-    (supportedChipFor (p := p) id).table.circuit.channels ⊆ sp1Channels := by
+    (supportedChipFor (p := p) id).table.circuit.channels ⊆ sp1InstructionChannels := by
+  let byte := (byteChannel (p := p)).toRaw
+  let state := (stateChannel (p := p)).toRaw
+  let program := (programChannel (p := p)).toRaw
+  let memory := (memoryChannel (p := p)).toRaw
   cases id with
-  | add =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | addi =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | addw =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | sub =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | subw =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | bitwise =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | lt =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | shiftLeft =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | shiftRight =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | jal =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | jalr =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
+  | add | addi | addw | sub | subw | bitwise | lt
+  | loadByte | loadHalf | loadWord | loadDouble
+  | storeHalf | storeWord | storeDouble | mul | divRem | aluX0 =>
+      change [byte, state, program, memory, state, memory] ⊆ sp1InstructionChannels (p := p)
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
+  | shiftLeft | shiftRight =>
+      change [byte, state, program, memory, memory] ⊆ sp1InstructionChannels (p := p)
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
+  | jal | jalr =>
+      change [byte, state, byte, byte, byte, byte, byte,
+        byte, byte, byte, byte, program, memory, byte, state, memory] ⊆ _
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
   | branch =>
-      change [Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
+      change [byte, byte, state, byte, program, memory, byte,
+        byte, byte, memory] ⊆ _
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
   | uType =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | loadByte =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | loadHalf =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | loadWord =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | loadDouble =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
+      change [byte, state, byte, byte, byte, byte, byte,
+        program, memory, state, memory] ⊆ _
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
   | loadX0 =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
+      change [byte, state, byte, byte, memory, byte, program,
+        memory, state, memory] ⊆ _
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
   | storeByte =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.byteChannel.toRaw, Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | storeHalf =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | storeWord =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | storeDouble =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | mul =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | divRem =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
-  | aluX0 =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw, Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.stateChannel.toRaw, Channels.memoryChannel.toRaw] ⊆ sp1Channels (p := p)
-      simp [sp1Channels]
+      change [byte, state, byte, byte, memory, byte, program,
+        memory, byte, byte, state, memory] ⊆ _
+      simp [sp1InstructionChannels, sp1DataChannels, byte, state, program, memory]
 
-private theorem provider_channels (id : ProviderTableId) :
-    (providerTableFor (p := p) id).circuit.channels ⊆ sp1Channels := by
+/-- The four-bus bound follows from the same registry that builds the witness prefix. -/
+theorem sp1Tables_instructionChannels {c : Component (ZMod p)} (hc : c ∈ sp1Tables) :
+    c.circuit.channels ⊆ sp1InstructionChannels := by
+  obtain ⟨chip, member, rfl⟩ := List.mem_map.mp hc
+  obtain ⟨id, _, rfl⟩ := List.mem_map.mp member
+  exact instruction_channels id
+
+/-- Each provider obeys its own channel bound. -/
+theorem provider_channels (id : ProviderTableId) :
+    (providerTableFor (p := p) id).circuit.channels ⊆ providerChannels id := by
   cases id with
   | byte op =>
-      cases op <;> change [] ++ [Channels.byteChannel.toRaw] ⊆ _
-      all_goals simp [sp1Channels]
+      cases op <;> change [byteChannel.toRaw] ⊆ sp1DataChannels (p := p)
+      all_goals simp [sp1DataChannels]
   | range width =>
-      change [] ++ [Channels.byteChannel.toRaw] ⊆ _
-      simp [sp1Channels]
+      change [byteChannel.toRaw] ⊆ providerChannels (p := p) (.range width)
+      simp [providerChannels, sp1DataChannels]
   | program =>
-      change [] ++ [Channels.programChannel.toRaw] ⊆ _
-      simp [sp1Channels]
-  | memoryInit =>
-      change [] ++ [Channels.memoryChannel.toRaw] ⊆ _
-      simp [sp1Channels]
-  | memoryFinalize =>
-      change [Channels.memoryChannel.toRaw] ++ [] ⊆ _
-      simp [sp1Channels]
+      change [programChannel.toRaw] ⊆ sp1DataChannels (p := p)
+      simp [sp1DataChannels]
+  | memoryInit | memoryFinalize =>
+      change [memoryChannel.toRaw] ⊆ sp1DataChannels (p := p)
+      simp [sp1DataChannels]
   | memoryBump =>
-      change [Channels.byteChannel.toRaw, Channels.memoryChannel.toRaw] ++
-        [Channels.memoryChannel.toRaw] ⊆ _
-      simp [sp1Channels]
+      change [byteChannel.toRaw, memoryChannel.toRaw, memoryChannel.toRaw] ⊆ sp1DataChannels (p := p)
+      simp [sp1DataChannels]
   | stateBump =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw] ++ [] ⊆ _
-      simp [sp1Channels]
+      change [byteChannel.toRaw, stateChannel.toRaw] ⊆ sp1InstructionChannels (p := p)
+      simp [sp1InstructionChannels, sp1DataChannels]
   | halt =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw,
-        Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.exitChannel.toRaw] ++
-        [Channels.memoryChannel.toRaw] ⊆ _
-      simp [sp1Channels]
+      change [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw,
+        memoryChannel.toRaw, exitChannel.toRaw, memoryChannel.toRaw] ⊆ sp1CoreChannels (p := p)
+      simp [sp1CoreChannels_eq]
   | syscallInstrs =>
-      change [Channels.byteChannel.toRaw, Channels.stateChannel.toRaw,
-        Channels.programChannel.toRaw, Channels.memoryChannel.toRaw, Channels.exitChannel.toRaw,
-        Channels.syscallChannel.toRaw, Channels.publicValuesChannel.toRaw] ++
-        [Channels.memoryChannel.toRaw] ⊆ _
-      simp [sp1Channels]
+      change [byteChannel.toRaw, stateChannel.toRaw, programChannel.toRaw, memoryChannel.toRaw,
+        exitChannel.toRaw, Channels.syscallChannel.toRaw, Channels.publicValuesChannel.toRaw,
+        memoryChannel.toRaw] ⊆ sp1Channels (p := p)
+      simp [sp1Channels, sp1CoreChannels_eq]
+
+omit [Fact (2 ^ 24 < p)] in
+theorem providerChannels_subset_instruction {id : ProviderTableId} (halt : id ≠ .halt)
+    (syscall : id ≠ .syscallInstrs) :
+    providerChannels (p := p) id ⊆ sp1InstructionChannels := by
+  cases id <;> first
+  | contradiction
+  | exact List.Subset.refl _
+  | exact List.subset_cons_of_subset _ (List.Subset.refl _)
+
+/-- Every non-syscall provider stays within the core channels. -/
+theorem providerTableFor_channels_subset_core_of_ne (id : ProviderTableId)
+    (hne : id ≠ .syscallInstrs) :
+    (providerTableFor (p := p) id).circuit.channels ⊆ sp1CoreChannels (p := p) := by
+  by_cases halt : id = .halt
+  · subst id
+    exact provider_channels .halt
+  exact List.Subset.trans (provider_channels id)
+    (List.Subset.trans (providerChannels_subset_instruction halt hne) (List.subset_append_left _ _))
+
+/-- All tables before StateBump are silent on the State channel. -/
+theorem sp1ProviderTables_stateChannel_not_mem :
+    ∀ component ∈ (sp1ProviderTables (p := p)).take stateSilentProviderTableCount,
+      stateChannel.toRaw ∉ component.circuit.channels := by
+  have earlier : ∀ id ∈ ProviderTableId.all.take stateSilentProviderTableCount,
+      id ≠ .stateBump ∧ id ≠ .halt ∧ id ≠ .syscallInstrs := by decide
+  intro component member used
+  rw [sp1ProviderTables, ← List.map_take] at member
+  obtain ⟨id, inside, rfl⟩ := List.mem_map.mp member
+  have ⟨state, halt, syscall⟩ := earlier id inside
+  have listed := provider_channels id used
+  have bound : providerChannels (p := p) id = sp1DataChannels := by
+    cases id <;> first | contradiction | rfl
+  rw [bound] at listed
+  simp [sp1DataChannels, circuit_norm] at listed
+
+/-- The public verifier mentions only the core channels. -/
+theorem sp1StateVerifierProgram_channels :
+    (sp1StateVerifierProgram (p := p)).channels ⊆ sp1CoreChannels := by
+  intro channel member
+  rw [Verifier.Program.mem_channels_iff] at member
+  simp only [sp1StateVerifierProgram, Verifier.Program.circuitOperations,
+    Verifier.Program.operations] at member
+  rw [Operations.channels, Verifier.ofInteractions_interactions] at member
+  simp only [sp1StateVerifierMain, circuit_norm] at member
+  simp only [sp1CoreChannels_eq, List.mem_cons, List.not_mem_nil, or_false]
+  tauto
 
 private def instructionNames :=
   (sp1Tables (p := p)).map (fun t : Component (ZMod p) => t.circuit.name)
@@ -480,11 +502,9 @@ private theorem table_names_disjoint :
     ∀ a ∈ instructionNames (p := p), ∀ b ∈ providerNames (p := p), a ≠ b :=
   of_decide_eq_true rfl
 
-/-- The 25 instruction and 30 provider/system tables, seven channels, and boundary verifier.
-State, Byte, Program, and Memory carry the ordinary instruction interactions. Exit binds the public
-exit code. SyscallInstrs also uses SP1's Syscall channel and the native PublicValues channel.
-The current soundness relation restricts SyscallInstrs to inactive rows, making the latter two
-ledgers empty. Its semantic boundary binding is an additional premise beyond `Statement`. -/
+/-- The instruction and provider inventories with the boundary verifier.
+SyscallInstrs can emit on both Syscall and PublicValues. Theorems for
+executions with no syscall rows establish silence separately. -/
 @[expose] def sp1Ensemble : Ensemble (ZMod p) SP1PublicIO where
   tables := sp1Tables ++ sp1ProviderTables
   channels := sp1Channels
@@ -492,20 +512,15 @@ ledgers empty. Its semantic boundary binding is an additional premise beyond `St
   tables_channels := by
     intro table member
     rcases List.mem_append.mp member with member | member
-    · obtain ⟨chip, chipMem, rfl⟩ := List.mem_map.mp member
-      obtain ⟨id, _, rfl⟩ := List.mem_map.mp chipMem
-      exact instruction_channels id
+    · exact List.Subset.trans (sp1Tables_instructionChannels member)
+        (List.Subset.trans (List.subset_append_left _ [exitChannel.toRaw]) (List.subset_append_left _ _))
     · obtain ⟨id, _, rfl⟩ := List.mem_map.mp member
-      exact provider_channels id
-  verifier_channels := by
-    intro channel member
-    rw [Verifier.Program.mem_channels_iff] at member
-    simp only [sp1StateVerifierProgram, Verifier.Program.circuitOperations,
-      Verifier.Program.operations] at member
-    rw [Operations.channels, Verifier.ofInteractions_interactions] at member
-    simp only [sp1StateVerifierMain, circuit_norm] at member
-    simp only [sp1Channels, List.mem_cons, List.not_mem_nil, or_false]
-    aesop
+      by_cases system : id = .syscallInstrs
+      · subst id
+        exact provider_channels .syscallInstrs
+      exact List.Subset.trans (providerTableFor_channels_subset_core_of_ne id system)
+        (List.subset_append_left _ _)
+  verifier_channels := List.Subset.trans sp1StateVerifierProgram_channels (List.subset_append_left _ _)
   unique_names := by
     rw [List.map_append, List.nodup_append]
     exact ⟨instructionNames_nodup, providerNames_nodup, table_names_disjoint⟩
@@ -530,12 +545,12 @@ witness tables, and both evaluate with the witness's shared prover data.  This i
 interactions. -/
 theorem witness_instructionTables_aligned
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    InstructionTablesAligned (supportedChips (p := p)) (witness.tables.take 25) := by
+    InstructionTablesAligned (supportedChips (p := p)) (witness.tables.take instructionTableCount) := by
   apply InstructionTablesAligned.of_components
-  change (witness.tables.take 25).map (·.component) = sp1Tables
-  have aligned := congrArg (List.take 25) witness.tables_map_component
+  change (witness.tables.take instructionTableCount).map (·.component) = sp1Tables
+  have aligned := congrArg (List.take instructionTableCount) witness.tables_map_component
   simpa only [← List.map_take, sp1Ensemble_tables,
-    ← sp1Tables_length (p := p), List.take_left'] using aligned
+    ← show (sp1Tables (p := p)).length = instructionTableCount from sp1Tables_length, List.take_left'] using aligned
 
 /-- Every canonical decoded instruction row satisfies the constraints of its exact physical Clean
 table row.  This is the common starting point for row-local AIR facts; downstream proofs never need
@@ -558,7 +573,7 @@ theorem decodedInstructionRow_constraints
 boundary components. -/
 theorem witness_providerTable_component_mem
     (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    ∀ table ∈ witness.tables.drop 25,
+    ∀ table ∈ witness.tables.drop instructionTableCount,
       table.component ∈ sp1ProviderTables (p := p) := by
   intro table tableMem
   have componentMem := List.mem_map_of_mem (f := (·.component)) tableMem
@@ -572,7 +587,7 @@ theorem decodedWitnessInstructionInteractionsWith_eq_tables
     (witness : EnsembleWitness (sp1Ensemble (p := p)))
     (channel : Channel (ZMod p) Message) :
     decodedWitnessInstructionInteractionsWith witness.data witness.tables channel =
-      (witness.tables.take 25).flatMap (typedTableInteractionsWith · channel) :=
+      (witness.tables.take instructionTableCount).flatMap (typedTableInteractionsWith · channel) :=
   decodedInstructionInteractionsWith_eq_tables witness.data channel
     (witness_instructionTables_aligned witness)
 
@@ -586,10 +601,37 @@ theorem typedEnsembleInteractionsWith_partition
       typedInteractionValuesWith (sp1Ensemble (p := p)).verifierOperations channel
           witness.data.publicEnvironment ++
         decodedWitnessInstructionInteractionsWith witness.data witness.tables channel ++
-          (witness.tables.drop 25).flatMap (typedTableInteractionsWith · channel) := by
+          (witness.tables.drop instructionTableCount).flatMap (typedTableInteractionsWith · channel) := by
   rw [decodedWitnessInstructionInteractionsWith_eq_tables]
   unfold typedEnsembleInteractionsWith
   rw [List.append_assoc, ← List.flatMap_append, List.take_append_drop]
+
+/-- A silent provider prefix contributes no interactions. Dropping just those
+tables preserves the order and multiplicities of the entire remaining ledger. -/
+theorem providerInteractions_eq_suffix
+    {Message : TypeMap} [ProvableType Message]
+    (witness : EnsembleWitness (sp1Ensemble (p := p)))
+    (channel : Channel (ZMod p) Message) (n : ℕ)
+    (silent : ∀ component ∈ (sp1ProviderTables (p := p)).take n,
+      channel.toRaw ∉ component.circuit.channels) :
+    (witness.tables.drop instructionTableCount).flatMap (typedTableInteractionsWith · channel) =
+      (witness.tables.drop (instructionTableCount + n)).flatMap
+        (typedTableInteractionsWith · channel) := by
+  have noMessages : ((witness.tables.drop instructionTableCount).take n).flatMap
+      (typedTableInteractionsWith · channel) = [] := by
+    apply List.flatMap_eq_nil_iff.mpr
+    intro table member
+    apply List.map_eq_nil_iff.mp
+    rw [typedTableInteractionsWith_raw]
+    apply Table.interactionsWith_nil_of_channel_not_mem
+    apply silent
+    have mapped := List.mem_map_of_mem (f := fun table : Table (ZMod p) => table.component) member
+    rw [List.map_take, List.map_drop, witness.tables_map_component] at mapped
+    exact mapped
+  have split := congrArg (List.flatMap (typedTableInteractionsWith · channel))
+    (List.take_append_drop n (witness.tables.drop instructionTableCount))
+  rw [List.flatMap_append, noMessages, List.nil_append, List.drop_drop] at split
+  exact split.symm
 
 /-- Clean balance transported to the proof-carrying typed interaction view. -/
 theorem typedInteractions_balanced

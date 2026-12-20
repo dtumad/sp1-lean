@@ -1,5 +1,7 @@
-import SP1Clean.Export.BoundaryPayloadSoundness
-import SP1Clean.Export.ShardChain
+module
+
+public import SP1Clean.Export.BoundaryPayloadSoundness
+public import SP1Clean.Export.ShardChain
 
 /-! # Complete release executions from chains of accepted native shards
 
@@ -8,16 +10,20 @@ relation compares complete realized snapshots and holds the image and commitment
 banks fixed. It imposes no single-shard capacity on the concatenated execution.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Circuit Air.Flat Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement LinkedShards)
 
 /-- Raw 130-table acceptance linked through both complete endpoints of every local statement. -/
-def AcceptedChain :=
+@[expose] def AcceptedChain :=
   LinkedShards LocalStatement.context (fun s => (assembly s.context).Statement .logUp s.header s.heights)
 
 /-- The exact local release statements on a list of contexts and their supplied event tapes. -/
-def AdmittedChain :=
+@[expose] def AdmittedChain :=
   LinkedShards (Prod.fst : Context × List ExecutionEvent → Context) (fun p =>
     ReleaseStatementExecution p.1.limits SP1Prime p.1.commitments p.1.image p.1.source p.1.target p.2)
 

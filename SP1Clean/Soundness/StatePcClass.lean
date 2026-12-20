@@ -20,6 +20,8 @@ StateBump goodness-filter pass before the timed walk is constructed. -/
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -52,7 +54,7 @@ theorem val_lt_of_byteRangePull_guarantee
         ByteRow (Expression (ZMod p)))).msg =
       (⟨6, Expression.eval env limb, ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (ZMod p)) := by
     dsimp only [Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [msgEq] at spec
   exact (byteRowSpec_u16 _).mp spec
 

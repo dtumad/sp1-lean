@@ -1,11 +1,17 @@
-import SP1CleanTest.Alignment.Support.HostFinalMemoryFixture
-import Lean.Data.Json
+module
+
+public import SP1CleanTest.Alignment.Support.HostFinalMemoryFixture
+public import Lean.Data.Json
 
 /-! # Executable ADD and rejection walkthrough
 
 Run through `python3 scripts/check_examples.py add`. JSON is deterministic fixture evidence from the
 actual AIR interpreter; it is not a proof certificate or a full execution-equivalence claim.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Alignment.Examples.AddEnsemble
 
@@ -40,7 +46,7 @@ private def inputJson : Json := Json.mkObj [
     ("registers", toJson [registerJson event.opA (target.registers.get ⟨event.opA % 32, Nat.mod_lt _ (by decide)⟩)])])]
 
 /-- Compare independently declared expectations with the actual interpreter results. -/
-def allMatch (cases : List (String × Bool × Bool)) : Bool :=
+@[expose] def allMatch (cases : List (String × Bool × Bool)) : Bool :=
   cases.all fun (_, expected, actual) => expected == actual
 
 private def resultJson (result : String × Bool × Bool) : Json :=

@@ -1,8 +1,12 @@
-import SP1Clean.Export.SpatialExecutionBoundaryChecks
+module
+
+public import SP1Clean.Export.SpatialExecutionBoundaryChecks
 import SP1Clean.Export.SpatialWriteTerminal
-import SP1Clean.Export.SpatialStreamCheck
-import SP1Clean.Export.SpatialInstructionCapacity
+public import SP1Clean.Export.SpatialStreamCheck
+public import SP1Clean.Export.SpatialInstructionCapacity
 import SP1Clean.Export.SpatialWholeByteCapacity
+import SP1Clean.Export.SpatialMemoryRegistry
+public import SP1Clean.Export.SpatialPublicChecks
 
 /-! # Constructing the native spatial read witness
 
@@ -12,24 +16,24 @@ The regenerated provider bank serves the entire Byte demand within the field cha
 The physical channel inventory identifies this funded list with the entire registered ensemble.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WriteProbe
 
-private abbrev F := ZMod SP1Prime
-private abbrev programBus := (Channels.programChannel (p := SP1Prime)).toRaw
-private abbrev byte := (Channels.byteChannel (p := SP1Prime)).toRaw
-
 /-- The physical protocols for native read authentication, event count and cumulative read bytes. -/
-def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
+@[expose] def observationChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
   [Protocol.headers, .buffer, .reads, .versions].map Protocol.channel ++
     [(QuietOpening.source ctx.source.sail.memory).channel.toRaw, readbackChannel.toRaw, OrderedMemoryGap.channel.toRaw,
-     WeightedCounter.channel F (ProgramCounterInstallation.name (assembly ctx)),
+     WeightedCounter.channel SP1Field (ProgramCounterInstallation.name (assembly ctx)),
      (CumulativeBudget.chargeChannel (CumulativeInstallation.names (withEventCounter ctx))).toRaw,
      (CumulativeBudget.stateChannel (CumulativeInstallation.names (withEventCounter ctx))).toRaw]
 
 /-- Channels for which the spatial compiler supplies the full public LogUp obligation. -/
-def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
+@[expose] def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel SP1Field) :=
   streamCheck ctx :: StatementCheck.commitment.channel ctx :: StatementCheck.resources.channel ctx ::
     ExecutionBoundaryCheck.source.channel ctx :: ExecutionBoundaryCheck.sail.channel ctx ::
     ClosedBoundaryCheck.host.channel ctx :: ClosedBoundaryCheck.memory.channel ctx :: RetainedProtocol.all.map RetainedProtocol.channel ++
@@ -37,15 +41,15 @@ def fundedChannels (ctx : InstalledAssembly.Context) : List (RawChannel F) :=
     SnapshotMembership.channel ctx false false :: SnapshotMembership.channel ctx false true ::
     SnapshotMembership.channel ctx true false :: SnapshotMembership.channel ctx true true ::
     (FinalMemoryLedgers.Kind.value false).channel :: (FinalMemoryLedgers.Kind.value true).channel :: FinalMemoryLedgers.Kind.changes.channel ::
-    programBus :: byte :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
+    Channels.programChannel.toRaw :: Channels.byteChannel.toRaw :: (CommitmentDeclaration.channel (p := SP1Prime)).toRaw :: Channels.exitChannel.toRaw :: HostCallChip.channel.toRaw :: Channels.syscallChannel.toRaw :: Channels.publicValuesChannel.toRaw :: Channels.stateChannel.toRaw ::
     ctx.image.writePermissionTable.channel.toRaw :: BufferEffect.header.channel :: BufferEffect.word.channel :: observationChannels ctx
 
-private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel F}
-    (listed : ch ∈ observationChannels ctx) : ch ≠ byte := by
+private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : RawChannel SP1Field}
+    (listed : ch ∈ observationChannels ctx) : ch ≠ Channels.byteChannel.toRaw := by
   rcases List.mem_append.mp listed with protocol | other
   · obtain ⟨k,_,rfl⟩ := List.mem_map.mp protocol
     cases k <;> exact ne_of_apply_ne RawChannel.name (by decide)
-  have distinct := CumulativeInstallation.old_distinct (withEventCounter ctx) byte
+  have distinct := CumulativeInstallation.old_distinct (withEventCounter ctx) Channels.byteChannel.toRaw
     (List.mem_cons_of_mem _ (spatial_byte_registered ctx))
   simp only [List.mem_cons,List.not_mem_nil,or_false] at other
   rcases other with rfl | rfl | rfl | rfl | rfl | rfl
@@ -59,22 +63,22 @@ private theorem observation_not_byte (ctx : InstalledAssembly.Context) {ch : Raw
   · exact distinct.1.symm
   · exact distinct.2.symm
 
-attribute [local irreducible] NativeShard.assembly ProgramCounterInstallation.compile CumulativeInstallation.compile
+attribute [local irreducible] NativeShard.assembly CumulativeInstallation.compile
 
 /-- Constructive guarantees shared by resource verifiers over the same spatial base.
 Every funded channel refers to this witness, including its regenerated Byte providers. -/
-structure CompilerFunding (ctx : InstalledAssembly.Context) {ens : Ensemble F SP1PublicIO}
+structure CompilerFunding (ctx : InstalledAssembly.Context) {ens : Ensemble SP1Field SP1PublicIO}
     (w : EnsembleWitness ens) : Prop where
   /-- The public input is the execution's committed header. -/
   header : w.publicInput = ctx.header
   /-- All installed physical constraints hold. -/
   constraints : w.Constraints
   /-- Complete Byte occurrence bound at the actual funded provider heights. -/
-  byteSites : (w.interactionsWith byte).length ≤ 1500951746
+  byteSites : (w.interactionsWith Channels.byteChannel.toRaw).length ≤ 1500951746
   /-- Complete Program occurrence bound including disabled fetches. -/
-  programSites : (w.interactionsWith programBus).length ≤ 541065217
+  programSites : (w.interactionsWith Channels.programChannel.toRaw).length ≤ 541065217
   /-- Signed balance and field fit for each named physical protocol. -/
-  channels : ∀ ch ∈ fundedChannels ctx, (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
+  channels : ∀ ch ∈ fundedChannels ctx, (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧
     LogUpBalanced (w.interactionsWith ch)
 
 /-- Funding on the specific witness obtained by replacing the Byte providers of these
@@ -92,19 +96,19 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
     CompilerFunding ctx (ByteFunding.replace ctx (accountReads base) rows.byteReaders) := by
   let typed := rows.byteReaders
   let w := accountReads base
-  have transfer {ch : RawChannel F} {n : ℕ} (registered : ch ∈ (withEventCounter ctx).channels)
+  have transfer {ch : RawChannel SP1Field} {n : ℕ} (registered : ch ∈ (withEventCounter ctx).channels)
       (paid : CheckedLedger (base.interactionsWith ch) n) :
-      (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
+      (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
     rw [show w.interactionsWith ch = base.interactionsWith ch from rows.capacity.ledger ch registered]
     exact ⟨paid.fits,paid.signed⟩
-  have eventReg {ch : RawChannel F} (old : ch ∈ (assembly ctx).channels) : ch ∈ (withEventCounter ctx).channels :=
+  have eventReg {ch : RawChannel SP1Field} (old : ch ∈ (assembly ctx).channels) : ch ∈ (withEventCounter ctx).channels :=
     List.mem_cons_of_mem _ old
   let funded := ByteFunding.replace ctx w typed
   have instructionSites := Block.Placed.byte_reservation execution preset routed data hint keys rows.placement rows.capacity rows.hintRows
   have byteCount := funded_byte_length_le w typed instructionSites rows.residualCost rows.observerCost
-  have programLedger : funded.interactionsWith programBus = w.interactionsWith programBus :=
+  have programLedger : funded.interactionsWith Channels.programChannel.toRaw = w.interactionsWith Channels.programChannel.toRaw :=
     ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))
-  have programCount : (funded.interactionsWith programBus).length ≤ 541065217 :=
+  have programCount : (funded.interactionsWith Channels.programChannel.toRaw).length ≤ 541065217 :=
     (congrArg List.length programLedger).le.trans rows.program.1
   have header : funded.publicInput = ctx.header := (ByteFunding.header ctx w typed).trans
     ((CumulativeInstallation.compile_header _ (dispatchSlot ctx) base ctx.limits.readBytes).trans rows.header)
@@ -161,7 +165,7 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by decide))]
     have paid := CheckedLedger.of_size_lt rfl (rows.memory.1.trans_lt (by decide : 1_958_740_038 < SP1Prime)) rows.memory.2
     exact transfer (eventReg (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ (MemoryFunding.registered ctx)))) paid
-  have ordered (k : MemoryOrder) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+  have ordered (k : MemoryOrder) : (Balance.logUp (F := SP1Field)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by cases k <;> decide))]
@@ -173,9 +177,9 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · exact ordered .final
   have membership (closing ram : Bool) :
       let ch := SnapshotMembership.channel ctx closing ram
-      (Balance.logUp (F := F)).fits (funded.interactionsWith ch).length ∧ LogUpBalanced (funded.interactionsWith ch) := by
+      (Balance.logUp (F := SP1Field)).fits (funded.interactionsWith ch).length ∧ LogUpBalanced (funded.interactionsWith ch) := by
     intro ch
-    have nonByte : ch ≠ byte := ne_of_apply_ne RawChannel.name (by
+    have nonByte : ch ≠ Channels.byteChannel.toRaw := ne_of_apply_ne RawChannel.name (by
       dsimp only [ch]
       rw [SnapshotMembership.channel_name]
       cases closing <;> cases ram <;> decide)
@@ -191,7 +195,7 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   · exact membership true false
   rcases List.mem_cons.mp listed with rfl | listed
   · exact membership true true
-  have finalMemory (k : FinalMemoryLedgers.Kind) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+  have finalMemory (k : FinalMemoryLedgers.Kind) : (Balance.logUp (F := SP1Field)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed _ (ne_of_apply_ne RawChannel.name (by rcases k with ⟨_|_⟩ | _ <;> decide))]
@@ -237,7 +241,7 @@ theorem CompiledRows.funding {ctx : InstalledAssembly.Context} {events : List Ex
   rcases List.mem_cons.mp listed with rfl | listed
   · have paid := rows.permissionMembership typed
     exact ⟨paid.fits,paid.signed⟩
-  have effect (k : BufferEffect) : (Balance.logUp (F := F)).fits (funded.interactionsWith k.channel).length ∧
+  have effect (k : BufferEffect) : (Balance.logUp (F := SP1Field)).fits (funded.interactionsWith k.channel).length ∧
       LogUpBalanced (funded.interactionsWith k.channel) := by
     dsimp only [funded]
     rw [ByteFunding.other_ledger ctx w typed k.channel (by apply ne_of_apply_ne RawChannel.name; cases k <;> decide)]
@@ -267,12 +271,12 @@ theorem compiled_witness {ctx : InstalledAssembly.Context} {events : List Execut
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     ∃ w : EnsembleWitness (withCumulativeResources ctx), w.publicInput = ctx.header ∧ w.Constraints ∧
-      (w.interactionsWith byte).length ≤ 1500951746 ∧
-      (w.interactionsWith programBus).length ≤ 541065217 ∧
-      ∀ ch ∈ fundedChannels ctx, (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧
+      (w.interactionsWith Channels.byteChannel.toRaw).length ≤ 1500951746 ∧
+      (w.interactionsWith Channels.programChannel.toRaw).length ≤ 541065217 ∧
+      ∀ ch ∈ fundedChannels ctx, (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧
         LogUpBalanced (w.interactionsWith ch) := by
-  let data := ProverData.empty F
-  let hint := ProverHint.empty F
+  let data := ProverData.empty SP1Field
+  let hint := ProverHint.empty SP1Field
   obtain ⟨mixed,route,packets,_,base,b,_,rows⟩ := compiled (ctx := ctx) execution preset data hint
   have funding := rows.funding execution preset route
   exact ⟨_,funding.header,funding.constraints,funding.byteSites,funding.programSites,funding.channels⟩

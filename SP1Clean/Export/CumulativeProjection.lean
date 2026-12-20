@@ -1,5 +1,7 @@
-import SP1Clean.Export.CumulativeInstallation
-import ToClean.Air.EnsembleRelabel
+module
+
+public import SP1Clean.Export.CumulativeInstallation
+public import ToClean.Air.EnsembleRelabel
 
 /-! # Retaining the original shard under shared resource accounting
 
@@ -7,6 +9,10 @@ The new WRITE occurrence occupies the original dispatcher. Every prior row, cons
 and signed channel ledger projects to the earlier public verifier at its own height.
 Only this dispatcher can issue the new clocked charges.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.CumulativeInstallation
 open Circuit Air.Flat CumulativeBudget WriteEffects
@@ -31,24 +37,12 @@ theorem old_distinct (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
 
 /-- Marking the actual dispatcher is reversible on complete rows and old channels. -/
 theorem retained : Ensemble.SameRows (fun ch => ch ∈ base.channels) base (marked base slot) :=
-  Ensemble.SameRows.ofDecoration _ _ _ (List.length_set ..) rfl (by
-    intro i
-    let replacement := ReadSource.component (p := p) (names base)
-    have inside : i.val < (base.tables.set slot.index.val replacement).length := by simpa only [List.length_set] using i.isLt
-    change Component.SameRows (fun ch => ch ∈ base.channels) base.tables[i.val]
-      ((base.tables.set slot.index.val replacement)[i.val]'inside)
-    rw [List.getElem_set inside]
-    split
-    next here =>
-      have pos : i = slot.index := Fin.ext here.symm
-      subst i
-      rw [slot.component_eq]
-      have same := (ReadSource.sameRows (p := p) (names base)).symm
-      exact ⟨same.name,same.width,same.fixed,same.constraints,same.lookups,fun ch member => same.interactions ch (old_distinct base ch member).1⟩
-    next => exact ⟨rfl,rfl,rfl,rfl,rfl,fun _ _ => rfl⟩)
+  Ensemble.SameRows.ofSet base (marked base slot) slot
+    ((ReadSource.sameRows (p := p) (names base)).symm.restrict fun ch member =>
+      (old_distinct base ch member).1) rfl rfl
 
 /-- Recover the earlier public verifier witness from the same rows. -/
-def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
+@[expose] def project {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size} (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
   (retained base slot).transport ((appended base slot limits fits).project w)
 
 variable {n : ℕ} {limits : Vector ℕ n} {fits : n < UInt64.size}
@@ -62,7 +56,7 @@ theorem project_header (w : EnsembleWitness (assembly base slot limits fits)) :
 theorem project_rows (w : EnsembleWitness (assembly base slot limits fits)) (i : Fin base.tables.length) :
     ((project base slot w).tables[i.val]'(by rw [← EnsembleWitness.same_length]; exact i.isLt)).table =
       (w.tables[i.val]'(by rw [← w.same_length]; apply Nat.lt_of_lt_of_le _ (appended base slot limits fits).prefix_length; rw [← (retained base slot).length]; exact i.isLt)).table := by
-  exact ((retained base slot).rows _ i).trans ((appended base slot limits fits).rows w ⟨i.val,(retained base slot).length ▸ i.isLt⟩)
+  exact (retained base slot).project_rows (appended base slot limits fits) w i
 
 theorem suffix_silent (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
     ∀ c ∈ extra base limits fits, ch ∉ c.circuit.channels := by
@@ -99,16 +93,16 @@ theorem project_balance (w : EnsembleWitness (assembly base slot limits fits)) {
   exact raw ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ old))
 
 /-- The original dispatcher slot after adding the read-charge publication. -/
-def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
+@[expose] def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
   slot.setSelf _
 
 /-- Marking the dispatcher preserves all other physical roles at their original indices. -/
-def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
+@[expose] def markedOther {c : Component (ZMod p)} (other : TableSlot base.tables c)
     (different : slot.index.val ≠ other.index.val) : TableSlot (marked base slot).tables c :=
   other.setOther slot.index.val (ReadSource.component (names base)) different
 
 /-- Read the exact published charge of every original row, retaining duplicates and zero gates. -/
-def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
+@[expose] def sourceRows (w : EnsembleWitness base) : List (ReadSource.Input (ZMod p)) :=
   let t := slot.table w
   t.table.map fun row => valueFromOffset ReadSource.Input 0 (t.environment row)
 

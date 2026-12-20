@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.ChipContracts
-import SP1Clean.Soundness.SyscallGrounding
+module
+
+public import SP1Clean.Soundness.ChipContracts
+public import SP1Clean.Soundness.SyscallGrounding
 
 /-! # Ordinary row facts from incoming Memory currency
 
@@ -10,6 +12,10 @@ each row `isU64 ∧ ClkBound` for its pulls before asking for the step fact, so 
 rebuilt from that antecedent (`DecodedInstructionRow.memoryChannelGuarantees_of_pullCurrency`)
 rather than from the walk's output. The operand bounds read currency only through
 `localValueAt_stepStart_iff`, so they are stated over the shard's trajectory. -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -103,10 +109,6 @@ theorem ChipGroundingContracts.engineFactsLocal_of_rowEffect
         trajectory initial
         tl (decoded.ordinaryRowFacts proverData) := by
   have guard := contracts.routingLocal proverData decoded hchip staticInputs.constraints real program decode
-  have migrated : (decoded.toChipRow proverData).kind.advance.isSome = true := by
-    show decoded.chip.kind.advance.isSome = true
-    rw [hchip]
-    exact contracts.migrated
   -- The D0 circularity break, unchanged: the row's open Memory inputs come from the *assumed* pull
   -- currency, never from the walk's own `Grounded` output.
   have mkOpenInputs : (∀ mp ∈ (decoded.ordinaryRowFacts proverData).memPulls,
@@ -121,20 +123,19 @@ theorem ChipGroundingContracts.engineFactsLocal_of_rowEffect
       { assumptions := contracts.assumptionsLocal proverData decoded hchip staticInputs
           real program decode memory
         memory }
-  have advance := ChipKind.advancePayload_of_migrated migrated
   refine ⟨?_, ?_⟩
   · intro hpull hcurr
     have inputs := mkOpenInputs hcurr
-    exact ordinaryStepFact_of_rowEffect
+    exact ordinaryStepFact_of_rowEffect (kind := decoded.chip.kind)
       (contracts.wiringLocal proverData decoded hchip staticInputs real program decode inputs)
-      advance real (staticInputs.chipSpec inputs) decode
+      real (staticInputs.chipSpec inputs) decode
       (contracts.readinessLocal proverData decoded hchip staticInputs real guard program decode inputs)
       trajectory initial tl codeMemoryCompatible timeStep (step hpull) hpull hcurr
   · intro hpull hcurr loc value pushes current
     have inputs := mkOpenInputs hcurr
-    exact ordinaryFrameFact_of_advanceOnTrajectory
+    exact ordinaryFrameFact_of_advanceOnTrajectory (kind := decoded.chip.kind)
       (contracts.wiringLocal proverData decoded hchip staticInputs real program decode inputs)
-      advance real (staticInputs.chipSpec inputs) decode
+      real (staticInputs.chipSpec inputs) decode
       (contracts.readinessLocal proverData decoded hchip staticInputs real guard program decode inputs)
       trajectory initial tl timeStep (step hpull) hpull hcurr loc value pushes current
 

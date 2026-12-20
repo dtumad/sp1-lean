@@ -1,21 +1,27 @@
-import SP1Clean.Export.NativeEndpointMemory
-import SP1Clean.Soundness.HostFinalMemoryExecution
+module
+
+public import SP1Clean.Export.NativeEndpointMemory
+public import SP1Clean.Soundness.HostFinalMemoryExecution
+import SP1Clean.Export.WriteObservationByte
 
 /-! # The supplied target's complete bounded register and RAM values -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness HostHintReadCPU WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
 
-private theorem channel_ne {a b : RawChannel F} (different : (a.name == b.name) = false) : a ≠ b := by
+private theorem channel_ne {a b : RawChannel SP1Field} (different : (a.name == b.name) = false) : a ≠ b := by
   rintro rfl
   simp at different
 
 private theorem native_memory_private (w : EnsembleWitness (native image source target))
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel F)
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) (ch : RawChannel SP1Field)
     (m : ch ∈ HostFinalMemory.privateChannels target.sail.memorySnapshot) :
     (HostObserved.baseWitness (supervisor (observed w))).BalancedChannel ch := by
   let endQueue := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) target.host.io.hints

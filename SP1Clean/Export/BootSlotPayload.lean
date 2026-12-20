@@ -1,8 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
 import SP1Clean.Export.BoundaryPayloadReceiverCapacity
+import ToClean.Air.DemandHeightInterval
 
 /-! # Charging the signed payload tables to the original publishers
 
@@ -11,13 +14,15 @@ contribution multiplicities. The two publisher budgets therefore suffice for
 the receiver, prefix and summary tables under power-of-two padding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
-
 
 open BoundaryPayload
 variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -53,8 +58,12 @@ def publisher (f : HostSources.Family) : Rule where
     apply ofCells ((kept _ inside).trans (sourceCells (.inr f)))
     exact (List.length_map ..).symm.trans_le (callSites run preset generated f)
 
+/-- A delegated host header retains the position of its installed publisher. -/
+theorem publisher_position (f : HostSources.Family) :
+    (publisher f).position = Payload.position (.inr f) := by rfl
+
 /-- Per-word publishers take one physical row per eight bytes, plus padding. -/
-def hintWords (last : Bool) : Rule where
+@[expose] def hintWords (last : Bool) : Rule where
   position := Payload.position (.inl (.hint last))
   height c := c.limits.writeBytes / 4
   covers := by
@@ -81,7 +90,7 @@ private def receiverBudget (limits : ResourceLimits) (i : Fin 5) : Nat :=
   | 4 => 1
   | _ => demandHeight (ram + host)
 
-private theorem addedHeights (data : ProverData Fp) (input : Payload.Inputs) (fit : input.Fits) :
+private theorem addedHeights (data : ProverData SP1Field) (input : Payload.Inputs) (fit : input.Fits) :
     (Payload.addedTables ctx data input fit).map Table.length =
       [demandHeight input.ram.length,demandHeight input.host.length,
        demandHeight input.parts.length,demandHeight input.groups.length,1] := by
@@ -91,16 +100,16 @@ private theorem addedHeights (data : ProverData Fp) (input : Payload.Inputs) (fi
   have summary := congrArg List.length
     (retirementTable_inputs ctx.limits.boundaryBytes (compileRetirements 0 input.groups) data data fit.2.2.2)
   rw [List.length_map] at ram host part summary
-  replace ram := ram.trans (BoundaryPayload.padded_length input.ram Ram.padding)
-  replace host := host.trans (BoundaryPayload.padded_length input.host Host.padding)
-  replace part := part.trans (BoundaryPayload.padded_length input.parts Part.padding)
-  replace summary := summary.trans (BoundaryPayload.padded_length (compileRetirements 0 input.groups) Retirement.padding)
+  replace ram := ram.trans (WitnessGeneration.demandRows_length input.ram Ram.padding)
+  replace host := host.trans (WitnessGeneration.demandRows_length input.host Host.padding)
+  replace part := part.trans (WitnessGeneration.demandRows_length input.parts Part.padding)
+  replace summary := summary.trans (WitnessGeneration.demandRows_length (compileRetirements 0 input.groups) Retirement.padding)
   replace summary := summary.trans (congrArg demandHeight (compileRetirements_length ..))
   simp only [Payload.addedTables,List.map_cons,List.map_nil,Table.length,ram,host,part,summary]
   rfl
 
 include execution preset made in
-private theorem addedFits (data : ProverData Fp) (fit : (Payload.scheduledInputs ctx prior).Fits) (i : Fin 5)
+private theorem addedFits (data : ProverData SP1Field) (fit : (Payload.scheduledInputs ctx prior).Fits) (i : Fin 5)
     (h : Nat) (found : ((Payload.addedTables ctx data _ fit).map Table.length)[i.val]? = some h) :
     h ≤ receiverBudget ctx.limits i := by
   let input := Payload.scheduledInputs ctx prior
@@ -160,5 +169,8 @@ def receiver (i : Fin 5) : Rule where
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
     exact compiledFits run preset (compileOpened?_rows built) i
+
+/-- The payload receivers occupy the five appended tables. -/
+theorem receiver_position (i : Fin 5) : (receiver i).position = 125 + i.val := by rfl
 
 end SP1Clean.Export.BootExecution.SlotCapacity

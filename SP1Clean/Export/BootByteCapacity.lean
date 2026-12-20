@@ -1,10 +1,17 @@
-import SP1Clean.Export.BootByteRows
+module
+
+public import SP1Clean.Export.BootByteRows
+import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Public capacities of the compiled Byte and Range provider bank
 
 The funding pass generates one row per distinct valid input key, then pads each
 provider independently. The final boot opening retains exactly those row arrays.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics Machine FormalModel Soundness ByteProviderDemand
@@ -38,11 +45,10 @@ end SP1Clean.Export.NativeShard.SpatialReads.HostResources
 namespace SP1Clean.Export.BootByteRows
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution Soundness
 open NativeShard NativeShard.SpatialReads
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 
 /-- Each provider can store every possible operand in its own byte or range domain. -/
-def releaseHeight (j : Fin 23) := 2 ^ ByteProviderDemand.operandBits (WriteByteProviderInstallation.provider j)
+@[expose] def releaseHeight (j : Fin 23) := 2 ^ ByteProviderDemand.operandBits (WriteByteProviderInstallation.provider j)
 
 /-- The data-only compiler installs the funded provider rows at their public heights. -/
 theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
@@ -53,7 +59,7 @@ theorem compiled_rows_fit {ctx : InstalledAssembly.Context} {events : List Execu
   let i := 32 + j.val
   have bounds : 32 ≤ i ∧ i < 55 := by dsimp [i]; omega
   obtain ⟨prior,made,finalCells⟩ := compiled_prior_cells built
-  obtain ⟨_,_,_,_,base,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty Fp) (.empty Fp)
+  obtain ⟨_,_,_,_,base,_,computed,_⟩ := SpatialReads.compiled (ctx := ctx) execution preset (.empty SP1Field) (.empty SP1Field)
   obtain ⟨typed,kept⟩ := Payload.compiled_funded_cells execution preset (computed rfl rfl) made
   have equal := (finalCells i (by rw [← prior.same_length,HintPeaks.table_count]; omega)).trans (kept i (by omega))
   have right : i < (HostResources.fundedBase ctx base typed).tables.length := by

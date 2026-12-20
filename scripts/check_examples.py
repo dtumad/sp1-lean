@@ -12,6 +12,7 @@ import subprocess
 import sys
 
 import check_pins
+from lake_build import build_complete
 
 ROOT = Path(__file__).resolve().parents[1]
 EXAMPLES = {
@@ -112,12 +113,13 @@ def execute(names, no_build=False):
                   "cacheNote": "Uses prepared dependencies and available oleans; no cold-build claim."}
     (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
 
-    def run(command):
+    def run(command, *, merge=False):
         with (out / "commands.log").open("a") as log:
             log.write(f"$ {shlex.join(command)}\n")
-        result = subprocess.run(command, cwd=ROOT, env=env, text=True, capture_output=True)
+        result = subprocess.run(command, cwd=ROOT, env=env, text=True, stdout=subprocess.PIPE,
+                                stderr=subprocess.STDOUT if merge else subprocess.PIPE)
         with (out / "commands.log").open("a") as log:
-            log.write(f"{result.stdout}{result.stderr}\n[exit {result.returncode}]\n")
+            log.write(f"{result.stdout}{result.stderr or ''}\n[exit {result.returncode}]\n")
         require(result.returncode == 0, f"{shlex.join(command)} failed; see {out}/commands.log")
         return result
 
@@ -146,8 +148,10 @@ def execute(names, no_build=False):
         (out / "provenance.json").write_text(json.dumps(provenance, indent=2) + "\n")
         env.update(SP1_EXAMPLE_REVISION=revision, SP1_EXAMPLE_STATUS="dirty" if dirty else "clean")
         opts = ["--no-build"] if no_build else []
-        run(["elan", "run", toolchain, "lake", "--no-cache", *opts, "build", "--wfail", "--iofail",
-             *(EXAMPLES[name][0] for name in names)])
+        build = run(["elan", "run", toolchain, "lake", "--no-cache", *opts, "build", "--wfail",
+                     "--iofail", *(EXAMPLES[name][0] for name in names)], merge=True)
+        require(build_complete(build.stdout, no_build),
+                f"Incomplete example dependency build. See {out}/commands.log")
         reports = {}
         for name in names:
             result = run(["elan", "run", toolchain, "lake", "env", "lean", EXAMPLES[name][1]])

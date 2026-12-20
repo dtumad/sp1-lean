@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+public import SP1Clean.Soundness.Grounding.RTypeChips
 
 /-! # DivRem instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -29,7 +36,6 @@ private theorem routed {view : Trace.RowView (ZMod p)} {prog : GuestProgram}
 range assumptions are recovered from the active source pulls and the finished Memory channel. -/
 theorem divRemChip_rtypeGroundingData :
     RTypeChipGroundingData (divRemChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := divRemChip_rtypeMemoryInteractionShape
   viewClockBounds := divRemChip_viewClockBounds
   timestampBounds := divRemChip_activeTimestampBounds

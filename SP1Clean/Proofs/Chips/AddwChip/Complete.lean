@@ -36,11 +36,11 @@ theorem proverAssumptions_of_event {e : ALUTypeEvent} (h : e.WellFormed)
     ProverAssumptions (e.toAddwInputs (p := p)) data hint := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- the `rs1` read, then the `op_c` block's committed value — a u64 in *either* row form, since
-  -- both branches of `aluTypeOpCCols` commit a `wordOfNat`
-  · exact wordOfNat_isU64 _
+  -- both branches of `aluTypeOpCCols` commit a `Word.ofNat`
+  · exact Word.isU64_ofNat _
   · exact aluTypeOpCCols_prev_value_isU64 e
   -- the value the `op_a` write displaces
-  · exact fun _ => wordOfNat_isU64 _
+  · exact fun _ => Word.isU64_ofNat _
   -- the row is real
   · exact Or.inr rfl
   -- `rd ≠ x0`, so the `op_a_0` zeroing flag is off

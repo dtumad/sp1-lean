@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WritePacketWordSpan
-import SP1Clean.Proofs.Completeness.WriteQuietGap
-import Mathlib.Data.List.Perm.Basic
+module
+
+public import SP1Clean.Proofs.Completeness.WritePacketWordSpan
+public import SP1Clean.Proofs.Completeness.WriteQuietGap
+public import Mathlib.Data.List.Perm.Basic
 
 /-! # Partitioning the real WRITE demand by its physical source
 
@@ -9,12 +11,14 @@ when the original Memory history touches its cell. The other reads retain the pa
 clock and value for the interval-opening route. Repeated requests remain separate.
 -/
 
+public section
+
 namespace SP1Clean.WriteBuffer
 
 variable {p : ℕ}
 
 /-- The original predecessor supplies x12 and the touched guest words in packet order. -/
-def PacketRows.pointReads (touched : Finset ℕ) (packet : PacketRows (ZMod p)) : List (WriteProbe.Read (ZMod p)) :=
+@[expose] def PacketRows.pointReads (touched : Finset ℕ) (packet : PacketRows (ZMod p)) : List (WriteProbe.Read (ZMod p)) :=
   packet.lengthRead :: (packet.steps.filter (fun s => decide (Address.toNat s.read.key / 8 ∈ touched))).map Step.read
 
 /-- The two physical read lists account for precisely the complete ordered packet demand,
@@ -34,8 +38,6 @@ theorem pointReads_partition (touched : Finset ℕ) (batch : List (PacketRows (Z
 
 open Semantics Machine TraceGen Soundness FormalModel.Shard WriteProbe WriteProbe.SparseBoundary
 
-private abbrev F := ZMod SP1Prime
-
 private theorem touched_address (stream : List MemoryHistoryAccess) {i : ℕ}
     (touched : i ∈ QuietWordIntervals.touchedCells stream) :
     8 * i ∈ (memoryInitialEntries stream).map MemRecordEntry.addr := by
@@ -54,7 +56,7 @@ theorem pointRead_at {limits : ResourceLimits} {image : ProgramImage} {source ta
     {events : List ExecutionEvent} (run : AdmissibleExecution limits SP1Prime image source target events)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets)
-    (stream : List MemoryHistoryAccess) {packet : PacketRows F} (member : packet ∈ packetRows events packets) {read : Read F}
+    (stream : List MemoryHistoryAccess) {packet : PacketRows SP1Field} (member : packet ∈ packetRows events packets) {read : Read SP1Field}
     (selected : read ∈ packet.pointReads (QuietWordIntervals.touchedCells stream)) :
     (packet.cut,read) ∈ readDemand (packetRows events packets) ∧
     (Address.toNat read.key ∈ (memoryInitialEntries stream).map MemRecordEntry.addr ∨

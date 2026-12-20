@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
+module
+
+public import SP1Clean.Proofs.Completeness.MixedSnapshotChanges
 import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
 import ToClean.Air.GuardedLedger
 
@@ -9,12 +11,13 @@ close it at the clock of its final transfer. Grouping the full transfer stream b
 location preserves every repeated register or RAM access and proves both multisets equal.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 open WriteProbe.SparseBoundary MemoryHistoryAccess
-
-private abbrev F := ZMod SP1Prime
-private abbrev ch := memoryChannel (p := SP1Prime)
 
 private theorem nextEntry {a b : MemoryHistoryAccess} (linked : a.Continues b) : a.pushedEntry = b.pulledEntry := by
   obtain ⟨same,clock,word⟩ := linked
@@ -76,9 +79,9 @@ private theorem genesis_entry {image : ProgramImage} {source target : ExecutionS
   let s := source.sail.memorySnapshot
   let r := terminalOfEntry (p := SP1Prime) h.finalEntry
   have lay := addresses_in_layout run routed
-  have mem : r ∈ terminals s tape [] (ProverData.empty F) (ProverHint.empty F) := List.mem_mergeSort.mpr
+  have mem : r ∈ terminals s tape [] (ProverData.empty SP1Field) (ProverHint.empty SP1Field) := List.mem_mergeSort.mpr
     (List.mem_append_left _ (List.mem_map_of_mem (List.mem_map_of_mem (f := MemoryLocationHistory.finalEntry) atHistory)))
-  have valid := terminals_valid s tape [] lay (ProverData.empty F) (ProverHint.empty F) r mem
+  have valid := terminals_valid s tape [] lay (ProverData.empty SP1Field) (ProverHint.empty SP1Field) r mem
   have seen : h.loc ∈ touchedMemoryLocations tape := memoryLocationHistories_map_loc tape ▸ List.mem_map_of_mem (f := MemoryLocationHistory.loc) atHistory
   have canonical := canonical_of_mem_touched lay.canonical seen
   have key := MemLoc.busAddress_injective_of_canonical valid.canonical.1 canonical (valid.canonical.2.2.symm.trans valid.1)
@@ -86,10 +89,10 @@ private theorem genesis_entry {image : ProgramImage} {source target : ExecutionS
   have word : h.first.pulled = s.read h.loc := by
     obtain ⟨⟨l,used⟩,_,rfl⟩ := List.mem_map.mp atHistory
     exact Option.some.inj ((transfers.first_word l used).trans (run.1.1.memory.locContent l canonical))
-  change { r.record with clk_high := 0,clk_low := 0,value := Semantics.bitVecToWord (s.read (MemoryMsg.locOf r.record)) } = _
+  change { r.record with clk_high := 0,clk_low := 0,value := Word.ofBitVec64 (s.read (MemoryMsg.locOf r.record)) } = _
   rw [key,← word]
-  have packed : Semantics.bitVecToWord h.first.pulled = wordOfNat (p := SP1Prime) h.first.pulled.toNat :=
-    (InstructionEvent.packed_word _).symm
+  have packed : Word.ofBitVec64 h.first.pulled = Word.ofNat (p := SP1Prime) h.first.pulled.toNat :=
+    (Word.ofNat_toNat _).symm
   rw [packed]
   simp [r,terminalOfEntry,MemoryLocationHistory.initialEntry,MemoryLocationHistory.finalEntry,MemRecordEntry.toMemoryMsg]
 
@@ -104,9 +107,9 @@ theorem memory_balanced {image : ProgramImage} {source target : ExecutionSnapsho
     let finals := (memoryFinalEntries tape).map (terminalOfEntry (p := SP1Prime))
     let pushes := finals.map (genesis source.sail.memorySnapshot) ++ tape.map (fun a => a.pushedEntry.toMemoryMsg)
     let pulls := tape.map (fun a => a.pulledEntry.toMemoryMsg) ++ finals.map Terminal.record
-    LogUpBalanced (pushes.map ch.pushedValue ++ pulls.map ch.pulledValue) := by
+    LogUpBalanced (pushes.map memoryChannel.pushedValue ++ pulls.map memoryChannel.pulledValue) := by
   intro tape finals pushes pulls
-  apply ch.logUp_unit_of_perm
+  apply memoryChannel.logUp_unit_of_perm
   have roots : finals.map (genesis source.sail.memorySnapshot) = (memoryInitialEntries tape).map (MemRecordEntry.toMemoryMsg (p := SP1Prime)) := by
     simp only [finals,memoryInitialEntries,memoryFinalEntries,List.map_map,Function.comp_def]
     exact List.map_congr_left fun h used => genesis_entry run routed h used

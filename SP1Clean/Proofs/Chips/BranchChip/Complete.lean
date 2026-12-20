@@ -81,7 +81,7 @@ lemma ITypeEvent.toBranchInputs_is_real {e : ITypeEvent} (hop : e.IsBranch) :
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The `rs1` operand of a built row is the built word of the `op_a` source read. -/
 lemma rs1WordInput_toBranchInputs (e : ITypeEvent) :
-    BranchChip.rs1WordInput (e.toBranchInputs (p := p)) = wordOfNat e.prevA := by
+    BranchChip.rs1WordInput (e.toBranchInputs (p := p)) = Word.ofNat e.prevA := by
   rw [BranchChip.rs1WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_a_memory,
     registerAccessCols_prev_value]
@@ -90,7 +90,7 @@ lemma rs1WordInput_toBranchInputs (e : ITypeEvent) :
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in
 /-- The `rs2` operand of a built row is the built word of the `op_b` source read. -/
 lemma rs2WordInput_toBranchInputs (e : ITypeEvent) :
-    BranchChip.rs2WordInput (e.toBranchInputs (p := p)) = wordOfNat e.b := by
+    BranchChip.rs2WordInput (e.toBranchInputs (p := p)) = Word.ofNat e.b := by
   rw [BranchChip.rs2WordInput]
   simp only [ITypeEvent.toBranchInputs_adapter, iTypeReaderCols_op_b_memory,
     registerAccessCols_prev_value]
@@ -99,16 +99,16 @@ lemma rs2WordInput_toBranchInputs (e : ITypeEvent) :
 /-- The two operand words of a built row mean the event's two register values. -/
 lemma rs1BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) = e.rs1BV := by
-  rw [rs1WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs1BV]
+  rw [rs1WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs1BV]
 
 private lemma rs2BV_toBranchInputs (e : ITypeEvent) :
     Word.toBitVec64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) = e.rs2BV := by
-  rw [rs2WordInput_toBranchInputs, toBitVec64_wordOfNat, ITypeEvent.rs2BV]
+  rw [rs2WordInput_toBranchInputs, Word.toBitVec64_ofNat, ITypeEvent.rs2BV]
 
 /-- The taken-side carry chain of a built row computes the built word of the executor's own
 wrapping `pc + imm`. -/
 lemma branchTargetWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
-    BranchChip.branchTargetWord (e.toBranchInputs (p := p)) = wordOfNat e.branchTarget := by
+    BranchChip.branchTargetWord (e.toBranchInputs (p := p)) = Word.ofNat e.branchTarget := by
   rw [BranchChip.branchTargetWord]
   simp only [ITypeEvent.toBranchInputs_state, ITypeEvent.toBranchInputs_adapter,
     iTypeReaderCols_op_c_imm]
@@ -116,7 +116,7 @@ lemma branchTargetWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
 
 /-- The fall-through carry chain of a built row computes the built word of `pc + 4`. -/
 lemma fallThroughWord_toBranchInputs {e : ITypeEvent} (h : e.pc < 2 ^ 48) :
-    BranchChip.fallThroughWord (e.toBranchInputs (p := p)) = wordOfNat ((e.pc + 4) % 2 ^ 64) := by
+    BranchChip.fallThroughWord (e.toBranchInputs (p := p)) = Word.ofNat ((e.pc + 4) % 2 ^ 64) := by
   rw [BranchChip.fallThroughWord]
   simp only [ITypeEvent.toBranchInputs_state]
   rw [wordOfNat_four, populate_pcWord h]
@@ -127,10 +127,10 @@ lemma populateBranching_toBranchInputs {e : ITypeEvent} (hop : e.IsBranch) :
       if e.branchTaken then (1 : ZMod p) else 0 := by
   have hrs1 : Word.isU64 (BranchChip.rs1WordInput (e.toBranchInputs (p := p))) := by
     rw [rs1WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   have hrs2 : Word.isU64 (BranchChip.rs2WordInput (e.toBranchInputs (p := p))) := by
     rw [rs2WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   have hf : ∀ i : Fin 6, (e.toBranchInputs (p := p)).flags[i] = 0 ∨
       (e.toBranchInputs (p := p)).flags[i] = 1 := by
     intro i
@@ -161,8 +161,8 @@ lemma committedNextPc_toBranchInputs {e : ITypeEvent} (hop : e.IsBranch)
     (h : e.pc < 2 ^ 48) :
     BranchChip.committedNextPc (e.toBranchInputs (p := p))
         (if e.branchTaken then (1 : ZMod p) else 0)
-      = #v[(wordOfNat (p := p) e.branchNextPc)[0], (wordOfNat (p := p) e.branchNextPc)[1],
-           (wordOfNat (p := p) e.branchNextPc)[2]] := by
+      = #v[(Word.ofNat (p := p) e.branchNextPc)[0], (Word.ofNat (p := p) e.branchNextPc)[1],
+           (Word.ofNat (p := p) e.branchNextPc)[2]] := by
   rw [BranchChip.committedNextPc, e.toBranchInputs_is_real hop, branchTargetWord_toBranchInputs h,
     fallThroughWord_toBranchInputs h, ITypeEvent.branchNextPc]
   cases hb : e.branchTaken <;>
@@ -183,7 +183,7 @@ lemma committedNextPc_bounds {e : ITypeEvent} (hop : e.IsBranch) (hpc : e.pc < 2
         (if e.branchTaken then (1 : ZMod p) else 0))[2].val < 2 ^ 16 := by
   simp only [committedNextPc_toBranchInputs hop hpc, Vector.getElem_mk, List.getElem_toArray,
     List.getElem_cons_zero, List.getElem_cons_succ]
-  obtain ⟨-, hl1, hl2, -⟩ := Word.lt_cases_of_isU64 (wordOfNat_isU64 (p := p) e.branchNextPc)
+  obtain ⟨-, hl1, hl2, -⟩ := Word.lt_cases_of_isU64 (Word.isU64_ofNat (p := p) e.branchNextPc)
   refine ⟨?_, hl1, hl2⟩
   have hb := wordOfNat_div_four_val_lt (p := p) (n := e.branchNextPc) (sub := 0)
     (Nat.zero_le _) (by simpa using halign)
@@ -207,28 +207,28 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormedBranch) (ho
   obtain ⟨hbin, _hsum⟩ := branchFlags_spec (p := p) hop
   have hpc : e.pc < 2 ^ 48 := h.pc_lt
   simp only [ProverAssumptions, e.toBranchInputs_is_real hop]
-  refine ⟨wordOfNat_isU64 _, ?_, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc, Or.inr trivial,
+  refine ⟨Word.isU64_ofNat _, ?_, ?_, cpuStateCols_pcWord_isU64 e.clk e.pc, Or.inr trivial,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     iTypeReaderImmutable_spec h.clk_mod h.opA_lt h.prevA_x0 h.prevTsA_lt h.prevTsB_lt _ _ _ _,
     ?_, ?_, ?_, ?_⟩
   · rw [rs1WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   · rw [rs2WordInput_toBranchInputs]
-    exact wordOfNat_isU64 _
+    exact Word.isU64_ofNat _
   · intro _ taken
     rw [populateBranching_toBranchInputs hop] at taken
     cases decision : e.branchTaken with
     | false => simp [decision] at taken
     | true =>
       rw [branchTargetWord_toBranchInputs hpc]
-      exact wordOfNat_three_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, ↓reduceIte] using bounded)
+      exact Word.ofNat_limb3_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, ↓reduceIte] using bounded)
   · intro _ untaken
     rw [populateBranching_toBranchInputs hop] at untaken
     cases decision : e.branchTaken with
     | true => simp [decision] at untaken
     | false =>
       rw [fallThroughWord_toBranchInputs hpc]
-      exact wordOfNat_three_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, Bool.false_eq_true, ↓reduceIte] using bounded)
+      exact Word.ofNat_limb3_eq_zero (by simpa only [ITypeEvent.branchNextPc, decision, Bool.false_eq_true, ↓reduceIte] using bounded)
   · intro i
     exact hbin i i.isLt
   · intro _

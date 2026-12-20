@@ -40,7 +40,7 @@ private theorem fixed_word (statement : CommitmentStatement) (deferred : Bool) (
     simp [encode, disabled] at flag
   · dsimp only at word
     rw [← word]
-    exact Semantics.toBitVec64_bitVecToWord _
+    exact Word.toBitVec64_ofBitVec64 _
 
 /-- An active authenticated request has the statement's flag and exact 32-bit word. -/
 theorem agreement_of_member (statement : CommitmentStatement) (deferred : Bool) (slot : Fin 8)

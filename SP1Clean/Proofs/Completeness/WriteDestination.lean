@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.WriteStreamPositions
-import SP1Clean.Proofs.Completeness.WriteWindowTape
+module
+
+public import SP1Clean.FormalModel.Contracts.WriteStreamPositions
+public import SP1Clean.Proofs.Completeness.WriteWindowTape
 import SP1Clean.Proofs.Completeness.WriteStreamExecution
-import SP1Clean.Proofs.Completeness.HintInventory
+public import SP1Clean.Proofs.Completeness.HintInventory
 
 /-! # Place guest words at their actual shard-wide stream positions
 
@@ -10,12 +12,16 @@ therefore come from the complete public stream. Hook input uses the next consume
 a direct hint instead names the next private allocation and starts its own byte string.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects
 
 open Semantics Machine FormalModel.Shard TraceGen Soundness
 
 /-- Output bytes already placed in this shard. Each request or private hint has its own origin. -/
-def destinationOffset (route : WriteRoute) (earlier : WriteStreams) : Nat :=
+@[expose] def destinationOffset (route : WriteRoute) (earlier : WriteStreams) : Nat :=
   match route with
   | .stdout => earlier.stdout.length
   | .stderr => earlier.stderr.length
@@ -28,7 +34,7 @@ private theorem offset_of_no_key (route : WriteRoute) (earlier : WriteStreams)
 
 /-- A hook uses its ordinal in the supplied reply prefix. A direct hint uses the next
 permanent node identity, even after a queue pop. -/
-def destinationOwner (route : WriteRoute) (earlier : WriteStreams) (store : HintQueue.Store) : Nat :=
+@[expose] def destinationOwner (route : WriteRoute) (earlier : WriteStreams) (store : HintQueue.Store) : Nat :=
   match route with
   | .hook _ => earlier.hooks.length
   | .hint => store.size + 1
@@ -36,7 +42,7 @@ def destinationOwner (route : WriteRoute) (earlier : WriteStreams) (store : Hint
 
 /-- Outputs and hook inputs take their bytes from the public endpoint stream.
 The direct-hint and ignored routes use the observed guest payload. -/
-def destinationBytes (route : WriteRoute) (earlier full : WriteStreams) (payload : Bytes) : Bytes :=
+@[expose] def destinationBytes (route : WriteRoute) (earlier full : WriteStreams) (payload : Bytes) : Bytes :=
   ((destinationKey route earlier.hooks.length).bind (StreamKey.contents full)).getD payload
 
 private theorem destination_split {route : WriteRoute} {host next : HostState} {payload : Bytes}
@@ -84,7 +90,7 @@ private theorem block_of_window {p : ℕ} [Fact p.Prime] (octets : Octets (ZMod 
       omega
   · cases right <;> simp only [Group.block, Group.populate, encodeBlock, coords, index, Bool.false_eq_true,
       ↓reduceIte, Address.ofNat_zero]
-    all_goals rfl
+    all_goals rw [Address.zero_limbs]
 
 private theorem packet_blocks {p : ℕ} [Fact p.Prime] (route : WriteRoute) (earlier full : WriteStreams)
     (store : HintQueue.Store) (clk address length : Nat) (buffer : List (BitVec 64)) (start : Nat) (dest : Bytes)

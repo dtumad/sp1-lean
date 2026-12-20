@@ -3,6 +3,7 @@ module
 public import SP1Clean.Math.Word
 public import SP1Clean.Math.HWord
 import SP1Clean.Math.Bitwise
+import SP1Clean.Math.ShiftAmount
 import SP1Clean.Math.ShiftBounds
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.IntervalCases
@@ -30,78 +31,6 @@ open SP1Clean (Word HWord)
 open SP1Clean.ShiftBounds
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-! ## Field constants for the shift-amount modulus -/
-
--- `val_64_zmod_p` now lives in `Math/Word.lean`; `val_64_ne_zero` is local.
-private lemma val_64_ne_zero [NeZero p] : (64 : ZMod p) ≠ 0 := by
-  have h : (64 : ZMod p).val = 64 := val_64_zmod_p
-  intro hz; rw [hz] at h; simp at h
-
-/-! ## Shift-amount decomposition and field-division cancellation -/
-
-/-- From `((c0 - m) * 64⁻¹).val < 1024`, conclude `c0 ≡ m (mod 64)` — ties the witnessed `c_bits`
-decomposition `m` to the low 6 bits of the shift-amount source `c0` (`extractLsb 5 0`). -/
-lemma is_mod_64 {c0 m : ZMod p}
-    (h_m_lt : m.val < 64) (_h_c0_lt : c0.val < 65536)
-    (h_diff : ((c0 - m) * (64 : ZMod p)⁻¹).val < 1024) :
-    c0.val % 64 = m.val := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  set k := (c0 - m) * (64 : ZMod p)⁻¹ with k_def
-  have h_k_lt : k.val < 1024 := h_diff
-  have h_64_ne : (64 : ZMod p) ≠ 0 := val_64_ne_zero
-  have h_diff_eq : c0 - m = k * 64 := by rw [k_def]; field_simp
-  have h_c0_eq : c0 = m + k * 64 := by linear_combination h_diff_eq
-  have h_k64_val : (k * 64).val = k.val * 64 := by
-    rw [show (64 : ZMod p) = ((64 : ℕ) : ZMod p) from by push_cast; rfl]
-    rw [ZMod.val_mul_of_lt]
-    · rw [show ((64 : ℕ) : ZMod p).val = 64 from val_64_zmod_p]
-    · rw [show ((64 : ℕ) : ZMod p).val = 64 from val_64_zmod_p]
-      have : k.val * 64 < 1024 * 64 := Nat.mul_lt_mul_of_lt_of_le h_k_lt (le_refl 64) (by omega)
-      omega
-  have h_c0_val : c0.val = m.val + k.val * 64 := by
-    have : c0.val = (m + k * 64).val := by rw [h_c0_eq]
-    rw [this, ZMod.val_add_of_lt]
-    · rw [h_k64_val]
-    · rw [h_k64_val]; omega
-  rw [h_c0_val]; omega
-
-/-- Field-divide the per-limb bit-split by the (invertible) power `x = v0123`: `a * x = b * 65536 + c * x`
-becomes `a = b * (65536 / x.val) + c`, where `65536 / x.val = 2 ^ (16 - bitShift)`. After this the terms
-are `< 2 ^ 17`, so the `ℕ`-lift needs only `2 ^ 17 < p`. -/
-lemma cancel_mul_65536 {a b c x : ZMod p}
-    (h_x_dvd : x.val ∣ 65536) (h_x_pos : 0 < x.val) :
-    a * x = b * 65536 + c * x → a = b * (((65536 / x.val : ℕ) : ZMod p)) + c := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  intro h_eq
-  set z : ℕ := 65536 / x.val with z_def
-  have h_x_le : x.val ≤ 65536 := Nat.le_of_dvd (by omega) h_x_dvd
-  have h_z_pos : 0 < z := Nat.div_pos h_x_le h_x_pos
-  have h_xz : x.val * z = 65536 := by rw [z_def, Nat.mul_div_cancel' h_x_dvd]
-  have h_xz_zmod : x * ((z : ℕ) : ZMod p) = 65536 := by
-    have : ((x.val : ZMod p)) * ((z : ℕ) : ZMod p) = ((x.val * z : ℕ) : ZMod p) := by push_cast; ring
-    rw [ZMod.natCast_zmod_val] at this
-    rw [this, h_xz]; push_cast; rfl
-  have h_eq2 : a * x = (b * ((z : ℕ) : ZMod p) + c) * x := by
-    rw [← h_xz_zmod] at h_eq; linear_combination h_eq
-  have h_x_ne : x ≠ 0 := by
-    intro h; have : x.val = 0 := by rw [h]; exact ZMod.val_zero
-    omega
-  exact mul_right_cancel₀ h_x_ne h_eq2
-
-/-- One limb's field-division step, as every close-case wrapper runs it: cancel `v0123` out of the
-bit-split via `cancel_mul_65536`, then normalise the residual `65536 / v.val` to the radix `N`. -/
-private lemma limb_dec_aux {M N : ℕ} (h_MN : M * N = 65536) (h_M_pos : 0 < M)
-    {b hl ll v : ZMod p} (h_v_val : v.val = M)
-    (h_dec : b * v = hl * ((65536 : ℕ) : ZMod p) + ll * v) :
-    b = hl * ((N : ℕ) : ZMod p) + ll := by
-  have hdvd : v.val ∣ 65536 := by rw [h_v_val]; exact ⟨N, h_MN.symm⟩
-  have hpos : 0 < v.val := by rw [h_v_val]; exact h_M_pos
-  have h := cancel_mul_65536 hdvd hpos h_dec
-  rwa [h_v_val, show (65536 : ℕ) / M = N from by
-    rw [← h_MN]; exact Nat.mul_div_cancel_left N h_M_pos] at h
 
 /-- A `ZMod p` element pinned to a `ℕ`-cast below 64 has that `ℕ` as its `.val` (no wrap under
 `2 ^ 17 < p`). The shift-amount `.val` step shared by every close-case wrapper. -/
@@ -287,29 +216,6 @@ lemma sll_within_byte_shift_1
 
 /-! ## Byte-shift placement wrappers (one per `(cb4, cb5)` combination) -/
 
-/-- The bit-decomposition exponent `(cb0 + 2cb1 + 4cb2 + 8cb3).val = S` (the within-byte shift count),
-shared by every close-case/sub-case wrapper. -/
-lemma inner_val {S : ℕ} (hS_le : S ≤ 15) {cb0 cb1 cb2 cb3 : ZMod p}
-    (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
-                  = ((S : ℕ) : ZMod p)) :
-    (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 : ZMod p).val = S := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  rw [h_inner_eq]; exact ZMod.val_natCast_of_lt (by omega)
-
-/-- The complementary high exponent `(16 - (cb0 + 2cb1 + 4cb2 + 8cb3)).val = 16 - S`. -/
-lemma inner_hi_val {S : ℕ} (hS_le : S ≤ 15) {cb0 cb1 cb2 cb3 : ZMod p}
-    (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
-                  = ((S : ℕ) : ZMod p)) :
-    (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8) : ZMod p).val
-      = 16 - S := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  rw [show (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-            + cb3 * 8) : ZMod p) = (((16 - S) : ℕ) : ZMod p) from by
-    rw [h_inner_eq, Nat.cast_sub (by omega : S ≤ 16)]; push_cast; ring]
-  exact ZMod.val_natCast_of_lt (by omega)
-
 /-- `cb4=cb5=0` (byte_shift=0): `limb_result` placed at limb 0. -/
 lemma sll_close_cb4cb5_zero_case
     (S : ℕ) (h_S_le : S ≤ 15) (M N : ℕ)
@@ -350,15 +256,15 @@ lemma sll_close_cb4cb5_zero_case
   rw [BitVec.toNat_shiftLeft]
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
   rw [h_inner_hi_val] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
   rw [val_of_natCast_aux (show S < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
-  have h_b2' := limb_dec_aux h_MN h_M_pos h_v_val h_b2_dec
-  have h_b3' := limb_dec_aux h_MN h_M_pos h_v_val h_b3_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
+  have h_b2' := splitLimb h_MN h_M_pos h_v_val h_b2_dec
+  have h_b3' := splitLimb h_MN h_M_pos h_v_val h_b3_dec
   rw [show (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat <<< S
           = (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat * M from by
         rw [Nat.shiftLeft_eq, h_M_eq]]
@@ -413,15 +319,15 @@ lemma sll_close_cb4cb5_one_one_case
   rw [BitVec.toNat_shiftLeft]
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
   rw [h_inner_hi_val] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
   rw [val_of_natCast_aux (show S + 48 < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
-  have h_b2' := limb_dec_aux h_MN h_M_pos h_v_val h_b2_dec
-  have h_b3' := limb_dec_aux h_MN h_M_pos h_v_val h_b3_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
+  have h_b2' := splitLimb h_MN h_M_pos h_v_val h_b2_dec
+  have h_b3' := splitLimb h_MN h_M_pos h_v_val h_b3_dec
   rw [show (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat <<< (S + 48)
           = (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat * M * 2 ^ 48 from by
         rw [Nat.shiftLeft_eq, h_M_eq, pow_add, ← Nat.mul_assoc]]
@@ -476,15 +382,15 @@ lemma sll_close_cb4cb5_zero_one_case
   rw [BitVec.toNat_shiftLeft]
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
   rw [h_inner_hi_val] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
   rw [val_of_natCast_aux (show S + 32 < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
-  have h_b2' := limb_dec_aux h_MN h_M_pos h_v_val h_b2_dec
-  have h_b3' := limb_dec_aux h_MN h_M_pos h_v_val h_b3_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
+  have h_b2' := splitLimb h_MN h_M_pos h_v_val h_b2_dec
+  have h_b3' := splitLimb h_MN h_M_pos h_v_val h_b3_dec
   rw [show (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat <<< (S + 32)
           = (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat * M * 2 ^ 32 from by
         rw [Nat.shiftLeft_eq, h_M_eq, pow_add, ← Nat.mul_assoc]]
@@ -539,15 +445,15 @@ lemma sll_close_cb4cb5_one_zero_case
   rw [BitVec.toNat_shiftLeft]
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1 lt_lh2 lt_lh3
   rw [h_inner_hi_val] at lt_ll0 lt_ll1 lt_ll2 lt_ll3
   rw [val_of_natCast_aux (show S + 16 < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
-  have h_b2' := limb_dec_aux h_MN h_M_pos h_v_val h_b2_dec
-  have h_b3' := limb_dec_aux h_MN h_M_pos h_v_val h_b3_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
+  have h_b2' := splitLimb h_MN h_M_pos h_v_val h_b2_dec
+  have h_b3' := splitLimb h_MN h_M_pos h_v_val h_b3_dec
   rw [show (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat <<< (S + 16)
           = (Word.toBitVec64 #v[b0, b1, b2, b3]).toNat * M * 2 ^ 16 from by
         rw [Nat.shiftLeft_eq, h_M_eq, pow_add, ← Nat.mul_assoc]]
@@ -569,19 +475,14 @@ lemma sll_close_cb4cb5_one_zero_case
 `ZMod p`-equation hypothesis so the 16-way enumeration can discharge it by `push_cast; norm_num`. -/
 lemma val_eq_pow {S : ℕ} (hS : S ≤ 15) {x : ZMod p} (hx : x = ((2 ^ S : ℕ) : ZMod p)) :
     x.val = 2 ^ S := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have hlt : (2 : ℕ) ^ S < p := by
-    have h2S : (2 : ℕ) ^ S ≤ 2 ^ 15 := Nat.pow_le_pow_right (by norm_num) hS
-    have e15 : (2 : ℕ) ^ 15 = 32768 := by norm_num
-    have e17 : (2 : ℕ) ^ 17 = 131072 := by norm_num
-    omega
-  subst hx
-  exact ZMod.val_natCast_of_lt hlt
+  rw [hx]
+  exact ZMod.val_natCast_of_lt (lt_trans
+    (Nat.pow_lt_pow_right (by decide : 1 < 2) (by omega : S < 17))
+    (Fact.out (p := 2 ^ 17 < p)))
 
 /-- The power encoding `v0123 = (cb0+1)(3cb1+1)(15cb2+1)(255cb3+1)` evaluates to `2 ^ S` where `S` is the
 low-four shift-amount bits `cb0 + 2cb1 + 4cb2 + 8cb3` — the keystone tying the witnessed `v0123` to a
-concrete power. Proved by enumerating the 16 boolean `cb`-patterns. -/
+concrete power. -/
 lemma v0123_pow {cb0 cb1 cb2 cb3 v01 v012 v0123 : ZMod p}
     (hb0 : cb0 = 0 ∨ cb0 = 1) (hb1 : cb1 = 0 ∨ cb1 = 1)
     (hb2 : cb2 = 0 ∨ cb2 = 1) (hb3 : cb3 = 0 ∨ cb3 = 1)
@@ -590,73 +491,10 @@ lemma v0123_pow {cb0 cb1 cb2 cb3 v01 v012 v0123 : ZMod p}
     (hv0123 : v0123 = v012 * (cb3 * 255 + 1)) :
     ∃ S : ℕ, S ≤ 15 ∧ v0123.val = 2 ^ S ∧
       cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = ((S : ℕ) : ZMod p) := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have hv : v0123 = (cb0 + 1) * (cb1 * 3 + 1) * (cb2 * 15 + 1) * (cb3 * 255 + 1) := by
-    rw [hv0123, hv012, hv01]
-  rw [hv]
-  rcases hb0 with h0 | h0 <;> rcases hb1 with h1 | h1 <;>
-    rcases hb2 with h2 | h2 <;> rcases hb3 with h3 | h3 <;> subst h0 h1 h2 h3
-  -- 16 goals in `(cb0,cb1,cb2,cb3)` lexicographic order; witness `S = cb0+2cb1+4cb2+8cb3`.
-  · exact ⟨0, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨8, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨4, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨12, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨2, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨10, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨6, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨14, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨1, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨9, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨5, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨13, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨3, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨11, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨7, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-  · exact ⟨15, by norm_num, val_eq_pow (by norm_num) (by push_cast; ring), by push_cast; ring⟩
-
-/-! ## Shift-amount bound and the full SLL placement assembly -/
-
-/-- Each `cb_i ∈ {0,1}`, so the weighted shift-amount sum `cb0 + 2cb1 + 4cb2 + 8cb3 + 16cb4 + 32cb5`
-has `.val < 64` (no field wrap below `2 ^ 17 < p`). Mirrors sp1-lean's `h_cb_sum_lt`. -/
-lemma cb_sum6_val_lt_64 {cb0 cb1 cb2 cb3 cb4 cb5 : ZMod p}
-    (hb0 : cb0 = 0 ∨ cb0 = 1) (hb1 : cb1 = 0 ∨ cb1 = 1) (hb2 : cb2 = 0 ∨ cb2 = 1)
-    (hb3 : cb3 = 0 ∨ cb3 = 1) (hb4 : cb4 = 0 ∨ cb4 = 1) (hb5 : cb5 = 0 ∨ cb5 = 1) :
-    (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val < 64 := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have h_v0 : (0 : ZMod p).val = 0 := ZMod.val_zero
-  have h_v1 : (1 : ZMod p).val = 1 := ZMod.val_one p
-  have h_v2 : (2 : ZMod p).val = 2 := val_2_zmod_p
-  have h_v4 : (4 : ZMod p).val = 4 := val_4_zmod_p
-  have h_v8 : (8 : ZMod p).val = 8 := val_8_zmod_p
-  have h_v16 : (16 : ZMod p).val = 16 := val_16_zmod_p
-  have h_v32 : (32 : ZMod p).val = 32 := val_32_zmod_p
-  have hc0 : cb0.val ≤ 1 := by rcases hb0 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have hc1 : cb1.val ≤ 1 := by rcases hb1 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have hc2 : cb2.val ≤ 1 := by rcases hb2 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have hc3 : cb3.val ≤ 1 := by rcases hb3 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have hc4 : cb4.val ≤ 1 := by rcases hb4 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have hc5 : cb5.val ≤ 1 := by rcases hb5 with h | h <;> rw [h] <;> simp [h_v0, h_v1]
-  have m1 : (cb1 * 2).val ≤ 2 := by
-    rw [ZMod.val_mul_of_lt] <;> rw [h_v2] <;> omega
-  have m2 : (cb2 * 4).val ≤ 4 := by
-    rw [ZMod.val_mul_of_lt] <;> rw [h_v4] <;> omega
-  have m3 : (cb3 * 8).val ≤ 8 := by
-    rw [ZMod.val_mul_of_lt] <;> rw [h_v8] <;> omega
-  have m4 : (cb4 * 16).val ≤ 16 := by
-    rw [ZMod.val_mul_of_lt] <;> rw [h_v16] <;> omega
-  have m5 : (cb5 * 32).val ≤ 32 := by
-    rw [ZMod.val_mul_of_lt] <;> rw [h_v32] <;> omega
-  have s1 : (cb0 + cb1 * 2).val ≤ 3 := by
-    rw [ZMod.val_add_of_lt] <;> omega
-  have s2 : (cb0 + cb1 * 2 + cb2 * 4).val ≤ 7 := by
-    rw [ZMod.val_add_of_lt] <;> omega
-  have s3 : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8).val ≤ 15 := by
-    rw [ZMod.val_add_of_lt] <;> omega
-  have s4 : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16).val ≤ 31 := by
-    rw [ZMod.val_add_of_lt] <;> omega
-  rw [ZMod.val_add_of_lt] <;> omega
+  obtain ⟨s, bound, bits, power, -⟩ := ShiftBounds.withinLimbPowers hb0 hb1 hb2 hb3
+  refine ⟨s, bound, val_eq_pow bound ?_, bits⟩
+  rw [hv0123, hv012, hv01]
+  exact power
 
 /-- **SLL placement assembly.** Given the witnessed shift columns satisfying the inline constraints
 (bit decomposition, `v0123` power `M = 2^S`, the one-hot byte-shift selector, the per-limb bit-splits and
@@ -672,8 +510,6 @@ lemma sll_assembly
     (h_v0123_val : v0123.val = M)
     (h_inner : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8 = ((S : ℕ) : ZMod p))
     (hb_cb4 : cb4 = 0 ∨ cb4 = 1) (hb_cb5 : cb5 = 0 ∨ cb5 = 1)
-    (h_c0_lt : c0.val < 65536)
-    (h_cb_sum_lt : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val < 64)
     (h_diff : ((c0 - (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32)) * (64 : ZMod p)⁻¹).val < 1024)
     (h_s0sel : s0 * (cb4 + cb5 * 2 - 0) = 0) (h_s1sel : s1 * (cb4 + cb5 * 2 - 1) = 0)
     (h_s2sel : s2 * (cb4 + cb5 * 2 - 2) = 0) (h_s3sel : s3 * (cb4 + cb5 * 2 - 3) = 0)
@@ -696,14 +532,14 @@ lemma sll_assembly
     (h_p32 : s3 * a2 = 0) (h_p33 : s3 * (a3 - lr0) = 0) :
     Word.toBitVec64 #v[a0, a1, a2, a3]
       = Word.toBitVec64 #v[b0, b1, b2, b3] <<< (c0.val % 64) := by
-  -- The shift amount: c0 mod 64 equals the witnessed cb-sum.
-  have h_mod : c0.val % 64 = (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val :=
-    is_mod_64 h_cb_sum_lt h_c0_lt h_diff
+  have small := inner_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
+  push_cast at small
+  have h_mod := (countModuli (by rw [small]; omega) hb_cb4 hb_cb5 h_diff).1
   rw [h_mod]
   apply BitVec.eq_of_toNat_eq
   -- Exponent `.val`s in close-lemma form.
-  have hMexp := inner_val hS_le h_inner
-  have hNexp := inner_hi_val hS_le h_inner
+  have hMexp := inner_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
+  have hNexp := inner_hi_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
   -- Convert the plain `< N` / `< M` bounds into the close-lemma exponent form.
   have hll0' := lt_pow_val_aux hNexp hN_eq h_ll0
   have hll1' := lt_pow_val_aux hNexp hN_eq h_ll1
@@ -841,13 +677,13 @@ lemma sllw_close_cb4_zero_case
       % 2 ^ 32 := by
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1
   rw [h_inner_hi_val] at lt_ll0 lt_ll1
   rw [val_of_natCast_aux (show S < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
   rw [show (HWord.toBitVec32 #v[b0, b1]).toNat <<< S
           = (HWord.toBitVec32 #v[b0, b1]).toNat * M from by
         rw [Nat.shiftLeft_eq, h_M_eq]]
@@ -885,13 +721,13 @@ lemma sllw_close_cb4_one_case
       % 2 ^ 32 := by
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   rw [h_inner_val] at lt_lh0 lt_lh1
   rw [h_inner_hi_val] at lt_ll0 lt_ll1
   rw [val_of_natCast_aux (show S + 16 < 64 by omega) h_total_eq]
-  have h_b0' := limb_dec_aux h_MN h_M_pos h_v_val h_b0_dec
-  have h_b1' := limb_dec_aux h_MN h_M_pos h_v_val h_b1_dec
+  have h_b0' := splitLimb h_MN h_M_pos h_v_val h_b0_dec
+  have h_b1' := splitLimb h_MN h_M_pos h_v_val h_b1_dec
   rw [show (HWord.toBitVec32 #v[b0, b1]).toNat <<< (S + 16)
           = (HWord.toBitVec32 #v[b0, b1]).toNat * M * 2 ^ 16 from by
         rw [Nat.shiftLeft_eq, h_M_eq, pow_add, ← Nat.mul_assoc]]
@@ -935,8 +771,8 @@ lemma sllw_subcase_cb4_zero
                               BitVec.setWidth 5 (HWord.toBitVec32 #v[c0, c1])) := by
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   have h_lt_ll0_N : ll0.val < N := by rw [h_N_eq]; rw [h_inner_hi_val] at lt_ll0; exact lt_ll0
   have h_lt_ll1_N : ll1.val < N := by rw [h_N_eq]; rw [h_inner_hi_val] at lt_ll1; exact lt_ll1
   have h_lt_lh0_M : hl0.val < M := by rw [h_M_eq]; rw [h_inner_val] at lt_lh0; exact lt_lh0
@@ -1011,8 +847,8 @@ lemma sllw_subcase_cb4_one
                               BitVec.setWidth 5 (HWord.toBitVec32 #v[c0, c1])) := by
   have hp : 2 ^ 17 < p := Fact.out
   have : NeZero p := ⟨by omega⟩
-  have h_inner_val := inner_val h_S_le h_inner_eq
-  have h_inner_hi_val := inner_hi_val h_S_le h_inner_eq
+  have h_inner_val := inner_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
+  have h_inner_hi_val := inner_hi_val (h_S_le.trans (by decide : 15 ≤ 16)) h_inner_eq
   have h_lt_ll0_N : ll0.val < N := by rw [h_N_eq]; rw [h_inner_hi_val] at lt_ll0; exact lt_ll0
   have h_ll0v_val : (ll0 * v0123).val = ll0.val * M := mul_v_val h_MN h_v_val h_lt_ll0_N
   have h_ll0v_lt : (ll0 * v0123).val < 65536 := by
@@ -1045,24 +881,6 @@ lemma sllw_subcase_cb4_one
     (HWord.toBitVec32 #v[(0 : ZMod p), ll0 * v0123]) msb
     (by simp [ZMod.val_zero]) (by simpa using h_ll0v_lt) (by simpa using h_msb_a1)
     (by simpa using h_a2_eq) (by simpa using h_a3_eq) hX
-
-omit [Fact (2 ^ 17 < p)] in
-/-- The `c0 % 32` projection: from `c0 % 64 = (5-bit sum) + cb5·32` (with the 5-bit sum `< 32`), get
-`c0 % 32 = (5-bit sum)`. -/
-lemma c0_mod32_of_mod64 [NeZero p] {c0 cbsum5 cb5 : ZMod p}
-    (h_mod64 : c0.val % 64 = (cbsum5 + cb5 * 32).val)
-    (h5 : cb5 = 0 ∨ cb5 = 1) (h_cbsum5_lt : cbsum5.val < 32)
-    (h_v32 : (32 : ZMod p).val = 32) (h_p : 64 < p) :
-    c0.val % 32 = cbsum5.val := by
-  have h_cb5v : cb5.val ≤ 1 := by rcases h5 with h | h <;> rw [h] <;> simp [ZMod.val_zero, ZMod.val_one]
-  have h_mul : (cb5 * 32).val = cb5.val * 32 := by
-    have hlt : cb5.val * (32 : ZMod p).val < p := by rw [h_v32]; omega
-    rw [ZMod.val_mul_of_lt hlt, h_v32]
-  have h_add : (cbsum5 + cb5 * 32).val = cbsum5.val + cb5.val * 32 := by
-    have hlt : cbsum5.val + (cb5 * 32).val < p := by rw [h_mul]; omega
-    rw [ZMod.val_add_of_lt hlt, h_mul]
-  rw [h_add] at h_mod64
-  omega
 
 /-- The SLLW result limb 1 (`a1`) is a 16-bit value: on the real `is_sllw` row it equals either
 `lr1 = ll1·v + hl0` (byte_shift=0) or `lr0 = ll0·v` (byte_shift=1), both `< 2^16` from the
@@ -1103,7 +921,6 @@ lemma sllw_assembly
     (hb_cb4 : cb4 = 0 ∨ cb4 = 1) (hb_cb5 : cb5 = 0 ∨ cb5 = 1)
     (h_c0_lt : c0.val < 65536) (h_c1_lt : c1.val < 65536)
     (h_b0_lt : b0.val < 65536) (h_b1_lt : b1.val < 65536)
-    (h_cb_sum_lt : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val < 64)
     (h_diff : ((c0 - (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32)) * (64 : ZMod p)⁻¹).val < 1024)
     (h_s0sel : s0 * (cb4 - 0) = 0) (h_s1sel : s1 * (cb4 - 1) = 0)
     (h_s2sel : s2 * (cb4 - 2) = 0) (h_s3sel : s3 * (cb4 - 3) = 0)
@@ -1119,15 +936,12 @@ lemma sllw_assembly
     Word.toBitVec64 #v[a0, a1, a2, a3]
       = BitVec.signExtend 64 (HWord.toBitVec32 #v[b0, b1] <<<
                               BitVec.setWidth 5 (HWord.toBitVec32 #v[c0, c1])) := by
-  have hp : 2 ^ 17 < p := Fact.out
-  have : NeZero p := ⟨by omega⟩
-  have hv32 : (32 : ZMod p).val = 32 := val_32_zmod_p
-  -- The shift amount: c0 mod 64 equals the 6-bit cb-sum.
-  have h_mod64 : c0.val % 64 = (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val :=
-    is_mod_64 h_cb_sum_lt h_c0_lt h_diff
+  have small := inner_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
+  push_cast at small
+  have h_c_mod_32 := (countModuli (by rw [small]; omega) hb_cb4 hb_cb5 h_diff).2
   -- Exponent `.val`s in close-lemma form (shared across the byte-shift cases).
-  have hMexp := inner_val hS_le h_inner
-  have hNexp := inner_hi_val hS_le h_inner
+  have hMexp := inner_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
+  have hNexp := inner_hi_val (hS_le.trans (by decide : 15 ≤ 16)) h_inner
   have hll0' := lt_pow_val_aux hNexp hN_eq h_ll0
   have hll1' := lt_pow_val_aux hNexp hN_eq h_ll1
   have hhl0' := lt_pow_val_aux hMexp hM_eq h_hl0
@@ -1135,7 +949,7 @@ lemma sllw_assembly
   -- the plain-coefficient inner sum (for cbsum5 `.val`)
   have h_inner_plain : cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 = ((S : ℕ) : ZMod p) := by
     push_cast at h_inner ⊢; linear_combination h_inner
-  -- Dispatch on the byte-shift position `cb4` (placement) and `cb5` (the `c0 % 32` projection).
+  -- The remaining bit selects the output window.
   rcases wordSelector hb_cb4 h_s0sel h_s1sel h_s2sel h_s3sel h_ssum with
     ⟨h4, hs0⟩ | ⟨h4, hs1⟩
   · have ha0 : a0 = lr0 := by rw [hs0, one_mul] at h_p00; linear_combination h_p00
@@ -1143,10 +957,6 @@ lemma sllw_assembly
     have h_total : cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 = ((S : ℕ) : ZMod p) := by
       rw [h4]
       linear_combination h_inner_plain
-    have h_cbsum5_lt : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16).val < 32 := by
-      rw [h_total]; rw [ZMod.val_natCast_of_lt (by omega)]; omega
-    have h_c_mod_32 : c0.val % 32 = (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val :=
-      c0_mod32_of_mod64 h_mod64 hb_cb5 h_cbsum5_lt hv32 (by omega)
     rw [ha0, ha1, h_lr0, h_lr1]
     -- a1 = lr1 = ll1*v + hl0, so the msb hypothesis is about (ll1*v + hl0).
     have h_msb' : msb = if (ll1 * v0123 + hl0).val ≥ 32768 then 1 else 0 := by
@@ -1158,10 +968,6 @@ lemma sllw_assembly
     have ha1 : a1 = lr0 := by rw [hs1, one_mul] at h_p11; linear_combination h_p11
     have h_total : cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 = (((S + 16) : ℕ) : ZMod p) := by
       rw [h4]; push_cast at h_inner_plain ⊢; linear_combination h_inner_plain
-    have h_cbsum5_lt : (cb0 + cb1 * 2 + cb2 * 4 + cb3 * 8 + cb4 * 16).val < 32 := by
-      rw [h_total]; rw [ZMod.val_natCast_of_lt (by omega)]; omega
-    have h_c_mod_32 : c0.val % 32 = (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val :=
-      c0_mod32_of_mod64 h_mod64 hb_cb5 h_cbsum5_lt hv32 (by omega)
     rw [ha0, ha1, h_lr0]
     have h_msb' : msb = if (ll0 * v0123).val ≥ 32768 then 1 else 0 := by
       rw [h_msb_a1, ha1, h_lr0]

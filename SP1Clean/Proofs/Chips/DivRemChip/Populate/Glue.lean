@@ -25,16 +25,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-- `wordOfBits` round-trips through `toBitVec64`. -/
-lemma wordOfBits_toBitVec64 (x : BitVec 64) : Word.toBitVec64 (wordOfBits (p := p) x) = x := by
-  have hx := x.isLt
-  have hn : Word.toNat (wordOfBits (p := p) x) = x.toNat := by
-    rw [Word.toNat_def, wordOfBits, wordOfNat_val _ 0 (by norm_num),
-      wordOfNat_val _ 1 (by norm_num), wordOfNat_val _ 2 (by norm_num),
-      wordOfNat_val _ 3 (by norm_num)]
-    omega
-  rw [← BitVec.toNat_inj, Word.toBitVec64_toNat (wordOfBits_isU64 x), hn]
-
 /-- The 128-bit sign-extended product truncates to the wrapping 64-bit product. -/
 private lemma setWidth_signExtend_mul (x y : BitVec 64) :
     (x.signExtend 128 * y.signExtend 128).setWidth 64 = x * y := by
@@ -68,15 +58,15 @@ lemma ctqProd_setWidth (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 lemma ctqLo_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (#v[(populateCtq B C f)[0], (populateCtq B C f)[1],
         (populateCtq B C f)[2], (populateCtq B C f)[3]] : Word (ZMod p))
-      = wordOfBits (Word.toBitVec64 (populateQuotComp B C f) * Word.toBitVec64 (cComp C f)) := by
+      = Word.ofBitVec64 (Word.toBitVec64 (populateQuotComp B C f) * Word.toBitVec64 (cComp C f)) := by
   rw [← ctqProd_setWidth B C f]
   have hP := (ctqProd B C f).isLt
   apply Vector.ext; intro i hi
   have hval : ∀ k (hk : k < 4),
-      ((wordOfBits (p := p) ((ctqProd B C f).setWidth 64))[k]'hk).val
+      ((Word.ofBitVec64 (p := p) ((ctqProd B C f).setWidth 64))[k]'hk).val
         = (ctqProd B C f).toNat / 2 ^ (16 * k) % 2 ^ 16 := by
     intro k hk
-    rw [wordOfBits, wordOfNat_val _ k hk, BitVec.toNat_setWidth]
+    rw [Word.ofBitVec64, Word.val_ofNat _ k hk, BitVec.toNat_setWidth]
     interval_cases k <;> omega
   interval_cases i <;>
     · simp only [Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
@@ -88,14 +78,14 @@ lemma ctqLo_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
 lemma ctqHi_eq (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     (#v[(populateCtq B C f)[4], (populateCtq B C f)[5],
         (populateCtq B C f)[6], (populateCtq B C f)[7]] : Word (ZMod p))
-      = wordOfBits ((ctqProd B C f >>> 64).setWidth 64) := by
+      = Word.ofBitVec64 ((ctqProd B C f >>> 64).setWidth 64) := by
   have hP := (ctqProd B C f).isLt
   apply Vector.ext; intro i hi
   have hval : ∀ k (hk : k < 4),
-      ((wordOfBits (p := p) ((ctqProd B C f >>> 64).setWidth 64))[k]'hk).val
+      ((Word.ofBitVec64 (p := p) ((ctqProd B C f >>> 64).setWidth 64))[k]'hk).val
         = (ctqProd B C f).toNat / 2 ^ (16 * (4 + k)) % 2 ^ 16 := by
     intro k hk
-    rw [wordOfBits, wordOfNat_val _ k hk, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
+    rw [Word.ofBitVec64, Word.val_ofNat _ k hk, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight,
       Nat.shiftRight_eq_div_pow]
     have hdd : (ctqProd B C f).toNat / 2 ^ 64 / 2 ^ (16 * k)
         = (ctqProd B C f).toNat / 2 ^ (16 * (4 + k)) := by
@@ -134,7 +124,7 @@ lemma populateMulLower_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
     (Or.inl rfl) (Or.inr (by norm_num))
   obtain ⟨hru, hmul, -, -, -, -⟩ := hsem
   have hword := Word.eq_of_toBitVec64_eq hloU hru (by
-    rw [ctqLo_eq, wordOfBits_toBitVec64]
+    rw [ctqLo_eq, Word.toBitVec64_ofBitVec64]
     exact (hmul rfl).symm)
   simp [MulOperation.resultWord, MulOperation.productVal] at hword
   obtain ⟨w0, w1, w2, w3⟩ := hword
@@ -177,7 +167,7 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
       (Or.inl rfl) (Or.inr (by norm_num))
     obtain ⟨hru, -, -, hmulh, -, -⟩ := hsem
     have hword := Word.eq_of_toBitVec64_eq hhiU hru (by
-      rw [ctqHi_eq, wordOfBits_toBitVec64]
+      rw [ctqHi_eq, Word.toBitVec64_ofBitVec64]
       refine Eq.trans ?_ (hmulh rfl).symm
       simp [ctqProd, hsg])
     simp [MulOperation.resultWord, MulOperation.productVal] at hword
@@ -199,7 +189,7 @@ lemma populateMulUpper_product_pair (B C : Word (ZMod p)) (f : Vector (ZMod p) 8
       (Or.inl rfl) (Or.inr (by norm_num))
     obtain ⟨hru, -, hmulhu, -, -, -⟩ := hsem
     have hword := Word.eq_of_toBitVec64_eq hhiU hru (by
-      rw [ctqHi_eq, wordOfBits_toBitVec64]
+      rw [ctqHi_eq, Word.toBitVec64_ofBitVec64]
       refine Eq.trans ?_ (hmulhu rfl).symm
       simp [ctqProd, hsg])
     simp [MulOperation.resultWord, MulOperation.productVal] at hword
@@ -231,7 +221,7 @@ private lemma populateCtq_padding (k : ℕ) (hk : k < 8) :
     rw [hb0, hc1]
     norm_num
   have hqc : populateQuotComp (#v[0, 0, 0, 0] : Word (ZMod p)) #v[1, 0, 0, 0]
-      #v[0, 1, 0, 0, 0, 0, 0, 0] = wordOfBits 0 := by
+      #v[0, 1, 0, 0, 0, 0, 0, 0] = Word.ofBitVec64 0 := by
     simp only [populateQuotComp, quotCompBits, Vector.getElem_mk, List.getElem_toArray,
       List.getElem_cons_zero, List.getElem_cons_succ]
     simp only [ite_eq_right (show ¬((0 : ZMod p) + 0 = 1) by norm_num), hqb]
@@ -239,7 +229,7 @@ private lemma populateCtq_padding (k : ℕ) (hk : k < 8) :
       #v[0, 1, 0, 0, 0, 0, 0, 0] = 0 := by
     simp only [ctqProd, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
       List.getElem_cons_succ]
-    simp only [ite_eq_right (show ¬((0 : ZMod p) + 0 + 0 + 0 = 1) by norm_num), hqc, wordOfBits_toBitVec64]
+    simp only [ite_eq_right (show ¬((0 : ZMod p) + 0 + 0 + 0 = 1) by norm_num), hqc, Word.toBitVec64_ofBitVec64]
     simp
   simp [populateCtq, ctqLimbNat, hprod]
 

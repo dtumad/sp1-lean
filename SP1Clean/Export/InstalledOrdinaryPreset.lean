@@ -1,6 +1,8 @@
-import SP1Clean.Export.OrdinaryRowCapacity
-import SP1Clean.Export.InstalledVerifierCapacity
-import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
+module
+
+public import SP1Clean.Export.OrdinaryRowCapacity
+public import SP1Clean.Export.InstalledVerifierCapacity
+public import SP1Clean.Proofs.Completeness.OrdinaryBucketCapacity
 
 /-! # Installed capacity for the 25 ordinary instruction tables
 
@@ -9,23 +11,24 @@ semantic compiler. The fixed providers, the HINT_READ handler and transfers, and
 rows share the existing installed verifier's channel counts.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat TraceGen Semantics Machine Soundness FormalModel.Shard
 
 /-- Physical rows added at the 25 distinct installed ordinary instruction slots. -/
-def ordinaryHeights (rows : List RoutedEvent) (table : Component Fp) : ℕ :=
+@[expose] def ordinaryHeights (rows : List RoutedEvent) (table : Component SP1Field) : ℕ :=
   (InstructionChipId.all.map fun id => slotRows (ProtectedOrdinaryReceipt.component id)
       (EventBuckets.paddedHeight rows id) table).sum
 
 /-- Each of the installed instruction components uses Clean's demand padding. -/
-theorem ordinary_targetHeight (state : WitnessGeneration.ComponentState Fp) (id : InstructionChipId)
+theorem ordinary_targetHeight (state : WitnessGeneration.ComponentState SP1Field) (id : InstructionChipId)
     (selected : state.component = ProtectedOrdinaryReceipt.component id) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messageRows =>
-    change component = _ at selected
-    subst component
-    cases id <;> exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  cases id <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) selected rfl
 
 private theorem sum_slot_cost (ctx : Context) (rows : List RoutedEvent) (name : String) (ids : List InstructionChipId) :
     additionalOccurrences ctx (fun t => (ids.map fun id => slotRows (ProtectedOrdinaryReceipt.component id)
@@ -62,7 +65,7 @@ Other physical slots may spend the remaining per-channel allowance. The returned
 rows are the original semantic routing result on this same complete execution. -/
 theorem fixedProviderPreset_ordinary_capacity (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (headroom : ∀ ch ∈ (assembly ctx).channels,
       additionalOccurrences ctx other ch.name ≤ SP1Prime - 1 - (2 ^ 30 + 1056) - 14 * 2 ^ 24
         - 2 ^ 22 * ordinaryRowBound ch.name) :
@@ -89,7 +92,7 @@ theorem fixedProviderPreset_ordinary_capacity (ctx : Context) {events : List Exe
 the verifier and all 38 covered components. -/
 theorem fixedProviderPreset_ordinary_fit (ctx : Context) {events : List ExecutionEvent}
     (execution : AdmissibleExecution ctx.limits SP1Prime ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE fixedProviderPreset) (other : Component Fp → ℕ)
+    (preset : ctx.limits.LE fixedProviderPreset) (other : Component SP1Field → ℕ)
     (remaining : ∀ ch ∈ (assembly ctx).channels, additionalOccurrences ctx other ch.name ≤ 293600224) :
     ∃ rows, routeObservations? (policy SP1Prime ctx.image) ctx.image.program (fun _ => 0)
         ctx.source.realize events = some rows ∧ rows.length = events.countP ExecutionEvent.isOrdinary ∧

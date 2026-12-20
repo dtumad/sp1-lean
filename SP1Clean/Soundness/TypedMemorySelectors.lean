@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.TypedSelectors
-import SP1Clean.Soundness.TypedMemory
+public import SP1Clean.Soundness.TypedMemory
 
 /-! # Memory multiplicities are gated by the physical row selector
 
@@ -12,6 +14,10 @@ This module states that fact at the whole-chip boundary.  Registry cases are pro
 exact `interactionsWith_memory_eq` theorem; no hand-written lookup shadow or semantic execution
 assumption is involved. -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -21,7 +27,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Every actual Memory interaction of a constrained physical circuit row evaluates to
 `0` or `is_real`, where `is_real` is the selector exposed by that same row. -/
-def CircuitMemorySelectorGated {Input Output : TypeMap}
+@[expose] def CircuitMemorySelectorGated {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (circuit : GeneralFormalCircuit (ZMod p) Input Output)
     (view : Input (ZMod p) → Output (ZMod p) → Trace.RowView (ZMod p)) : Prop :=
@@ -36,7 +42,7 @@ def CircuitMemorySelectorGated {Input Output : TypeMap}
 
 /-- Proof-sized form of selector gating at the typed `main` boundary.  Concrete chips reason only
 about their named interaction list; the generic theorem below handles the flattened component. -/
-def MainMemorySelectorGated {Input Output : TypeMap}
+@[expose] def MainMemorySelectorGated {Input Output : TypeMap}
     [ProvableType Input] [ProvableType Output]
     (main : Var Input (ZMod p) → Circuit (ZMod p) (Var Output (ZMod p)))
     (selector : Var Input (ZMod p) → ℕ → Expression (ZMod p)) : Prop :=
@@ -244,7 +250,7 @@ theorem circuitMemorySelectorGated_of_main {Input Output : TypeMap}
   exact gated
 
 /-- Descriptor-level form of `CircuitMemorySelectorGated`. -/
-def MemorySelectorConstraintShape (chip : SupportedChip p) : Prop :=
+@[expose] def MemorySelectorConstraintShape (chip : SupportedChip p) : Prop :=
   ∀ data physical,
     let env := Environment.fromArray physical data
     chip.table.operations.ConstraintsHold env →
@@ -521,7 +527,7 @@ private theorem AddwChip.aluReaderConstraints
       Operations.subcircuits_subcircuit, Operations.subcircuits_witness,
       AddwChip.aluReaderInput, Nat.add_zero, add_zero, List.append_nil,
       List.cons_append, List.nil_append, List.mem_cons,
-      ProvableType.varFromOffset_fields,
+      ProvableType.Clean.varFromOffset_fields,
       Vector.getElem_mapRange, Nat.add_one, eq_self, true_or]
     simp only [or_true]
   exact generalSubcircuit_constraints_of_mem

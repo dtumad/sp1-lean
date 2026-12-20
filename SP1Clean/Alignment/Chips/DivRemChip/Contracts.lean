@@ -15,6 +15,8 @@ grounding.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit

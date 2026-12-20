@@ -1,10 +1,16 @@
-import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
+module
+
+public import SP1Clean.Proofs.Completeness.OrderedMemoryGapCapacity
 
 /-! # Exact RAM cardinality of the original ordered snapshot inventory
 
 Every distinct touched RAM cell contributes its aligned byte address once. A WRITE
 can add x12 to the register side only, regardless of the size of its observed buffer.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.WriteProbe.SparseBoundary
 

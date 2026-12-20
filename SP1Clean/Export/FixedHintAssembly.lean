@@ -1,9 +1,11 @@
-import SP1Clean.Soundness.Shard.Trace
+module
+
+public import SP1Clean.Soundness.Shard.Trace
 import SP1Clean.Semantics.ReleasePolicy
 import SP1Clean.Semantics.Resources.HostReceiptResources
-import SP1Clean.Native.Operations.HostHintTarget
+public import SP1Clean.Native.Operations.HostHintTarget
 import SP1Clean.Soundness.Shard.TargetEndpoint
-import SP1Clean.Soundness.ResourceEnsemble
+public import SP1Clean.Soundness.ResourceEnsemble
 
 /-! # Host assembly at a recovered hint timestamp
 
@@ -11,12 +13,13 @@ The physical public assembly projects to these 99 slots at the timestamp recover
 terminal table. This module proves the source-to-target observations of that projection.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.FixedHintAssembly
 
 open Circuit Air.Flat SP1Clean.Semantics SP1Clean.Soundness
-
-/-- The field of the pinned SP1 supervisor assembly. -/
-abbrev Fp := ZMod SP1Prime
 
 /-- Data determining the complete installed assembly and its verifier. -/
 structure Context where
@@ -35,16 +38,16 @@ structure Context where
 
 /-- Each suffix of the immutable source queue has a head equal to its remaining length.
 The allocation frontier stays at the size of the incoming queue throughout the seven-call profile. -/
-def Context.finalHints (context : Context) : HostHintQueue.State Fp :=
+@[expose] def Context.finalHints (context : Context) : HostHintQueue.State SP1Field :=
   HostHintQueue.State.encode context.cursorClock.toNat context.target.host.io.hints.length
     context.source.host.io.hints.length
 
 /-- All installed components, source resources and target checks in their canonical order. -/
-abbrev withoutCommitments (context : Context) : Ensemble Fp SP1PublicIO :=
+abbrev withoutCommitments (context : Context) : Ensemble SP1Field SP1PublicIO :=
   Shard.installed context.image context.source context.target context.finalHints
 
 /-- The declaration provider has a fresh name in the complete host inventory. -/
-theorem declarationFresh (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State Fp)
+theorem declarationFresh (image : ProgramImage) (source target : ExecutionSnapshot) (final : HostHintQueue.State SP1Field)
     (statement : CommitmentStatement) :
     (CommitmentDeclaration.source (p := SP1Prime) statement).circuit.name ∉
       (HostObserved.ensemble image source target final).tables.map (·.circuit.name) := by
@@ -66,26 +69,26 @@ theorem declarationFresh (image : ProgramImage) (source target : ExecutionSnapsh
   exact of_decide_eq_true rfl
 
 /-- The seven-call assembly with its verifier-owned commitment statement. -/
-def committedAssembly (context : Context) : Ensemble Fp SP1PublicIO :=
+@[expose] def committedAssembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
   CommitmentEnsemble.install context.commitments (withoutCommitments context)
     (declarationFresh context.image context.source context.target context.finalHints context.commitments)
     (Shard.declarationsRegistered context.image context.source context.target context.finalHints)
 
 /-- Check the invariant Sail frame, canonical public endpoints, and exact outgoing host. -/
-def assembly (context : Context) : Ensemble Fp SP1PublicIO :=
+@[expose] def assembly (context : Context) : Ensemble SP1Field SP1PublicIO :=
   ResourceEnsemble.install context.limits context.source context.target
     ((HostHintTarget.checker context.source.host context.target.host (Address.toNat context.finalHints.head)).install
       (committedAssembly context))
 
 /-- Facts enforced by the static and public boundary circuits of the exported assembly. -/
-structure TargetChecks (context : Context) (header : SP1PublicIO Fp) : Prop where
+structure TargetChecks (context : Context) (header : SP1PublicIO SP1Field) : Prop where
   /-- Exact ordered hint suffix and preserved host streams. -/
   host : HostHintTarget.Spec context.source.host context.target.host (Address.toNat context.finalHints.head)
   /-- Inclusive boundary occupancy and elapsed ticks. -/
   resources : ResourceBoundary.Spec context.limits context.source context.target header
 
 /-- Boundary installation preserves the height vector and adds the checked contracts. -/
-theorem boundary_statement_iff (context : Context) (header : SP1PublicIO Fp) (heights : List ℕ) :
+theorem boundary_statement_iff (context : Context) (header : SP1PublicIO SP1Field) (heights : List ℕ) :
     (assembly context).Statement .logUp header heights ↔
       (committedAssembly context).Statement .logUp header heights ∧ TargetChecks context header := by
   let head := Address.toNat context.finalHints.head
@@ -118,7 +121,7 @@ theorem tables_length (context : Context) : (assembly context).tables.length = 9
   rfl
 
 /-- Every installed component is lookup-free, including currently unused physical slots. -/
-theorem component_lookups (context : Context) (component : Component Fp)
+theorem component_lookups (context : Context) (component : Component SP1Field)
     (member : component ∈ (assembly context).tables) : component.operations.lookups = [] := by
   rw [tables_eq] at member
   rcases List.mem_append.mp member with original | added
@@ -129,7 +132,7 @@ theorem component_lookups (context : Context) (component : Component Fp)
 
 /-- Each raw public statement of the production assembly gives a machine trace from the source. -/
 theorem trace_of_statement (context : Context)
-    {header : SP1PublicIO Fp} {heights : List ℕ}
+    {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (assembly context).Statement .logUp header heights) :
     Shard.SailTrace context.commitments context.image context.source context.target context.finalHints
       header ∧ TargetChecks context header := by

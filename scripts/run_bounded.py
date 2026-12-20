@@ -20,7 +20,6 @@ import json
 import math
 import os
 from pathlib import Path
-import re
 import selectors
 import shutil
 import signal
@@ -29,12 +28,11 @@ import sys
 import tempfile
 import time
 
+from lake_build import DIAGNOSTIC, build_complete
 from lean_flags import flags_for, load_lakefile
 
 ROOT = Path(__file__).resolve().parents[1]
 GIB = 1024 ** 3
-DIAGNOSTIC = re.compile(rb"stack overflow|memory_exception|out of memory|internal panic|"
-                        rb"std::bad_alloc|segmentation fault|maximum memory consumption", re.I)
 
 
 class Stopped(Exception):
@@ -166,6 +164,10 @@ def execute(command, env, read, limit, timeout, expect, stats):
             raise Stopped(f"command exited {status}")
         if not seen:
             raise Stopped(f"missing output {expect!r}")
+        # Lake can print successful intermediate builds before a failed final target.
+        if stats.get("mode") == "build" and not build_complete(
+                tail.decode(errors="replace"), "--no-build" in command):
+            raise Stopped("incomplete Lake build")
         if any(size for _, size in read(child.pid)):
             raise Stopped("process group still active")
     except BaseException:
@@ -228,7 +230,7 @@ def main():
                 (Path(tmp) / "cc").symlink_to(clang)
                 env["PATH"] = os.pathsep.join((tmp, env["PATH"]))
             command = ["lake", "--no-cache", "build", "--wfail", "--iofail", *args.args]
-            expect = "Build completed successfully"
+            expect = ""  # build_complete checks the final line in either Lake mode.
         elif scratch:
             flags = flags_for(load_lakefile(str(ROOT / "lakefile.toml")), args.lib)
             obj = Path(tmp) / "probe.olean"

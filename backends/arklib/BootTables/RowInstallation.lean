@@ -1,7 +1,11 @@
-import BootTables.Stable
-import CleanArkLib.Installation
-import SP1Clean.Export.BootGuards
-import SP1Clean.Export.BootPayloadTerminal
+module
+
+public import BootTables.Stable
+public import CleanArkLib.Installation
+public import SP1Clean.Export.BootGuards
+public import SP1Clean.Export.BootPayloadTerminal
+import SP1Clean.Export.BootSlotStreams
+public import SP1Clean.Export.BootWriteTerminal
 
 /-! # Connect the boot terminals to a public set of rows
 
@@ -10,29 +14,32 @@ The three designated positions read the same parameters as the verifier.
 No assertion is made about whether the reference boot itself can halt.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.RowInstallation
 open Circuit Air.Flat Air.Flat.SlotEnsemble Semantics FormalModel Soundness Machine BootExecution
 open NativeShard.SpatialReads.Payload
 open CleanArkLib.TableSystem.Slots
-private abbrev F := ZMod SP1Prime
 
 attribute [local irreducible] assembly
 
 /-- These eight physical positions have shared fixed-column checks. -/
-def replaced : List Nat := [86, 87, 96, 97, 105, 108, 110, 123]
+@[expose] def replaced : List Nat := [86, 87, 96, 97, 105, 108, 110, 123]
 
 /-- The circuit at each position, parametrized by the field terms supplied
 to the two boundary ledgers and to the payload endpoints. -/
-def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements F)
-    (i : Nat) (a : Component F) : Equations F :=
+@[expose] def row (terms : BootVerifier.Terms) (z : Var BootPayload.Measurements SP1Field)
+    (i : Nat) (a : Component SP1Field) : Equations SP1Field :=
   if i = 109 then ⟨BootQueueSeal.constraints terms.queue, BootQueueSeal.ports terms.queue⟩
   else if i = 112 then ⟨BootWriteTerminal.constraints terms.cursor, BootWriteTerminal.interactions terms.cursor⟩
   else if i = 129 then ⟨BootPayload.constraints, BootPayload.ports z⟩
   else .ofComponent a
 
 /-- The externally padded pulls occupy their own ledger. -/
-def setup (c : BootClaim) (caps : Vector Nat 130) (terms : BootVerifier.Terms)
-    (z : Var BootPayload.Measurements F) : Installation F :=
+@[expose] def setup (c : BootClaim) (caps : Vector Nat 130) (terms : BootVerifier.Terms)
+    (z : Var BootPayload.Measurements SP1Field) : Installation SP1Field :=
   let ref := context c [] (c.boot [])
   ⟨blocks (assembly ref) (capacities ref caps), row terms z,
     (assembly ref).channels, BootVerifier.interactions c terms []⟩
@@ -69,7 +76,7 @@ private theorem payload_fixed (l a b u v : Nat) :
   rfl
 
 private theorem fixed_eq (c : BootClaim) (hs : List Bytes) (t : ExecutionSnapshot)
-    {i : Nat} {a b : Component F} (outside : i ∉ replaced)
+    {i : Nat} {a b : Component SP1Field} (outside : i ∉ replaced)
     (ref : (assembly (context c [] (c.boot []))).tables[i]? = some a)
     (hit : (assembly (context c hs t)).tables[i]? = some b) :
     columns a = columns b := by
@@ -111,7 +118,7 @@ theorem aligned (c : BootClaim) (caps : Vector Nat 130) (hs : List Bytes) (t : E
     (small : Gadgets.ByteChunks.cost t.host.io.hints < SP1Prime)
     (pre : Gadgets.ByteChunks.cost c.publicInputs.hints < SP1Prime)
     (checks : List FixedCheck) (cover : ∀ i ∈ replaced, ∃ check ∈ checks, i ∈ check.positions)
-    {z : BootPayload.Measurements F} (measured : BootPayload.Measured c.limits.boundaryBytes
+    {z : BootPayload.Measurements SP1Field} (measured : BootPayload.Measured c.limits.boundaryBytes
       ((c.boot hs).resources .boundaryBytes) (t.resources .boundaryBytes) z) :
     (setup c caps (BootVerifier.literals c hs t)
       (const (M := fields 3) z.1, const (M := fields 3) z.2)).Aligned

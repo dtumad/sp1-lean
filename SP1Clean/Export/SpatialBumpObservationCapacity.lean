@@ -1,5 +1,8 @@
-import SP1Clean.Export.SpatialHintReadCapacity
-import SP1Clean.Export.SpatialByteFunding
+module
+
+public import SP1Clean.Export.SpatialHintReadCapacity
+public import SP1Clean.Export.SpatialByteFunding
+import SP1Clean.Export.OrderedSnapshotSources
 
 /-! # Physical heights of the mixed refresh and ordinary observation tables
 
@@ -9,10 +12,13 @@ before padding. The same three committed arrays survive spatial installation and
 Byte provider regeneration.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics Soundness Machine TraceGen FormalModel.Shard WitnessGeneration
 open WriteObservationAssembly WriteProbe WriteProbe.AccessInventory
-private abbrev F := ZMod SP1Prime
 variable {ctx : InstalledAssembly.Context}
 
 /-- Every original client keeps its full physical height when the Byte banks are rebuilt. -/
@@ -26,7 +32,7 @@ theorem originalTable_length_replace (w : EnsembleWitness (withCumulativeResourc
 
 /-- The physical Byte widths of memory refresh, state refresh and ordinary observation are
 six, six and four, respectively. All three heights include their own demand padding. -/
-noncomputable def refreshObservationCost (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
+@[expose] noncomputable def refreshObservationCost (w : EnsembleWitness (withCumulativeResources ctx)) : ℕ :=
   6 * (originalTable ctx w 55).length + 6 * (originalTable ctx w 56).length + 4 * (originalTable ctx w 90).length
 
 /-- Height-weighted cost of these three clients is preserved under the final bank generation. -/
@@ -41,12 +47,12 @@ variable {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F) (packets : List WriteObservations.Packet)
-    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table F)}
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) (packets : List WriteObservations.Packet)
+    {entries : List WriteEffects.Witness.Entry} {suffix : List (Table SP1Field)}
     (prepared : ObserverRows ctx.source ctx.target ctx.limits entries suffix)
 
 /-- The actual compiled heights in slots 55, 56 and 90, and their combined release-preset bound. -/
-theorem compiled_refresh_observation (block added : List (Table F)) (roles extra) :
+theorem compiled_refresh_observation (block added : List (Table SP1Field)) (roles extra) :
     let bounds := InstalledAssembly.nativeBounds preset
     let run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events :=
       execution.1.mono bounds

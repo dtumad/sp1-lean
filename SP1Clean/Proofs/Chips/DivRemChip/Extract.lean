@@ -17,6 +17,28 @@ open Clean
 
 namespace SP1Clean.DivRemChip
 
+open Lean.Parser.Term in
+/-- Project a right-associated conjunction, with the final name for the remaining tail.
+Use `_` to skip a component. Sharing the tails avoids copying the arithmetic goal into
+an `And.casesOn` motive for each of the 121 row assertions. -/
+scoped macro "project_assertions " h:ident " into " names:binderIdent,+ : tactic => do
+  let mut steps : Array (Lean.TSyntax `tactic) := #[]
+  let mut tails := #[h]
+  let mut src := h
+  let slots := names.getElems
+  for slot in slots.pop do
+    if let `(binderIdent| $id:ident) := slot then
+      steps := steps.push (← `(tactic| have $id := ($src).1))
+    let next := Lean.mkIdent (← Lean.withFreshMacroScope <| Lean.MonadQuotation.addMacroScope `rest)
+    steps := steps.push (← `(tactic| have $next := ($src).2))
+    tails := tails.push next
+    src := next
+  if let some last := slots.back? then
+    if let `(binderIdent| $id:ident) := last then
+      steps := steps.push (← `(tactic| have $id := $src))
+  steps := steps.push (← `(tactic| clear $tails*))
+  `(tactic| ($steps:tactic*))
+
 open SP1Clean
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

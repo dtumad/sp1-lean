@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteBufferRows
-import ToClean.Air.GuardedDemandTable
+module
+
+public import SP1Clean.Proofs.Completeness.WriteBufferRows
+public import ToClean.Air.GuardedDemandTable
+import ToClean.Air.UnitBalance
 
 /-! # Certified physical span and word tables at their actual demand heights
 
@@ -8,19 +11,23 @@ A successful semantic packet supplies the row data, arithmetic witnesses, and ph
 index bounds. Word data retains the original read payloads and padding contributes zero.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.WriteBuffer
 open Circuit Air.Flat Machine Semantics TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Compile active packet spans in the original order, including demand padding. -/
-def spanTable (spans : List (Span (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def spanTable (spans : List (Span (ZMod p))) (data : ProverData (ZMod p))
     (bound : WitnessGeneration.demandHeight spans.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs spanComponent (WitnessGeneration.guardedRows spans) data
     ((WitnessGeneration.guardedRows_length spans).trans_le bound) (fun _ => trivial)
 
 /-- Compile active aligned-word consumers in the original order, including demand padding. -/
-def wordTable (steps : List (Step (ZMod p))) (data : ProverData (ZMod p))
+@[expose] def wordTable (steps : List (Step (ZMod p))) (data : ProverData (ZMod p))
     (bound : WitnessGeneration.demandHeight steps.length ≤ UInt64.size) : Table (ZMod p) :=
   Table.ofInputs wordComponent (WitnessGeneration.guardedRows steps) data
     ((WitnessGeneration.guardedRows_length steps).trans_le bound) (fun _ => trivial)
@@ -114,7 +121,7 @@ theorem tables_cursor_closed (span : Span (ZMod p)) (steps : List (Step (ZMod p)
     simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, Multiset.coe_eq_coe] using ends
   have active : rows.filter (fun r => @decide (r.2 = 1) (FiniteField.instDecidableEq r.2 1)) =
       steps.map (fun s => (s, 1)) := by
-    simp [rows, WitnessGeneration.guardedRows, List.filter_map, Function.comp_def]
+    simp [rows, WitnessGeneration.guardedRows_eq, List.filter_map, Function.comp_def]
   simpa only [active, List.map_map, edge, Function.comp_def] using hp
 
 /-- Every genuine read packet generates both physical tables. The actual bound on guest
@@ -123,7 +130,7 @@ theorem tables_of_read {before : SailState} {call : CoreSyscallEvent} {len : Bit
     (read : WriteObservations.read? before call = some (len, buffer)) (clock : ℕ) (data : ProverData (ZMod p)) :
     let h := headerOfCall (p := p) clock call len
     let spans := [Span.populate h]
-    let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+    let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
     ∃ hs hw, (spanTable spans data hs).Constraints ∧ (spanTable spans data hs).Guarantees ∧
       (wordTable steps data hw).Constraints ∧ (wordTable steps data hw).Guarantees ∧
       (spanTable spans data hs).table.length = 1 ∧
@@ -133,7 +140,7 @@ theorem tables_of_read {before : SailState} {call : CoreSyscallEvent} {len : Bit
   obtain ⟨span, words, walk, _⟩ := rows_of_read (p := p) read clock
   obtain ⟨_, _, lo, hi, count, _⟩ := WriteObservations.read?_eq_some_iff.mp read
   let h := headerOfCall (p := p) clock call len
-  let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map bitVecToWord)
+  let steps := wordSteps h.clock (call.arg2.toNat / 8) (buffer.map Word.ofBitVec64)
   have size : steps.length = buffer.length := by simp [steps, wordSteps]
   have one : WitnessGeneration.demandHeight 1 ≤ UInt64.size := by decide
   have spanProof := spanTable_complete (spans := [Span.populate h]) (fun s member => List.mem_singleton.mp member ▸ span) data one

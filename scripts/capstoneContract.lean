@@ -155,6 +155,8 @@ Run through `scripts/check_capstone_contract.py`, which builds the dependency fi
 completion and diagnostics, and diffs the manifest. No main-library declaration is introduced.
 -/
 
+open Clean
+
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
   SP1Clean.Soundness.Shard Air.Flat
 
@@ -1108,8 +1110,8 @@ def moduleOf (env : Environment) (name : Name) : Name :=
 
 /-- Traverse repository definitions; pinned upstream declarations remain explicit boundary nodes. -/
 def localModule (name : Name) : Bool :=
-  ["SP1Clean", "SP1CleanTest", "ToClean", "SP1ToMathlib", "BootTables", "CleanArkLib"].any
-    (fun rootName => name.toString == rootName || name.toString.startsWith (rootName ++ "."))
+  [`SP1Clean, `SP1CleanTest, `ToClean, `SP1ToMathlib, `BootTables, `BootR1CS, `CleanArkLib].any
+    (·.isPrefixOf name)
 
 /-- Theorem bodies are kernel-checked implementation, rather than definition dependencies. -/
 def body? : ConstantInfo → Option Expr
@@ -1117,7 +1119,8 @@ def body? : ConstantInfo → Option Expr
   | info => info.value? (allowOpaque := true)
 
 /-- Iterative traversal retains types, constructors, instances and definition bodies. -/
-def manifest (env : Environment) : Except String Json := do
+def manifest : CoreM Json := do
+  let env ← Lean.getEnv
   let mut pending := roots.toList
   let mut seen : NameSet := {}
   let mut entries : Array (String × Json) := #[]
@@ -1126,7 +1129,7 @@ def manifest (env : Environment) : Except String Json := do
     pending := pending.tail!
     if seen.contains name then continue
     seen := seen.insert name
-    let some info := env.find? name | throw s!"missing declaration: {name}"
+    let some info := env.find? name | throwError "missing declaration: {name}"
     let owner := moduleOf env name
     let repository := localModule owner
     let body := body? info
@@ -1135,6 +1138,10 @@ def manifest (env : Environment) : Except String Json := do
       ("local", toJson repository), ("typeFingerprint", toJson (toString (hash info.type))),
       ("bodyFingerprint", toJson (body.map (fun value => toString (hash value))))])
     if repository then
+      -- A partial function has an opaque logical value. Let Lean distinguish it from
+      -- ordinary recursion, whose compiler also generates a partial implementation.
+      if info.isPartial || !(← Compiler.LCNF.declIsNotUnsafe name) then
+        throwError s!"unsafe or partial declaration in capstone closure: {name} ({owner})"
       pending := info.type.getUsedConstants.toList ++ pending
       if let some value := body then
         pending := value.getUsedConstants.toList ++ pending
@@ -1147,11 +1154,9 @@ def manifest (env : Environment) : Except String Json := do
     ("declarations", Json.arr (sortedEntries.map Prod.snd))]
 
 run_cmd do
-  let env ← Lean.getEnv
   let some destination ← IO.getEnv "CAPSTONE_SURFACE_OUT"
     | throwError "CAPSTONE_SURFACE_OUT is required; use scripts/check_capstone_contract.py"
-  match manifest env with
-  | .error message => throwError message
-  | .ok result => IO.FS.writeFile destination (result.pretty ++ "\n")
+  let result ← Lean.Elab.Command.liftCoreM manifest
+  IO.FS.writeFile destination (result.pretty ++ "\n")
 
 end CapstoneContractAudit

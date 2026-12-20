@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.ClosureRealization
-import SP1Clean.Proofs.Completeness.FieldClosure
+module
+
+public import SP1Clean.Proofs.Completeness.ClosureRealization
+public import SP1Clean.Proofs.Completeness.FieldClosure
+import SP1Clean.Machine.Ledger.BalanceBridge
 
 /-!
 # Canonical preprocessed-provider closure
@@ -18,6 +21,10 @@ Generation inputs remain fixed, but canonical prover data is derived again from 
 physical rows. Only the literal interaction ledger is invariant; data-dependent semantic
 predicates require their own authenticated-table or named-key agreement proofs.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -38,14 +45,14 @@ omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
     keyOf (withFieldMultiplicity access multiplicity) = keyOf access := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem intCast_multOf_withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) :
+private theorem intCast_multOf_withFieldMultiplicity (access : LookupAccess) (multiplicity : ZMod p) :
     ((multOf (withFieldMultiplicity access multiplicity) : ℤ) : ZMod p) = multiplicity :=
   intCast_signedVal multiplicity
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Replacing each integer multiplicity by any congruent centered field representative preserves
 every key's sum modulo `p`. -/
-theorem intCast_multiplicitySum_map_congr {Entry : Type}
+private theorem intCast_multiplicitySum_map_congr {Entry : Type}
     (entries : List Entry) (actual intended : Entry → LookupAccess)
     (hkey : ∀ entry, keyOf (actual entry) = keyOf (intended entry))
     (hmult : ∀ entry,
@@ -63,7 +70,7 @@ theorem intCast_multiplicitySum_map_congr {Entry : Type}
       · simpa only [h, ite_false, zero_add] using ih
 
 omit [Fact (2 ^ 25 < p)] in
-theorem intCast_actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) :
+private theorem intCast_actualProviderAccess (access : LookupAccess) (multiplicity : ℕ) :
     ((multOf (actualProviderAccess (p := p) access multiplicity) : ℤ) : ZMod p) =
       (multiplicity : ZMod p) :=
   intCast_multOf_withFieldMultiplicity access _
@@ -87,7 +94,7 @@ theorem intCast_multiplicitySum_actualProviderAccess {Entry : Type}
 
 omit [Fact (2 ^ 25 < p)] in
 /-- Modular per-key congruence composes through a family `flatMap`. -/
-theorem intCast_multiplicitySum_flatMap_congr {Index : Type}
+private theorem intCast_multiplicitySum_flatMap_congr {Index : Type}
     (indices : List Index) (actual intended : Index → LookupAccessList)
     (h : ∀ index key,
       ((multiplicitySum (actual index) key : ℤ) : ZMod p) =
@@ -141,7 +148,7 @@ variable (trace : SupportedCoreTraceWitness p)
 
 /-- The canonical access keys of the provider rows, but with each row's actual field
 multiplicity read through `signedVal`. -/
-def actualProviderLedger : LookupAccessList :=
+@[expose] def actualProviderLedger : LookupAccessList :=
   ((trace.providerOccurrences (.byte .u8Range)).map fun e =>
       actualProviderAccess (p := p) (u8RangeAccess e) e.multiplicity) ++
     ((trace.providerOccurrences (.byte .msb)).map fun e =>
@@ -239,7 +246,7 @@ theorem actualProviderLedger_mod_providerLedger (key : LookupKey) :
 
 /-- The canonical occurrence list for one provider identity.  Preprocessed providers are rebuilt
 from the consumer skeleton; Memory boundaries and the two bump tables are left untouched. -/
-def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
+@[expose] def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
   | .byte .u8Range => trace.closureU8RangeEntries
   | .byte .msb => trace.closureMsbEntries
   | .byte .andByte => trace.closureAndByteEntries
@@ -257,7 +264,7 @@ def canonicalProviderOccurrences : (id : ProviderTableId) → List id.Occurrence
 
 /-- Exact physical representability of the recounted provider inventory. This is separate from
 field multiplicity and channel-count bounds, and preserves every generated occurrence. -/
-def CanonicalCapacity : Prop :=
+@[expose] def CanonicalCapacity : Prop :=
   ∀ id, (trace.canonicalProviderOccurrences id).length ≤ UInt64.size
 
 /-- Each recounted family filters the closing-key list before mapping keys to rows. Non-recounted
@@ -281,7 +288,7 @@ theorem canonicalCapacity_of_closingKeyList (bounded : trace.closingKeyList.leng
   | syscallInstrs => exact trace.providerCapacity .syscallInstrs
 
 /-- Rebuild only the Byte, Range, and Program provider window from the trace's own demand. -/
-def canonicalClosure (capacity : trace.CanonicalCapacity) : SupportedCoreTraceWitness p where
+@[expose] def canonicalClosure (capacity : trace.CanonicalCapacity) : SupportedCoreTraceWitness p where
   instructionEvents := trace.instructionEvents
   providerOccurrences := trace.canonicalProviderOccurrences
   instructionCapacity := trace.instructionCapacity
@@ -325,7 +332,7 @@ theorem canonicalClosure_stateBump :
     (trace.canonicalClosure capacity).instructionTableFor id = trace.instructionTableFor id := by
   cases id <;> rfl
 
-theorem canonicalClosure_instructionTables :
+private theorem canonicalClosure_instructionTables :
     (trace.canonicalClosure capacity).instructionTables = trace.instructionTables := by
   rw [instructionTables, instructionTables]
   exact List.map_congr_left fun id _ => trace.canonicalClosure_instructionTableFor capacity id
@@ -553,7 +560,7 @@ theorem canonicalClosure_logUpBalanced
     · simp only [preprocessedKey, Interaction.toAccess, hch]
       rcases hkind with hkind | hkind <;> rw [hkind]
     · rw [canonicalClosure_closingKeyList, canonicalClosure_skeletonLedger]
-      exact fun member => hnonpos _ member (by simp only [keyOf, Interaction.toAccess, hch])
+      exact fun member => hnonpos _ member (by simp only [Interaction.toAccess, hch])
   · unfold balanceOf
     apply List.sum_eq_zero
     intro value present

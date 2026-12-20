@@ -1,7 +1,9 @@
-import SP1Clean.Export.HintOccupancyCompilation
+module
+
+public import SP1Clean.Export.HintOccupancyCompilation
 import SP1Clean.Export.HintOccupancyCapstone
-import SP1Clean.Export.HintOccupancyStatement
-import SP1Clean.Export.SparseSpatialCells
+public import SP1Clean.Export.HintOccupancyStatement
+public import SP1Clean.Export.SparseSpatialCells
 
 /-! # Constructive raw acceptance of the complete native shard
 
@@ -10,9 +12,12 @@ in their installed capacity. Each theorem uses the heights of the witness built 
 that execution, including every original, observer, fixed and padding row.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads
 open Circuit Air.Flat Semantics FormalModel.Shard Machine HintNodeOccupancy
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly withCumulativeResources
@@ -38,8 +43,8 @@ theorem complete {events : List ExecutionEvent}
     ∃ w : EnsembleWitness (withAllocationLimit ctx), TraceGen.SparseTape.compileAllocation? ctx events = some w ∧
       w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
   obtain ⟨w,emitted,funded,_⟩ := TraceGen.SparseTape.compileAllocation?_of_statement execution preset
-  have paid (ch : RawChannel F) (registered : ch ∈ (withAllocationLimit ctx).channels) :
-      (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
+  have paid (ch : RawChannel SP1Field) (registered : ch ∈ (withAllocationLimit ctx).channels) :
+      (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
     rw [allocation_channels] at registered
     exact funded.channels ch (registered_funded ctx registered)
   exact ⟨w,emitted,funded.header,(checkExecution_iff ctx w events).mpr
@@ -58,8 +63,8 @@ theorem complete {events : List ExecutionEvent}
     ∃ w : EnsembleWitness (assembly ctx), TraceGen.SparseTape.compileHintPeaks? ctx events = some w ∧
       w.publicInput = ctx.header ∧ checkExecution ctx w events = true := by
   obtain ⟨w,emitted,funded,added⟩ := compiled_witness ctx execution preset
-  have paid (ch : RawChannel F) (registered : ch ∈ (assembly ctx).channels) :
-      (Balance.logUp (F := F)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
+  have paid (ch : RawChannel SP1Field) (registered : ch ∈ (assembly ctx).channels) :
+      (Balance.logUp (F := SP1Field)).fits (w.interactionsWith ch).length ∧ LogUpBalanced (w.interactionsWith ch) := by
     rw [peak_channels] at registered
     rcases List.mem_cons.mp registered with rfl | tail
     · exact added _ List.mem_cons_self

@@ -45,8 +45,7 @@ theorem populate_spec_of_run (store : HintQueue.Store) (head previousClock clock
   by_cases empty : head = 0
   · have result : executed.result = BitVec.allOnes 64 := by
       simpa only [empty, HintQueue.hintLength?, ↓reduceIte, Option.some.injEq] using length.symm
-    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat]
-    rfl
+    simp [HeadSpec, empty, populate, HostControl.message, result, emptyWord, HostHintQueue.State.encode, Address.ofNat_zero]
   · obtain ⟨node, read, descending⟩ : ∃ node, HintQueue.node? store head = some node ∧ node.tail < head := by
       generalize host.io.hints = hints at current
       cases current with
@@ -56,7 +55,7 @@ theorem populate_spec_of_run (store : HintQueue.Store) (head previousClock clock
       simpa only [HintQueue.hintLength?, ite_eq_right empty, read, Option.map_some, Option.some.injEq] using length.symm
     simp only [HeadSpec, decide_eq_false empty, Bool.false_eq_true, ↓reduceIte,
       populate, read, Option.getD_some, HostControl.message]
-    exact ⟨rfl, congrArg bitVecToWord result, HintQueue.NodeRecord.encode_valid _ _ headBound descending⟩
+    exact ⟨rfl, congrArg Word.ofBitVec64 result, HintQueue.NodeRecord.encode_valid _ _ headBound descending⟩
 
 /-- The constructor's nonempty node also binds to the same persistent store used by the semantics. -/
 theorem populate_binding (store : HintQueue.Store) (head previousClock clock : ℕ)

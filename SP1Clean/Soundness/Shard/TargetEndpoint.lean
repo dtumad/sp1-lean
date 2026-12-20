@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.Shard.Trace
-import SP1Clean.FormalModel.Contracts.SailBoundary
-import SP1Clean.FormalModel.Contracts.HostHintTarget
+module
+
+public import SP1Clean.Soundness.Shard.Trace
+public import SP1Clean.FormalModel.Contracts.SailBoundary
+public import SP1Clean.FormalModel.Contracts.HostHintTarget
 
 /-! # The trace endpoint is the complete supplied target
 
@@ -14,6 +16,10 @@ registers and agreement of the host's hint suffix identify the final state with
 `HostHintTarget.Spec` checks the decoded suffix and the host fields preserved by the seven-call
 profile. The complete shard target asks for literal equality of the realized state.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.Shard
 

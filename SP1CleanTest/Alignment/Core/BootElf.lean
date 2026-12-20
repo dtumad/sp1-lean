@@ -1,10 +1,12 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.ElfBoot
+module
+
+public import SP1Clean.Export.ElfBoot
 import SP1Clean.Export.ShardMemoryFreshness
-import SP1Clean.Export.BootEditWitness
-import SP1CleanTest.Alignment.Core.BootExecution
+public import SP1Clean.Export.BootEditWitness
+public import SP1CleanTest.Alignment.Core.BootExecution
 
 /-! # Two private paths through one supervisor ELF
 
@@ -14,6 +16,10 @@ the same native word. Both submissions pass the same public layout checks.
 The separate BootPublic proofs connect this decision procedure to the
 public ArkLib relation without linking the adapter into the native runner.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Core.BootElf
 
@@ -47,6 +53,13 @@ def claim : ElfBootClaim where
   exitCode := 0
   output := [42]
   commitments := BootExecution.claim.commitments
+
+/-- Only the event limit changes for this guest. The loader and its byte arrays
+are irrelevant when establishing the public budget. -/
+theorem claim_limits :
+    claim.limits = {Export.InstalledAssembly.fixedProviderPreset with events := 18} := by
+  unfold claim
+  rfl
 
 -- Distinguish compilation failure from an invalid compiler output.
 private def checked? (c : ElfBootClaim) (hints : List Bytes) : Option Bool :=
@@ -85,7 +98,7 @@ private def checkDemand {c : BootClaim} (w : Export.BootExecution.Witness c)
     !Air.Flat.checkLogUpBalance (pulls.tail ++ producers)
 
 /-- All physical and edit slots are chosen before reading either private hint. -/
-def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8, ⟨2, 1⟩⟩
+@[expose] def layout : Export.BootExecution.Layout := ⟨BootExecution.slotBudget, 8, ⟨2, 1⟩⟩
 
 -- Use the actual public-input layout so that the mutations follow any
 -- future field reordering.

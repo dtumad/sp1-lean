@@ -1,5 +1,8 @@
+module
+
 import SP1Clean.Soundness.HostHintReadBankAgreement
-import SP1Clean.Soundness.CommitmentEnsemble
+public import SP1Clean.Soundness.CommitmentEnsemble
+public import SP1Clean.Soundness.HostBankCPUReplay
 
 /-! # Commitment calls request their declarations
 
@@ -9,6 +12,10 @@ of that slot with the call's own word. The CPU tape and the bank rows are identi
 existing bank replay; no order, provider or statement premise is added. Agreement with an
 immutable statement follows once a provider authenticates the requests (`Declared.agrees`).
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostCommitDeclarations
 

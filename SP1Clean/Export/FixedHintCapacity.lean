@@ -1,7 +1,9 @@
-import SP1Clean.Math.SP1Field
-import SP1Clean.FormalModel.ShardResources
-import SP1Clean.Native.Operations.HintQueueSource
-import SP1Clean.Native.Operations.HintQueueWordSource
+module
+
+public import SP1Clean.Math.SP1Field
+public import SP1Clean.FormalModel.ShardResources
+public import SP1Clean.Native.Operations.HintQueueSource
+public import SP1Clean.Native.Operations.HintQueueWordSource
 import ToClean.Air.Footprint
 
 /-! # Capacity of the fixed source hint providers
@@ -10,6 +12,10 @@ The eight-byte length prefix of each hint pays for its mandatory final word, inc
 empty and aligned buffers. The complete incoming payload bounds the original inventories,
 their power-of-two preprocessing and their separate node and word channel occurrences.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Export
 open Air.Flat Semantics Semantics.HintQueue HostHintQueue

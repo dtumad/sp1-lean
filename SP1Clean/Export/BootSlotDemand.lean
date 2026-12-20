@@ -1,7 +1,11 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootSlotBounds
+module
+
+public import SP1Clean.Export.BootSlotBounds
+import ToClean.Air.DemandHeightInterval
+import SP1Clean.Export.BoundaryPayloadCompiledCells
 
 /-! # Retained WRITE rows and compiler-generated resource checks
 
@@ -10,13 +14,15 @@ receivers and queue extensions except for the singleton seal replaced in
 place. The two dynamic resource suffixes count host calls and fresh nodes.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootExecution.SlotCapacity
 
 open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WitnessGeneration
-private abbrev Fp := ZMod SP1Prime
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
-
 
 open HostResources WriteEffects.Witness
 
@@ -26,10 +32,10 @@ variable {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
   {output : EnsembleWitness (Payload.assembly ctx)} (made : SparseTape.compileBoundary? ctx events = some output)
 
 /-- Total fresh word inventory, including all nodes later consumed. -/
-def historicalWords (limits : ResourceLimits) := (limits.boundaryBytes + limits.writeBytes - 125) / 8
+@[expose] def historicalWords (limits : ResourceLimits) := (limits.boundaryBytes + limits.writeBytes - 125) / 8
 
 /-- Each fresh node stores at least one word. -/
-def nodeCount (limits : ResourceLimits) := min limits.allocatedHints (historicalWords limits)
+@[expose] def nodeCount (limits : ResourceLimits) := min limits.allocatedHints (historicalWords limits)
 
 include execution in
 theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : WriteAllocation.Readers)
@@ -46,14 +52,8 @@ theorem storedBounds (bounds : ctx.limits.LE (.native SP1Prime)) (readers : Writ
   exact ⟨le_min allocated (stored.trans words),words⟩
 
 /-- Numeric height bounds, irrespective of which provider pass supplied the arrays. -/
-def Height {ens : Ensemble Fp SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
+@[expose] def Height {ens : Ensemble SP1Field SP1PublicIO} (w : EnsembleWitness ens) (i n : Nat) : Prop :=
   ∀ h, w.heights[i]? = some h → h ≤ n
-
-/-- An equality on the authentic physical cells transfers a numeric height bound. -/
-theorem sameHeight {a b : Ensemble Fp SP1PublicIO} {x : EnsembleWitness a} {y : EnsembleWitness b} {i : Nat}
-    (same : (x.tables.map Table.table)[i]? = (y.tables.map Table.table)[i]?) : x.heights[i]? = y.heights[i]? := by
-  have size := congrArg (Option.map List.length) same
-  simpa only [EnsembleWitness.heights,List.getElem?_map,Option.map_map,Function.comp_def,Table.length] using size
 
 private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : CompilerInputs ctx w) :
     Height (HostResources.compile ctx w h) 121 (2^17) := by
@@ -63,14 +63,7 @@ private theorem hostHeight (w : EnsembleWitness (HostResources.base ctx)) (h : C
   change (HostResources.compile ctx w h).heights = w.heights ++ (HostResources.suffix ctx w h).map Table.length at shape
   have size : w.heights.length = 121 := by rw [EnsembleWitness.heights,List.length_map,← w.same_length,withEventCounter_count]
   rw [shape,List.getElem?_append_right size.le,size] at found
-  let reads := CumulativeBudget.sourceStamps (readWork ctx w)
-  let writes := CumulativeBudget.sourceStamps (hintWork ctx w)
-  have length : ((HostResources.suffix ctx w h).map Table.length)[121 - 121]? = some (additionHeight ctx w) := by
-    refine congrArg some ?_
-    exact (Table.ofInputs_length (CumulativeBudget.additionComponent (p := SP1Prime) (names ctx))
-      (CumulativeBudget.hostAdditionRows reads writes) w.data
-      ((CumulativeBudget.hostAdditionRows_length reads writes).trans_le ((additionHeight_le ctx w h).trans (by decide)))
-      (fun _ => trivial)).trans (CumulativeBudget.hostAdditionRows_length reads writes)
+  have length := suffix_addition_height ctx w h
   exact (Option.some.inj (found.symm.trans length)).trans_le (additionHeight_le ctx w h)
 
 include execution preset made in
@@ -101,23 +94,23 @@ theorem extensions {counted : EnsembleWitness (SpatialReads.withEventCounter ctx
     exact (Option.some.inj found.symm).trans_le (demandHeight_mono bound)
 
 /-- The two call headers each carry at most 65,536 charges, rounded together. -/
-def charges : Rule where
+@[expose] def charges : Rule where
   position := 121
   height _ := 2^17
   covers := by
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
     exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.1
 
 /-- Every fresh suffix check is charged against the same allocated node inventory. -/
-def fresh : Rule where
+@[expose] def fresh : Rule where
   position := 124
   height c := demandHeight (nodeCount c.limits)
   covers := by
     intro c hs w preset built
     have run := (w.native.execution_of_check (compileOpened?_accepted built).2).1
-    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty Fp) (.empty Fp)
+    obtain ⟨_,_,_,_,_,_,computed,_⟩ := SpatialReads.compiled (ctx := context c w.hints w.native.target) run preset (.empty SP1Field) (.empty SP1Field)
     exact (extensions run preset (compileOpened?_rows built) (computed rfl rfl)).2.2
 
 end SP1Clean.Export.BootExecution.SlotCapacity

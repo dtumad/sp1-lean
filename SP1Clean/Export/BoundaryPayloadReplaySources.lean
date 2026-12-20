@@ -1,5 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadMemoryReplay
-import SP1Clean.Export.BoundaryPayloadRamMeasure
+module
+
+public import SP1Clean.Export.BoundaryPayloadMemoryReplay
+public import SP1Clean.Export.BoundaryPayloadRamMeasure
+import SP1Clean.Soundness.LocalCoreRowBalance
 
 /-! # RAM payload on the original CPU, HINT_READ and refresh occurrences
 
@@ -9,18 +12,20 @@ and pushed messages. A HINT_READ transfer is counted exactly once through its ow
 incoming CPU clock; a refresh always preserves its word.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess
 open NativeShard.SpatialReads.Payload (ramBefore)
-private abbrev F := ZMod SP1Prime
-private abbrev Pair := MemoryRecordChain.Pair SP1Prime
 
 /-- Live-byte contribution of a complete record on the physical Memory bus. -/
-def recordCost (m : MemoryMsg F) : ℤ := payloadCost (MemoryMsg.locOf m) m.value.toBitVec64
+@[expose] def recordCost (m : MemoryMsg SP1Field) : ℤ := payloadCost (MemoryMsg.locOf m) m.value.toBitVec64
 
 /-- The genuine ordinary and system CPU ledger at the incoming clock of each row. -/
-def rowRamBefore (cut : ℕ) (r : RowFacts SP1Prime) : ℤ :=
+@[expose] def rowRamBefore (cut : ℕ) (r : RowFacts SP1Prime) : ℤ :=
   if StateMsg.timeNat r.statePull < cut then
     (r.memPushes.map recordCost).sum - (r.memPulls.map (fun mp => recordCost mp.1)).sum else 0
 
@@ -30,7 +35,7 @@ private theorem touch_change {cut start : ℕ} {t : Touch SP1Prime} (valid : Tou
   cases key : MemoryMsg.locOf t.2 with
   | reg index => simp [ramChangeAt, recordCost, ← valid.loc_eq, key, payloadCost]
   | ram cell =>
-    have atRam (m : MemoryMsg F) (k : MemoryMsg.locOf m = .ram cell) : recordCost m =
+    have atRam (m : MemoryMsg SP1Field) (k : MemoryMsg.locOf m = .ram cell) : recordCost m =
         ((if cell.toNat < 2^45 then liveOctets m.value.toBitVec64 else 0 : ℕ) : ℤ) := by
       unfold recordCost
       rw [k]

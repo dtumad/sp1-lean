@@ -1,7 +1,9 @@
-import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
-import ToClean.Air.HintIndexEvaluation
-import ToClean.Circuit.CountedReceipt
+module
+
+public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
+public import ToClean.Air.HintIndexEvaluation
+public import ToClean.Circuit.CountedReceipt
 
 /-! # Counted gap publications on the original source Memory rows
 
@@ -10,6 +12,10 @@ activity bit. Its count uses the same predecessor-keyed private index as its ori
 input. The terminal publishes its predecessor and the fixed four-limb endpoint.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.OrderedMemoryGapProviders
 
 open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
@@ -17,9 +23,10 @@ open Circuit Air.Flat Semantics SnapshotMemoryEnsemble
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 local notation "F" => ZMod p
-private abbrev Edge := ProvablePair Word Word
+/-- Adjacent values in the memory walk, in previous-to-current order. -/
+abbrev Edge := ProvablePair Word Word
 
-private def packed {p : ℕ} (w : Var Word (ZMod p)) : Witgen.U64Expr (ZMod p) :=
+private def packed {p : ℕ} (w : Var Word (ZMod p)) : Clean.U64Expr (ZMod p) :=
   w[0].val + w[1].val * 65536 + w[2].val * 4294967296 + w[3].val * 281474976710656
 
 private def decoded {p : ℕ} (w : Word (ZMod p)) : UInt64 :=
@@ -40,7 +47,7 @@ private def orderedCount {Payload : TypeMap} [ProvableType Payload] (name : Stri
     (decoded row.1.link.previous)).toNat]?.getD default)[0]
   eval_eq := by
     rintro ⟨⟨payload, previous, current, comparison⟩, active⟩ env
-    simp only [Witgen.FExpr.eval, Witgen.HintIndex.eval_row, packed_eval, circuit_norm]
+    simp only [Witgen.FExprOver.eval, Witgen.HintIndex.eval_row, packed_eval, circuit_norm]
 
 private def terminalCount : CountedReceipt.CountHint F OrderedBoundary.TerminalInputs where
   expression _ := .hintGet (countsName s!"sp1.native.{channelName}.terminal") 1 0 0
@@ -56,14 +63,16 @@ private def terminalProjection : Receipt.Projection F OrderedBoundary.TerminalIn
   gate _ _ := 1
   message row _ := (row.previous, const OrderedMemoryEnsemble.endKey)
 
-private def countFor (s : MemorySnapshot) (id : TableId) :
+/-- The private count column attached to this table. -/
+def countFor (s : MemorySnapshot) (id : TableId) :
     CountedReceipt.CountHint F (viewFor (p := p) s id).component.Input :=
   match id with
   | .registers => orderedCount s!"{(SnapshotRegisterProvider.circuit (p := p) s).name}.{channelName}"
   | .ram => orderedCount s!"{(SnapshotRamProvider.circuit (p := p) s).name}.{channelName}"
   | .terminal => terminalCount
 
-private def projectionFor (s : MemorySnapshot) (id : TableId) :
+/-- Extract the adjacent timestamps from the registered ordered row. -/
+def projectionFor (s : MemorySnapshot) (id : TableId) :
     Receipt.Projection F (viewFor (p := p) s id).component.Input Edge :=
   match id with
   | .registers => providerProjection
@@ -71,7 +80,7 @@ private def projectionFor (s : MemorySnapshot) (id : TableId) :
   | .terminal => terminalProjection
 
 /-- The original ordered Memory component with its counted gap publication. -/
-def component (s : MemorySnapshot) (id : TableId) : Component F :=
+@[expose] def component (s : MemorySnapshot) (id : TableId) : Component F :=
   let old := (viewFor (p := p) s id).component
   { circuit := CountedReceipt.circuit old.circuit OrderedMemoryGap.channel (fun _ _ => trivial)
       (countFor s id) (projectionFor s id)

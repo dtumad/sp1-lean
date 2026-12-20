@@ -1,8 +1,10 @@
-import BootTables.Provider
-import BootTables.RegisterGates
-import SP1Clean.Export.BootChangeCheck
+module
+
+public import BootTables.Provider
+public import BootTables.RegisterGates
+public import SP1Clean.Export.BootChangeCheck
 import SP1Clean.Export.BootHintSource
-import SP1Clean.Export.PrivateRegisterProvider
+public import SP1Clean.Export.PrivateRegisterProvider
 import ToClean.Air.StaticMembershipCells
 
 /-! # Register provider columns at public offsets
@@ -13,6 +15,10 @@ per row, including each arbitrary signed count, must be the physical cells
 on which the ensemble checks its channel ledger.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootTables.Registers
 open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload FinalMemoryChange
@@ -20,7 +26,6 @@ open CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq
 
-private abbrev F := ZMod SP1Prime
 private abbrev provider (t : MemorySnapshot) :=
   (FinalRegisterValue.membership (p := SP1Prime) t).component (FinalRegisterValue.membership_height_lt_uint64 t)
 
@@ -30,16 +35,16 @@ private theorem size_eq (t : MemorySnapshot) :
   rw [t.registerTable_length]
   rfl
 
-private theorem rows_iff (t : MemorySnapshot) (rs : List (Array F)) :
+private theorem rows_iff (t : MemorySnapshot) (rs : List (Array SP1Field)) :
     WitnessGeneration.Fits (provider t) rs ↔
-      ∃ counts : Vector F 32, rs = (FinalRegisterValue.membership t).payloadCells counts.toList := by
+      ∃ counts : Vector SP1Field 32, rs = (FinalRegisterValue.membership t).payloadCells counts.toList := by
   rw [provider, StaticTable.membership_fits_iff, size_eq]
 
 variable {n : Nat}
 
-private theorem registers_iff (s t : MemorySnapshot) (words : Opening n F)
+private theorem registers_iff (s t : MemorySnapshot) (words : Opening n SP1Field)
     (good : BootChangeCheck.Accepts s words)
-    (decoded : t = s.applyPatch (BootChangeCheck.entries words)) (rs : List (Array F)) :
+    (decoded : t = s.applyPatch (BootChangeCheck.entries words)) (rs : List (Array SP1Field)) :
     (∃ x, (PrivateRegisterProvider.circuit s n).Spec (words, x) ∧
       rs = PrivateRegisterProvider.cells x) ↔ WitnessGeneration.Fits (provider t) rs := by
   rw [rows_iff, decoded]
@@ -61,29 +66,29 @@ private theorem registers_iff (s t : MemorySnapshot) (words : Opening n F)
       have h := (BitVec.ofNat 5 i.val).isLt
       change (BitVec.ofNat 5 i.val).toNat < 2^48
       omega
-    exact ⟨read_slots s slots _ bound, Semantics.isU64_bitVecToWord _⟩
+    exact ⟨read_slots s slots _ bound, Word.isU64_ofBitVec64 _⟩
 
 open SlotEnsemble
 
 /-- The final register bank follows its physical registry position. -/
-def position := WriteMixedFixedResources.position (.final false)
+@[expose] def position := WriteMixedFixedResources.position (.final false)
 
-private def pattern (cap : Nat) : List F :=
+private def pattern (cap : Nat) : List SP1Field :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0
 
 /-- The 32 physical rows must equal the public indices, the four certified
 limbs, tag one and the same private multiplicity. The remaining slots are
 vacant. An allocation smaller than 32 never accepts. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n F) (cells : Array F) : Prop :=
+def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps position cells fun m flags rows =>
     32 ≤ m ∧ flags = pattern m ∧
-    ∃ rs : PrivateRegisterProvider.Rows F,
+    ∃ rs : PrivateRegisterProvider.Rows SP1Field,
       (∃ aux, Gates.Holds (PrivateRegisterProvider.circuit c.image.memorySnapshot n) (words, rs) aux) ∧
       rows.take 32 = PrivateRegisterProvider.cells rs
 
-private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m F)
+private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m SP1Field)
     (mask : (Gadgets.PrefixMask.circuit m).Spec input.1)
-    (rs : List (Array F)) (len : rs.length = 32) :
+    (rs : List (Array SP1Field)) (len : rs.length = 32) :
     (32 ≤ m ∧ input.1.toList = pattern m ∧
       (input.2.toList.map Vector.toArray).take 32 = rs) ↔
       (TableSlots.opened input).map Vector.toArray = rs := by
@@ -94,7 +99,7 @@ private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m 
     have eq : k = 32 := by
       have prefixMask (i : Fin m) :
           input.1[i] = if i.val < 32 then 1 else 0 := by
-        have atIndex := congrArg (fun xs : List F => xs[i.val]?) bits
+        have atIndex := congrArg (fun xs : List SP1Field => xs[i.val]?) bits
         simpa [pattern, i.isLt] using atIndex
       exact (TableSlots.height_eq _ room flags).symm.trans (TableSlots.height_eq _ fit prefixMask)
     exact eq ▸ values
@@ -112,7 +117,7 @@ private theorem mask_and_rows {width m : Nat} (input : TableSlots.Input width m 
 constraints and the complete physical ledger still see the original cells. -/
 theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAssembly.Context)
     (events : c.limits.events = ctx.limits.events)
-    (words : Opening n F) (cells : SlotInput ctx caps F)
+    (words : Opening n SP1Field) (cells : SlotInput ctx caps SP1Field)
     (good : BootChangeCheck.Accepts c.image.memorySnapshot words)
     (decoded : ctx.target.sail.memorySnapshot =
       c.image.memorySnapshot.applyPatch (BootChangeCheck.entries words)) :
@@ -124,7 +129,7 @@ theorem «matches» (c : BootClaim) (caps : Vector Nat 130) (ctx : InstalledAsse
   unfold Installed
   refine provider_matches c caps ctx events cells position (by decide) _ found _ ?_
   intro width m input mask _
-  have same (rs : PrivateRegisterProvider.Rows F) :=
+  have same (rs : PrivateRegisterProvider.Rows SP1Field) :=
     Gates.exists_iff _ (RegisterGates.circuit_local c.image.memorySnapshot n) (words, rs)
       (PrivateRegisterProvider.assumptions _ _)
   simp only [same]

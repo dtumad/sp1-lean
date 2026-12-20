@@ -1,8 +1,15 @@
-import SP1CleanTest.Core.HintSourceExport
-import SP1CleanTest.Core.HostChecks
-import Clean.Circuit.WitnessExport
+module
+
+meta import Clean.Circuit.WitnessExport
+meta import SP1Clean.Proofs.Operations.HintReadSpanLedger
+meta import SP1Clean.Proofs.Operations.HintReadSpanPopulate
+meta import SP1CleanTest.Core.HintSourceExport
+meta import SP1CleanTest.Core.HostChecks
+public import SP1CleanTest.Core.HintSourceExport
+public import SP1CleanTest.Core.HostChecks
+public import Clean.Circuit.WitnessExport
 import SP1Clean.Proofs.Operations.HintReadSpanPopulate
-import SP1Clean.Proofs.Operations.HintReadSpanLedger
+public import SP1Clean.Proofs.Operations.HintReadSpanLedger
 import SP1Clean.Native.Operations.HintQueueWordSource
 
 /-! # Exact padded counts, carries, and the final native RAM cell
@@ -12,25 +19,27 @@ retain a mathematical one-past endpoint at `2^48` and reject omission of the pad
 word-request fixtures exercise source contents; the complete AIR consumer walk is still pending.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.HintReadSpan
 
 open Circuit Air.Flat SP1Clean Semantics HostChecks
 
-private abbrev Fp := ZMod SP1Prime
+def word (value : ℕ) : Word SP1Field := Word.ofBitVec64 (BitVec.ofNat 64 value)
 
-private def word (value : ℕ) : Word Fp := Semantics.bitVecToWord (BitVec.ofNat 64 value)
-
-private def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs Fp :=
+def row (address length : ℕ) : SP1Clean.HintReadSpan.Inputs SP1Field :=
   SP1Clean.HintReadSpan.populate (Address.ofNat address) (word length)
 
-private def checked (input : SP1Clean.HintReadSpan.Inputs Fp) (corrupt : Option ℕ := none) : Bool × Ledger :=
+def checked (input : SP1Clean.HintReadSpan.Inputs SP1Field) (corrupt : Option ℕ := none) : Bool × Ledger :=
   evaluateProgram (SP1Clean.HintReadSpan.main (varFromOffset SP1Clean.HintReadSpan.Inputs 0))
     (toElements input).toList corrupt
 
-private def divisionOutput (value : Word Fp) : Bool × AddressDiv8.Output Fp :=
+def divisionOutput (value : Word SP1Field) : Bool × AddressDiv8.Output SP1Field :=
   let input := AddressDiv8.populate value
   let program := AddressDiv8.main (varFromOffset AddressDiv8.Inputs 0)
-  let env := (program.proverEnvironment (.empty _) (ProverHint.empty Fp) (toElements input).toList).toEnvironment
+  let env := (program.proverEnvironment (.empty _) (ProverHint.empty SP1Field) (toElements input).toList).toEnvironment
   ((evaluateProgram (do let _ ← program; pure ()) (toElements input).toList).1,
     Eval.eval env (program.output (size AddressDiv8.Inputs)))
 

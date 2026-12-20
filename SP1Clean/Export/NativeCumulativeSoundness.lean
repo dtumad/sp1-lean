@@ -1,5 +1,8 @@
-import SP1Clean.Export.NativeCumulativeShard
-import SP1Clean.Export.CumulativeSoundness
+module
+
+public import SP1Clean.Export.NativeCumulativeShard
+public import SP1Clean.Export.CumulativeSoundness
+import SP1Clean.Export.NativeReadCapacity
 
 /-! # The native event and read ceilings on one complete endpoint execution
 
@@ -8,15 +11,18 @@ and WRITE observer. Its checked payload is the recorded x12 length, so the insta
 cumulative read bound applies to the semantic tape reconstructed from this witness.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard
 open Circuit Air.Flat CumulativeBudget Semantics Machine FormalModel.Shard Soundness WriteEffects WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {ctx : InstalledAssembly.Context}
 
 /-- Recover the WRITE observer on the original rows of an event-counted public witness. -/
-def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
+@[expose] def originalObserver (w : EnsembleWitness (withEventCounter ctx)) :=
   projectObserver (declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w))
 
 attribute [local irreducible] WriteObservationAssembly.preprocessing WriteObservationAssembly.withCursors
@@ -41,7 +47,7 @@ on the full native endpoint, including the dispatcher and the private allocation
 theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
     ((slot ctx.image ctx.source ctx.target _ k).table (observed (projectObserver (declarationsOf w)))).table =
       (w.tables[98+k.val]'(by rw [← w.same_length,table_count]; omega)).table := by
-  let final := SP1Clean.HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
+  let final := ctx.rebasedHintQueue
   let dis := slot ctx.image ctx.source ctx.target final k
   have idx : dis.index.val = 98 + k.val := slot_index ctx.image ctx.source ctx.target final k
   have obsSize := observer_length ctx
@@ -76,7 +82,7 @@ theorem event_dispatch_rows (w : EnsembleWitness (withEventCounter ctx)) :
 
 /-- The active charged read magnitudes are exactly the lengths of the corresponding
 checked, enabled WRITE dispatches. -/
-theorem read_rows (rows : List (ReadSource.Input F))
+theorem read_rows (rows : List (ReadSource.Input SP1Field))
     (valid : ∀ r ∈ rows, IsBool r.2 ∧ (r.2 = 1 → r.1.Valid)) :
     activeReads (rows.map fun r => (ReadSource.receipt r.1,r.2)) =
       ((enabledInputs rows).map (fun d => d.request.header.length.toNat)).sum := by
@@ -129,7 +135,7 @@ theorem cumulativeWitness_soundness (w : EnsembleWitness (withCumulativeResource
   exact ⟨events,facts,count,reads.trans_le (same ▸ limit)⟩
 
 /-- A public 121-table statement reconstructs an event- and read-bounded endpoint execution. -/
-theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : List ℕ}
+theorem withCumulativeResources_soundness {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withCumulativeResources ctx).Statement .logUp header heights) :
     ∃ events, ExecutionFacts ctx header events ∧ events.length ≤ ctx.limits.events ∧
       executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes := by
@@ -137,7 +143,7 @@ theorem withCumulativeResources_soundness {header : SP1PublicIO F} {heights : Li
   exact cumulativeWitness_soundness w checked ((w.interactionsFit_iff .logUp).mp size) raw
 
 /-- Exact residual resource obligations for that same event- and read-bounded execution. -/
-theorem ExecutionFacts.readBounded_release_iff {header : SP1PublicIO F} {events : List ExecutionEvent}
+theorem ExecutionFacts.readBounded_release_iff {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
     (facts : ExecutionFacts ctx header events) (count : events.length ≤ ctx.limits.events)
     (reads : executionResources (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events .readBytes ≤ ctx.limits.readBytes) :
     ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events ↔

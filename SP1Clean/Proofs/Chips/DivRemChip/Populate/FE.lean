@@ -263,7 +263,7 @@ include hWB hWC hUB hUC in
 theorem remMsbFE_eval :
     (remMsbFE selectors B C).eval { env := env } = remMsbCell vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨w0, w1, w2, w3⟩ :=
-    Word.lt_cases_of_isU64 (wordOfBits_isU64 (p := p) (remBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
+    Word.lt_cases_of_isU64 (Word.isU64_ofBitVec64 (p := p) (remBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
   have hr1 := remFE_eval selectors env B C vB vC hWB hWC hUB hUC 1 (by omega)
   have hr3 := remFE_eval selectors env B C vB vC hWB hWC hUB hUC 3 (by omega)
   have hm1 := U16MSBOperation.populate_msbF_eval { env := env } (remFE selectors B C)[1]
@@ -282,7 +282,7 @@ include hWB hWC hUB hUC in
 theorem quotMsbFE_eval :
     (quotMsbFE selectors B C).eval { env := env } = quotMsbCell vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨w0, w1, w2, w3⟩ :=
-    Word.lt_cases_of_isU64 (wordOfBits_isU64 (p := p) (quotBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
+    Word.lt_cases_of_isU64 (Word.isU64_ofBitVec64 (p := p) (quotBits vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))))
   have hq1 := quotFE_eval selectors env B C vB vC hWB hWC hUB hUC 1 (by omega)
   have hm1 := U16MSBOperation.populate_msbF_eval { env := env } (quotFE selectors B C)[1]
     (by rw [hq1]; exact w1)
@@ -393,11 +393,11 @@ theorem absCU_toNat :
     ((absCU selectors C).eval { env := env }).toNat = Word.toNat (populateAbsC vC (selectorFlags (Eval.eval env.toEnvironment selectors))) := by
   have hcomp := compU_toNat selectors env (wordU C) (hx := wordU_toNat env C vC hWC hUC) hUC
   have habs := absU_toNat env (compU selectors (wordU C)) hcomp
-  have htn : ∀ x : BitVec 64, (Word.toBitVec64 (wordOfBits (p := p) x)).toNat = x.toNat :=
-    fun x => by rw [wordOfBits_toBitVec64]
+  have htn : ∀ x : BitVec 64, (Word.toBitVec64 (Word.ofBitVec64 (p := p) x)).toNat = x.toNat :=
+    fun x => by rw [Word.toBitVec64_ofBitVec64]
   simp only [absCU, populateAbsC, circuit_norm, signedSumF_eval selectors env]
   split_ifs
-  · rw [habs, ← Word.toBitVec64_toNat (wordOfBits_isU64 _), wordOfBits_toBitVec64]
+  · rw [habs, ← Word.toBitVec64_toNat (Word.isU64_ofBitVec64 _), Word.toBitVec64_ofBitVec64]
   · rw [hcomp, Word.toBitVec64_toNat (cComp_isU64 hUC _)]
 
 include hWC hUC in
@@ -424,43 +424,112 @@ theorem maxAbsFE_eval (i : ℕ) (hi : i < 4) :
 
 end AbsEval
 
+/-! ## The gated overflow struct payloads -/
+
+section OvSites
+
+/-- The `is_overflow_b` struct payload (real rows; word-truncated on the W classes). -/
+@[expose] def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
+    Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
+  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
+    (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
+      (IsEqualWordOperation.populateFE
+        (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0]))
+      (IsEqualWordOperation.populateFE
+        (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])))
+
+/-- The `is_overflow_c` struct payload. -/
+@[expose] def ovcFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
+    Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
+  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
+    (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
+      (IsEqualWordOperation.populateFE
+        (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0]))
+      (IsEqualWordOperation.populateFE
+        (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
+        (#v[.const 65535, .const 65535, .const 65535, .const 65535])))
+
+variable (env : ProverEnvironment (ZMod p))
+variable (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
+  (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])
+  (hWC : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment C[i] = vC[i])
+
+omit [Fact (2 ^ 24 < p)] in
+include hWB in
+/-- Evaluating the `is_overflow_b` payload is `ovbWitness`. -/
+theorem ovbFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
+    (hir : Expression.eval env.toEnvironment ir = vir) :
+    Witgen.eval { env := env } (ovbFE selectors ir B) = ovbWitness vir vB (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
+  have htrunc := IsEqualWordOperation.populateFE_eval env
+    (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0])
+    (va := #v[vB[0], vB[1], 0, 0]) (vb := #v[0, 32768, 0, 0])
+    (by intro k hk; interval_cases k <;>
+          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega)])
+    (by intro k hk; interval_cases k <;> simp [circuit_norm])
+  have hfull := IsEqualWordOperation.populateFE_eval env
+    (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])
+    (va := vB) (vb := #v[0, 0, 0, 32768])
+    (by intro k hk; interval_cases k <;>
+          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega), hWB 2 (by omega),
+            hWB 3 (by omega)])
+    (by intro k hk; interval_cases k <;> simp [circuit_norm])
+  rw [ovbFE, Witgen.eval_gateFE, Witgen.eval_iteFE]
+  simp only [ovbWitness]
+  by_cases h1 : vir = 1
+  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
+    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
+        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
+    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2, htrunc]
+    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2, hfull]
+  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1,
+      IsEqualWordOperation.fromElements_zero]
+
+omit [Fact (2 ^ 24 < p)] in
+include hWC in
+/-- Evaluating the `is_overflow_c` payload is `ovcWitness`. -/
+theorem ovcFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
+    (hir : Expression.eval env.toEnvironment ir = vir) :
+    Witgen.eval { env := env } (ovcFE selectors ir C) = ovcWitness vir vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
+  have htrunc := IsEqualWordOperation.populateFE_eval env
+    (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0])
+    (va := #v[vC[0], vC[1], 0, 0]) (vb := #v[65535, 65535, 0, 0])
+    (by intro k hk; interval_cases k <;>
+          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega)])
+    (by intro k hk; interval_cases k <;> simp [circuit_norm])
+  have hfull := IsEqualWordOperation.populateFE_eval env
+    (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
+    (#v[.const 65535, .const 65535, .const 65535, .const 65535])
+    (va := vC) (vb := #v[65535, 65535, 65535, 65535])
+    (by intro k hk; interval_cases k <;>
+          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega), hWC 2 (by omega),
+            hWC 3 (by omega)])
+    (by intro k hk; interval_cases k <;> simp [circuit_norm])
+  rw [ovcFE, Witgen.eval_gateFE, Witgen.eval_iteFE]
+  simp only [ovcWitness]
+  by_cases h1 : vir = 1
+  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
+    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
+        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
+    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2, htrunc]
+    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2, hfull]
+  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1,
+      IsEqualWordOperation.fromElements_zero]
+
+end OvSites
+
 /-! ## The overflow result cells and the `scal` site -/
 
 section ScalPayloads
 
-/-- The `is_overflow_b` result cell (the gated `IsEqualWordOperation` result, recomputed —
-`populateIsOverflow` reads it off the witnessed struct, which SP1 populates per-event). -/
+/-- The overflow flag reads the very comparison result supplied to the gadget. -/
 @[expose] def ovbResFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
     Clean.FExpr (ZMod p) :=
-  .ite ((Clean.FExpr.expr ir) =? (1 : ZMod p))
-    (.ite (((wSumF selectors)) =? (1 : ZMod p))
-      ((toElements (IsEqualWordOperation.populateFE
-          #v[.expr B[0], .expr B[1], 0, 0] #v[0, .const 32768, 0, 0]))[10]'(by
-        have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-        omega))
-      ((toElements (IsEqualWordOperation.populateFE
-          #v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]
-          #v[0, 0, 0, .const 32768]))[10]'(by
-        have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-        omega)))
-    0
+  (ovbFE selectors ir B).is_diff_zero.result
 
-/-- The `is_overflow_c` result cell. -/
+/-- The divisor comparison contributes its result in the same way. -/
 @[expose] def ovcResFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Clean.FExpr (ZMod p) :=
-  .ite ((Clean.FExpr.expr ir) =? (1 : ZMod p))
-    (.ite (((wSumF selectors)) =? (1 : ZMod p))
-      ((toElements (IsEqualWordOperation.populateFE
-          #v[.expr C[0], .expr C[1], 0, 0]
-          #v[.const 65535, .const 65535, 0, 0]))[10]'(by
-        have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-        omega))
-      ((toElements (IsEqualWordOperation.populateFE
-          #v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]]
-          #v[.const 65535, .const 65535, .const 65535, .const 65535]))[10]'(by
-        have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-        omega)))
-    0
+  (ovcFE selectors ir C).is_diff_zero.result
 
 /-- `is_overflow = ovb.result · ovc.result · is_signed_type`. -/
 @[expose] def isOverflowFE (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
@@ -492,58 +561,9 @@ theorem ovbResFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) :
     (ovbResFE selectors ir B).eval { env := env }
       = (ovbWitness vir vB (selectorFlags (Eval.eval env.toEnvironment selectors))).is_diff_zero.result := by
-  have htrunc := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0])
-    (va := #v[vB[0], vB[1], 0, 0]) (vb := #v[0, 32768, 0, 0])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  have hfull := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])
-    (va := vB) (vb := #v[0, 0, 0, 32768])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega), hWB 2 (by omega),
-            hWB 3 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  -- fully manual: unfold the two ites by `rfl`, resolve the conditions, rewrite the leaves
-  -- (the mixed simp route loops in the `fields (size M)` projection machinery)
-  have h11 : (10 : ℕ) < size Circuits.Types.IsEqualWordOperation := by
-    have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-    omega
-  have hl1 : Witgen.FExprOver.eval { env := env }
-      ((toElements (IsEqualWordOperation.populateFE
-        (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0])))[10]'h11)
-      = (toElements (IsEqualWordOperation.populate
-          (#v[vB[0], vB[1], 0, 0]) (#v[0, 32768, 0, 0])))[10]'h11 := by
-    rw [Witgen.getElem_eval_toElements, htrunc]
-  have hl2 : Witgen.FExprOver.eval { env := env }
-      ((toElements (IsEqualWordOperation.populateFE
-        (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])))[10]'h11)
-      = (toElements (IsEqualWordOperation.populate vB (#v[0, 0, 0, 32768])))[10]'h11 := by
-    rw [Witgen.getElem_eval_toElements, hfull]
-  have e1 : (ovbResFE selectors ir B).eval { env := env }
-      = if ((Clean.FExpr.expr ir) =? (1 : ZMod p)).eval { env := env }
-        then (if (((wSumF selectors)) =? (1 : ZMod p)).eval { env := env }
-              then Witgen.FExprOver.eval { env := env }
-                ((toElements (IsEqualWordOperation.populateFE
-                  (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0])))[10]'h11)
-              else Witgen.FExprOver.eval { env := env }
-                ((toElements (IsEqualWordOperation.populateFE
-                  (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]])
-                  (#v[0, 0, 0, .const 32768])))[10]'h11))
-        else 0 := rfl
-  rw [e1, hl1, hl2]
-  simp only [ovbWitness]
-  by_cases h1 : vir = 1
-  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
-    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
-        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
-    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2,
-        IsEqualWordOperation.result_eq_toElements]
-    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2,
-        IsEqualWordOperation.result_eq_toElements]
-  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1]
-    rfl
+  rw [ovbResFE, IsEqualWordOperation.result_eq_toElements,
+    Witgen.getElem_eval_toElements, ovbFE_eval selectors env B vB hWB ir vir hir,
+    ← IsEqualWordOperation.result_eq_toElements]
 
 omit [Fact (2 ^ 24 < p)] in
 include hWC in
@@ -552,60 +572,10 @@ theorem ovcResFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) :
     (ovcResFE selectors ir C).eval { env := env }
       = (ovcWitness vir vC (selectorFlags (Eval.eval env.toEnvironment selectors))).is_diff_zero.result := by
-  have htrunc := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0])
-    (va := #v[vC[0], vC[1], 0, 0]) (vb := #v[65535, 65535, 0, 0])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  have hfull := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
-    (#v[.const 65535, .const 65535, .const 65535, .const 65535])
-    (va := vC) (vb := #v[65535, 65535, 65535, 65535])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega), hWC 2 (by omega),
-            hWC 3 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  have h11 : (10 : ℕ) < size Circuits.Types.IsEqualWordOperation := by
-    have h : size Circuits.Types.IsEqualWordOperation = 11 := rfl
-    omega
-  have hl1 : Witgen.FExprOver.eval { env := env }
-      ((toElements (IsEqualWordOperation.populateFE
-        (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0])))[10]'h11)
-      = (toElements (IsEqualWordOperation.populate
-          (#v[vC[0], vC[1], 0, 0]) (#v[65535, 65535, 0, 0])))[10]'h11 := by
-    rw [Witgen.getElem_eval_toElements, htrunc]
-  have hl2 : Witgen.FExprOver.eval { env := env }
-      ((toElements (IsEqualWordOperation.populateFE
-        (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
-        (#v[.const 65535, .const 65535, .const 65535, .const 65535])))[10]'h11)
-      = (toElements (IsEqualWordOperation.populate vC
-          (#v[65535, 65535, 65535, 65535])))[10]'h11 := by
-    rw [Witgen.getElem_eval_toElements, hfull]
-  have e1 : (ovcResFE selectors ir C).eval { env := env }
-      = if ((Clean.FExpr.expr ir) =? (1 : ZMod p)).eval { env := env }
-        then (if (((wSumF selectors)) =? (1 : ZMod p)).eval { env := env }
-              then Witgen.FExprOver.eval { env := env }
-                ((toElements (IsEqualWordOperation.populateFE
-                  (#v[.expr C[0], .expr C[1], 0, 0])
-                  (#v[.const 65535, .const 65535, 0, 0])))[10]'h11)
-              else Witgen.FExprOver.eval { env := env }
-                ((toElements (IsEqualWordOperation.populateFE
-                  (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
-                  (#v[.const 65535, .const 65535, .const 65535, .const 65535])))[10]'h11))
-        else 0 := rfl
-  rw [e1, hl1, hl2]
-  simp only [ovcWitness]
-  by_cases h1 : vir = 1
-  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
-    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
-        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
-    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2,
-        IsEqualWordOperation.result_eq_toElements]
-    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2,
-        IsEqualWordOperation.result_eq_toElements]
-  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1]
-    rfl
+  rw [ovcResFE, IsEqualWordOperation.result_eq_toElements,
+    Witgen.getElem_eval_toElements, ovcFE_eval selectors env C vC hWC ir vir hir,
+    ← IsEqualWordOperation.result_eq_toElements]
+
 
 omit [Fact (2 ^ 24 < p)] in
 include hWB hWC in
@@ -678,7 +648,7 @@ theorem ctqProgram_eval (k : ℕ) (hk : k < 8) :
       (quotCompBitsU selectors (wordU B) (wordU C))).toNat)
       = (Word.toBitVec64 (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat := by
     rw [quotCompBitsU_toNat selectors env B C vB vC hWB hWC hUB hUC, populateQuotComp,
-      wordOfBits_toBitVec64]
+      Word.toBitVec64_ofBitVec64]
   have hc : ((Witgen.U64ExprOver.eval { env := env } (compU selectors (wordU C))).toNat)
       = (Word.toBitVec64 (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat :=
     compU_toNat selectors env (wordU C) (wordU_toNat env C vC hWC hUC) hUC
@@ -1203,7 +1173,7 @@ theorem mulLowerProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (mulProgram selectors ir B C false).eval env
       = populateMulLower vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨hqw, hcw⟩ := mulOperandEvals selectors env B C vB vC hWB hWC hUB hUC
-  have hinner := MulOperation.populateFEWW_eval env (quotCompFE selectors B C) (compF selectors C) 0 0 0
+  have hinner := MulOperation.populateFEW_eval env (quotCompFE selectors B C) (compF selectors C) 0 0 0
     (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))) (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors))) 0 0 0
     hqw hcw rfl rfl rfl (populateQuotComp_isU64 vB vC _) (cComp_isU64 hUC _)
     (Or.inl rfl) (Or.inl rfl) (by simp)
@@ -1231,7 +1201,7 @@ theorem mulUpperProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     rcases hf02 with h | h
     · simp [h]
     · simp [h, ZMod.val_one]
-  have hinner := MulOperation.populateFEWW_eval env (quotCompFE selectors B C) (compF selectors C)
+  have hinner := MulOperation.populateFEW_eval env (quotCompFE selectors B C) (compF selectors C)
     ((flagF selectors 0 : Clean.FExpr (ZMod p)) + flagF selectors 2) 0 0
     (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors))) (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))
     ((selectorFlags (Eval.eval env.toEnvironment selectors))[0] + (selectorFlags (Eval.eval env.toEnvironment selectors))[2]) 0 0
@@ -1264,99 +1234,6 @@ theorem mulUpperProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
       ite_eq_right (by intro h; exact h1 h.1), MulOperation.fromElements_zero]
 
 end MulSites
-
-/-! ## The gated overflow struct payloads -/
-
-section OvSites
-
-/-- The `is_overflow_b` struct payload (real rows; word-truncated on the W classes). -/
-@[expose] def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
-    Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
-  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
-    (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
-      (IsEqualWordOperation.populateFE
-        (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0]))
-      (IsEqualWordOperation.populateFE
-        (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])))
-
-/-- The `is_overflow_c` struct payload. -/
-@[expose] def ovcFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
-    Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
-  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
-    (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
-      (IsEqualWordOperation.populateFE
-        (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0]))
-      (IsEqualWordOperation.populateFE
-        (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
-        (#v[.const 65535, .const 65535, .const 65535, .const 65535])))
-
-variable (env : ProverEnvironment (ZMod p))
-variable (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
-  (hWB : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment B[i] = vB[i])
-  (hWC : ∀ (i : ℕ) (_ : i < 4), Expression.eval env.toEnvironment C[i] = vC[i])
-
-omit [Fact (2 ^ 24 < p)] in
-include hWB in
-/-- Evaluating the `is_overflow_b` payload is `ovbWitness`. -/
-theorem ovbFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
-    (hir : Expression.eval env.toEnvironment ir = vir) :
-    Witgen.eval { env := env } (ovbFE selectors ir B) = ovbWitness vir vB (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
-  have htrunc := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0])
-    (va := #v[vB[0], vB[1], 0, 0]) (vb := #v[0, 32768, 0, 0])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  have hfull := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr B[0], .expr B[1], .expr B[2], .expr B[3]]) (#v[0, 0, 0, .const 32768])
-    (va := vB) (vb := #v[0, 0, 0, 32768])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWB 0 (by omega), hWB 1 (by omega), hWB 2 (by omega),
-            hWB 3 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  rw [ovbFE, Witgen.eval_gateFE, Witgen.eval_iteFE]
-  simp only [ovbWitness]
-  by_cases h1 : vir = 1
-  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
-    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
-        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
-    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2, htrunc]
-    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2, hfull]
-  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1,
-      IsEqualWordOperation.fromElements_zero]
-
-omit [Fact (2 ^ 24 < p)] in
-include hWC in
-/-- Evaluating the `is_overflow_c` payload is `ovcWitness`. -/
-theorem ovcFE_eval (ir : Expression (ZMod p)) (vir : ZMod p)
-    (hir : Expression.eval env.toEnvironment ir = vir) :
-    Witgen.eval { env := env } (ovcFE selectors ir C) = ovcWitness vir vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
-  have htrunc := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0])
-    (va := #v[vC[0], vC[1], 0, 0]) (vb := #v[65535, 65535, 0, 0])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  have hfull := IsEqualWordOperation.populateFE_eval env
-    (#v[.expr C[0], .expr C[1], .expr C[2], .expr C[3]])
-    (#v[.const 65535, .const 65535, .const 65535, .const 65535])
-    (va := vC) (vb := #v[65535, 65535, 65535, 65535])
-    (by intro k hk; interval_cases k <;>
-          simp [circuit_norm, hWC 0 (by omega), hWC 1 (by omega), hWC 2 (by omega),
-            hWC 3 (by omega)])
-    (by intro k hk; interval_cases k <;> simp [circuit_norm])
-  rw [ovcFE, Witgen.eval_gateFE, Witgen.eval_iteFE]
-  simp only [ovcWitness]
-  by_cases h1 : vir = 1
-  · rw [ite_eq_left (feq_true env _ _ _ hir h1), ite_eq_left h1]
-    by_cases h2 : (selectorFlags (Eval.eval env.toEnvironment selectors))[4] + (selectorFlags (Eval.eval env.toEnvironment selectors))[5]
-        + (selectorFlags (Eval.eval env.toEnvironment selectors))[6] + (selectorFlags (Eval.eval env.toEnvironment selectors))[7] = 1
-    · rw [ite_eq_left (feq_true env _ _ _ (wSumF_eval selectors env) h2), ite_eq_left h2, htrunc]
-    · rw [ite_eq_right (feq_false env _ _ _ (wSumF_eval selectors env) h2), ite_eq_right h2, hfull]
-  · rw [ite_eq_right (feq_false env _ _ _ hir h1), ite_eq_right h1,
-      IsEqualWordOperation.fromElements_zero]
-
-end OvSites
 
 /-! ## The carry chain -/
 
@@ -1503,7 +1380,7 @@ private theorem carryChainU_toNat
       (quotCompBitsU selectors (wordU B) (wordU C))).toNat)
       = (Word.toBitVec64 (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat := by
     rw [quotCompBitsU_toNat selectors env B C vB vC hWB hWC hUB hUC, populateQuotComp,
-      wordOfBits_toBitVec64]
+      Word.toBitVec64_ofBitVec64]
   have hc : ((Witgen.U64ExprOver.eval { env := env } (compU selectors (wordU C))).toNat)
       = (Word.toBitVec64 (cComp vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat :=
     compU_toNat selectors env (wordU C) (wordU_toNat env C vC hWC hUC) hUC

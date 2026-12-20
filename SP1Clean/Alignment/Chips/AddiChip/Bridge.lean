@@ -16,6 +16,8 @@ is `wX_bits rd (rX_bits rs1 + signExtend imm)`, closed by `simp` with the auto
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.AddiSail
 
@@ -87,12 +89,7 @@ next-pc, `add_operation` result as `rdWrite`). Standalone so `AddiChip.advance` 
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, cols.add_operation.value, 1, .regWrite⟩
 
-/-- **`AddiChip.advance`** — the per-Addi-row `try_step` lift (SC Phase 4), the first I-type migrated chip: a
-thin adapter over `advance_of_itype` with opcode `ADDI` + the write-value identity `hval`
-(`rdWrite = op_b + op_c`, from `AddiChip.Spec`'s gated `RV64.add` conjunct; the immediate `op_c = op_c_imm`
-round-trip is inside `advance_of_itype`). The `advanceReady` bundle carries the extra state passthrough
-`inp.state = cols.state` (I-type reads its pc bound off `cols.state`). Stated to match the
-`ChipKind.advance` obligation exactly, so `kind.advance := some (PLift.up advance)` type-checks directly. -/
+/-- An active Addi row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -131,8 +128,8 @@ theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : Prover
   Cols := AddiChip.Columns
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
-  advanceReady :=fun inp cols _ _ => inp.adapter = cols.adapter ∧ inp.state = cols.state ∧
+  advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧ inp.state = cols.state ∧
     (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.AddiChip

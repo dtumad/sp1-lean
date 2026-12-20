@@ -1,10 +1,14 @@
-import SP1Clean.Proofs.Completeness.MixedMemoryRecords
+module
+
+public import SP1Clean.Proofs.Completeness.MixedMemoryRecords
 
 /-! # Sail values posted by the generated mixed Memory history
 
 Ordinary instructions and ECALLs publish their canonical register schedules. Each padded
 HINT_READ word also updates its aligned RAM cell at the host transfer's actual record clock.
 -/
+
+public section
 
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 

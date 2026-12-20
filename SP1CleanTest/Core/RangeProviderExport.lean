@@ -1,5 +1,7 @@
-import SP1CleanTest.Core.ComponentExport
-import SP1Clean.Proofs.Chips.ByteChip.RangeChip
+module
+
+public import SP1CleanTest.Core.ComponentExport
+public import SP1Clean.Proofs.Chips.ByteChip.RangeChip
 
 /-! # Built-in export of the installed fixed-width Range family
 
@@ -8,12 +10,14 @@ their generated rows and messages with every row of SP1's verifier-fixed Range t
 The physical layouts differ; the comparison leaves the external Byte bus open.
 -/
 
+public section
+
 namespace SP1CleanTest.Core.RangeProviderExport
 
 open SP1Clean ComponentExport
 
 /-- Every installed width, in the same increasing order as the native assembly. -/
-def rustExports : List (String × Except String String) :=
+@[expose] def rustExports : List (String × Except String String) :=
   RangeChip.allWidths.map fun width =>
     (s!"range_{width.val}_provider.rs", exportRust (RangeChip.circuitFor width))
 

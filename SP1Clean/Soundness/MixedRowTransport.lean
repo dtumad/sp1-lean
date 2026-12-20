@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.RefreshWiring
-import SP1Clean.Soundness.GenericWalk
+module
+
+public import SP1Clean.Soundness.RefreshWiring
+public import SP1Clean.Soundness.GenericWalk
 
 /-! # Semantic transport for mixed execution rows
 
@@ -10,6 +12,8 @@ survives refresh elimination and canonical State re-limbing. It does not identif
 truth of a rewritten prior record with that of the original record: only operand currency moves.
 -/
 
+public section
+
 namespace SP1Clean.Soundness.TimedGrounding
 
 open SP1Clean.Semantics SP1Clean.Channels
@@ -18,7 +22,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Each read observes the location before this row's effect. Register reads may occur at any
 of offsets zero through three; RAM reads occur at offset zero. -/
-def ReadsInWindow (row : RowFacts p) : Prop :=
+@[expose] def ReadsInWindow (row : RowFacts p) : Prop :=
   ∀ pull ∈ row.memPulls, StateMsg.timeNat row.statePull ≤ pull.2 ∧
     pull.2 ≤ StateMsg.timeNat row.statePull + readWindow (MemoryMsg.locOf pull.1)
 

@@ -1,4 +1,6 @@
-import Clean.Backends.Plonky3.Print
+module
+
+public import Clean.Backends.Plonky3.Print
 
 /-! # Shared assembly fixture files
 
@@ -6,6 +8,10 @@ Only file organization lives here. Clean owns validated lowering, component prin
 printing. Component IDs follow first use of each exact component-and-mode output. The shared
 library owns a module only when at least two distinct assemblies need it.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Alignment.SharedAssemblyExport
 
@@ -23,7 +29,7 @@ structure State where
   assemblies : Array Assembly := #[]
 
 /-- Write each distinct component once and record all its occurrences. -/
-def write {F : Type} [FiniteField F] (state : IO.Ref State) (out : System.FilePath)
+@[expose] def write {F : Type} [FiniteField F] (state : IO.Ref State) (out : System.FilePath)
     (name : String) (program : Backends.Program F) : IO Unit := do
   let mut current ← state.get
   if current.assemblies.any (·.name == name) then

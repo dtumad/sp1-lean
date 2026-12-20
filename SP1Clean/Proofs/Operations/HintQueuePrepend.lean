@@ -30,7 +30,7 @@ the first node the previous head may be an older surviving pointer. -/
 @[expose] def compilePrepend (clock : ℕ) (store : Store) (head : ℕ) (added : List Bytes) : List (Inputs (ZMod p)) :=
   added.reverse.zipIdx.map fun (bytes,i) => populate (prefixState clock head store.size i) bytes
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 /-- Consing an earlier buffer adds one allocation after the existing suffix's genuine endpoint. -/
 theorem compilePrepend_cons (clock : ℕ) (store : Store) (head : ℕ) (bytes : Bytes) (rest : List Bytes) :
     compilePrepend (p := p) clock store head (bytes :: rest) = compilePrepend clock store head rest ++
@@ -43,7 +43,7 @@ theorem compilePrepend_cons (clock : ℕ) (store : Store) (head : ℕ) (bytes : 
   rows.foldlM (fun state row =>
     if toElements state = toElements row.previous then some row.next else none) initial
 
-omit [Fact (2 ^ 17 < p)] in
+omit [Fact (2 ^ 17 < p)] [Fact p.Prime] in
 theorem compilePrepend_length (clock : ℕ) (store : Store) (head : ℕ) (added : List Bytes) :
     (compilePrepend (p := p) clock store head added).length = added.length := by
   simp [compilePrepend]

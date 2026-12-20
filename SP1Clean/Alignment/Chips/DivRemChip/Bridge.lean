@@ -27,6 +27,8 @@ the RV64 signature `f rs2_val rs1_val`. `advance` is the eight-way flag-dispatch
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.DivRemSail
 
@@ -466,6 +468,6 @@ are sourced from inputs `op_b_val`/`op_c_val`. Carries `Fact (2 ^ 24 < p)`. -/
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun inp cols _ _ => inp.adapter = cols.adapter ∧
     (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.DivRemChip

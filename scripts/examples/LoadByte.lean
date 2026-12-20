@@ -1,6 +1,10 @@
+import Clean.Circuit.ExpressionPolynomial
+import SP1Clean.Math.SP1Field
 import SP1CleanTest.Alignment.Examples.LoadByteStatic
 
 /-! Executable costs and regressions for the dedicated-provider LoadByte comparison. -/
+
+open Clean hiding Table
 
 open Lean Circuit Air.Flat SP1Clean
 open SP1CleanTest.Alignment.Examples.LoadByteStatic
@@ -8,15 +12,8 @@ open SP1Clean.Soundness.LoadByteStatic
 
 namespace SP1Clean.LoadByteStaticRunner
 
-/-- Syntax-derived polynomial degree bound; no cancellation or backend lowering is assumed. -/
-def degreeBound : Expression F → ℕ
-  | .var _ => 1
-  | .const _ => 0
-  | .add a b => max (degreeBound a) (degreeBound b)
-  | .mul a b => degreeBound a + degreeBound b
-
 /-- Costs are evaluated on actual programs and built rows, including disabled interactions. -/
-def costs (tables : List (Table F)) : Json :=
+def costs (tables : List (Table SP1Field)) : Json :=
   let rows := tables.flatMap fun table => table.table.map fun row => (table.component, row)
   let constraints := rows.flatMap fun (component, _) => component.operations.constraints
   let lookups := rows.flatMap fun (component, _) => component.operations.lookups
@@ -26,10 +23,10 @@ def costs (tables : List (Table F)) : Json :=
     ("inputCells", toJson ((rows.map fun entry => entry.1.rowOffset).sum)),
     ("witnessCells", toJson ((rows.map fun entry => entry.2.size - entry.1.rowOffset).sum)),
     ("assertions", toJson constraints.length),
-    ("maxConstraintDegreeBound", toJson ((constraints.map degreeBound).foldl max 0)),
+    ("maxConstraintDegreeBound", toJson ((constraints.map Expression.degreeBound).foldl max 0)),
     ("fixedLookupOccurrences", toJson lookups.length),
     ("maxLookupEntryDegreeBound", toJson
-      ((lookups.flatMap fun lookup => lookup.entry.toList.map degreeBound).foldl max 0)),
+      ((lookups.flatMap fun lookup => lookup.entry.toList.map Expression.degreeBound).foldl max 0)),
     ("rawInteractions", toJson ((tables.flatMap (·.interactions)).length)),
     ("rawByteInteractions", toJson (byteLedger tables).length),
     ("zeroByteInteractions", toJson ((byteLedger tables).countP fun interaction => interaction.mult == 0))]

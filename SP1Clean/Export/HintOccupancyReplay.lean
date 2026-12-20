@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeExecutionPath
-import SP1Clean.Semantics.Resources.HintQueuePeaks
+module
+
+public import SP1Clean.Export.NativeExecutionPath
+public import SP1Clean.Semantics.Resources.HintQueuePeaks
 
 /-! # The two live resource peaks of the actual CPU and host replay
 
@@ -8,12 +10,15 @@ gaps between host events. Thus one persistent store bounds both resource peaks o
 the original paired event tape.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HostHintReadCPU WriteEffects
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 
-theorem NativeRealizedExecution.live_peaks {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch F)}
+theorem NativeRealizedExecution.live_peaks {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}
     {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length} {final : ExecutionState}
     (run : NativeRealizedExecution w valid c paths final) (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)

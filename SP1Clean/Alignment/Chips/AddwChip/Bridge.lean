@@ -14,6 +14,8 @@ given the chip's semantic fact `a_val = sext32→64 (op_b + op_c)` and the regis
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.AddwSail
 
@@ -159,14 +161,7 @@ next-pc, the sign-extended W result as `rdWrite`). Standalone so `AddwChip.advan
   ⟨cols.state, #v[cols.state.pc[0] + 4, cols.state.pc[1], cols.state.pc[2]],
     cols.adapter.toAdapterView, inp.is_real, AddwChip.resultWord cols, 19, .regWrite⟩
 
-/-- **`AddwChip.advance`** — the per-Addw-row `try_step` lift (SC Phase 4): a 2-branch adapter over the W-op
-paths — ADDW (`imm_c = 0`) via `advance_of_rtypew`, ADDIW (`imm_c = 1`) via `advance_of_addiw` (both commit
-opcode `ADDW` = 19, distinguished by `imm_c`). Each branch's write value threads the Spec's gated
-`RV64.addw op_c op_b` through `rv64_addw_eq` + the respective `addw_pure_eq` / `addiw_pure_eq` into the Sail
-execute pure part. The `advanceReady` bundle carries the pc-limb bound, the `imm_c` binary, the ADDIW immediate
-binding `op_c_memory.prev_value = op_c` (the `ALUTypeReader`'s immediate-consistency constraint), and the
-`op_a ≠ 0` routing. Stated to match the `ChipKind.advance` obligation exactly, so
-`kind.advance := some (PLift.up advance)` type-checks. -/
+/-- An active Addw row gives the Sail step required by its chip descriptor. -/
 theorem advance (inp : Inputs (ZMod p)) (cols : Columns (ZMod p)) (data : ProverData (ZMod p))
     (prog : GuestProgram) (s : SailState)
     (hreal : (rowView inp cols).is_real = 1)
@@ -218,6 +213,6 @@ adapter is `ALUTypeReader`, projected via `toAdapterView`; Program-bus opcode `1
     (cols.adapter.imm_c = 0 ∨ cols.adapter.imm_c = 1) ∧
     (cols.adapter.imm_c = 1 → cols.adapter.op_c_memory.prev_value = cols.adapter.op_c) ∧
     (rowView inp cols).adapter.op_a ≠ 0
-  advance := some (PLift.up advance)
+  advance := advance
 
 end SP1Clean.AddwChip

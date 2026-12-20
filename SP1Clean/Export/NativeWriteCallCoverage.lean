@@ -1,25 +1,32 @@
-import SP1Clean.Export.NativeHostReadContracts
-import SP1Clean.Export.WriteDispatchOrigin
+module
+
+public import SP1Clean.Export.NativeHostReadContracts
+public import SP1Clean.Export.WriteDispatchOrigin
+import SP1Clean.Export.WriteWordOwner
+import SP1Clean.Proofs.Chips.WritePacket.Physical
 
 /-! # Every real CPU WRITE enters the chronological dispatcher -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Soundness NativeCore WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local irreducible] withSources preprocessing assembly HostLocalCore.tables LocalCore.tables SnapshotMemoryEnsemble.inventory
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- Decode WRITE on the complete original x5 word. -/
-def writeCall (m : HostCallChip.Message F) : Bool := decide (m.code.toBitVec64 = SyscallKind.write.code)
+@[expose] def writeCall (m : HostCallChip.Message SP1Field) : Bool := decide (m.code.toBitVec64 = SyscallKind.write.code)
 
-private theorem packet_calls (t : Table F) :
+private theorem packet_calls (t : Table SP1Field) :
     ReceiverView.tableMessages WritePacket.receiver t = ((enabledInputs (guardedInputs WritePacket.Inputs t)).map WritePacket.Inputs.call) := by
   simp only [ReceiverView.tableMessages,enabledInputs,guardedInputs,List.filter_map,List.map_map,Function.comp_def]
-  have active (env : Environment F) : env (varFromOffset WritePacket.Row 0).2 = (valueFromOffset WritePacket.Row 0 env).2 := by
+  have active (env : Environment SP1Field) : env (varFromOffset WritePacket.Row 0).2 = (valueFromOffset WritePacket.Row 0 env).2 := by
     simpa only [eval_varFromOffset_valueFromOffset] using (Guarded.eval_activity env (varFromOffset WritePacket.Row 0))
-  have decoded (env : Environment F) : (WritePacket.receiver (p := SP1Prime)).message env = (valueFromOffset WritePacket.Row 0 env).1.call := by
+  have decoded (env : Environment SP1Field) : (WritePacket.receiver (p := SP1Prime)).message env = (valueFromOffset WritePacket.Row 0 env).1.call := by
     change eval env (varFromOffset WritePacket.Row 0).1.call = _
-    have projection (v : Var WritePacket.Row F) : eval env v.1.call = (eval env v).1.call := by
+    have projection (v : Var WritePacket.Row SP1Field) : eval env v.1.call = (eval env v).1.call := by
       simp only [WritePacket.Inputs.call,ClockParts.high24,ClockParts.low24,circuit_norm]
     rw [projection,eval_varFromOffset_valueFromOffset]
   apply congr
@@ -30,8 +37,8 @@ private theorem packet_calls (t : Table F) :
     simp only [decide_eq_true_eq]
     exact iff_of_eq (congrArg (· = 1) (active (t.environment row)))
 
-private theorem packet_is_write (p : WritePacket.Inputs F) : writeCall p.call = true := by
-  change decide (Word.toBitVec64 (#v[2,0,0,0] : Word F) = SyscallKind.write.code) = true
+private theorem packet_is_write (p : WritePacket.Inputs SP1Field) : writeCall p.call = true := by
+  change decide (Word.toBitVec64 (#v[2,0,0,0] : Word SP1Field) = SyscallKind.write.code) = true
   decide
 
 /-- The exact signed HostCall balance matches every original ECALL occurrence with
@@ -53,7 +60,7 @@ theorem native_cpu_calls (w : EnsembleWitness (native image source target)) (che
 with their true multiplicities, even when the included WRITE packet table is nonempty. -/
 theorem native_nonwrite_projection {α : Type*} (w : EnsembleWitness (native image source target))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
-    (select : HostCallChip.Message F → Option α) (quiet : ∀ call, writeCall call = true → select call = none) :
+    (select : HostCallChip.Message SP1Field → Option α) (quiet : ∀ call, writeCall call = true → select call = none) :
     ((HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data).filterMap select).Perm
       ((HostLocalHandoff.calls (nativeHost w)).filterMap select) := by
   have projected := (native_cpu_calls w checked fit raw).filterMap select
@@ -67,7 +74,7 @@ theorem native_nonwrite_projection {α : Type*} (w : EnsembleWitness (native ima
 /-- Every non-WRITE original ECALL has a matching original guarded receiver even when
 the same segment contains dynamic WRITEs and physically padded packets. -/
 theorem native_nonwrite_call (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {call : HostCallChip.Message F}
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {call : HostCallChip.Message SP1Field}
     (cpu : call ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data)
     (nonwrite : call.code.toBitVec64 ≠ SyscallKind.write.code) : call ∈ HostLocalHandoff.calls (nativeHost w) := by
   rcases List.mem_append.mp ((native_cpu_calls w checked fit raw).mem_iff.mp cpu) with original | packet
@@ -107,7 +114,7 @@ theorem native_cpu_write_calls (w : EnsembleWitness (native image source target)
 /-- A WRITE from the genuine CPU has an actual receiver and dispatcher, including an
 unpublished descriptor or a zero-length buffer. The complete call and packet header survive. -/
 theorem native_cpu_write_dispatch (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
-    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {call : HostCallChip.Message F}
+    (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) {call : HostCallChip.Message SP1Field}
     (cpu : call ∈ HostCallLedger.calls (HostLocalCore.hostCallTable (nativeHost w)) (nativeHost w).data)
     (code : call.code.toBitVec64 = SyscallKind.write.code) :
     ∃ packet ∈ physicalPackets (observed w), packet.call = call ∧

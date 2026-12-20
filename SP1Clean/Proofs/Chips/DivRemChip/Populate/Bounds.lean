@@ -5,7 +5,7 @@ public import SP1Clean.Proofs.Chips.DivRemChip.Populate
 /-! # `DivRemChip` populate value bundles — limb bounds
 
 The `< 2^16` / boolean facts about the populate functions that feed the completeness proof's
-byte-range pulls and `isU64` obligations: every `wordOfNat`/`wordOfBits` limb is a u16 by
+byte-range pulls and `isU64` obligations: every `Word.ofNat`/`Word.ofBitVec64` limb is a u16 by
 construction, the eight `populateCtq` limbs are u16 residues, the eight `populateCarry` entries
 are boolean (the chain adds two u16s and a boolean carry), and the `U16MSBOperation.populate_msb`
 cells are boolean on u16 limbs. -/
@@ -22,45 +22,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-- Every `wordOfNat` limb value is its u16 residue (the cast is below `p`). -/
-lemma wordOfNat_val (n : ℕ) (i : ℕ) (hi : i < 4) :
-    ((wordOfNat (p := p) n)[i]'hi).val = n / 2 ^ (16 * i) % 2 ^ 16 := by
-  have hp : 2 ^ 24 < p := Fact.out
-  interval_cases i <;>
-    · simp only [wordOfNat, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-        List.getElem_cons_succ]
-      rw [ZMod.val_natCast_of_lt (by omega)]
-      try omega
-
-/-- Every `wordOfNat` limb is `< 2^16`. -/
-lemma wordOfNat_val_lt (n : ℕ) (i : ℕ) (hi : i < 4) :
-    ((wordOfNat (p := p) n)[i]'hi).val < 2 ^ 16 := by
-  rw [wordOfNat_val n i hi]; exact Nat.mod_lt _ (by norm_num)
-
-/-- `wordOfNat` words are `isU64`. -/
-lemma wordOfNat_isU64 (n : ℕ) : Word.isU64 (wordOfNat (p := p) n) :=
-  Word.isU64_of_cases (wordOfNat_val_lt n 0 (by norm_num)) (wordOfNat_val_lt n 1 (by norm_num))
-    (wordOfNat_val_lt n 2 (by norm_num)) (wordOfNat_val_lt n 3 (by norm_num))
-
-/-- `wordOfBits` words are `isU64`. -/
-lemma wordOfBits_isU64 (x : BitVec 64) : Word.isU64 (wordOfBits (p := p) x) :=
-  wordOfNat_isU64 x.toNat
-
-/-- The committed `quotient` is `isU64` (unconditionally — it is a `wordOfBits`). -/
+/-- The committed `quotient` is `isU64` (unconditionally — it is a `Word.ofBitVec64`). -/
 lemma populateQuotient_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
-    Word.isU64 (populateQuotient B C f) := wordOfBits_isU64 _
+    Word.isU64 (populateQuotient B C f) := Word.isU64_ofBitVec64 _
 
 /-- The committed `remainder` is `isU64`. -/
 lemma populateRemainder_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
-    Word.isU64 (populateRemainder B C f) := wordOfBits_isU64 _
+    Word.isU64 (populateRemainder B C f) := Word.isU64_ofBitVec64 _
 
 /-- The committed `quotient_comp` is `isU64`. -/
 lemma populateQuotComp_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
-    Word.isU64 (populateQuotComp B C f) := wordOfBits_isU64 _
+    Word.isU64 (populateQuotComp B C f) := Word.isU64_ofBitVec64 _
 
 /-- The committed `remainder_comp` is `isU64`. -/
 lemma populateRemComp_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
-    Word.isU64 (populateRemComp B C f) := wordOfBits_isU64 _
+    Word.isU64 (populateRemComp B C f) := Word.isU64_ofBitVec64 _
 
 omit [Fact p.Prime] in
 /-- A four-limb literal word is `isU64` as soon as each limb's value is a u16. The shared
@@ -123,14 +99,14 @@ lemma populateAbsC_isU64 {C : Word (ZMod p)} (hC : C.isU64) (f : Vector (ZMod p)
     Word.isU64 (populateAbsC C f) := by
   unfold populateAbsC
   split
-  exacts [wordOfBits_isU64 _, cComp_isU64 hC f]
+  exacts [Word.isU64_ofBitVec64 _, cComp_isU64 hC f]
 
 /-- The committed `abs_remainder` is `isU64`. -/
 lemma populateAbsRem_isU64 (B C : Word (ZMod p)) (f : Vector (ZMod p) 8) :
     Word.isU64 (populateAbsRem B C f) := by
   unfold populateAbsRem
   split
-  exacts [wordOfBits_isU64 _, populateRemComp_isU64 B C f]
+  exacts [Word.isU64_ofBitVec64 _, populateRemComp_isU64 B C f]
 
 /-- The word `#v[1, 0, 0, 0]` is `isU64`. -/
 private lemma oneWord_isU64 : Word.isU64 (#v[1, 0, 0, 0] : Word (ZMod p)) :=
@@ -225,8 +201,8 @@ lemma remAddendNat_lt (B C : Word (ZMod p)) {f : Vector (ZMod p) 8}
   unfold remAddendNat
   split
   · next h =>
-    have := wordOfNat_val_lt (p := p) (remCompBits B C f).toNat i h
-    simpa [populateRemComp, wordOfBits] using this
+    have := Word.val_ofNat_lt (p := p) (remCompBits B C f).toNat i h
+    simpa [populateRemComp, Word.ofBitVec64] using this
   · rcases populateRemNeg_bool B C hsig with h | h <;> rw [h] <;> simp [ZMod.val_one]
 
 /-- Every chain carry is boolean (ℕ form): two u16 addends plus a boolean carry stay below

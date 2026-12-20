@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCoreLedger
-import SP1Clean.Soundness.LocalCoreMemory
+module
+
+public import SP1Clean.Soundness.HostLocalCoreLedger
+public import SP1Clean.Soundness.LocalCoreMemory
 import ToClean.Air.TableEvaluation
 
 /-! # Memory accounting with physical host accesses retained
@@ -8,6 +10,10 @@ The host extension keeps the two boundary inventories unchanged. Its interior is
 the actual tables, including every appended host RAM row.
 No Memory balance is projected to the smaller instruction-only assembly.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostLocalCore
 
@@ -21,15 +27,6 @@ variable {image : ProgramImage} {source : ExecutionSnapshot}
     {channelNames : ((registry image source channels).map (·.name)).Nodup}
     {tableChannels : ∀ component ∈ auxiliary, component.circuit.channels ⊆ registry image source channels}
 
-private theorem boundary_components (index : Fin 6) :
-    (tables (p := p) image source auxiliary)[index.val]'(by rw [tables_length]; omega) =
-      (LocalCore.tables image source)[index.val]'(by rw [LocalCore.tables_length]; omega) := by
-  have bound := index.isLt
-  rw [core_component image source auxiliary ⟨index.val, by omega⟩,
-    ite_eq_right (show ¬58 = index.val by omega),
-    ProtectedLocalCore.tables_getElem image source index.val (by omega)]
-  split_ifs <;> first | omega | rfl
-
 /-- Both boundary inventories retain their components and complete physical row arrays. -/
 theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     ((localWitness witness).tables.take 6).map (fun table => (table.component, table.table)) =
@@ -38,10 +35,12 @@ theorem boundary_tables (witness : EnsembleWitness (ensemble image source auxili
   apply witness.projectPrefix_take (target := LocalCore.ensemble image source) _ _ _ 6
     (by change 6 ≤ (LocalCore.tables image source).length; rw [LocalCore.tables_length]; decide)
   intro index
-  exact (boundary_components index).symm
+  have bound := index.isLt
+  exact (retained_component image source auxiliary ⟨index.val, by omega⟩
+    (by change index.val < 25 ∨ 28 < index.val; omega) (by change index.val ≠ 58; omega)).symm
 
 /-- Every physical interior interaction, including zero multiplicities, is retained. -/
-noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+@[expose] noncomputable def memoryInterior (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   (witness.tables.drop 6).flatMap (typedTableInteractionsWith · memoryChannel)
 
@@ -86,7 +85,7 @@ theorem memory_interactions (witness : EnsembleWitness (ensemble image source au
   rw [silent, List.nil_append, ← List.flatMap_append, List.take_append_drop]
 
 /-- The actual appended component ledgers, without imposing a particular handler registry. -/
-noncomputable def auxiliaryMemory (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
+@[expose] noncomputable def auxiliaryMemory (witness : EnsembleWitness (ensemble image source auxiliary channels names channelNames tableChannels)) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   (auxiliaryTables witness).flatMap (typedTableInteractionsWith · memoryChannel)
 

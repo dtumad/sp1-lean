@@ -1,12 +1,19 @@
-import SP1Clean.Circuits.Channels.BusMessages
-import SP1Clean.Circuits.Types.BitwiseChip
-import SP1Clean.Circuits.Types.LtChip
+module
+
+public import Clean.Utils.FiniteField
+public import SP1Clean.Circuits.Channels.BusMessages
+public import SP1Clean.Circuits.Types.BitwiseChip
+public import SP1Clean.Circuits.Types.LtChip
 import SP1Clean.Proofs.Chips.DivRemChip.Defs
 import Clean.Utils.Tactics
 
 /-! Regression proofs for Clean's vector evaluation normal form at SP1 message boundaries.
 Opaque input vectors stay whole, constructed vectors evaluate inward, and computed outputs
 retain the elementwise statements used by witness readback proofs. -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.VectorEvaluation
 
@@ -25,14 +32,14 @@ example (env : Environment F) (xs : ProvableVector fieldPair n (Expression F))
   simp only [circuit_norm, input, and_self]
 
 example (env : Environment F) (message : Var MemoryMsg F) (record : MemoryMsg F)
-    (input : ProvableStruct.eval env message = record) (i : ℕ) (bound : i < 4) :
+    (input : ProvableStruct.Clean.eval env message = record) (i : ℕ) (bound : i < 4) :
     Expression.eval env message.value[i] = record.value[i] := by
   simp only [circuit_norm, input]
 
 example (env : Environment F) (messages : Vector (Var MemoryMsg F) n)
     (records : Vector (MemoryMsg F) n) (input : Eval.eval env messages = records)
     (i : ℕ) (bound : i < n) :
-    ProvableStruct.eval env messages[i] = records[i] := by
+    ProvableStruct.Clean.eval env messages[i] = records[i] := by
   simp only [circuit_norm, input]
 
 example (env : Environment F) (xs : fields n (Expression F)) (ys : fields n F)
@@ -73,20 +80,20 @@ variable {F : Type} [FiniteField F]
 
 -- Derived selectors must normalize in the same direction as upstream struct projections.
 example (env : Environment F) (input : Var BitwiseChip.Inputs F)
-    (value : BitwiseChip.Inputs F) (h : ProvableStruct.eval env input = value) :
+    (value : BitwiseChip.Inputs F) (h : ProvableStruct.Clean.eval env input = value) :
     Expression.eval env input.is_real = value.is_real := by
   simp only [circuit_norm, h]
 
 example (env : Environment F) (input : Var LtChip.Inputs F)
-    (value : LtChip.Inputs F) (h : ProvableStruct.eval env input = value) :
+    (value : LtChip.Inputs F) (h : ProvableStruct.Clean.eval env input = value) :
     Expression.eval env input.is_real = value.is_real := by
   simp only [circuit_norm, h]
 
 -- A large output's unchanged state can be read without expanding its complete layout.
 example {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
     (env : Environment (ZMod p)) (input : Var DivRemChip.Inputs (ZMod p)) (offset : ℕ) :
-    (ProvableStruct.eval env (DivRemChip.elaborated.output input offset)).state =
-      (ProvableStruct.eval env input).state := by
+    (ProvableStruct.Clean.eval env (DivRemChip.elaborated.output input offset)).state =
+      (ProvableStruct.Clean.eval env input).state := by
   rw [DivRemChip.Columns.eval_state, DivRemChip.output_state_eq]
   simp only [circuit_norm]
 

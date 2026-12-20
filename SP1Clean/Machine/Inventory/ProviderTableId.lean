@@ -52,9 +52,7 @@ inductive ProviderTableId where
   | memoryBump
   | stateBump
   | halt
-  /-- SP1's `SyscallInstrs` table. Registered after `halt`, so every existing positional index
-  (`haltIndex = 53`, `stateBumpIndex = 52`, `memoryBumpIndex = 51`, `programProviderIndex = 48`) is
-  unchanged and every prefix lemma keeps its proof. -/
+  /-- The final provider. Its index is determined by the registered order. -/
   | syscallInstrs
 deriving DecidableEq, Repr, Inhabited
 

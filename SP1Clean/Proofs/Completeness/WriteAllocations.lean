@@ -1,12 +1,16 @@
-import SP1Clean.Proofs.Operations.HintQueuePrepend
-import SP1Clean.Semantics.Host.HintQueueWordRecords
-import SP1Clean.Semantics.Host.WriteEffects
+module
+
+public import SP1Clean.Proofs.Operations.HintQueuePrepend
+public import SP1Clean.Semantics.Host.HintQueueWordRecords
+public import SP1Clean.Semantics.Host.WriteEffects
 
 /-! # Persistent records of the shared prepend compiler
 
 The physical allocation order is the reverse of the logical hint prefix. This theorem
 follows the same indexed row constructor used by direct WRITE and supplied hook replies.
 -/
+
+public section
 
 namespace SP1Clean.HintNodeAllocate
 open Semantics HintQueue

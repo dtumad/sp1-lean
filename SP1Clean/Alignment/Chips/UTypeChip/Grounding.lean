@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+import SP1Clean.Semantics.ISA.Decode
+public import SP1Clean.Machine.Grounding.Contracts
 
 /-! # UType instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -107,7 +114,7 @@ theorem uTypeChip_assumptionsLocal :
     Word.isU64_of_cases programSpec.2.1 programSpec.2.2.1 programSpec.2.2.2.1 (by simp)
   chip_subst uTypeChipDescriptor (p := p)
   let env := Environment.fromArray physical proverData
-  have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset UTypeChip.Inputs 0) : UTypeChip.Inputs (ZMod p)) =
       ((UTypeChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
   change Word.isU64 (uTypeViewOf env).adapter.op_b at immediate
@@ -138,14 +145,14 @@ theorem uTypeChip_assumptionsLocal :
       have opBInput :
           ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
-            bitVecToWord ((imm.signExtend 64) <<< 12) := by
+            Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
-          bitVecToWord ((imm.signExtend 64) <<< 12) at opB
+          Word.ofBitVec64 ((imm.signExtend 64) <<< 12) at opB
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
         ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
-      rw [opBInput, immEq, toBitVec64_bitVecToWord]
+      rw [opBInput, immEq, Word.toBitVec64_ofBitVec64]
       exact uTypeSignExtend_shiftLeft imm
     · have opcodeEq :
           (programAccess (uTypeViewOf env)).toRow.opcode =
@@ -158,14 +165,14 @@ theorem uTypeChip_assumptionsLocal :
       have opBInput :
           ((UTypeChip.component (p := p)).rowInput
               env).adapter.op_b_imm =
-            bitVecToWord ((imm.signExtend 64) <<< 12) := by
+            Word.ofBitVec64 ((imm.signExtend 64) <<< 12) := by
         change (uTypeViewOf env).adapter.op_b =
-          bitVecToWord ((imm.signExtend 64) <<< 12) at opB
+          Word.ofBitVec64 ((imm.signExtend 64) <<< 12) at opB
         rw [uTypeViewOf_adapter, inputEq] at opB
         exact opB
       have immEq := SP1Clean.UTypeChip.immOf_bind imm
         ((UTypeChip.component (p := p)).rowInput env).adapter opBInput
-      rw [opBInput, immEq, toBitVec64_bitVecToWord]
+      rw [opBInput, immEq, Word.toBitVec64_ofBitVec64]
       exact uTypeSignExtend_shiftLeft imm
   have concrete : UTypeChip.Assumptions
       ((UTypeChip.component (p := p)).rowInput env) proverData :=
@@ -223,7 +230,6 @@ theorem uTypeChip_readiness : ChipReadinessContract (uTypeChipDescriptor (p := p
 /-- U-type's chip-specific residue for the destination-only J-type constructor. -/
 theorem uTypeChip_jtypeGroundingData :
     JTypeChipGroundingData (uTypeChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := uTypeChip_jtypeMemoryInteractionShape
   viewClockBounds := uTypeChip_viewClockBounds
   timestampBound := uTypeChip_activeTimestampBound

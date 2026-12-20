@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.MemoryVersionHistory
+module
+
+public import SP1Clean.Proofs.Completeness.MemoryVersionHistory
 
 /-! # Applying the canonical Memory transfers to their architectural values
 
@@ -7,12 +9,14 @@ the plan's genuine MemoryBump records preserves that exact final value image. Th
 transfer clocks determine the word held at an intervening query.
 -/
 
+public section
+
 namespace SP1Clean.TraceGen.MemoryHistoryAccess
 
 open Semantics
 
 /-- Apply the posted values of the complete transfer stream in their original occurrence order. -/
-def post (values : LocationValues) (records : List MemoryHistoryAccess) : LocationValues :=
+@[expose] def post (values : LocationValues) (records : List MemoryHistoryAccess) : LocationValues :=
   records.foldl (fun prior a => Function.update prior a.loc (some a.pushed)) values
 
 /-- Splitting the transferred values at any occurrence recovers the same final image. -/

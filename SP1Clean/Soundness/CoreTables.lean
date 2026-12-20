@@ -1,8 +1,10 @@
-import SP1Clean.Soundness.FinishedChannels
+module
+
+public import SP1Clean.Soundness.FinishedChannels
 import SP1Clean.Soundness.EnsembleChannels
-import SP1Clean.Soundness.SnapshotMemoryEnsemble
-import SP1Clean.Soundness.FinalMemoryEnsemble
-import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
+public import SP1Clean.Soundness.SnapshotMemoryEnsemble
+public import SP1Clean.Soundness.FinalMemoryEnsemble
+public import SP1Clean.Alignment.Chips.FixedProgramProvider.Bridge
 import ToClean.Air.VerifierChannel
 import ToClean.Air.EnsembleBuild
 import ToClean.Circuit.SubcircuitProjection
@@ -15,6 +17,10 @@ legacy unauthenticated Program and memory-boundary providers. Assemblies differ 
 initialization inventory and memberships in front of this segment.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -22,14 +28,14 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- The core components after the initialization inventory. -/
-def afterInitialTables (image : ProgramImage) : List (Component (ZMod p)) :=
+@[expose] def afterInitialTables (image : ProgramImage) : List (Component (ZMod p)) :=
   FinalMemoryEnsemble.inventory.views.map (·.component) ++
     [FixedProgramProvider.Preprocessed.component image] ++ sp1Tables ++
     (sp1ProviderTables.take 23 ++ sp1ProviderTables.drop 26)
 
 /-- Components following the final inventory: the fixed ROM, the instruction chips and the
 remaining providers. -/
-def afterFinalTables (image : ProgramImage) : List (Component (ZMod p)) :=
+@[expose] def afterFinalTables (image : ProgramImage) : List (Component (ZMod p)) :=
   [FixedProgramProvider.Preprocessed.component image] ++ sp1Tables ++
     (sp1ProviderTables.take 23 ++ sp1ProviderTables.drop 26)
 
@@ -101,7 +107,7 @@ theorem afterInitialTables_silent (image : ProgramImage) :
   intro component member
   have old (member : component ∈ (sp1Ensemble (p := p)).tables) :
       (OrderedBoundary.channel SnapshotMemoryEnsemble.channelName).toRaw ∉ component.circuit.channels :=
-    fun used => initialChannel_not_old (sp1Ensemble_tables_channels_subset component member used)
+    fun used => initialChannel_not_old ((sp1Ensemble (p := p)).tables_channels component member used)
   simp only [afterInitialTables, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with ((member | rfl) | member) | member
   · simp only [OrderedMemoryEnsemble.Inventory.views, FinalMemoryEnsemble.inventory,
@@ -137,7 +143,7 @@ theorem afterFinalTables_silent (image : ProgramImage) :
   intro component member
   have old (member : component ∈ (sp1Ensemble (p := p)).tables) :
       (OrderedBoundary.channel OrderedFinalProvider.channelName).toRaw ∉ component.circuit.channels :=
-    fun used => finalChannel_not_old (sp1Ensemble_tables_channels_subset component member used)
+    fun used => finalChannel_not_old ((sp1Ensemble (p := p)).tables_channels component member used)
   simp only [afterFinalTables, List.mem_append, List.mem_cons, List.not_mem_nil, or_false] at member
   rcases member with (rfl | member) | member
   · change (OrderedBoundary.channel (p := p) OrderedFinalProvider.channelName).toRaw ∉

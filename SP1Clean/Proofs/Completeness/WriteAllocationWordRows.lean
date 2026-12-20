@@ -1,4 +1,6 @@
-import SP1Clean.Native.Operations.WriteAllocationWords
+module
+
+public import SP1Clean.Native.Operations.WriteAllocationWords
 import SP1Clean.Math.WordEquality
 
 /-! # Constructing the padded word walk of a fresh WRITE hint
@@ -8,21 +10,25 @@ string, including the mandatory final word of an empty or aligned buffer. The sa
 supply a private direct block or consume a fixed returned block at all occupied positions.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteAllocation.Words
 open Semantics Semantics.HintQueue WriteEffects
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^17 < p)]
 
 /-- Occupied bytes in word `i` of the actual newly allocated node. -/
-def extent (bytes : Bytes) (i : Nat) : Nat := min 8 (bytes.length - 8 * i)
+@[expose] def extent (bytes : Bytes) (i : Nat) : Nat := min 8 (bytes.length - 8 * i)
 
 /-- Construct the actual little-endian payload and contiguous live-lane mask. -/
-def Payload.populate (bytes : Bytes) (i : Nat) : Payload (ZMod p) :=
+@[expose] def Payload.populate (bytes : Bytes) (i : Nat) : Payload (ZMod p) :=
   ⟨(wordBytes bytes i).map fun b => (b.toNat : ZMod p),
     Vector.ofFn fun lane => if lane.val < extent bytes i then 1 else 0⟩
 
 /-- Fill the absolute word index, remaining bytes and immutable data for an authorized pointer. -/
-def populate (contents : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (blockReads wordReads : ZMod p) : Row (ZMod p) :=
+@[expose] def populate (contents : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (blockReads wordReads : ZMod p) : Row (ZMod p) :=
   ⟨⟨contents,Address.ofNat i,Address.ofNat (bytes.length-8 * i)⟩,
     Address.ofNat (Address.toNat contents.pointer-1),Address.ofNat (i+1),
     Address.ofNat (bytes.length-8*(i+1)),Payload.populate bytes i,blockReads,wordReads⟩
@@ -44,19 +50,19 @@ record used by persistent-store lookup and all future reads. -/
 theorem populate_word (c : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (br wr : ZMod p)
     (pointer : Address.Bounded c.pointer) (inside : i < wordCount bytes) :
     (populate c bytes i br wr).word = WordRecord.encode (Address.toNat c.pointer) bytes i := by
-  have packed : Word.ofBytes ((wordBytes bytes i).map (fun b => (b.toNat : ZMod p))) = bitVecToWord (wordValue bytes i) :=
-    Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (isU64_bitVecToWord _) ((Word.toBitVec64_ofBytes _).trans (toBitVec64_bitVecToWord _).symm)
+  have packed : Word.ofBytes ((wordBytes bytes i).map (fun b => (b.toNat : ZMod p))) = Word.ofBitVec64 (wordValue bytes i) :=
+    Word.eq_of_toBitVec64_eq (Word.ofBytes_isU64 _) (Word.isU64_ofBitVec64 _) ((Word.toBitVec64_ofBytes _).trans (Word.toBitVec64_ofBitVec64 _).symm)
   simp only [Row.word,populate,WordRecord.encode,Address.ofNat_toNat pointer,populate_last bytes inside]
   exact congrArg (fun w => WordRecord.mk c.pointer (Address.ofNat i) w _) packed
 
 omit [Fact (2^17 < p)] in
 /-- Number of occupied lanes encoded in the row, including zero in a final padding word. -/
-theorem populate_used (bytes : Bytes) (i : Nat) :
+private theorem populate_used (bytes : Bytes) (i : Nat) :
     (Payload.populate (p := p) bytes i).used = (extent bytes i : ZMod p) :=
   Payload.used_prefix _ (Nat.min_le_left ..) _
 
 /-- Every byte and prefix bit is derived from the actual buffer. -/
-theorem populate_payload_valid (bytes : Bytes) (i : Nat) : (Payload.populate (p := p) bytes i).Valid := by
+private theorem populate_payload_valid (bytes : Bytes) (i : Nat) : (Payload.populate (p := p) bytes i).Valid := by
   intro j
   have hp : 2^17 < p := Fact.out
   have bounded := (wordBytes bytes i)[j].isLt
@@ -147,7 +153,7 @@ theorem populate_next (c : Contents (ZMod p)) (bytes : Bytes) (i : Nat) (br wr b
 
 /-- The word rows the compiler offers to the demand scheduler, in immutable pointer order.
 Each read multiplicity is owned by that physical word position. -/
-def walk (c : Contents (ZMod p)) (bytes : Bytes) (br wr : Nat → ZMod p) : List (Row (ZMod p)) :=
+@[expose] def walk (c : Contents (ZMod p)) (bytes : Bytes) (br wr : Nat → ZMod p) : List (Row (ZMod p)) :=
   List.ofFn fun i : Fin (wordCount bytes) => populate c bytes i.val (br i.val) (wr i.val)
 
 omit [Fact (2^17 < p)] in

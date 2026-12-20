@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.SparseRows
-import SP1Clean.Proofs.Completeness.MixedInstructionTables
-import SP1Clean.Proofs.Completeness.MixedSyscallTable
+module
+
+public import SP1Clean.Proofs.Completeness.SparseRows
+public import SP1Clean.Proofs.Completeness.MixedInstructionTables
+public import SP1Clean.Proofs.Completeness.MixedSyscallTable
 
 /-! # Building the installed ordinary and ECALL tables from sparse tape compilation
 
@@ -9,25 +11,27 @@ A successful chronological compilation determines the input and demand padding o
 component generators. Exact UInt64 row-index checks are discharged by release execution.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat WitnessGeneration Semantics Machine FormalModel.Shard Soundness
-
-private abbrev F := ZMod SP1Prime
 
 /-- The literal Clean tables whose native inputs are determined by instructions on the tape. -/
 structure InstructionTables where
   /-- Original protected instruction tables in registry order. -/
-  ordinary : InstructionChipId → Table F
+  ordinary : InstructionChipId → Table SP1Field
   /-- The original ECALL-to-host adaptor. -/
-  ecall : Table F
+  ecall : Table SP1Field
 
 /-- The chip's correctly typed events in chronological order, including repetitions. -/
-def CompiledTape.bucket (tape : CompiledTape) (id : InstructionChipId) : List id.Event :=
+@[expose] def CompiledTape.bucket (tape : CompiledTape) (id : InstructionChipId) : List id.Event :=
   EventBuckets.ofChronological (tape.rows.filterMap MixedCompiledRow.ordinaryObservation?) id
 
 /-- Generate original rows and padding in all 26 instruction tables. The only possible additional
 failure is an actual rounded table height exceeding Clean's row-index type. -/
-def CompiledTape.instructionTables? (tape : CompiledTape) : Option InstructionTables :=
+@[expose] def CompiledTape.instructionTables? (tape : CompiledTape) : Option InstructionTables :=
   if ordinary : ∀ id ∈ InstructionChipId.all, demandHeight (tape.bucket id).length ≤ UInt64.size then
     if ecall : demandHeight (tape.rows.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length ≤ UInt64.size then
       some ⟨fun id => InstalledInstructionTables.table id (tape.bucket id) (.empty _) (.empty _)

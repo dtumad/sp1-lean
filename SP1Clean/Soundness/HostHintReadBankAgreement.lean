@@ -1,5 +1,7 @@
+module
+
 import SP1Clean.Soundness.HostBankCPUReplay
-import SP1Clean.Soundness.HostHintReadExecutionPath
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # Final commitment banks of the actual local execution
 
@@ -8,6 +10,10 @@ mixed AIR. No bank/CPU order, successful execution, or final-bank equality is a 
 This strengthens the installed source-hint theorem; complete outgoing snapshot and Exit binding,
 WRITE installation, and constructive completeness remain separate obligations.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 

@@ -1,3 +1,4 @@
+import SP1Clean.Math.SP1Field
 import SP1CleanTest.Alignment.Core.BootExecution
 import Clean.Backends.Circom.R1CS
 import ToClean.Backends.Circom.ProductWitness
@@ -8,9 +9,7 @@ physical finalizer blocks with their occupancy flags and the eight change slots.
 
 open Lean Clean Backends.Circom Air.Flat SP1Clean Export SP1CleanTest.Core.BootExecution
 
-private abbrev Fp := ZMod SP1Prime
-
-private def cases? (regs ram : SlotEnsemble.Block Fp) (hint : BitVec 8) : Option (List MemoryCase) := do
+private def cases? (regs ram : SlotEnsemble.Block SP1Field) (hint : BitVec 8) : Option (List MemoryCase) := do
   let some w := Export.BootExecution.compile? claim [[hint]] | none
   let some gr := w.rows.tables[3]? | none
   let some mr := w.rows.tables[4]? | none

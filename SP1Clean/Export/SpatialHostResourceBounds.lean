@@ -1,4 +1,6 @@
-import SP1Clean.Export.SpatialHostChargeSources
+module
+
+public import SP1Clean.Export.SpatialHostChargeSources
 import SP1Clean.Proofs.Operations.CumulativeKeyedFunding
 
 /-! # Both host resource ceilings on arbitrary spatial witnesses
@@ -8,9 +10,12 @@ The total running state is keyed, so padding, repeated amounts and arbitrary ord
 the shared additions are all covered by the same signed accounting argument.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat CumulativeBudget
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable (ctx : InstalledAssembly.Context)
 
@@ -50,7 +55,7 @@ theorem source_bounds (w : EnsembleWitness (assembly ctx)) (checked : w.Constrai
   have suffix := lay.suffix_components w
   obtain ⟨a,tail,parts,aEq,tails⟩ := List.map_eq_cons_iff.mp suffix
   obtain ⟨t,rfl,tEq⟩ := List.map_eq_singleton_iff.mp tails
-  have inWhole (x : Table F) (m : x ∈ [a,t]) : x ∈ w.tables := List.mem_of_mem_drop (parts ▸ m)
+  have inWhole (x : Table SP1Field) (m : x ∈ [a,t]) : x ∈ w.tables := List.mem_of_mem_drop (parts ▸ m)
   let adds := a.table.map fun row => valueFromOffset Addition 0 (a.environment row)
   have valid : ∀ r ∈ adds, IsBool r.active ∧ AddressSum.Spec r.sum := by
     intro r member

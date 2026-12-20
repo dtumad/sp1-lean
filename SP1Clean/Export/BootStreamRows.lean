@@ -1,11 +1,13 @@
 /-
 Authors: Devon Tuma
 -/
-import SP1Clean.Export.BootAdvice
-import SP1Clean.Native.Operations.WriteStreamSource
+module
+
+public import SP1Clean.Export.BootAdvice
+public import SP1Clean.Native.Operations.WriteStreamSource
 import SP1Clean.Proofs.Completeness.WriteStreamCapacity
-import ToClean.Gadgets.PrefixLookup
-import Mathlib.Data.List.Nodup
+public import ToClean.Gadgets.PrefixLookup
+public import Mathlib.Data.List.Nodup
 
 /-! # WRITE metadata from bounded boot advice
 
@@ -15,14 +17,16 @@ The reply mask therefore picks a prefix of the public row order. The two
 private output lengths each need just three linear forms in the byte mask.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootStreamRows
 
 open Circuit Gadgets Semantics Machine FormalModel BootClaim BootExecution WriteEffects
 
-private abbrev Fp := ZMod SP1Prime
-
 /-- Both WRITE providers consume these same slices of the boot streams. -/
-def streams (c : BootClaim) (d : EndpointData c) : WriteStreams :=
+@[expose] def streams (c : BootClaim) (d : EndpointData c) : WriteStreams :=
   ⟨d.stdout, d.stderr, c.output, c.publicInputs.replies.take d.consumed.val⟩
 
 theorem fromEndpoints (c : BootClaim) (hs : List Bytes) (d : EndpointData c)
@@ -34,7 +38,7 @@ theorem fromEndpoints (c : BootClaim) (hs : List Bytes) (d : EndpointData c)
   rw [List.length_drop, Nat.sub_sub_self (Nat.le_of_lt_succ d.consumed.isLt), streams]
 
 /-- A public representability check for all advice assignments at this capacity. -/
-def publicCost (c : BootClaim) (cap : AdviceCapacity) : Nat :=
+@[expose] def publicCost (c : BootClaim) (cap : AdviceCapacity) : Nat :=
   3 + cap.output + cap.output + c.output.length + (c.publicInputs.replies.map HookReply.payloadCost).sum
 
 /-- The incoming boundary pays for all replies, even unused ones. The outgoing
@@ -59,7 +63,7 @@ theorem publicCost_lt (c : BootClaim) (cap : AdviceCapacity) (hs : List Bytes)
 
 variable {cap : AdviceCapacity}
 
-theorem inventory (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+theorem inventory (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (valid : Advice.Valid x) (small : publicCost c cap < 2^48) :
     inventoryOK (streams c (Advice.endpoint c x)) = true := by
   have room := ((Advice.valid_iff c x).mp valid).1.2.2
@@ -82,7 +86,7 @@ private def items (s : WriteStreams) : List Item :=
   [(.length .stdout, s.stdout.length), (.length .stderr, s.stderr.length),
    (.length .publicOutput, s.publicOutput.length)] ++ s.hooks.zipIdx.flatMap hook
 
-private def encode (e : Item) : Record Fp := e.1.encode e.2
+private def encode (e : Item) : Record SP1Field := e.1.encode e.2
 
 private theorem metadata (s : WriteStreams) :
     metadataRows (p := SP1Prime) s = (items s).map encode := by
@@ -165,18 +169,18 @@ theorem nodup_metadata (s : WriteStreams) (ok : inventoryOK s = true) :
   exact Prod.ext (Option.some.inj (left.1.symm.trans right.1)) (left.2.symm.trans right.2)
 
 /-- The eligibility bit is independent of the submitted multiplicity. -/
-abbrev Entry := StaticTable.Entry Record Fp
+abbrev Entry := StaticTable.Entry Record SP1Field
 
 /-- The same inactive record is used for unconsumed hooks and table padding. -/
-def blank : Entry := ⟨fromElements (Vector.replicate (size Record) 0), 0⟩
+@[expose] def blank : Entry := ⟨fromElements (Vector.replicate (size Record) 0), 0⟩
 
-private def live (row : Record Fp) : Entry := ⟨row, 1⟩
+private def live (row : Record SP1Field) : Entry := ⟨row, 1⟩
 
-private def gate (bit : Fp) (e : Item) : Entry :=
+private def gate (bit : SP1Field) (e : Item) : Entry :=
   ⟨fromElements ((toElements (encode e)).map (bit * ·)), bit⟩
 
 private theorem gate_zero (e : Item) : gate 0 e = blank := by
-  have zeros : (toElements (encode e)).map ((0 : Fp) * ·) =
+  have zeros : (toElements (encode e)).map ((0 : SP1Field) * ·) =
       Vector.replicate (size Record) 0 := by
     ext i hi
     simp
@@ -184,14 +188,14 @@ private theorem gate_zero (e : Item) : gate 0 e = blank := by
   rfl
 
 private theorem gate_one (e : Item) : gate 1 e = live (encode e) := by
-  have ones : (toElements (encode e)).map ((1 : Fp) * ·) = toElements (encode e) := by
+  have ones : (toElements (encode e)).map ((1 : SP1Field) * ·) = toElements (encode e) := by
     ext i hi
     simp
   rw [gate, ones, ProvableType.fromElements_toElements]
   rfl
 
 /-- Select each 16-bit limb by telescoping on the existing byte prefix. -/
-def output {n : Nat} (key : StreamKey) (mask : Vector Fp n) : Entry :=
+def output {n : Nat} (key : StreamKey) (mask : Vector SP1Field n) : Entry :=
   live { (Query.length key).encode 0 with
     value := Vector.ofFn fun j =>
       PrefixMask.select (fun k => (Address.ofNat (p := SP1Prime) k)[j.val]) mask }
@@ -209,11 +213,11 @@ private theorem output_pack {n : Nat} (key : StreamKey) (bs : Bytes) (room : bs.
   rw [output, len]
   rfl
 
-private def gated {n : Nat} (used : Vector Fp n) (z : HookReply × Nat) : List Entry :=
+private def gated {n : Nat} (used : Vector SP1Field n) (z : HookReply × Nat) : List Entry :=
   (hook z).map (gate (ByteBuffer.read used z.2))
 
 private theorem gated_prefix (rs : List HookReply) (k : Nat) (fit : k ≤ rs.length)
-    (used : Vector Fp rs.length) (bits : ∀ i, ByteBuffer.read used i = if i < k then 1 else 0) :
+    (used : Vector SP1Field rs.length) (bits : ∀ i, ByteBuffer.read used i = if i < k then 1 else 0) :
     ∃ tail : List Entry, (∀ e ∈ tail, e = blank) ∧
       rs.zipIdx.flatMap (gated used) =
         ((rs.take k).zipIdx.flatMap hook).map (live ∘ encode) ++ tail := by
@@ -237,13 +241,13 @@ private theorem gated_prefix (rs : List HookReply) (k : Nat) (fit : k ≤ rs.len
     exact List.map_congr_left fun e _ => gate_one e
 
 /-- Public row order. A single reply bit controls its complete group of records. -/
-def entries (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp) : Array Entry :=
+def entries (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) : Array Entry :=
   ([output .stdout x.stdout.1, output .stderr x.stderr.1,
     live ((Query.length .publicOutput).encode c.output.length)] ++
       c.publicInputs.replies.zipIdx.flatMap (gated x.repliesUsed)).toArray
 
 /-- The private front of the array is exactly the native metadata list. -/
-theorem entries_eq (c : BootClaim) (x : Advice cap c.publicInputs.replies.length Fp)
+theorem entries_eq (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
     (valid : Advice.Valid x) :
     ∃ tail : List Entry, (∀ e ∈ tail, e = blank) ∧
       entries c x = ((metadataRows (p := SP1Prime) (streams c (Advice.endpoint c x))).map

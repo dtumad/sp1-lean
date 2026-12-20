@@ -90,7 +90,7 @@ theorem ramMemory (s : MemorySnapshot) (es : List (MemLoc × BitVec 64)) :
     · rw [List.filterMap_cons_none (by rfl)]
       exact ih
     · rw [List.filterMap_cons_some (b := (cell, word)) (by rfl)]
-      exact congrArg (fun m : ByteMemory => m.writeBytes (cell.toNat * 8) (MemorySnapshot.wordBytes word).toList) ih
+      exact congrArg (fun m : ByteMemory => m.writeBytes (cell.toNat * 8) (Word.toBytes word).toList) ih
 
 /-- Host observations can be restored before proving anything about the Sail path. -/
 theorem snapshot_host (c : BootClaim) (t : ExecutionSnapshot) {events : List ExecutionEvent}

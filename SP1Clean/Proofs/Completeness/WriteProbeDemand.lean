@@ -1,6 +1,8 @@
-import SP1Clean.Proofs.Completeness.WriteObservations
+module
+
+public import SP1Clean.Proofs.Completeness.WriteObservations
 import SP1Clean.FormalModel.ShardResources
-import ToClean.Air.DemandPadding
+public import ToClean.Air.DemandPadding
 
 /-! # Demand of the released read-only WRITE packets
 
@@ -9,6 +11,10 @@ The existing read-byte charge pays for payload length; a per-call term covers al
 for an unaligned empty buffer. Every call consumes the ordinary ECALL clock duration.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.TraceGen.WriteObservations
 open Semantics Machine FormalModel.Shard
 
@@ -16,23 +22,23 @@ open Semantics Machine FormalModel.Shard
 abbrev Packet := BitVec 64 × List (BitVec 64)
 
 /-- The released raw syscall code, tested on the complete event label. -/
-def isWriteCall : ExecutionEvent → Bool
+@[expose] def isWriteCall : ExecutionEvent → Bool
   | .ordinary => false
   | .syscall call => decide (call.rawCode = SyscallKind.write.code)
 
 /-- Select the WRITE observer at a tape cut. A missing required slice rejects that event. -/
-def packetWith? (observe : CoreSyscallEvent → Option Packet) : ExecutionEvent → Option (Option Packet)
+@[expose] def packetWith? (observe : CoreSyscallEvent → Option Packet) : ExecutionEvent → Option (Option Packet)
   | .ordinary => some none
   | .syscall call =>
     if call.rawCode = SyscallKind.write.code then (observe call).map some else some none
 
 /-- The semantic WRITE observer reads x12 and every touched RAM word from the genuine Sail source. -/
-def packetAt? (source : SailState) : ExecutionEvent → Option (Option Packet) :=
+@[expose] def packetAt? (source : SailState) : ExecutionEvent → Option (Option Packet) :=
   packetWith? (read? source)
 
 /-- Collect in tape order, dropping only non-WRITE events. A missing required word rejects
 the collection, including when the missing unaligned word supplies zero payload bytes. -/
-noncomputable def packets? (host : HostPolicy) (program : GuestProgram) :
+@[expose] noncomputable def packets? (host : HostPolicy) (program : GuestProgram) :
     ExecutionState → List ExecutionEvent → Option (List Packet)
   | _, [] => some []
   | current, event :: later => do
@@ -100,10 +106,10 @@ theorem packets_at {host : HostPolicy} {program : GuestProgram} {source : Execut
           simpa [List.countP_cons, isWriteCall, active] using rank
 
 /-- Number of aligned RAM-word probes, counting observations repeated at distinct cuts. -/
-def wordProbes (packets : List Packet) : ℕ := (packets.map (fun packet => packet.2.length)).sum
+@[expose] def wordProbes (packets : List Packet) : ℕ := (packets.map (fun packet => packet.2.length)).sum
 
 /-- The requested byte lengths read from x12 at these actual call positions. -/
-def requestedBytes (packets : List Packet) : ℕ := (packets.map (fun packet => packet.1.toNat)).sum
+@[expose] def requestedBytes (packets : List Packet) : ℕ := (packets.map (fun packet => packet.1.toNat)).sum
 
 /-- Rounding both endpoints adds at most fourteen bytes to the complete aligned footprint. -/
 theorem eight_mul_wordCount_le (address length : ℕ) : 8 * wordCount address length ≤ length + 14 := by

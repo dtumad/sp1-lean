@@ -1,11 +1,17 @@
-import SP1CleanTest.Alignment.Support.HostProgramFixture
-import SP1CleanTest.Alignment.Support.OrdinaryAssemblyFixture
+module
+
+public import SP1CleanTest.Alignment.Support.HostProgramFixture
+public import SP1CleanTest.Alignment.Support.OrdinaryAssemblyFixture
 
 /-! # Constrained ENTER replay, VERIFY, and HALT
 
 The ROM includes a genuine EXIT_UNCONSTRAINED path. Released execution visits it and rolls it
 back; the constrained trace observes ENTER's zero return and branches over it. Each repeated VERIFY and the earlier ENTER consume the same installed receiver. Three active calls therefore require one disabled physical padding row.
 -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Alignment.EnterAssembly
 
@@ -14,14 +20,14 @@ open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 
 /-- The constrained branch skips EXIT, then selects VERIFY followed by HALT. -/
-def image (verifyCalls : Nat) : ProgramImage :=
+@[expose] def image (verifyCalls : Nat) : ProgramImage :=
   let code : List (BitVec 32) := [0x73, 0x00028663, 0x00400293, 0x73, 0x01b00293] ++
     List.replicate verifyCalls 0x73 ++ [0x00000293, 0x73]
   ⟨code.zipIdx.map
     (fun (word, index) => (BitVec.ofNat 64 (131072 + 4 * index), word)), 131072, []⟩
 
 /-- Actual host steps surround the production branch event compiler. -/
-def prepare (verifyCalls : Nat) : Except String (Context × List Seed × SP1PublicIO Fp) := do
+@[expose] def prepare (verifyCalls : Nat) : Except String (Context × List Seed × SP1PublicIO SP1Field) := do
   let some checked := (image verifyCalls).check | throw "invalid ENTER image"
   let image := checked.val
   let program := image.toGuestProgram checked.property

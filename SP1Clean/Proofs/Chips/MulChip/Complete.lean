@@ -89,9 +89,9 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
   have hreal : (e.toMulInputs (p := p)).is_real = 1 := hsum
   simp only [ProverAssumptions, hreal]
   refine ⟨?_, ?_, ?_, Or.inr trivial, hf0, hf1, hf2, hf3, hf4, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact wordOfNat_isU64 _
-  · exact wordOfNat_isU64 _
-  · exact fun _ => wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
+  · exact Word.isU64_ofNat _
+  · exact fun _ => Word.isU64_ofNat _
   · exact rTypeReaderCols_op_a_0_eq_zero h.opA_ne_zero
   · exact cpuState_spec e.clk e.pc h.clk_mod _ _ _
   · exact registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt

@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 import SP1Clean.Soundness.HostHintReadBanks
-import SP1Clean.Semantics.Execution.SailBookkeeping
+public import SP1Clean.Semantics.Execution.SailBookkeeping
 
 /-! # Complete retirement bookkeeping along the installed local execution
 
@@ -9,6 +11,10 @@ Actual chip effects authenticate each update, while all host adapters frame thes
 No instruction dispatch, replay-success, or bookkeeping agreement is supplied by the caller of
 the endpoint execution theorem. Binding these observations to a supplied target remains separate.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostHintReadCPU
 

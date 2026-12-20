@@ -1,7 +1,11 @@
+module
+
 import SP1Clean.Export.WriteMixedSupplyBounds
-import SP1Clean.Export.WriteMixedBankBalances
-import SP1Clean.Export.WriteInstalledReadBalances
-import SP1Clean.Proofs.Completeness.WriteReadFront
+public import SP1Clean.Export.WriteMixedBankBalances
+public import SP1Clean.Export.WriteInstalledReadBalances
+public import SP1Clean.Proofs.Completeness.WriteReadFront
+import SP1Clean.Export.WriteMixedSupplyCapacity
+import SP1Clean.Proofs.Completeness.WriteCountedCost
 
 /-! # Compiling the first five native WRITE observer tables together
 
@@ -10,11 +14,13 @@ tables. Their actual positive predecessors pay every x12 and aligned buffer read
 derives the source route, physical heights, clock bounds and channel balances from that run.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteProbe AccessInventory Counted WriteSourceRegistry
-
-private abbrev F := ZMod SP1Prime
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
@@ -25,7 +31,7 @@ balances and exact native padded height vector. The completed five-table block i
 into the original supervisor with its generated commitment and ordinary observation tables. -/
 theorem counted_packet_tables {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (.native SP1Prime) SP1Prime image source target events)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     ∃ (rows : List MixedCompiledRow)
       (compiled : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows),
       ∃ packets, WriteObservations.packets? (policy SP1Prime image) image.program source.realize events = some packets ∧
@@ -51,9 +57,9 @@ theorem counted_packet_tables {events : List ExecutionEvent}
         LogUpBalanced (probe.interactionsWith readChannel.toRaw ++ packet.interactionsWith readChannel.toRaw ++ words.interactionsWith readChannel.toRaw) ∧
         LogUpBalanced (packet.interactionsWith WritePacket.channel.toRaw ++ spans.interactionsWith WritePacket.channel.toRaw) ∧
         LogUpBalanced (spans.interactionsWith WriteBuffer.channel.toRaw ++ words.interactionsWith WriteBuffer.channel.toRaw) ∧
-        ∀ (final : HostHintQueue.State F) (header : SP1PublicIO F)
+        ∀ (final : HostHintQueue.State SP1Field) (header : SP1PublicIO SP1Field)
           (remaining : WriteMixedHostTables.Remaining image source target final)
-          (tail : List (Table F)) (registered : tail.map (·.component) = (tables source target).drop 5),
+          (tail : List (Table SP1Field)) (registered : tail.map (·.component) = (tables source target).drop 5),
           let w := WriteMixedSourceTables.ofExecution run compiled final data hint header (WriteMixedHostTables.install run.1 data remaining) packets
           let full := build w (block ++ tail) (by
             rw [List.map_append, show block.map (·.component) = (tables source target).take 5 from rfl,

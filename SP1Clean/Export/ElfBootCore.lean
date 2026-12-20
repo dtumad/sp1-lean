@@ -1,6 +1,8 @@
-import SP1Clean.Export.ShardGlobalInteractions
-import SP1Clean.Export.KeyedBootCore
-import SP1Clean.Semantics.Execution.Elf
+module
+
+public import SP1Clean.Export.ShardGlobalInteractions
+public import SP1Clean.Export.KeyedBootCore
+public import SP1Clean.Semantics.Execution.Elf
 
 /-! # Core openings from ELF bytes
 
@@ -8,25 +10,26 @@ The loaded image fixes key setup and the canonical boot source of the submitted
 shard chain. The single-ensemble native compiler is independent of these checks.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 open Semantics Machine FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Fp)
 
 /-- Open stock Core records and native shards against a supervisor ELF. The file fixes
 the ROM, initialized words, key setup and boot state of the chain. -/
-def checkElfBootCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey Fp D)
+@[expose] def checkElfBootCore {D : Type} (file : ByteArray) (layout : SP1PublicValuesLayout) (key : SP1MachineVerifyingKey SP1Field D)
     (experimental : Bool) (input : HostInputs) (target : ExecutionSnapshot) (banks : CommitmentStatement)
-    (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array Fp)) : Bool :=
+    (exit : BitVec 32) (ss : List SubmittedShard) (chunks : List Rows) (raw : List (Array SP1Field)) : Bool :=
   (Elf.supervisor? file).any fun image =>
     checkProgramBootCore layout key none experimental ⟨image,bootSource image input,target,banks,ResourceLimits.native SP1Prime⟩
       input exit ss chunks raw && (raw.mapM (SP1PublicValues.decode? layout)).any (opensShardInteractions image (ss.map fun s => (s.context,s.tape)) chunks)
 
 /-- Acceptance recovers an execution of the file's own ROM and a stock record scan
 starting at the recomputed digest of the same file's memory. -/
-theorem checkElfBootCore_sound {D : Type} {file : ByteArray} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey Fp D}
+theorem checkElfBootCore_sound {D : Type} {file : ByteArray} {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey SP1Field D}
     {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot} {banks : CommitmentStatement}
-    {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array Fp)}
+    {exit : BitVec 32} {ss : List SubmittedShard} {chunks : List Rows} {raw : List (Array SP1Field)}
     (ok : checkElfBootCore file layout key experimental input target banks exit ss chunks raw = true) :
     let events := ss.flatMap SubmittedShard.tape
     ∃ image, Elf.supervisor? file = some image ∧

@@ -1,6 +1,9 @@
+module
+
 import ToClean.Air.IndexedReaders
-import SP1Clean.Proofs.Completeness.WriteCollectedGroups
-import SP1Clean.Proofs.Completeness.WriteCombinedBlockBalance
+public import SP1Clean.Proofs.Completeness.WriteCollectedGroups
+public import SP1Clean.Proofs.Completeness.WriteCombinedBlockBalance
+import SP1Clean.Proofs.Completeness.WriteFixedDataCapacity
 
 /-! # Complete physical WRITE block balance on the native mixed timeline
 
@@ -9,9 +12,12 @@ fund tag 14. The verifier's single preallocated provider funds every public plac
 all occupied returned-hint words, including repeated hits on the same original block.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.WriteEffects.Witness
 open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 private theorem partition (full : WriteStreams) (entries : List Entry) :
     (entries.flatMap (Entry.placementGroups full)).Perm
@@ -41,7 +47,7 @@ theorem native_public_indices {image : ProgramImage} {source target : ExecutionS
   obtain ⟨i,same,live⟩ := (provider.spec_iff_fixedEntry b).mp funded
   exact ⟨i,live,same⟩
 
-private instance : Hashable (StreamBlock F) := ⟨fun block => hash ((toElements block).toArray.map ZMod.val)⟩
+private instance : Hashable (StreamBlock SP1Field) := ⟨fun block => hash ((toElements block).toArray.map ZMod.val)⟩
 
 /-- Original row indices for private guest reads, public guest reads and returned hint words. -/
 abbrev BlockIndices (entries : List Entry) (source target : HostState) :=
@@ -49,13 +55,13 @@ abbrev BlockIndices (entries : List Entry) (source target : HostState) :=
   List (Fin (inputs entries).words.length) × List (Fin provider.height) × List (Fin provider.height)
 
 /-- Index the actual enabled word rows, retaining their original physical positions. -/
-private def wordIndex (words : List (Words.Row F)) :=
+private def wordIndex (words : List (Words.Row SP1Field)) :=
   let rows := words.toArray
   ReaderCounts.sourceIndex (n := words.length) (fun i => (rows[i.val]'(by simp [rows])).directGate == 1)
     (fun i => (rows[i.val]'(by simp [rows])).direct)
 
 /-- Index the actual eligible verifier-fixed entries, sharing the decoded fixed array over both query families. -/
-private def endpointIndex (provider : StaticTable F StreamBlock) :=
+private def endpointIndex (provider : StaticTable SP1Field StreamBlock) :=
   let rows := Vector.ofFn (fun i : Fin provider.height => provider.fixedEntry i.val)
   ReaderCounts.sourceIndex (fun i => rows[i].eligible == 1) (fun i => rows[i].payload)
 
@@ -71,8 +77,8 @@ def blockIndices? (entries : List Entry) (source target : HostState) : Option (B
   let returns ← (returnedRequests words).mapM (fun b => fixed[b]?)
   return (direct, publicReads, returns)
 
-private theorem assign_covered {n : Nat} (gate : Fin n → F) (payload : Fin n → StreamBlock F)
-    {queries : List (StreamBlock F)} {covered : List (Fin n)} (order : covered.map payload = queries)
+private theorem assign_covered {n : Nat} (gate : Fin n → SP1Field) (payload : Fin n → StreamBlock SP1Field)
+    {queries : List (StreamBlock SP1Field)} {covered : List (Fin n)} (order : covered.map payload = queries)
     (positive : ∀ i ∈ covered, gate i = 1) :
     let table := ReaderCounts.sourceIndex (fun i => gate i == 1) payload
     ∃ ids, queries.mapM (fun b => table[b]?) = some ids ∧ ids.map payload = queries ∧ ∀ i ∈ ids, gate i = 1 := by
@@ -89,7 +95,7 @@ Their original component identities, validation and full physical occurrence cou
 included. The execution itself fixes the groups and totals; no block-read multiplicities,
 eligible positions, or stream correctness certificate are supplied by the caller. -/
 theorem native_combined_block_balance {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
     (readers : Readers) {entries : List Entry} (collected : native? image source events readers = some entries) :
     let full := WriteStreams.fromEndpoints source.host target.host
     let groups := entries.flatMap (Entry.placementGroups full)
@@ -102,7 +108,7 @@ theorem native_combined_block_balance {image : ProgramImage} {source target : Ex
       let counts := ReaderCounts.counts (publicReads ++ returns)
       CombinedBlocksChecked source.host target.host groups.length rows.length (groupTable groups data hg)
         (Words.wordTable (fundedWords rows direct) data hw)
-        (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => (counts[i] : F)) data) := by
+        (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => (counts[i] : SP1Field)) data) := by
   intro full groups rows provider
   obtain ⟨⟨_,d,dp⟩,⟨_,r,rp⟩⟩ := native_block_indices run readers collected
   obtain ⟨_,p,pp⟩ := native_public_indices run readers collected
@@ -119,7 +125,7 @@ theorem native_combined_block_balance {image : ProgramImage} {source target : Ex
   have shape := partition full entries
   have allocated := native_direct_groups_valid run readers collected
   have publicChecked := native_public_groups run readers collected
-  have groupOK (g : Group F) (inGroup : g ∈ groups) : g.Valid ∧ g.HonestCoordinates := by
+  have groupOK (g : Group SP1Field) (inGroup : g ∈ groups) : g.Valid ∧ g.HonestCoordinates := by
     rcases List.mem_append.mp (shape.mem_iff.mp inGroup) with privateGroup | publicGroup
     · exact allocated g privateGroup
     · exact (publicChecked g publicGroup).1
@@ -145,8 +151,8 @@ theorem native_combined_block_balance {image : ProgramImage} {source target : Ex
 reads. It generates all active and padded group, allocation-word and verifier-fixed block
 rows from the execution, with their complete original channel in signed balance. -/
 theorem native_block_tables {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
-    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData F)
-    (nodes : Semantics.HintQueue.NodeRecord F → F) (words : Semantics.HintQueue.WordRecord F → F) :
+    (run : AdmissibleExecution (.native SP1Prime) SP1Prime image source target events) (data : ProverData SP1Field)
+    (nodes : Semantics.HintQueue.NodeRecord SP1Field → SP1Field) (words : Semantics.HintQueue.WordRecord SP1Field → SP1Field) :
     let readers : Readers := ⟨nodes,fun _ => 0,words⟩
     let full := WriteStreams.fromEndpoints source.host target.host
     let provider := blockTable (p := SP1Prime) full
@@ -159,7 +165,7 @@ theorem native_block_tables {image : ProgramImage} {source target : ExecutionSna
         blockIndices? entries source.host target.host = some (direct, publicReads, returns) ∧
         CombinedBlocksChecked source.host target.host groups.length rows.length (groupTable groups data hg)
           (Words.wordTable (fundedWords rows direct) data hw)
-          (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts (publicReads ++ returns))[i] : F)) data) := by
+          (provider.buildPayload blockChannel (by intros; trivial) hf (fun i => ((ReaderCounts.counts (publicReads ++ returns))[i] : SP1Field)) data) := by
   intro readers full provider
   obtain ⟨entries,collected,_,_⟩ := native_inputs run readers
   exact ⟨entries,collected,native_combined_block_balance run data readers collected⟩

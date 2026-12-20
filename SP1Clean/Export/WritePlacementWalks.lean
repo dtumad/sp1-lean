@@ -1,25 +1,32 @@
+module
+
 import SP1Clean.Export.WriteHookCallBuffers
-import SP1Clean.Export.WriteDirectLanes
+public import SP1Clean.Export.WriteDirectLanes
 import SP1Clean.Proofs.Operations.WritePlacementEdges
+import SP1Clean.Export.WriteObservationByte
+import SP1ToMathlib.MultisetWalk.Allocation
 
 /-! # Exhaustive placement walks from the actual WRITE dispatchers -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
-private abbrev F := ZMod SP1Prime
 attribute [local instance 2000] FiniteField.instDecidableEq
-variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State F}
+variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 attribute [local irreducible] base withSources preprocessing
 
 /-- All enabled physical dispatchers, including ignored writes and zero-length buffers. -/
-def physicalDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch F) :=
+@[expose] def physicalDispatches (w : EnsembleWitness (preprocessing image source target final)) : List (Dispatch SP1Field) :=
   enabledInputs (guardedInputs Dispatch ((slot image source target final 8).table w))
 
-private def nonempty (r : WriteEffects.Group F × F) : F := r.2 * r.1.plan.nonempty
+private def nonempty (r : WriteEffects.Group SP1Field × SP1Field) : SP1Field := r.2 * r.1.plan.nonempty
 
 /-- The physical position transitions which consume actual guest bytes. Empty windows
 have no position transition while retaining their original plan and octet requests. -/
-def placementSteps (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group F) :=
+def placementSteps (w : EnsembleWitness (preprocessing image source target final)) : List (WriteEffects.Group SP1Field) :=
   ((guardedInputs WriteEffects.Group ((slot image source target final 9).table w)).filter
     (fun r => decide (nonempty r = 1))).map Prod.fst
 
@@ -67,7 +74,7 @@ private theorem placements_checked (w : EnsembleWitness (preprocessing image sou
 
 /-- Every positive position transition has an enabled placement and a nonempty slice. -/
 theorem placement_step_active (w : EnsembleWitness (preprocessing image source target final)) (ok : w.Constraints)
-    (g : WriteEffects.Group F) (mem : g ∈ placementSteps w) : g ∈ allocationGroups w ∧ g.plan.nonempty = 1 := by
+    (g : WriteEffects.Group SP1Field) (mem : g ∈ placementSteps w) : g ∈ allocationGroups w ∧ g.plan.nonempty = 1 := by
   obtain ⟨r,kept,rfl⟩ := List.mem_map.mp mem
   obtain ⟨present,selected⟩ := List.mem_filter.mp kept
   have one : nonempty r = 1 := of_decide_eq_true selected
@@ -75,18 +82,18 @@ theorem placement_step_active (w : EnsembleWitness (preprocessing image source t
   have act : r.2 = 1 := flag.resolve_left (fun off => zero_ne_one (by simpa only [nonempty,off,zero_mul] using one))
   exact ⟨List.mem_map.mpr ⟨r,List.mem_filter.mpr ⟨present,decide_eq_true act⟩,rfl⟩,by simpa only [nonempty,act,one_mul] using one⟩
 
-private theorem increased (g : WriteEffects.Group F) (v : g.Valid) {first size offset : Nat}
+private theorem increased (g : WriteEffects.Group SP1Field) (v : g.Valid) {first size offset : Nat}
     (pf : g.plan = .ofNat first size offset) (maxSize : first+size ≤ 8) (present : g.plan.nonempty = 1) :
     Address.toNat g.previous.position < Address.toNat g.next.position := by
   have nonzero : size ≠ 0 := by
     intro z
-    have bad : (0 : F) = 1 := by simpa only [pf,SlicePlan.ofNat,z,ite_true] using present
+    have bad : (0 : SP1Field) = 1 := by simpa only [pf,SlicePlan.ofNat,z,ite_true] using present
     exact zero_ne_one bad
   have hp : 8 < SP1Prime := by decide
   have sz : g.plan.size.val = size := by rw [pf]; exact ZMod.val_natCast_of_lt (by omega)
   have advance := v.1.2.2.2.2.2.1.2.2.2
-  change Address.toNat g.next.position = Address.toNat g.previous.position + Address.toNat (#v[g.plan.size,0,0] : fields 3 F) at advance
-  have encoded : Address.toNat (#v[g.plan.size,0,0] : fields 3 F) = size := by simp [Address.toNat,circuit_norm,sz]
+  change Address.toNat g.next.position = Address.toNat g.previous.position + Address.toNat (#v[g.plan.size,0,0] : fields 3 SP1Field) at advance
+  have encoded : Address.toNat (#v[g.plan.size,0,0] : fields 3 SP1Field) = size := by simp [Address.toNat,circuit_norm,sz]
   rw [advance,encoded]
   exact Nat.lt_add_of_pos_right (Nat.pos_of_ne_zero nonzero)
 
@@ -157,13 +164,13 @@ once and rules out disconnected groups by strictly increasing stream positions. 
 theorem native_placement_walks (w : EnsembleWitness (assembly image source target final)) (ok : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w) :
     let seen := observed w
-    ∃ paths : List (List (WriteEffects.Group F) × Placement F),
-      List.Forall₂ (fun d path => Multiset.Walk.IsWalk (fun g : WriteEffects.Group F => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
+    ∃ paths : List (List (WriteEffects.Group SP1Field) × Placement SP1Field),
+      List.Forall₂ (fun d path => Multiset.Walk.IsWalk (fun g : WriteEffects.Group SP1Field => (g.previous,g.next)) (d.start d.flags) path.2 path.1)
         (physicalDispatches seen) paths ∧ (paths.map Prod.snd).Perm ((physicalDispatches seen).map fun d => d.finish d.flags) ∧
         (paths.flatMap Prod.fst).Perm (placementSteps seen) := by
   let seen := observed w
   have checks := (observed_constraints w).mp ok
-  let edge := fun g : WriteEffects.Group F => (g.previous,g.next)
+  let edge := fun g : WriteEffects.Group SP1Field => (g.previous,g.next)
   let starts := (physicalDispatches seen).map (fun d => d.start d.flags)
   let stops := (physicalDispatches seen).map (fun d => d.finish d.flags)
   let rows := placementSteps seen

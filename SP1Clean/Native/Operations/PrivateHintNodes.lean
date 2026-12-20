@@ -20,7 +20,7 @@ namespace SP1Clean.HostHintQueue.PrivateSource
 open Circuit Gadgets Semantics Semantics.HintQueue
 variable {nodes bytes : Nat}
 
-private def lengthLimb (i : Fin 4) (n : Nat) : SP1Field := (bitVecToWord (BitVec.ofNat 64 n))[i]
+private def lengthLimb (i : Fin 4) (n : Nat) : SP1Field := (Word.ofBitVec64 (BitVec.ofNat 64 n))[i]
 
 /-- A public physical position determines both pointers. Only the length is private. -/
 def nodeRecord {R : Type} (embed : SP1Field → R) (select : (Nat → SP1Field) → Vector R bytes → R)

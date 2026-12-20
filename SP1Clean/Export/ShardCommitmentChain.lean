@@ -1,5 +1,8 @@
-import SP1Clean.Export.BoundaryPayloadPartition
-import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+module
+
+public import SP1Clean.Export.BoundaryPayloadPartition
+public import SP1Clean.FormalModel.Contracts.StockCommitmentChain
+import SP1Clean.Semantics.Execution.ClockDeterminacy
 
 /-! # Opening compiled native shards at the released Core commitment fields
 
@@ -9,23 +12,27 @@ authenticated words at the first executing shard. The caller supplies the other 
 of each named public record; this projection concerns the execution selector and commitments.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard
-open InstalledAssembly (Context LocalStatement Fp)
+open InstalledAssembly (Context LocalStatement)
 open FormalModel.StockCommitmentChain
 
 /-- Take the execution bit from the physically checked native header. -/
-def withExecutionBit (base : LocalStatement → SP1PublicValues Fp) (s : LocalStatement) : SP1PublicValues Fp :=
+@[expose] def withExecutionBit (base : LocalStatement → SP1PublicValues SP1Field) (s : LocalStatement) : SP1PublicValues SP1Field :=
   { base s with is_execution_shard := s.header.is_execution_shard }
 
 /-- Construct the rolling commitment fields of a native chain at any supplied Core record templates. -/
-def coreCommitments (banks : CommitmentStatement) (shards : List LocalStatement)
-    (base : LocalStatement → SP1PublicValues Fp) : List (SP1PublicValues Fp) :=
+@[expose] def coreCommitments (banks : CommitmentStatement) (shards : List LocalStatement)
+    (base : LocalStatement → SP1PublicValues SP1Field) : List (SP1PublicValues SP1Field) :=
   attach banks false (shards.map (withExecutionBit base))
 
 /-- Each published bank opens the corresponding submitted native header. In this construction
 every execution shard has both banks available, including shards containing commitment calls. -/
-structure CommitmentOpening (s : LocalStatement) (v : SP1PublicValues Fp) : Prop where
+structure CommitmentOpening (s : LocalStatement) (v : SP1PublicValues SP1Field) : Prop where
   selector : v.is_execution_shard = s.header.is_execution_shard
   execution : v.is_execution_shard = 1 → v.commit_syscall = 1 ∧ v.commit_deferred_syscall = 1
   publicDigest : v.commit_syscall = 1 → v.committed_value_digest.flatten = s.header.committed_value_digest
@@ -33,7 +40,7 @@ structure CommitmentOpening (s : LocalStatement) (v : SP1PublicValues Fp) : Prop
 
 private theorem openings {image : ProgramImage} {banks : CommitmentStatement} {source target : ExecutionSnapshot}
     {shards : List LocalStatement} (accepted : AcceptedChain image banks source shards target)
-    (base : LocalStatement → SP1PublicValues Fp) (seen : Bool) :
+    (base : LocalStatement → SP1PublicValues SP1Field) (seen : Bool) :
     List.Forall₂ CommitmentOpening shards (attach banks seen (shards.map (withExecutionBit base))) := by
   induction shards generalizing source seen with
   | nil => exact .nil
@@ -52,7 +59,7 @@ private theorem execution_bit {s : LocalStatement} {events : List ExecutionEvent
     (facts : ExecutionFacts s.context s.header events) :
     s.header.is_execution_shard = if events.isEmpty then 0 else 1 := by
   rw [facts.header_eq]
-  change (if s.context.source.clock = s.context.target.clock then (0 : Fp) else 1) = _
+  change (if s.context.source.clock = s.context.target.clock then (0 : SP1Field) else 1) = _
   cases events with
   | nil =>
     have same := congrArg ExecutionState.clock (ExecutionPath.nil_iff.mp facts.executes.2)
@@ -65,8 +72,8 @@ private theorem execution_bit {s : LocalStatement} {events : List ExecutionEvent
     simp [different]
 
 private theorem compiled_selectors {pieces : List (Context × List ExecutionEvent)} {shards : List LocalStatement}
-    (made : Compiles pieces shards) (base : LocalStatement → SP1PublicValues Fp) :
-    List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues Fp) =>
+    (made : Compiles pieces shards) (base : LocalStatement → SP1PublicValues SP1Field) :
+    List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues SP1Field) =>
       v.is_execution_shard = if es.isEmpty then 0 else 1) (pieces.map Prod.snd) (shards.map (withExecutionBit base)) := by
   simp only [List.forall₂_map_left_iff, List.forall₂_map_right_iff]
   unfold Compiles at made
@@ -75,8 +82,8 @@ private theorem compiled_selectors {pieces : List (Context × List ExecutionEven
   exact execution_bit (s := ⟨piece.1, w.publicInput, w.heights⟩)
     (checkExecution_sound piece.1 (w := w) rfl checked).1
 
-private theorem any_execution {tapes : List (List ExecutionEvent)} {records : List (SP1PublicValues Fp)}
-    (paired : List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues Fp) =>
+private theorem any_execution {tapes : List (List ExecutionEvent)} {records : List (SP1PublicValues SP1Field)}
+    (paired : List.Forall₂ (fun (es : List ExecutionEvent) (v : SP1PublicValues SP1Field) =>
       v.is_execution_shard = if es.isEmpty then 0 else 1) tapes records) :
     (records.any fun v => v.is_execution_shard == 1) = !tapes.flatten.isEmpty := by
   induction paired with
@@ -96,7 +103,7 @@ records. Every published bank opens its native header. Scanning the submitted re
 recovers the declared digests on nonempty executions; all-empty executions retain zero. -/
 theorem compile_partition_commitments (ctx : Context) (events : List ExecutionEvent) (cuts : List Nat)
     (run : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
-    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (base : LocalStatement → SP1PublicValues Fp) :
+    (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) (base : LocalStatement → SP1PublicValues SP1Field) :
     ∃ shards, compilePartition? ctx events cuts = some shards ∧
       AcceptedChain ctx.image ctx.commitments ctx.source shards ctx.target ∧
       (sp1Machine SP1Prime ctx.image).Trace ctx.source.realize events ctx.target.realize ∧

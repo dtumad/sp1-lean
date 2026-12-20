@@ -11,6 +11,7 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
 
+For imports in a Lean file, see [Choosing a Lean import](architecture.md#choosing-a-lean-import).
 The [default index check](../scripts/check_lean_default.py) follows transitive imports.
 After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review
 the changes. Only the highest modules in each independent branch need a direct import.
@@ -43,7 +44,18 @@ the revisions recorded by the pinned VCVio package. On Linux, install Clang for 
 CI and the bounded build put Clang on the build path as `cc` because GCC diagnoses the explicit
 void casts in VCVio's ML-KEM and ML-DSA wrappers. The full build adds the machine
 and alignment proofs and both boot backends. The test tree is the only
-home of native_decide. Warnings and stray info diagnostics fail the build.
+home of `native_decide` and `bv_decide`. Warnings and stray info diagnostics fail the build.
+
+### Retiring lint exceptions
+
+After a full build, run
+`python3 scripts/run_bounded.py run scripts/update_nolints.sh --check`
+when changing lint exemptions. This runs the environment linter on all three
+configured roots and reports stale entries without changing the checkout.
+Omit `--check` to remove those entries, then review the deletions in
+[`scripts/nolints.json`](../scripts/nolints.json). New findings, missing build
+outputs and incomplete runs stop the refresh. The regular lint gate already
+checks new findings, so this extra pass is only useful for maintaining the list.
 
 ## Choose a validation run
 

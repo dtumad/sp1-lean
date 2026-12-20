@@ -30,22 +30,24 @@ open Circuit Air.Flat Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-private abbrev finalProvider (ram : Bool) := if ram then OrderedFinalProvider.ramCircuit (p := p)
+/-- Ordered finalizer selected for the register or RAM inventory. -/
+abbrev finalProvider (ram : Bool) := if ram then OrderedFinalProvider.ramCircuit (p := p)
   else OrderedFinalProvider.registerCircuit
 
 /-- Current installed component: the ordered finalizer already publishes its target-check receipt. -/
-def originalFinal (ram : Bool) : Component (ZMod p) where
+@[expose] def originalFinal (ram : Bool) : Component (ZMod p) where
   circuit := FinalMemoryReceipt.circuit ram (finalProvider ram)
   generation := OrderedMemoryProvider.generation OrderedFinalProvider.channelName
     (if ram then (FinalRamProvider.circuit (p := p)).name else (FinalRegisterProvider.circuit (p := p)).name)
   Assumptions := (finalProvider ram).Assumptions
 
-private def finalProjection (ram : Bool) :
+/-- Expose the provider output at the actual row activity. -/
+def finalProjection (ram : Bool) :
     Receipt.Projection (ZMod p) (OrderedMemoryProvider.RowInput MemoryMsg) Readback :=
   ⟨fun input _ => input.2, fun input offset => finalReadback ((finalProvider ram).output input offset)⟩
 
 /-- Both finalizers keep their original row arrays, input mode, Memory pulls and target-value receipts. -/
-def finalComponent (ram : Bool) : Component (ZMod p) where
+@[expose] def finalComponent (ram : Bool) : Component (ZMod p) where
   circuit := Receipt.circuit (FinalMemoryReceipt.circuit ram (finalProvider ram)) readbackChannel
     (fun _ _ => trivial) (finalProjection ram)
   generation := (originalFinal ram).generation
@@ -67,7 +69,7 @@ private theorem eval_finalReadback (env : Environment (ZMod p)) (record : Var Me
   simp only [finalReadback, circuit_norm]
 
 /-- Decode the complete checked Memory output from the existing row, at its actual starting offset. -/
-def finalRecordAt (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
+@[expose] def finalRecordAt (ram : Bool) (env : Environment (ZMod p)) : MemoryMsg (ZMod p) :=
   eval env ((finalProvider (p := p) ram).output (varFromOffset (OrderedMemoryProvider.RowInput MemoryMsg) 0)
     (size (OrderedMemoryProvider.RowInput MemoryMsg)))
 

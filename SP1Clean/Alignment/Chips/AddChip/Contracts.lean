@@ -15,6 +15,8 @@ happens once, over abstract circuits, in `circuitRegisterOperandPullShape_of_exp
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -44,9 +46,9 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Add's evaluated `op_b` reader index is the corresponding evaluated input projection. -/
 theorem AddChip.eval_opB (env : Environment (ZMod p)) (input : Var AddChip.Inputs (ZMod p)) :
     Expression.eval env input.adapter.op_b = (Eval.eval env input).adapter.op_b := by
-  rw [ProvableStruct.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
+  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
+  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
   symm
   simp only [ProvableStruct.structEvalProjectionExpr]
 
@@ -54,9 +56,9 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Add's evaluated `op_c` reader index is the corresponding evaluated input projection. -/
 theorem AddChip.eval_opC (env : Environment (ZMod p)) (input : Var AddChip.Inputs (ZMod p)) :
     Expression.eval env input.adapter.op_c = (Eval.eval env input).adapter.op_c := by
-  rw [ProvableStruct.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.eval_eq_eval]
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
+  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
+  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
   symm
   simp only [ProvableStruct.structEvalProjectionExpr]
 
@@ -66,12 +68,12 @@ theorem AddChip.eval_opBPrevValue (env : Environment (ZMod p))
     (input : Var AddChip.Inputs (ZMod p)) :
     Eval.eval env input.adapter.op_b_memory.prev_value =
       (Eval.eval env input).adapter.op_b_memory.prev_value := by
-  rw [ProvableStruct.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.eval_eq_eval]
-  have hMemory : (ProvableStruct.eval env input.adapter).op_b_memory =
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
+  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
+  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
+  have hMemory : (ProvableStruct.Clean.eval env input.adapter).op_b_memory =
       Eval.eval env input.adapter.op_b_memory := rfl
-  rw [hMemory, ProvableStruct.eval_eq_eval]
+  rw [hMemory, ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 omit [Fact (2 ^ 24 < p)] in
@@ -80,19 +82,19 @@ theorem AddChip.eval_opCPrevValue (env : Environment (ZMod p))
     (input : Var AddChip.Inputs (ZMod p)) :
     Eval.eval env input.adapter.op_c_memory.prev_value =
       (Eval.eval env input).adapter.op_c_memory.prev_value := by
-  rw [ProvableStruct.eval_var_eq_eval]
-  have hAdapter : (ProvableStruct.eval env input).adapter = Eval.eval env input.adapter := rfl
-  rw [hAdapter, ProvableStruct.eval_eq_eval]
-  have hMemory : (ProvableStruct.eval env input.adapter).op_c_memory =
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
+  have hAdapter : (ProvableStruct.Clean.eval env input).adapter = Eval.eval env input.adapter := rfl
+  rw [hAdapter, ProvableStruct.Clean.eval_eq_eval]
+  have hMemory : (ProvableStruct.Clean.eval env input.adapter).op_c_memory =
       Eval.eval env input.adapter.op_c_memory := rfl
-  rw [hMemory, ProvableStruct.eval_eq_eval]
+  rw [hMemory, ProvableStruct.Clean.eval_eq_eval]
   rfl
 
 /-- The native Add circuit passes its independent state input through to the output row. -/
 theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
     ((AddChip.component (p := p)).rowInput env).state =
       ((AddChip.component (p := p)).rowOutput env).state := by
-  have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset AddChip.Inputs 0) : AddChip.Inputs (ZMod p)) =
       ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env
@@ -106,7 +108,7 @@ theorem AddChip.inputOutputState (env : Environment (ZMod p)) :
 theorem AddChip.inputOutputAdapter (env : Environment (ZMod p)) :
     ((AddChip.component (p := p)).rowInput env).adapter =
       ((AddChip.component (p := p)).rowOutput env).adapter := by
-  have inputEq : Eval.eval env (varFromOffset AddChip.Inputs 0) =
+  have inputEq : (Eval.eval env (varFromOffset AddChip.Inputs 0) : AddChip.Inputs (ZMod p)) =
       ((AddChip.component (p := p)).rowInput env) :=
     eval_varFromOffset_valueFromOffset AddChip.Inputs 0 env
   have outputEq : Eval.eval env

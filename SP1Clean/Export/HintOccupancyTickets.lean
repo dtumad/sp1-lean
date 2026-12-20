@@ -1,4 +1,7 @@
-import SP1Clean.Export.HintOccupancyOrigins
+module
+
+public import SP1Clean.Export.HintOccupancyOrigins
+import SP1Clean.Proofs.Operations.HintOccupancySoundness
 
 /-! # Matching the mandatory fresh checks to their allocating rows
 
@@ -6,11 +9,14 @@ The source ticket has unit multiplicity exactly on real slot-114 rows. Matching 
 against the appended table counts all active occurrences, including zero-reader nodes.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy WriteObservationAssembly
-private abbrev F := ZMod SP1Prime
 
-private theorem ticket_roles (limits : ResourceLimits) (t : Table F) (role : t.component = stepComponent limits) :
+private theorem ticket_roles (limits : ResourceLimits) (t : Table SP1Field) (role : t.component = stepComponent limits) :
     t.interactionsWith nodeTicket.toRaw = (guardedInputs Step t).map (fun r => nodeTicket.pulledIfValue r.2 r.1.node) := by
   rw [guardedInputs,List.map_map,List.map_eq_flatMap]
   apply List.flatMap_congr
@@ -20,7 +26,7 @@ private theorem ticket_roles (limits : ResourceLimits) (t : Table F) (role : t.c
   simp [Step.values,Channel.pulledIfValue,Channel.emittedValue,
     show (channel (p := SP1Prime)).toRaw ≠ nodeTicket.toRaw from fun h => (by decide : "sp1.native.hint_suffix_occupancy" ≠ "sp1.native.hint_suffix_node") (congrArg RawChannel.name h)]
 
-private theorem allocator_tickets (t : Table F) (role : t.component = AllocationSource.component) :
+private theorem allocator_tickets (t : Table SP1Field) (role : t.component = AllocationSource.component) :
     t.interactionsWith nodeTicket.toRaw = (guardedInputs WriteAllocation.Step t).map (fun r => nodeTicket.pushedIfValue r.2 r.1.node.node) := by
   rw [guardedInputs,List.map_map,List.map_eq_flatMap]
   apply List.flatMap_congr
@@ -29,7 +35,7 @@ private theorem allocator_tickets (t : Table F) (role : t.component = Allocation
   rw [role]
   exact AllocationSource.issued _
 
-private theorem allocator_bool (t : Table F) (role : t.component = AllocationSource.component) (checked : t.Constraints)
+private theorem allocator_bool (t : Table SP1Field) (role : t.component = AllocationSource.component) (checked : t.Constraints)
     (r) (mem : r ∈ guardedInputs WriteAllocation.Step t) : IsBool r.2 := by
   obtain ⟨row,real,rfl⟩ := List.mem_map.mp mem
   have decorated := checked row real
@@ -37,7 +43,7 @@ private theorem allocator_bool (t : Table F) (role : t.component = AllocationSou
   have original : WriteAllocation.stepComponent.operations.ConstraintsHold (t.environment row) := by
     simpa only [Operations.ConstraintsHold,AllocationSource.sameRows.constraints,AllocationSource.sameRows.lookups] using decorated
   let I := ProvablePair WriteAllocation.Step field
-  let input := varFromOffset I (F := F) 0
+  let input := varFromOffset I (F := SP1Field) 0
   have bit := Guarded.activity_of_constraints WriteAllocation.stepCircuit WriteAllocation.stepSupported input (size I)
     (t.environment row) ((Component.constraintsHold_iff _).mp original)
   simpa only [Guarded.eval_activity,input,eval_varFromOffset_valueFromOffset,I] using bit
@@ -46,7 +52,7 @@ private theorem allocator_bool (t : Table F) (role : t.component = AllocationSou
 complete node records, including pointer, tail and unpadded length. -/
 theorem witness_tickets (ctx : InstalledAssembly.Context) (w : EnsembleWitness (assembly ctx))
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (balance : w.Balanced .logUp)
-    {fixed dynamic : Table F} (pair : w.tables.drop (marked ctx).tables.length = [fixed,dynamic])
+    {fixed dynamic : Table SP1Field} (pair : w.tables.drop (marked ctx).tables.length = [fixed,dynamic])
     (first : fixed.component = source ctx.source.host.io.hints) (second : dynamic.component = stepComponent ctx.limits) :
     let markedWitness := (appended ctx).project w
     let slot := markedAllocator ctx

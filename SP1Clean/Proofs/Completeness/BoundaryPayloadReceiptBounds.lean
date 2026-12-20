@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupBounds
-import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
+module
+
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadGroupBounds
+public import SP1Clean.Proofs.Completeness.BoundaryPayloadReceiverInputs
 
 /-! # Unsigned capacity of actual payload receipts
 
@@ -8,15 +10,18 @@ receipt carries one original length and its framing cost. Charging those
 amounts at the paid source heights bounds both 48-bit accumulators.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.BoundaryPayload
 open Circuit
-private abbrev F := ZMod SP1Prime
 
-private theorem word_count_limb (w : Word F) :
-    let a : fields 3 F := #v[(WordCount.count w.toBitVec64 : F),0,0]
+private theorem word_count_limb (w : Word SP1Field) :
+    let a : fields 3 SP1Field := #v[(WordCount.count w.toBitVec64 : SP1Field),0,0]
     Address.Bounded a ∧ Address.toNat a ≤ 8 := by
   have small := WordCount.count_le w.toBitVec64
-  have reduced : ((WordCount.count w.toBitVec64 : ℕ) : F).val = WordCount.count w.toBitVec64 :=
+  have reduced : ((WordCount.count w.toBitVec64 : ℕ) : SP1Field).val = WordCount.count w.toBitVec64 :=
     ZMod.val_natCast_of_lt (small.trans_lt (by decide : 8 < SP1Prime))
   constructor
   · intro j
@@ -24,7 +29,7 @@ private theorem word_count_limb (w : Word F) :
   · simpa only [Address.toNat,circuit_norm,ZMod.val_zero,zero_mul,add_zero,reduced] using small
 
 /-- Both measured RAM amounts fit one limb and count at most eight occupied bytes. -/
-theorem Ram.measured_bounds (r : Ram F) :
+theorem Ram.measured_bounds (r : Ram SP1Field) :
     Address.Bounded r.measured.consumed ∧ Address.Bounded r.measured.produced ∧
       Address.toNat r.measured.consumed ≤ 8 ∧ Address.toNat r.measured.produced ≤ 8 :=
   ⟨(word_count_limb r.prior).1,(word_count_limb r.next).1,(word_count_limb r.prior).2,(word_count_limb r.next).2⟩
@@ -54,7 +59,7 @@ private theorem mapped_total {α β γ : Type} (as : List α) (bs : List β) (f 
   exact totals as bs _ _ words calls small field
 
 /-- Whole-list bounds also bound every single nonnegative within-retirement prefix. -/
-theorem receiver_totals (ram : List (Ram F)) (host : List (Host F))
+theorem receiver_totals (ram : List (Ram SP1Field)) (host : List (Host SP1Field))
     (words : ram.length ≤ 2^23) (calls : host.length ≤ 2^17)
     (amount : ∀ h ∈ host, Address.toNat h.receipt.consumed + Address.toNat h.receipt.produced < SP1Prime+8) :
     let xs := ram.map Ram.measured ++ host.map Host.receipt

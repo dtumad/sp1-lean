@@ -1,5 +1,8 @@
-import SP1Clean.Proofs.Completeness.HintHandlerLedger
-import SP1Clean.Proofs.Completeness.MixedHostCallReceipts
+module
+
+public import SP1Clean.Proofs.Completeness.HintHandlerLedger
+public import SP1Clean.Proofs.Completeness.MixedHostCallReceipts
+import ToClean.Air.GuardedLedger
 
 /-! # HostCall receipts of the generated HINT handlers
 
@@ -8,17 +11,20 @@ the corresponding ECALL. Empty and nonempty queues select different HINT_LEN
 tables without changing the message or its chronology.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.HintHandlers
 open Circuit Air.Flat Machine Semantics FormalModel.Shard Soundness HintQueue WitnessGeneration
-private abbrev F := ZMod SP1Prime
 
 /-- The complete original host message carried by either kind of HINT handler. -/
-def Row.call : Row → HostCallChip.Message F
+@[expose] def Row.call : Row → HostCallChip.Message SP1Field
   | .read row => row.call
   | .length _ row => row.call
 
 /-- The CPU messages dispatched to the three real HINT receiver tables. -/
-def selectCall : ExecutionEvent → Option (HostCallChip.Message F)
+@[expose] def selectCall : ExecutionEvent → Option (HostCallChip.Message SP1Field)
   | .ordinary => none
   | .syscall c => if c.rawCode = SyscallKind.hintRead.code ∨ c.rawCode = SyscallKind.hintLength.code
     then some (eventHostMessage c) else none
@@ -64,19 +70,19 @@ theorem history_calls : (history image source events).map Row.call = events.filt
 
 end
 
-variable (data : ProverData F)
+variable (data : ProverData SP1Field)
 
 /-- One full HostCall pull is present on every HINT_READ row, with its actual guard. -/
 theorem readTable_calls :
     (readTable run data).interactionsWith HostCallChip.channel.toRaw =
-      (guardedRows (F := F) (readRows (history image source events))).map
+      (guardedRows (F := SP1Field) (readRows (history image source events))).map
         (fun r => HostCallChip.channel.pulledIfValue r.2 r.1.call) :=
   readTable_sites run data HostCallChip.channel _ HostHintReadHandoff.handler_values
 
 /-- Both HINT_LEN components register one full guarded HostCall pull on every physical row. -/
 theorem lengthTable_calls (empty : Bool) :
     (lengthTable run empty data).interactionsWith HostCallChip.channel.toRaw =
-      (guardedRows (F := F) (lengthRows empty (history image source events))).map
+      (guardedRows (F := SP1Field) (lengthRows empty (history image source events))).map
         (fun r => HostCallChip.channel.pulledIfValue r.2 r.1.call) := by
   rw [List.map_eq_flatMap]
   apply Table.ofInputs_ledger
@@ -110,7 +116,7 @@ private theorem call_partition (rows : List Row) :
           List.perm_middle.trans (ih.cons r.call)
 
 /-- Raw HostCall ledger on the three real HINT receivers in their installed order. -/
-noncomputable def callLedger : List (Interaction F) :=
+@[expose] noncomputable def callLedger : List (Interaction SP1Field) :=
   (readTable run data).interactionsWith HostCallChip.channel.toRaw ++
   (lengthTable run false data).interactionsWith HostCallChip.channel.toRaw ++
   (lengthTable run true data).interactionsWith HostCallChip.channel.toRaw
@@ -140,7 +146,7 @@ theorem callLedger_receipts :
     omega
 
 /-- Decode the ECALL's entire code word to dispatch the full six-field message to HINT. -/
-def acceptsCall (m : HostCallChip.Message F) : Bool :=
+@[expose] def acceptsCall (m : HostCallChip.Message SP1Field) : Bool :=
   decide (m.code.toBitVec64 = SyscallKind.hintRead.code ∨ m.code.toBitVec64 = SyscallKind.hintLength.code)
 
 private theorem selected_calls (events : List ExecutionEvent) :
@@ -152,14 +158,14 @@ private theorem selected_calls (events : List ExecutionEvent) :
     | ordinary => exact ih
     | syscall c =>
       simp only [List.filterMap_cons, MixedSyscallTable.eventCall?,selectCall,List.filter_cons,
-        acceptsCall,eventHostMessage,Semantics.toBitVec64_bitVecToWord]
+        acceptsCall,eventHostMessage,Word.toBitVec64_ofBitVec64]
       split <;> simp_all
 
 /-- The three real HINT tables consume exactly their share of the actual ECALL pushes.
 The raw receiver ledger includes all disabled physical rows. -/
 theorem host_handoff {compiled : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some compiled)
-    (evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     let cpu := MixedSyscallTable.table compiled data hint fit
     let pushes := ((HostCallLedger.calls cpu evaluation).filter acceptsCall).map HostCallChip.channel.pushedValue
     LogUpBalanced (pushes ++ callLedger run data) ∧ (pushes ++ callLedger run data).length ≤ 4 * 2^16 := by

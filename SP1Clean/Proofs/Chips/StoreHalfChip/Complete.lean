@@ -45,10 +45,10 @@ private lemma MemoryEvent.toStoreHalfInputs_store_value (e : MemoryEvent) :
       = storeLimb e.prevMem (e.prevA % 2 ^ 16) e.addr := rfl
 
 private lemma MemoryEvent.toStoreHalfInputs_prev_value (e : MemoryEvent) :
-    (e.toStoreHalfInputs (p := p)).memory_access.prev_value = wordOfNat e.prevMem := rfl
+    (e.toStoreHalfInputs (p := p)).memory_access.prev_value = Word.ofNat e.prevMem := rfl
 
 private lemma MemoryEvent.toStoreHalfInputs_op_a_value (e : MemoryEvent) :
-    (e.toStoreHalfInputs (p := p)).adapter.op_a_memory.prev_value = wordOfNat e.prevA := rfl
+    (e.toStoreHalfInputs (p := p)).adapter.op_a_memory.prev_value = Word.ofNat e.prevA := rfl
 
 end SP1Clean.TraceGen
 
@@ -81,8 +81,8 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
     ZMod.val_natCast_of_lt (by omega)
   -- the four address branches: the two committed offset bits, and the merged word's four limbs
   have hcases := storeLimb_cases (p := p) e.prevMem (e.prevA % 2 ^ 16) e.addr
-  simp only [wordOfNat_zero, wordOfNat_one, wordOfNat_two, wordOfNat_three] at hcases
-  refine ⟨wordOfNat_isU64 _, wordOfNat_isU64 _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
+  simp only [Word.ofNat_limb0, Word.ofNat_limb1, Word.ofNat_limb2, Word.ofNat_limb3] at hcases
+  refine ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, ?_, ?_, ?_, ?_, ?_, ?_, Or.inr rfl,
     ⟨?_, ?_, ?_, ?_⟩,
     cpuState_spec e.clk e.pc h.clk_mod _ _ _,
     memoryAccess_spec h.clk_mod h.clk_lt h.prevTsMem_lt,
@@ -111,25 +111,25 @@ theorem proverAssumptions_of_event {e : MemoryEvent} (h : e.WellFormedStore) (ha
   -- the four read-modify-write gates: the selected limb is `rs2`'s low limb, the other three stay
   · simp only [MemoryEvent.toStoreHalfInputs_store_value, MemoryEvent.toStoreHalfInputs_prev_value,
       MemoryEvent.toStoreHalfInputs_op_a_value, MemoryEvent.toStoreHalfInputs_offset_bit_zero,
-      MemoryEvent.toStoreHalfInputs_offset_bit_one, wordOfNat_zero]
+      MemoryEvent.toStoreHalfInputs_offset_bit_one, Word.ofNat_limb0]
     rcases hcases with ⟨h0, h1, -, hs, -, -, -⟩ | ⟨h0, h1, -, hs, -, -, -⟩
       | ⟨h0, h1, -, hs, -, -, -⟩ | ⟨h0, h1, -, hs, -, -, -⟩ <;>
       rw [h0, h1] <;> linear_combination hs
   · simp only [MemoryEvent.toStoreHalfInputs_store_value, MemoryEvent.toStoreHalfInputs_prev_value,
       MemoryEvent.toStoreHalfInputs_op_a_value, MemoryEvent.toStoreHalfInputs_offset_bit_zero,
-      MemoryEvent.toStoreHalfInputs_offset_bit_one, wordOfNat_zero, wordOfNat_one]
+      MemoryEvent.toStoreHalfInputs_offset_bit_one, Word.ofNat_limb0, Word.ofNat_limb1]
     rcases hcases with ⟨h0, h1, -, -, hs, -, -⟩ | ⟨h0, h1, -, -, hs, -, -⟩
       | ⟨h0, h1, -, -, hs, -, -⟩ | ⟨h0, h1, -, -, hs, -, -⟩ <;>
       rw [h0, h1] <;> linear_combination hs
   · simp only [MemoryEvent.toStoreHalfInputs_store_value, MemoryEvent.toStoreHalfInputs_prev_value,
       MemoryEvent.toStoreHalfInputs_op_a_value, MemoryEvent.toStoreHalfInputs_offset_bit_zero,
-      MemoryEvent.toStoreHalfInputs_offset_bit_one, wordOfNat_zero, wordOfNat_two]
+      MemoryEvent.toStoreHalfInputs_offset_bit_one, Word.ofNat_limb0, Word.ofNat_limb2]
     rcases hcases with ⟨h0, h1, -, -, -, hs, -⟩ | ⟨h0, h1, -, -, -, hs, -⟩
       | ⟨h0, h1, -, -, -, hs, -⟩ | ⟨h0, h1, -, -, -, hs, -⟩ <;>
       rw [h0, h1] <;> linear_combination hs
   · simp only [MemoryEvent.toStoreHalfInputs_store_value, MemoryEvent.toStoreHalfInputs_prev_value,
       MemoryEvent.toStoreHalfInputs_op_a_value, MemoryEvent.toStoreHalfInputs_offset_bit_zero,
-      MemoryEvent.toStoreHalfInputs_offset_bit_one, wordOfNat_zero, wordOfNat_three]
+      MemoryEvent.toStoreHalfInputs_offset_bit_one, Word.ofNat_limb0, Word.ofNat_limb3]
     rcases hcases with ⟨h0, h1, -, -, -, -, hs⟩ | ⟨h0, h1, -, -, -, -, hs⟩
       | ⟨h0, h1, -, -, -, -, hs⟩ | ⟨h0, h1, -, -, -, -, hs⟩ <;>
       rw [h0, h1] <;> linear_combination hs

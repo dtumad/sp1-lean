@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.CoreTables
-import SP1Clean.Soundness.MemoryFrontier
+module
+
+public import SP1Clean.Soundness.CoreTables
+public import SP1Clean.Soundness.MemoryFrontier
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Shared Memory balance rules for the native core
 
@@ -9,6 +13,10 @@ record permutation and per-location optional-frontier equation. No execution or 
 premise enters these algebraic rules.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
@@ -16,7 +24,7 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Every physical Memory interaction is disabled or has unit multiplicity. -/
-def MemoryBinary (component : Component (ZMod p)) : Prop :=
+@[expose] def MemoryBinary (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
     ∀ interaction ∈ component.operations.interactionValuesWith memoryChannel.toRaw
       (Environment.fromArray physical data),

@@ -136,7 +136,8 @@ def opensRecord (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP
     lanes.all fun lane => (v.is_first_execution_shard != 1 || start lane == 0) &&
       opensLane layout v lane (start lane) (rows lane)
 
-private def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
+/-- Update each lane with the last address in its own batch. -/
+def advance (start : Lane → Nat) (rows : Rows) (lane : Lane) := after (start lane) (rows lane)
 
 /-- Check a sequence of physical event batches with independently chosen shard cuts. -/
 @[expose] def scan (layout : SP1PublicValuesLayout) (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4)
@@ -198,7 +199,7 @@ theorem scan_terminal {layout : SP1PublicValuesLayout} {config : SP1UntrustedCon
 
 /-- Fill exactly the fields owned by the global tables, the proof nonce and the key
 configuration. The caller chooses the allocation of real events to records. -/
-def write (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat)
+@[expose] def write (config : SP1UntrustedConfig SP1Field) (nonce : Vector SP1Field 4) (start : Lane → Nat)
     (r : Rows) (v : SP1PublicValues SP1Field) : SP1PublicValues SP1Field :=
   let endKey := advance start r
   {v with previous_init_addr := Lane.init.encode (start .init), last_init_addr := Lane.init.encode (endKey .init)

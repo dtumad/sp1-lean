@@ -1,6 +1,9 @@
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Proofs.Completeness.WriteQuietByteCost
-import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
+public import SP1Clean.Proofs.Completeness.WriteQuietProbeBatch
+import SP1Clean.Export.FixedRamCapacity
 
 /-! # Paid physical ledgers for the untouched words of a native WRITE
 
@@ -8,10 +11,13 @@ The endpoint byte budget bounds the padded word source. Actual packet reads boun
 the opening table and its word-probe clients. The counts include all physical padding.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteQuietCapacity
 
 open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WriteProbe WriteProbe.QuietOpening
-private abbrev F := ZMod SP1Prime
 
 /-- The same endpoint support that pays for byte runs also pays for the fixed aligned-word
 source, even when several nonzero bytes fall in one word. -/
@@ -38,7 +44,7 @@ theorem compiled_private_fit {ctx : InstalledAssembly.Context} {events : List Ex
     (routed : routeMixedRows? (policy SP1Prime ctx.image) ctx.image.program AccessFrontier.initial ctx.source.realize events = some mixed)
     {packets : List WriteObservations.Packet}
     (collected : WriteObservations.packets? (policy SP1Prime ctx.image) ctx.image.program ctx.source.realize events = some packets)
-    (data : ProverData F) (hint : ProverHint F) :
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field) :
     let stream := MixedMemoryHistory.stream ctx.image ctx.source events mixed
     let batch := WriteBuffer.packetRows (p := SP1Prime) events packets
     let terminals := SparseBoundary.terminals ctx.source.sail.memorySnapshot stream (SparseBoundary.registerRequests (!batch.isEmpty)) data hint
@@ -50,7 +56,7 @@ theorem compiled_private_fit {ctx : InstalledAssembly.Context} {events : List Ex
       let t := QuietOpening.table ctx.source.sail.memory rows data hs
       let reads := t.interactionsWith src.channel.toRaw
       ∃ ids, src.readers? reads = some ids ∧
-        let fixed := src.buildMembership (WordIntervalReads.index_bound ctx.source.sail.memory _) (fun i => ((ReaderCounts.counts ids)[i] : F)) data
+        let fixed := src.buildMembership (WordIntervalReads.index_bound ctx.source.sail.memory _) (fun i => ((ReaderCounts.counts ids)[i] : SP1Field)) data
         let sourceTraffic := fixed.interactionsWith src.channel.toRaw ++ reads
         let versionTraffic := t.interactionsWith versionChannel.toRaw ++ (WriteProbe.table queries data hq).interactionsWith versionChannel.toRaw
         fixed.Constraints ∧ fixed.Guarantees ∧ sourceTraffic.length < SP1Prime ∧ LogUpBalanced sourceTraffic ∧

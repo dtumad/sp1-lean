@@ -1,4 +1,6 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationEndpoint
 import SP1Clean.Soundness.HostFinalMemoryLookups
 
 /-! # Observation witnesses at the complete inventory's canonical data
@@ -8,6 +10,10 @@ receipt and observation-state channels. Each channel's guarantee depends on the 
 weight. Installing the data derived from every component therefore preserves the observation
 constraints, channel guarantees and literal ledgers.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.TraceGen
 open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation

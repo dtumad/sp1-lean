@@ -1,5 +1,7 @@
-import SP1Clean.Export.NativeQueueSynchronization
-import SP1Clean.Soundness.HostHintReadExecutionPath
+module
+
+public import SP1Clean.Export.NativeQueueSynchronization
+public import SP1Clean.Soundness.HostHintReadExecutionPath
 
 /-! # Reconstructing a mixed Sail/host execution from the raw native witness
 
@@ -9,11 +11,14 @@ guest words. The outgoing PC, clock, live Memory frontier, and remaining hints a
 separately from equality of the complete outgoing snapshot.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteObservationAssembly
 open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding
   HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
 
-private abbrev F := ZMod SP1Prime
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views
   HostLocalCore.tables LocalCore.tables
@@ -73,7 +78,7 @@ structure NativeRealizedExecution (w : EnsembleWitness (native image source targ
 /-- Synchronizing the CPU and queue at their physical cuts yields the mixed execution
 for any authenticated interpretation of the observed WRITE inputs on these same paths. -/
 theorem SailWrites.realized_execution {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)}
-    {ds : List (Dispatch F)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
+    {ds : List (Dispatch SP1Field)} {paths : MemoryPaths} {position : Fin ds.length → Fin c.ordered.length}
     (writes : SailWrites w valid c ds paths position)
     (checked : w.Constraints) (fit : w.InteractionsFit .logUp) (raw : ExternalSourcesOpen w)
     {store : Store} (stored : PersistentQueue w store) (tape : ObservedWriteTape w store ds)
@@ -98,7 +103,7 @@ unique immutable queue store. All positions, paths, image validity and the final
 theorem native_realized_execution (w : EnsembleWitness (native image source target)) (checked : w.Constraints)
     (fit : w.InteractionsFit .logUp) (raw : DeclarationsOpen w) :
     ∃! store, PersistentQueue w store ∧ ∃ (valid : image.Valid) (c : GroundingCarrier (cpuBoundary w))
-      (ds : List (Dispatch F)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length) (final : ExecutionState),
+      (ds : List (Dispatch SP1Field)) (paths : MemoryPaths) (position : Fin ds.length → Fin c.ordered.length) (final : ExecutionState),
       NativeRealizedExecution w valid c paths final ∧ ObservedWriteTape w store ds ∧ RealizedMemoryReplay w paths ∧
       SailWrites w valid c ds paths position ∧
       let streams := WriteStreams.fromEndpoints source.host target.host

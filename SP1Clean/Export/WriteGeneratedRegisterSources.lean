@@ -1,6 +1,9 @@
-import SP1Clean.Export.WriteGeneratedHostSources
-import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
+module
+
+public import SP1Clean.Export.WriteGeneratedHostSources
+public import SP1Clean.Proofs.Completeness.OrdinaryRegisterLedger
 import SP1Clean.Soundness.WriteRegisterPredecessors
+import SP1Clean.Export.WriteSourceGrounding
 
 /-! # Original register receipts from compiled ordinary instructions
 
@@ -9,16 +12,17 @@ A genuine scheduled register access recovers its pre-refresh timestamp from SP1'
 timestamp columns, including register aliases at different offsets of the same instruction.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.WriteSourceRegistry
 
 open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory Semantics TraceGen.OrdinaryMemory
 
-private abbrev F := ZMod SP1Prime
-private abbrev installed := ProtectedOrdinaryReceipt.component (p := SP1Prime)
-
 private theorem event_registerRows (id : InstructionChipId) (e : id.Event) (valid : id.Valid e)
-    (v : Trace.RowView F) (state : v.state = cpuStateCols (RoutedEvent.mk id e).clock (RoutedEvent.mk id e).pc)
+    (v : Trace.RowView SP1Field) (state : v.state = cpuStateCols (RoutedEvent.mk id e).clock (RoutedEvent.mk id e).pc)
     (adapter : v.adapter = GeneratedInstructionView.eventAdapter id e) (r : MemRecordEntry)
     (used : r ∈ (RoutedEvent.mk id e).predecessors) (small : r.addr < 32) :
     ∃ offset ≤ 4, packedRegister (RoutedEvent.mk id e).clock offset r ∈ OrdinarySources.registerPriors v := by
@@ -35,21 +39,21 @@ private theorem event_registerRows (id : InstructionChipId) (e : id.Event) (vali
     omega
   · exact reg
 
-private theorem generated_clock (view : Trace.RowView F) (base pc : ℕ) (state : view.state = cpuStateCols base pc) :
+private theorem generated_clock (view : Trace.RowView SP1Field) (base pc : ℕ) (state : view.state = cpuStateCols base pc) :
     let incoming := statePullOfView view
-    (incoming.clk_high, incoming.clk_low) = (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) := by
+    (incoming.clk_high, incoming.clk_low) = (((base / 2 ^ 24 : ℕ) : SP1Field), ((base % 2 ^ 24 : ℕ) : SP1Field)) := by
   dsimp only [statePullOfView, stateAccess]
   rw [state, cpuStateCols_clk_high, cpuStateCols_clk_0_16, cpuStateCols_clk_16_24, Nat.shiftRight_eq_div_pow, Nat.shiftRight_eq_div_pow]
   congr 1
-  exact (by exact_mod_cast congrArg (Nat.cast (R := F)) (show base % 2 ^ 16 + base / 2 ^ 16 % 256 * 65536 = base % 2 ^ 24 by omega))
+  exact (by exact_mod_cast congrArg (Nat.cast (R := SP1Field)) (show base % 2 ^ 16 + base / 2 ^ 16 % 256 * 65536 = base % 2 ^ 24 by omega))
 
 /-- A genuine Memory predecessor of a built ordinary instruction publishes a private receipt
 at the canonical clock carried by the original executor event. -/
-theorem ordinary_receipt_at_event (id : InstructionChipId) (e : id.Event) (data : ProverData F) (cells : Array F)
-    (decoded : (installed id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id e)
-    {prior : MemoryMsg F} (consumed : prior ∈ (⟨supportedChipFor id, cells⟩ : DecodedInstructionRow SP1Prime).consumedMemoryMessages data) :
+theorem ordinary_receipt_at_event (id : InstructionChipId) (e : id.Event) (data : ProverData SP1Field) (cells : Array SP1Field)
+    (decoded : (installedInstruction id).rowInput (Environment.fromArray cells data) = InstalledInstructionTables.activeInput id e)
+    {prior : MemoryMsg SP1Field} (consumed : prior ∈ (⟨supportedChipFor id, cells⟩ : DecodedInstructionRow SP1Prime).consumedMemoryMessages data) :
     let base := (RoutedEvent.mk id e).clock
-    (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) prior) ∈
+    (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : SP1Field), ((base % 2 ^ 24 : ℕ) : SP1Field)) prior) ∈
       rowRecords (.ordinary id) (Environment.fromArray cells data) := by
   have clock := generated_clock _ _ _ (GeneratedInstructionView.of_cells id e data cells decoded).1
   have receipt := ordinary_row_predecessor id data cells consumed
@@ -62,15 +66,15 @@ private theorem generated_register_entry (id : InstructionChipId) (events : List
     {e : id.Event} (used : e ∈ events) (valid : id.Valid e) {r : MemRecordEntry}
     (entry : r ∈ (RoutedEvent.mk id e).predecessors) (small : r.addr < 32)
     (window : r.clk / 2 ^ 24 = (RoutedEvent.mk id e).clock / 2 ^ 24) (phase : activeClockPhase (RoutedEvent.mk id e).clock)
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     let base := (RoutedEvent.mk id e).clock
     ∃ cells ∈ (InstalledInstructionTables.table id events data hint fit).table,
-      (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : F), ((base % 2 ^ 24 : ℕ) : F)) r.toMemoryMsg) ∈
+      (1, AccessSupply.atClock (((base / 2 ^ 24 : ℕ) : SP1Field), ((base % 2 ^ 24 : ℕ) : SP1Field)) r.toMemoryMsg) ∈
         rowRecords (.ordinary id) (Environment.fromArray cells evaluation) := by
   intro base
   let original := InstalledInstructionTables.table id events data hint fit
   let input := InstalledInstructionTables.activeInput id e
-  let c := installed id
+  let c := installedInstruction id
   let cells := c.buildRow input original.data hint
   have inTable : cells ∈ original.table := by
     apply List.mem_map_of_mem (f := fun x => c.buildRow x original.data hint)
@@ -95,7 +99,7 @@ theorem generated_ordinary_register {program : GuestProgram} {located : LocatedT
     (made : compileInstructionEvent? view frontier base = some result) (phase : activeClockPhase base)
     {touch : StampedTouch} (used : touch ∈ result.stamped) {index : BitVec 5} (reg : touch.touch.loc = .reg index)
     (events : List result.routed.id.Event) (bucket : result.routed.event ∈ events) (valid : result.routed.id.Valid result.routed.event)
-    (data evaluation : ProverData F) (hint : ProverHint F) (fit) :
+    (data evaluation : ProverData SP1Field) (hint : ProverHint SP1Field) (fit) :
     ∃ cells ∈ (InstalledInstructionTables.table result.routed.id events data hint fit).table,
       (1, compiledReadback base (.ofStamped base touch)) ∈ rowRecords (.ordinary result.routed.id) (Environment.fromArray cells evaluation) := by
   have scheduled := compileInstructionEvent?_schedule made

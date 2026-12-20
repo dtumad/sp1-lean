@@ -1,8 +1,11 @@
+module
+
 import SP1Clean.Soundness.HostObservedHistory
-import SP1Clean.Soundness.HostObservedProducers
+public import SP1Clean.Soundness.HostObservedProducers
 import SP1Clean.Soundness.HostObservedRetirement
-import SP1Clean.Soundness.OrdinaryObservationProjection
-import SP1Clean.FormalModel.ShardDynamic
+public import SP1Clean.Soundness.OrdinaryObservationProjection
+public import SP1Clean.FormalModel.ShardDynamic
+import SP1Clean.Soundness.HostObservedConsumer
 
 /-! # The complete Sail bookkeeping of the physically grounded trace
 
@@ -10,6 +13,10 @@ A chronological CPU walk and the actual observation tape have identical ordinary
 Their common order identifies the last ordinary successor, even if host calls follow it.
 Together with the terminal counter this binds all five dynamic target fields.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostObserved
 
@@ -55,7 +62,7 @@ attribute [local irreducible] ensemble HostFinalMemory.ensemble HostLocalCore.lo
 /-- The complete accepted observation ledger binds all five dynamic registers to the same
 physical State walk whose labels form the replayed Sail/host tape. -/
 theorem dynamicMatch_of_channels (witness : EnsembleWitness (ensemble image source target final))
-    (checked : witness.Constraints) (ordering : LocalCore.OrderingChannels (HostFinalMemory.coreWitness (baseWitness witness)))
+    (checked : witness.Constraints) (ordering : LocalCore.OrderingChannels (coreWitness witness))
     (sail : SailBoundary.Spec source target witness.publicInput)
     (bytes : ((observationSlot 0).table witness).ChannelGuarantees byteChannel.toRaw)
     (receipts : witness.BalancedChannel InstructionReceipt.channel.toRaw)

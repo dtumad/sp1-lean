@@ -1,7 +1,9 @@
-import SP1Clean.Export.InstalledExecutionResources
-import SP1Clean.Export.InstalledFixedPreset
+module
+
+public import SP1Clean.Export.InstalledExecutionResources
+public import SP1Clean.Export.InstalledFixedPreset
 import SP1Clean.Semantics.Resources.BoundaryGrowth
-import SP1Clean.Soundness.Shard.Contract
+public import SP1Clean.Soundness.Shard.Contract
 
 /-! # Complete release executions recovered with a public boundary-payload budget
 
@@ -10,10 +12,12 @@ profile. Each ordinary retirement consumes eight ticks and can add at most eight
 The fixed-provider preset reserves enough room for their total in the native semantic ceiling.
 -/
 
+public section
+
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics Machine FormalModel.Shard
 
-variable {context : Context} {header : SP1PublicIO Fp} {events : List ExecutionEvent}
+variable {context : Context} {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
 
 /-- At each cut of the accepted tape, the actual reached state and the peak of the whole prefix
 fit the incoming payload plus eight bytes per ordinary instruction in that prefix. -/

@@ -1,4 +1,6 @@
-import SP1Clean.Export.BootProviderCapacity
+module
+
+public import SP1Clean.Export.BootProviderCapacity
 
 /-! # Final-memory demand at a public word capacity
 
@@ -8,18 +10,21 @@ capacity fixes the expression list. The native occurrence bound charges the occu
 words and every physical producer, including disabled rows.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.BootChangePorts
 open Air.Flat Circuit Semantics FinalMemoryChange FormalModel
-private abbrev Fp := ZMod SP1Prime
 
 variable {n : Nat}
 
 /-- One symbolic pull per word, wired directly to the provider opening. -/
-def ports (words : Var (Opening n) Fp) : List (AbstractInteraction Fp) :=
+@[expose] def ports (words : Var (Opening n) SP1Field) : List (AbstractInteraction SP1Field) :=
   words.toList.map fun e => (channel.pulledIf e.1.1 e.1.2).toRaw
 
 /-- The port list and its channel widths are fixed before evaluating any cells. -/
-theorem layout (words : Var (Opening n) Fp) :
+theorem layout (words : Var (Opening n) SP1Field) :
     (ports words).length = n ∧ ∀ i ∈ ports words, i.channel = channel.toRaw := by
   refine ⟨by simp [ports], ?_⟩
   intro i mem
@@ -27,10 +32,10 @@ theorem layout (words : Var (Opening n) Fp) :
   rfl
 
 /-- Count occupied demand sites as naturals, without field arithmetic. -/
-def count (words : Opening n Fp) : Nat := words.toList.countP (·.1.1 == 1)
+@[expose] def count (words : Opening n SP1Field) : Nat := words.toList.countP (·.1.1 == 1)
 
 /-- Evaluating the symbolic list reads the same keys and flags as the two providers. -/
-theorem eval_ports (words : Var (Opening n) Fp) (env : Environment Fp) :
+theorem eval_ports (words : Var (Opening n) SP1Field) (env : Environment SP1Field) :
     (ports words).map (AbstractInteraction.eval env) =
       (eval env words).toList.map (fun e => channel.pulledIfValue e.1.1 e.1.2) := by
   rw [eval_vector (α := Entry), Vector.toList_map]
@@ -68,14 +73,14 @@ private theorem encoded (slots : List (Option (MemLoc × BitVec 64))) :
 
 /-- Both observations of the native verifier's ledger are preserved separately.
 The native demand is evaluated at its own environment. -/
-def Matches (s t : MemorySnapshot) (words : Var (Opening n) Fp) (env : Environment Fp) : Prop :=
-  ∀ native : Environment Fp,
+@[expose] def Matches (s t : MemorySnapshot) (words : Var (Opening n) SP1Field) (env : Environment SP1Field) : Prop :=
+  ∀ native : Environment SP1Field,
     let demand := (FinalMemoryChangeBoundary.closed (p := SP1Prime) s t).operations.interactionValuesWith
       channel.toRaw native
     count (eval env words) = demand.length ∧ ∀ msg,
       balanceOf ((ports words).map (AbstractInteraction.eval env)) msg = balanceOf demand msg
 
-private theorem matches_of_keys {s t : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
+private theorem matches_of_keys {s t : MemorySnapshot} {words : Var (Opening n) SP1Field} {env : Environment SP1Field}
     {slots : Vector (Option (MemLoc × BitVec 64)) n}
     (bound : eval env words = slots.map encodeSlot)
     (keys : ((slots.toList.filterMap id).map Prod.fst).Perm (s.changes t)) :
@@ -90,7 +95,7 @@ private theorem matches_of_keys {s t : MemorySnapshot} {words : Var (Opening n) 
   exact ⟨facts.1.trans perm.length_eq, fun msg => (facts.2 msg).trans (balanceOf_perm perm)⟩
 
 /-- Any minimal opening determines its own target. Its words may appear in any order. -/
-theorem matches_of_minimal {s : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
+theorem matches_of_minimal {s : MemorySnapshot} {words : Var (Opening n) SP1Field} {env : Environment SP1Field}
     {slots : Vector (Option (MemLoc × BitVec 64)) n}
     (bound : eval env words = slots.map encodeSlot)
     (minimal : s.minimalPatch (slots.toList.filterMap id) = true) :
@@ -99,7 +104,7 @@ theorem matches_of_minimal {s : MemorySnapshot} {words : Var (Opening n) Fp} {en
 
 /-- Canonical packing preserves the original target even when its sparse byte history
 differs from the reconstructed one. -/
-theorem matches_of_opened {s t : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
+theorem matches_of_opened {s t : MemorySnapshot} {words : Var (Opening n) SP1Field} {env : Environment SP1Field}
     {slots : Vector (Option (MemLoc × BitVec 64)) n}
     (opened : s.openPatch? t n = some slots) (bound : eval env words = slots.map encodeSlot) :
     Matches s t words env := by
@@ -108,8 +113,8 @@ theorem matches_of_opened {s t : MemorySnapshot} {words : Var (Opening n) Fp} {e
 
 /-- The identical count bound and signed balance apply after adjoining arbitrary
 physical producers. Zero-weight and repeated producer rows retain their positions. -/
-theorem Matches.ledger_iff {s t : MemorySnapshot} {words : Var (Opening n) Fp} {env : Environment Fp}
-    (h : Matches s t words env) (native : Environment Fp) (producers : List (Interaction Fp)) :
+theorem Matches.ledger_iff {s t : MemorySnapshot} {words : Var (Opening n) SP1Field} {env : Environment SP1Field}
+    (h : Matches s t words env) (native : Environment SP1Field) (producers : List (Interaction SP1Field)) :
     let demand := (FinalMemoryChangeBoundary.closed (p := SP1Prime) s t).operations.interactionValuesWith
       channel.toRaw native
     (count (eval env words) + producers.length < SP1Prime ∧
@@ -130,8 +135,7 @@ theorem slots_of_populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k 
   obtain ⟨slots, opened⟩ := Option.isSome_iff_exists.mp patched
   refine ⟨slots, opened, ?_⟩
   change bank.ram.1.1 = _
-  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate,
-    PrivateRamBatch.populate, PrivateRamInterval.populateInventory] using
+  simpa [BootProviders.populate?, fits, opened, room, PrivateRamPublications.populate_slots] using
     congrArg (Option.map (fun x : BootProviders.Bank c r => x.ram.1.1)) made.symm
 
 /-- The existing provider encoder fixes the word cells before any native or arithmetic
@@ -139,7 +143,7 @@ acceptance test. Neither a table verdict nor a well-formed witness is required h
 theorem populated {c : BootClaim} {r : BootProviders.RamCapacity} {b k : Nat}
     {h : BootExecution.HintOpening n b k} {bank : BootProviders.Bank c r}
     (made : BootProviders.populate? c r h = some bank)
-    (words : Var (Opening r.words) Fp) (env : Environment Fp)
+    (words : Var (Opening r.words) SP1Field) (env : Environment SP1Field)
     (read : eval env words = (BootProviders.input c r h bank).ram.1.1.1) :
     Matches c.image.memorySnapshot (h.endpoint.snapshot c).sail.memorySnapshot words env := by
   obtain ⟨_, opened, bound⟩ := slots_of_populated made

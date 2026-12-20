@@ -1,6 +1,10 @@
-import SP1Clean.Export.SpatialHostResourceCompleteness
-import SP1Clean.Export.SpatialAllocationSeal
-import SP1Clean.Proofs.Completeness.HintAllocationSeal
+module
+
+public import SP1Clean.Export.SpatialHostResourceCompleteness
+public import SP1Clean.Export.SpatialAllocationSeal
+public import SP1Clean.Proofs.Completeness.HintAllocationSeal
+import SP1Clean.Proofs.Completeness.HintQueueSnapshot
+import ToClean.Air.TableEvaluation
 
 /-! # Fund the public allocation ceiling on the canonical mixed witness
 
@@ -10,9 +14,12 @@ the concrete Byte and Program occurrence ceilings, and the canonical header carr
 from the same witness by exact ordered ledger equality.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
 open Circuit Air.Flat Semantics FormalModel.Shard Machine Soundness TraceGen WriteObservationAssembly HostHintSnapshot
-private abbrev F := ZMod SP1Prime
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
@@ -32,12 +39,12 @@ private theorem generated_frontier {events : List ExecutionEvent}
   exact (CumulativeBudget.terminal_iff _ _ width).mpr (size.trans_le (Nat.add_le_add_left (execution.1.1.2.2.1 .allocatedHints) _))
 
 /-- Widen the existing outgoing queue seal at the retained private cursor. -/
-def sealWitness (prior : EnsembleWitness (assembly ctx)) (state : HostHintQueue.State F) : EnsembleWitness (withAllocationLimit ctx) :=
-  let wide := Seal.Allocations.tableFor ctx.target.host.io.hints (allocationLimit ctx) state (.empty F)
+@[expose] def sealWitness (prior : EnsembleWitness (assembly ctx)) (state : HostHintQueue.State SP1Field) : EnsembleWitness (withAllocationLimit ctx) :=
+  let wide := Seal.Allocations.tableFor ctx.target.host.io.hints (allocationLimit ctx) state (.empty SP1Field)
   (sealSlot ctx).installTable (after := allocationSeal ctx) rfl (seal_channels ctx) prior wide rfl
 
 /-- Compile the allocation-bound ensemble using the actual sparse pass's private queue state. -/
-def allocationWitness? {events : List ExecutionEvent}
+@[expose] def allocationWitness? {events : List ExecutionEvent}
     (execution : ReleaseStatementExecution ctx.limits SP1Prime ctx.commitments ctx.image ctx.source ctx.target events)
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) : Option (EnsembleWitness (withAllocationLimit ctx)) :=
   (resourceWitness? ctx execution preset).map fun prior =>
@@ -63,10 +70,10 @@ theorem allocation_compiled_witness {events : List ExecutionEvent}
     (preset : ctx.limits.LE InstalledAssembly.fixedProviderPreset) :
     let run := execution.1.1.mono (InstalledAssembly.nativeBounds preset)
     ∃ w : EnsembleWitness (withAllocationLimit ctx), CompilerFunding ctx w ∧ allocationWitness? ctx execution preset = some w ∧
-      AllocatorOrigin run (.empty F) ((w.tables.map Table.table)[114]?) := by
+      AllocatorOrigin run (.empty SP1Field) ((w.tables.map Table.table)[114]?) := by
   intro run
   let state := outgoingState (ctx := ctx) run
-  let data := ProverData.empty F
+  let data := ProverData.empty SP1Field
   let hints := ctx.target.host.io.hints
   obtain ⟨prior,made,funded,origin,nodes⟩ := compiled_sealed_witness ctx execution preset
   let rawSeal := Seal.tableFor hints state data
@@ -77,7 +84,7 @@ theorem allocation_compiled_witness {events : List ExecutionEvent}
     rw [(sealSlot ctx).rows_lookup prior] at origin
     exact Option.some.inj origin
   let full : EnsembleWitness (withAllocationLimit ctx) := (sealSlot ctx).installTable (after := allocationSeal ctx) rfl (seal_channels ctx) prior wide rfl
-  have ledger (ch : RawChannel F) : full.interactionsWith ch = prior.interactionsWith ch := by
+  have ledger (ch : RawChannel SP1Field) : full.interactionsWith ch = prior.interactionsWith ch := by
     apply (sealSlot ctx).installTable_ledger (after := allocationSeal ctx) rfl (seal_channels ctx)
     have old := Table.interactionsWith_eq_of_rows ((sealSlot ctx).table prior) rawSeal ch cells (by rw [(sealSlot ctx).table_component]; rfl)
     exact (Seal.Allocations.tableFor_ledger hints (allocationLimit ctx) state data ch).trans old.symm

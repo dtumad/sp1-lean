@@ -1,5 +1,6 @@
 module
 
+import SP1Clean.Semantics.ISA.Decode
 import ToClean.Gadgets.Equality
 import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
@@ -16,6 +17,8 @@ committed result is `RV64.lui imm` / `RV64.auipc imm pc`). The Sail `sign_extend
 definitionally `RV64.lui imm`. The 20-bit immediate `imm` is the column-derived `UTypeChip.immOf`. -/
 
 public section
+
+open Clean
 
 open LeanRV64D
 namespace SP1Clean.UTypeSail
@@ -123,28 +126,12 @@ open SP1Clean SP1Clean.Soundness SP1Clean.Semantics SP1Clean.Trace SP1Clean.Adva
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- **The `immOf` immediate binding.** `immOf`'s limb extraction (`op_b_imm[0]/4096 + op_b_imm[1]·16`)
-recovers the decoded immediate `imm` exactly when `op_b_imm` is the canonical encoding
-`bitVecToWord ((imm.signExtend 64) <<< 12)` (which `decodesUType` supplies). Axiom-clean (`omega`, no
-`bv_decide`) — the low-4/high-16 limb split inverts the `<< 12` shift. This is the fact the chip's
-deliberately-opaque `immOf` finally connects to the Sail decode. -/
+/-- The immediate read by the chip agrees with the decoded U-type operand. -/
 lemma immOf_bind (imm : BitVec 20) (adapter : Circuits.Types.JTypeReader (ZMod p))
-    (h : adapter.op_b_imm = bitVecToWord ((imm.signExtend 64) <<< 12)) :
+    (h : adapter.op_b_imm = Word.ofBitVec64 ((imm.signExtend 64) <<< 12)) :
     UTypeChip.immOf adapter = imm := by
   unfold UTypeChip.immOf; rw [h]
-  simp only [bitVecToWord, Vector.getElem_mk, List.getElem_toArray, List.getElem_cons_zero,
-    List.getElem_cons_succ]
-  have hp : (2:ℕ) ^ 17 < p := Fact.out
-  have hlt : ∀ w : BitVec 16, (w.toNat : ZMod p).val = w.toNat := fun w => by
-    rw [ZMod.val_natCast_of_lt]; exact lt_trans w.isLt (by omega)
-  rw [hlt, hlt]
-  have himm : imm.toNat < 2 ^ 20 := imm.isLt
-  have key : (BitVec.extractLsb' 0 16 (BitVec.signExtend 64 imm <<< 12)).toNat / 4096 +
-      (BitVec.extractLsb' 16 16 (BitVec.signExtend 64 imm <<< 12)).toNat * 16 = imm.toNat := by
-    simp only [BitVec.extractLsb'_toNat, BitVec.toNat_shiftLeft, BitVec.toNat_signExtend,
-      BitVec.toNat_setWidth, Nat.shiftLeft_eq, Nat.shiftRight_eq_div_pow]
-    split <;> omega
-  rw [key]; apply BitVec.eq_of_toNat_eq; rw [BitVec.toNat_ofNat]; omega
+  exact decode_u_immediate (p := p) imm
 
 /-- **U-type's committed bus view** — the chip-agnostic `RowView` (opcode `is_auipc·48 + (1-is_auipc)·49`,
 the `pc+4` straight-line next-pc, the `add_operation` result as `rdWrite`). Standalone so `UTypeChip.advance`
@@ -253,7 +240,7 @@ retained as local bridge helpers, not consumed by the `advance` path). -/
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun inp cols _ _ => cols.state.pc[0].val < 2 ^ 16 ∧
     (inp.is_auipc = 0 ∨ inp.is_auipc = 1)
-  advance := some (PLift.up advance)
+  advance := advance
 
 /-! ## Physical row view and the ECALL opcode exclusion -/
 

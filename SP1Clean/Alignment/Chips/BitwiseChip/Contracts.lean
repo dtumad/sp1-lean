@@ -13,6 +13,8 @@ chip-owned selector/routing constraints from the physical circuit.
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open Air.Flat Circuit
@@ -164,11 +166,8 @@ normalizing the full witnessed arithmetic row in every structural theorem statem
 theorem BitwiseChip.physicalView_isReal (env : Environment (ZMod p)) :
     (BitwiseChip.physicalView env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) BitwiseChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset BitwiseChip.Inputs 0) =
-      (BitwiseChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env
-  simpa only [BitwiseChip.physicalView, BitwiseChip.rowView] using
-    congrArg (fun input : BitwiseChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : BitwiseChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset BitwiseChip.Inputs 0 env).symm
 
 /-- Component-level form of Bitwise's physical non-`x0` route. -/
 theorem BitwiseChip.rowViewOpA0_eq_zero_of_constraints (env : Environment (ZMod p))

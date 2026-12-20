@@ -1,7 +1,9 @@
+module
+
 import SP1Clean.Export.FixedRamCapacity
 import SP1Clean.Export.FixedImageCapacity
 import SP1Clean.Export.FixedHintCapacity
-import SP1Clean.Export.InstalledCapacity
+public import SP1Clean.Export.InstalledCapacity
 
 /-! # Preallocated providers of the installed ensemble
 
@@ -9,22 +11,26 @@ The physical inventory determines each provider and its row width. Ordinary rece
 only replaces demand components. The fixed clock terminal emits two interactions on one channel.
 -/
 
+public section
+
+open Clean
+
 namespace SP1Clean.Export.InstalledAssembly
 open Circuit Air.Flat Semantics Soundness Semantics.HintQueue
 
-private def originalTables (ctx : Context) : List (Component Fp) := (HostFinalMemory.Installed ctx.image ctx.source ctx.target (publicCursor ctx)).tables
+private def originalTables (ctx : Context) : List (Component SP1Field) := (HostFinalMemory.Installed ctx.image ctx.source ctx.target (publicCursor ctx)).tables
 private theorem observed (ctx : Context) : (assembly ctx).tables =
    (originalTables ctx).mapIdx HostOrdinaryReceipts.replace ++ [CommitmentDeclaration.source ctx.commitments, HostHintQueueTerminal.component (publicCursor ctx)] := by
   rw [tables_eq]
   simp only [FixedHintAssembly.withoutCommitments, Shard.installed, HostObserved.ensemble, ClosedVerifier.withInteractions, HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble, PublicVerifier.install, HostFinalMemory.Installed, originalTables, publicCursor, Context.withClock]
-private def fixedOld (ctx : Context) : List (Component Fp) :=
+private def fixedOld (ctx : Context) : List (Component SP1Field) :=
  [FixedProgramProvider.Preprocessed.component ctx.image, SnapshotMemoryEnsemble.registerMembership ctx.source.sail.memorySnapshot,
   SnapshotMemoryEnsemble.ramMembership ctx.source.sail.memorySnapshot, WritePermissionProvider.membershipComponent ctx.image,
   HostHintQueue.source ctx.source.host.io.hints, HostHintQueue.sourceWord ctx.source.host.io.hints,
   (FinalRegisterValue.membership ctx.target.sail.memorySnapshot).component (FinalRegisterValue.membership_height_lt_uint64 ctx.target.sail.memorySnapshot),
   (InitialMemoryLookup.membership ctx.target.sail.memory (2^48) "sp1.native.target_memory").component (InitialMemoryLookup.membership_height_lt_uint64 ctx.target.sail.memory "sp1.native.target_memory")]
 /-- Keep precisely the components whose row counts are fixed by the verifier. -/
-def asFixed (c : Component Fp) : Option (Component Fp) := match c.generation with | .preallocated _ => some c | _ => none
+@[expose] def asFixed (c : Component SP1Field) : Option (Component SP1Field) := match c.generation with | .preallocated _ => some c | _ => none
 private theorem original_fixed (ctx : Context) : (originalTables ctx).filterMap asFixed = fixedOld ctx := by
   repeat' first | apply congrArg₂ List.cons | rfl
 private theorem ordinary_original (ctx : Context) (i : Fin 25) (bound : 7 + i.val < (originalTables ctx).length) : asFixed ((originalTables ctx).get ⟨7 + i.val, bound⟩) = none := by
@@ -138,7 +144,7 @@ theorem enter_verify_slot (ctx : Context) :
   rw [protocol_at ctx 65 (by decide) (by decide)]
   refine ⟨rfl, rfl, rfl, ?_⟩
   rw [Component.interactions_eq]
-  change (((Guarded.main (HostNoopChip.activeCircuit true) inferInstance (varFromOffset HostNoopChip.RowInput (F := Fp) 0)).operations
+  change (((Guarded.main (HostNoopChip.activeCircuit true) inferInstance (varFromOffset HostNoopChip.RowInput (F := SP1Field) 0)).operations
     (size HostNoopChip.RowInput)).interactions.map (·.channel.name)) = _
   rw [Guarded.main_interactions]
   change (((HostNoopChip.choiceMain _).operations _).interactions.map _).map _ = _
@@ -146,14 +152,14 @@ theorem enter_verify_slot (ctx : Context) :
   rfl
 
 /-- The ten preallocated components in physical order. -/
-def fixedTables (ctx : Context) : List (Component Fp) := fixedOld ctx ++
+def fixedTables (ctx : Context) : List (Component SP1Field) := fixedOld ctx ++
   [CommitmentDeclaration.source ctx.commitments, HostHintQueueTerminal.component (publicCursor ctx)]
 
 /-- Filtering the actual installed inventory by its Clean generation mode recovers this complete list. -/
 theorem preallocated_tables (ctx : Context) : (assembly ctx).tables.filterMap asFixed = fixedTables ctx := by
   calc
     _ = ((originalTables ctx).mapIdx HostOrdinaryReceipts.replace).filterMap asFixed ++
-      ([CommitmentDeclaration.source ctx.commitments, HostHintQueueTerminal.component (publicCursor ctx)] : List (Component Fp)).filterMap asFixed := by
+      ([CommitmentDeclaration.source ctx.commitments, HostHintQueueTerminal.component (publicCursor ctx)] : List (Component SP1Field)).filterMap asFixed := by
         rw [observed, List.filterMap_append]
     _ = _ := by
         have before := congrArg (List.filterMap id) (reordered ctx)
@@ -162,9 +168,9 @@ theorem preallocated_tables (ctx : Context) : (assembly ctx).tables.filterMap as
         exact congrArg₂ List.append (original_fixed ctx) rfl
 
 /-- Native height of a preallocated row block, or zero for a demand component. -/
-def fixedHeight (c : Component Fp) : ℕ := match c.generation with | .preallocated m => m.height.toNat | _ => 0
+@[expose] def fixedHeight (c : Component SP1Field) : ℕ := match c.generation with | .preallocated m => m.height.toNat | _ => 0
 /-- Literal registered channel names emitted by one physical row, with repetitions. -/
-def rowChannelNames (c : Component Fp) : List String := c.operations.interactions.map (·.channel.name)
+@[expose] def rowChannelNames (c : Component SP1Field) : List String := c.operations.interactions.map (·.channel.name)
 /-- The exact public heights of all ten verifier-fixed tables. -/
 theorem fixed_heights (ctx : Context) : (fixedTables ctx).map fixedHeight =
   [FixedProgramProvider.Preprocessed.height (p := SP1Prime) ctx.image, 32,
@@ -180,7 +186,7 @@ theorem fixed_heights (ctx : Context) : (fixedTables ctx).map fixedHeight =
   · change 2 ^ Nat.clog 2 (CommitmentDeclaration.table (p := SP1Prime) ctx.commitments).length = _
     simp only [CommitmentDeclaration.table, StaticTable.ofRows, CommitmentDeclaration.rows, List.length_append, List.length_ofFn]
     decide
-private theorem range_empty (input : Expression Fp) (offset : ℕ) :
+private theorem range_empty (input : Expression SP1Field) (offset : ℕ) :
     FlatOperation.interactions ((Gadgets.ToBits.rangeCheck 24 (by decide : 2 ^ 24 < SP1Prime)).toSubcircuit offset input).ops.toFlat = [] := by
   classical
   apply List.eq_nil_iff_forall_not_mem.mpr

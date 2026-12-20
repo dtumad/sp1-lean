@@ -19,6 +19,8 @@ Run through `scripts/proof_closure.py`, which supplies `PROOF_CLOSURE_OUT` and o
 `PROOF_CLOSURE_ROOTS` (comma-separated declaration names).
 -/
 
+open Clean
+
 namespace ProofClosureAudit
 
 open Lean

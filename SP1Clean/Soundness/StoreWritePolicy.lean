@@ -1,9 +1,12 @@
-import SP1Clean.Semantics.Memory.InstructionWrite
-import SP1Clean.Soundness.RomWriteProtection
-import SP1Clean.Alignment.Chips.StoreByteChip.Bridge
-import SP1Clean.Alignment.Chips.StoreHalfChip.Bridge
-import SP1Clean.Alignment.Chips.StoreWordChip.Bridge
-import SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge
+module
+
+import SP1Clean.Semantics.ISA.MemoryDecode
+public import SP1Clean.Semantics.Memory.InstructionWrite
+public import SP1Clean.Soundness.RomWriteProtection
+public import SP1Clean.Alignment.Chips.StoreByteChip.Bridge
+public import SP1Clean.Alignment.Chips.StoreHalfChip.Bridge
+public import SP1Clean.Alignment.Chips.StoreWordChip.Bridge
+public import SP1Clean.Alignment.Chips.StoreDoubleChip.Bridge
 
 /-! # Store permissions at the decoded Sail operands
 
@@ -12,6 +15,10 @@ that interval with the independently computed instruction footprint, using the c
 live base-register observation and address arithmetic. No target-memory difference is inspected,
 so a same-value write cannot disappear from the permission obligation.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness
 
@@ -49,14 +56,14 @@ theorem store_permittedAt {image : ProgramImage} {program : GuestProgram}
   obtain ⟨word, offset, rs2, rs1, fetch, decode, _, baseIndex, immediateWord⟩ :=
     decodesStore' width validWidth decoded opcode immediate
   change row.adapter.op_b = #v[(rs1.toNat : ZMod p), 0, 0, 0] at baseIndex
-  change row.adapter.op_c = bitVecToWord (offset.signExtend 64) at immediateWord
+  change row.adapter.op_c = Word.ofBitVec64 (offset.signExtend 64) at immediateWord
   have observed := operands.1 rs1 baseReg (by rw [baseIndex]; rfl)
   refine ⟨_, word, .STORE (offset, .Regidx rs2, .Regidx rs1, width), pc, fetch, decode, ?_⟩
   apply (InstructionWrite.check_store_iff _ _ _ _ _ _ validWidth).mpr
   refine ⟨_, observed, ?_⟩
   have effective : write.addrNat =
       (memoryEffectiveAddress (Word.toBitVec64 row.adapter.op_b_memory.prev_value) offset).toNat := by
-    rw [address, immediateWord, toBitVec64_bitVecToWord]
+    rw [address, immediateWord, Word.toBitVec64_ofBitVec64]
     rfl
   intro index bound
   apply permitted write written

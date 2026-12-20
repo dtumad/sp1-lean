@@ -21,12 +21,12 @@ open SyscallCodeGuard (Inputs)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Four-limb register representation of KECCAK_PERMUTE. -/
-@[expose] def encoded : Word (ZMod p) := bitVecToWord Keccak.code
+@[expose] def encoded : Word (ZMod p) := Word.ofBitVec64 Keccak.code
 
 private theorem high_inline {word : Word (ZMod p)}
     (valid : word.isU64 ∧ SyscallKind.Supported word.toBitVec64) : word[1] = 0 := by
   obtain ⟨k, _, rfl⟩ := List.mem_map.mp ((SyscallKind.mem_encoded_iff word).mpr valid)
-  cases k <;> simp [SyscallKind.encode, SyscallKind.code, bitVecToWord]
+  cases k <;> simp [SyscallKind.encode, SyscallKind.code, Word.ofBitVec64_eq_limbs]
 
 omit [Fact (2 ^ 17 < p)] in
 private theorem high_keccak : (encoded (p := p))[1] = 1 := by

@@ -1,7 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
 import SP1Clean.Alignment.Chips.LoadDoubleChip.Contracts
 
 /-! # LoadDouble instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -21,16 +27,16 @@ section
 variable [Fact (2 ^ 25 < p)]
 
 /-- The LoadDouble descriptor in the supported Core registry. -/
-def loadDoubleChipDescriptor : SupportedChip p :=
+@[expose] def loadDoubleChipDescriptor : SupportedChip p :=
   ⟨.loadDouble, LoadDoubleChip.kind, LoadDoubleChip.circuit, LoadDoubleChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_table :
+private theorem loadDoubleChipDescriptor_table :
     (loadDoubleChipDescriptor (p := p)).table =
       (LoadDoubleChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_rdGuard :
+private theorem loadDoubleChipDescriptor_rdGuard :
     (loadDoubleChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
@@ -110,7 +116,7 @@ theorem loadDoubleView_opA0 (env : Environment (ZMod p)) :
   simp only [LoadDoubleChip.rowView]
   rw [circuitRowInputOf_eq_eval]
   change (Eval.eval env (varFromOffset (F := ZMod p) LoadDoubleChip.Inputs 0)).adapter.op_a_0 = _
-  rw [ProvableStruct.eval_var_eq_eval]
+  rw [ProvableStruct.Clean.eval_var_eq_eval]
   exact Readers.ITypeReader.eval_opA0 env _
 
 omit [Fact (2 ^ 25 < p)] in
@@ -158,7 +164,6 @@ theorem LoadDoubleChip.ramAddressContract :
     simp only [input, offset, addressInput, LoadDoubleChip.circuit,
       LoadDoubleChip.ramAccessView, AddressOperation.alignedValue,
       AddressOperation.circuit, circuit_norm]
-    simp only [FormalCircuitBase.output, circuit_norm]
   · intro env
     simp only [input, addressInput, circuit_norm]
 
@@ -182,7 +187,7 @@ theorem LoadDoubleChip.itypeTimestampContract :
       simp only [input, readerInput, LoadDoubleChip.rowView,
         Circuits.Types.ITypeReader.toAdapterView, circuit_norm]
 
-theorem loadDoubleChip_viewOf_decoded
+private theorem loadDoubleChip_viewOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     (DecodedInstructionRow.toChipRow
       ⟨loadDoubleChipDescriptor (p := p), physical⟩ data).view =
@@ -190,14 +195,14 @@ theorem loadDoubleChip_viewOf_decoded
         (Environment.fromArray physical data) := by
   chipViewOfDecoded loadDouble
 
-theorem loadDoubleChip_ramAccessOf_decoded
+private theorem loadDoubleChip_ramAccessOf_decoded
     (data : ProverData (ZMod p)) (physical : Array (ZMod p)) :
     decodedRamAccess ⟨loadDoubleChipDescriptor (p := p), physical⟩ data =
       circuitRamAccessOf LoadDoubleChip.circuit LoadDoubleChip.generation LoadDoubleChip.ramAccessView
         (Environment.fromArray physical data) := by
   chipRamAccessOfDecoded loadDouble
 
-theorem loadDoubleChip_viewClockBounds_env
+private theorem loadDoubleChip_viewClockBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (guarantees : (LoadDoubleChip.component (p := p)).operations.ChannelGuarantees byteChannel.toRaw
         (Environment.fromArray physical data))
@@ -207,7 +212,7 @@ theorem loadDoubleChip_viewClockBounds_env
       (Environment.fromArray physical data)) := by
   chipViewClockBoundsEnv loadDouble
 
-theorem loadDoubleChip_timestampBounds_env
+private theorem loadDoubleChip_timestampBounds_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -228,7 +233,7 @@ theorem loadDoubleChip_timestampBounds_env
     data physical constraints guarantees real
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChip_isRam_env
+private theorem loadDoubleChip_isRam_env
     (data : ProverData (ZMod p)) (physical : Array (ZMod p))
     (constraints : (LoadDoubleChip.component (p := p)).operations.ConstraintsHold
         (Environment.fromArray physical data))
@@ -239,7 +244,7 @@ theorem loadDoubleChip_isRam_env
         (Environment.fromArray physical data)) := by
   chipIsRamEnv loadDouble (fun input => input.is_real)
 
-theorem loadDoubleChip_viewClockBounds
+private theorem loadDoubleChip_viewClockBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadDoubleChipDescriptor (p := p))
     (guarantees : decoded.chip.table.operations.ChannelGuarantees byteChannel.toRaw
@@ -248,7 +253,7 @@ theorem loadDoubleChip_viewClockBounds
     ViewClockBounds (decoded.toChipRow data).view := by
   chipViewClockBounds loadDouble
 
-theorem loadDoubleChip_timestampBounds
+private theorem loadDoubleChip_timestampBounds
     (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p))
     (hchip : decoded.chip = loadDoubleChipDescriptor (p := p))
     (constraints : decoded.chip.table.operations.ConstraintsHold
@@ -290,7 +295,6 @@ theorem loadDoubleChip_memoryInteractionValues_eq (env : Environment (ZMod p)) :
     rtypeWriteMessage, LoadDoubleChip.rowView, LoadDoubleChip.ramAccessView,
     AddressOperation.alignedValue, Circuits.Types.ITypeReader.toAdapterView,
     LoadDoubleChip.circuit, circuit_norm]
-  simp only [FormalCircuitBase.output, circuit_norm]
 
 /-- Lift LoadDouble's evaluated six-message list to the folded decoded-row boundary. -/
 theorem loadDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionRow p)
@@ -302,7 +306,7 @@ theorem loadDoubleChip_typedMemoryInteractions_eq (decoded : DecodedInstructionR
   chipTypedMemoryInteractions p loadDouble loadMemoryInteractions
 
 /-- LoadDouble instantiates the authenticated normal-load interaction shape. -/
-noncomputable def loadDoubleChip_loadMemoryInteractionShape :
+@[expose] noncomputable def loadDoubleChip_loadMemoryInteractionShape :
     LoadMemoryInteractionShape (loadDoubleChipDescriptor (p := p)) where
   access := decodedRamAccess
   access_eq := by
@@ -321,7 +325,6 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
   subst chip
   cases shapeEq
   constructor
-  · exact rfl
   · exact loadDoubleChip_viewClockBounds
   · exact loadDoubleChip_timestampBounds
   · exact loadDoubleChip_isRam
@@ -345,7 +348,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
     change LoadDoubleChip.Assumptions
       ((LoadDoubleChip.component (p := p)).rowInput env)
       proverData
-    rw [← circuitRowInputOf_eq_component]
+    rw [circuitRowInputOf_eq_component] at assumptions
     exact assumptions
   · exact loadDoubleChipDescriptor_rdGuard
   · intro proverData decoded hchip rowConstraints real
@@ -421,7 +424,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
     have limbBounds := Word.lt_cases_of_isU64 priorBound
     have stateBytes (i : Fin 8) :
         state.mem.get? ((ramCellOfAccess access).baseAddr.toNat + i.val) =
-          some (wordBytes (Word.toBitVec64 access.priorValue))[i] := by
+          some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := by
       have raw := ramPriorByte_of_loadShape loadDoubleChip_loadMemoryInteractionShape
         (DecodedInstructionRow.mk loadDoubleChipDescriptor physical) proverData
         rfl real isRam pulls i
@@ -442,7 +445,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
       rw [circuitRamAccessOf_eq_typed]
       rfl
     have memoryAt (i : Fin 8) (k : ℕ) (indexEq : i.val = k)
-        (byteEq : (wordBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
+        (byteEq : (Word.toBytes (Word.toBitVec64 input.memory_access.prev_value))[i] =
           BitVec.ofNat 8
             (if k = 0 then input.memory_access.prev_value[0].val
              else if k = 1 then input.memory_access.prev_value[0].val >>> 8
@@ -469,7 +472,7 @@ private theorem loadDoubleChip_loadMemoryGroundingData_of_eq
               rw [effectiveAddress, indexEq]
               simp only [addressInput, addressOffset, ZMod.val_zero]
               omega
-        _ = some (wordBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
+        _ = some (Word.toBytes (Word.toBitVec64 access.priorValue))[i] := stateBytes i
         _ = _ := by rw [priorValueEq, byteEq]
     have memoryByte₀Get := memoryAt ⟨0, by omega⟩ 0 rfl
       (by simpa using wordBytes_zero input.memory_access.prev_value priorBound)

@@ -1,9 +1,13 @@
-import SP1Clean.Proofs.Completeness.InstructionEvent
-import SP1Clean.Proofs.Completeness.StateInventory
+module
+
+public import SP1Clean.Proofs.Completeness.InstructionEvent
+public import SP1Clean.Proofs.Completeness.StateInventory
 import SP1Clean.Semantics.Sail.SailInstructionFrame
-import SP1Clean.Semantics.Execution.ReleaseLinks
+public import SP1Clean.Semantics.Execution.ReleaseLinks
 
 /-! # Ordinary compiled State successors and architectural retirement -/
+
+public section
 
 namespace SP1Clean.TraceGen
 

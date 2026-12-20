@@ -1,8 +1,10 @@
-import SP1Clean.Export.SparseOriginalSupervisor
-import SP1Clean.Export.WriteObserverRows
-import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
+module
+
+public import SP1Clean.Export.SparseOriginalSupervisor
+public import SP1Clean.Export.WriteObserverRows
+public import SP1Clean.Proofs.Completeness.HintQueueFundedAllocations
 import SP1Clean.Proofs.Completeness.WriteSlicePlans
-import SP1Clean.Proofs.Completeness.WriteMetadataTable
+public import SP1Clean.Proofs.Completeness.WriteMetadataTable
 
 /-! # Native observer input and effect blocks on the sparse execution
 
@@ -12,28 +14,31 @@ metadata and alignment providers, outgoing HINT walk and both terminal tables al
 retain their original generated arrays.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.TraceGen.SparseTape
 open Circuit Air.Flat Semantics Machine FormalModel.Shard Export WriteEffects WriteEffects.Witness WriteAllocation
-private abbrev F := ZMod SP1Prime
 
 /-- Immutable counts belonging to newly allocated nodes, including reads in the outgoing walk. -/
-def freshReads (source target : ExecutionSnapshot) (groups : List Retirement) (out : SparseQueue.Cursor) :
+@[expose] def freshReads (source target : ExecutionSnapshot) (groups : List Retirement) (out : SparseQueue.Cursor) :
     HintQueueReaders.Demand :=
   (queueDemand target groups out).select (fun ptr => source.host.io.hints.length < ptr)
 
 /-- The actual chronological WRITE inputs after applying their immutable queue reader counts. -/
-def writeEntries (groups : List Retirement) (reads : Readers) : List Entry :=
+@[expose] def writeEntries (groups : List Retirement) (reads : Readers) : List Entry :=
   (groups.map Retirement.host).filterMap (fun h => h.write.map (·.entry reads))
 
 /-- Build the two outgoing HINT tables from the actual final clock, live head and complete immutable store. -/
-def outgoingTables? (target : ExecutionSnapshot) (out : SparseQueue.Cursor) (data : ProverData F) : Option (List (Table F)) :=
+@[expose] def outgoingTables? (target : ExecutionSnapshot) (out : SparseQueue.Cursor) (data : ProverData SP1Field) : Option (List (Table SP1Field)) :=
   let hints := target.host.io.hints
   if fits : HostHintSnapshot.fits hints = true then
     some [HostHintSnapshot.tableFor out.store.1 out.store.2 hints fits data,HostHintSnapshot.Seal.tableFor hints (endQueue out) data]
   else none
 
 /-- Generate the four consecutive WRITE effect tables, including all endpoint metadata counts. -/
-def effectTables? (source target : ExecutionSnapshot) (entries : List Entry) (data : ProverData F) : Option (List (Table F)) := do
+@[expose] def effectTables? (source target : ExecutionSnapshot) (entries : List Entry) (data : ProverData SP1Field) : Option (List (Table SP1Field)) := do
   let requests := (inputs entries).dispatches.map Dispatch.request
   let octets := entries.flatMap Entry.decoderRows
   let dispatches := (inputs entries).dispatches
@@ -72,7 +77,7 @@ theorem writeEntries_packets (groups : List Retirement) (readers : Readers) :
 /-- The sparse cursor builds the genuine outgoing reader and the singleton that seals it. -/
 theorem outgoingTables?_of_cut {ctx : InstalledAssembly.Context} {events : List ExecutionEvent}
     (run : AdmissibleExecution (.native SP1Prime) SP1Prime ctx.image ctx.source ctx.target events)
-    {out : SparseQueue.Cursor × AccessFrontier} (ending : AtCut ctx.image ctx.source events events.length out) (data : ProverData F) :
+    {out : SparseQueue.Cursor × AccessFrontier} (ending : AtCut ctx.image ctx.source events events.length out) (data : ProverData SP1Field) :
     outgoingTables? ctx.target out.1 data = some (WriteObservationAssembly.outgoingTables (ctx := ctx) run data) := by
   have done := ending.1.stored
   rw [List.take_length,HintQueueReaders.finalCursor_done run] at done
@@ -81,7 +86,7 @@ theorem outgoingTables?_of_cut {ctx : InstalledAssembly.Context} {events : List 
 
 /-- The actual published hook queries and physical heights construct exactly the reference effect tables. -/
 theorem effectTables?_of_execution (readers : Readers) {entries : List Entry} (collected : native? image source events readers = some entries)
-    (cap : EffectFits events entries (.fromEndpoints source.host target.host)) (data : ProverData F) :
+    (cap : EffectFits events entries (.fromEndpoints source.host target.host)) (data : ProverData SP1Field) :
     effectTables? source target entries data =
       some (WriteObservationAssembly.effectMiddle cap data (Metadata.table run readers collected data)) := by
   let t := streamTable (p := SP1Prime) source.host target.host

@@ -1,5 +1,7 @@
-import SP1Clean.Proofs.Completeness.WriteAllocationBatch
-import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
+module
+
+public import SP1Clean.Proofs.Completeness.WriteAllocationBatch
+public import SP1Clean.Proofs.Completeness.WriteAllocationWordRows
 
 /-! # Immutable publications from fresh WRITE allocations
 
@@ -7,15 +9,15 @@ Every allocated pointer names the actual stored guest or returned bytes. The nod
 padded physical word retain their bindings across all later persistent store extensions.
 -/
 
+public section
+
 namespace SP1Clean.WriteAllocation
 
 open Semantics HintQueue
 
-private abbrev F := ZMod SP1Prime
-
 /-- The actual generated node and padded word messages name the same immutable allocation. -/
-def Batch.Publishes (batch : Batch) (clock : Nat) (before : Store × Nat) (after : Store) : Prop :=
-  ∀ (readers : NodeRecord F → F) (i : Fin batch.buffers.length),
+@[expose] def Batch.Publishes (batch : Batch) (clock : Nat) (before : Store × Nat) (after : Store) : Prop :=
+  ∀ (readers : NodeRecord SP1Field → SP1Field) (i : Fin batch.buffers.length),
     let bytes := batch.buffers.reverse[i.val]'(by simp)
     ∃ r, (batch.steps clock before.1 before.2 readers)[i.val]? = some r ∧ r.Valid ∧
       r.before = batch.cursorAt clock before.2 before.1.size i ∧

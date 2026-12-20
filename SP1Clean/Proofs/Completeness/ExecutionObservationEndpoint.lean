@@ -1,5 +1,9 @@
-import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
+module
+
+public import SP1Clean.Proofs.Completeness.ExecutionObservationSuccessor
 import SP1Clean.FormalModel.ShardHeader
+import SP1Clean.Math.WordEquality
+import ToClean.Air.MessageFilter
 
 /-! # Constructing the public ordinary-observation endpoint of a mixed execution
 
@@ -7,6 +11,10 @@ The installed terminal consumes the final held observation from the chronologica
 tape. The complete semantic endpoint fixes its mode, its normalized PC, and its wrapping
 retirement counter, including empty and host-only segments.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.TraceGen
 open Circuit Air.Flat Semantics Machine FormalModel.Shard OrdinaryObservation
@@ -46,11 +54,11 @@ private theorem held_counter {image : ProgramImage} {source target : ExecutionSn
   obtain ⟨flag, sum⟩ := Soundness.OrdinaryObservation.counter_of_walk start held (history start rows).1 valid
     (history_walk start rows)
   rw [history_length, count, startFor_enabled_count] at sum
-  have initial : Word.toBitVec64 start.counter = (source.sail.registers.get? Register.minstret).getD 0 := toBitVec64_bitVecToWord _
-  have finalWord : Word.toBitVec64 final.counter = (target.sail.registers.get? Register.minstret).getD 0 := toBitVec64_bitVecToWord _
+  have initial : Word.toBitVec64 start.counter = (source.sail.registers.get? Register.minstret).getD 0 := Word.toBitVec64_ofBitVec64 _
+  have finalWord : Word.toBitVec64 final.counter = (target.sail.registers.get? Register.minstret).getD 0 := Word.toBitVec64_ofBitVec64 _
   have present := Std.ExtDHashMap.get?_eq_some_get (sourceValid.2.1.init Register.minstret)
   change source.sail.registers.get? Register.minstret = some _ at present
-  refine ⟨Word.eq_of_toBitVec64_eq (history_word start rows (isU64_bitVecToWord _) valid) (isU64_bitVecToWord _) ?_, flag⟩
+  refine ⟨Word.eq_of_toBitVec64_eq (history_word start rows (Word.isU64_ofBitVec64 _) valid) (Word.isU64_ofBitVec64 _) ?_, flag⟩
   rw [sum, initial, show Word.toBitVec64 (finalFor (p := p) source.sail target.sail).counter = _ from finalWord,
     dynamic.retired, present]
   rfl

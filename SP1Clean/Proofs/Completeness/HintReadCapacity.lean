@@ -1,14 +1,20 @@
-import SP1Clean.Soundness.HostHintReadCoverage
-import SP1Clean.Semantics.Resources.HintReadDemand
-import SP1Clean.FormalModel.ShardResources
-import ToClean.Air.DemandPadding
-import ToClean.Air.Footprint
+module
+
+public import SP1Clean.Soundness.HostHintReadCoverage
+public import SP1Clean.Semantics.Resources.HintReadDemand
+public import SP1Clean.FormalModel.ShardResources
+public import ToClean.Air.DemandPadding
+public import ToClean.Air.Footprint
 
 /-! # HINT_READ physical channel capacity
 
 The handler and both word consumers contribute their complete physical interaction lists,
 before any cancellation. Demand padding retains those interactions even on inactive word rows.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.TraceGen.HintReadCapacity
 
@@ -98,10 +104,8 @@ theorem targetHeight (state : WitnessGeneration.ComponentState (ZMod p))
     (installed : state.component = HostHintReadCoverage.handler ∨
         ∃ last, state.component = HintReadCoverage.component last) :
     state.targetHeight = WitnessGeneration.demandHeight state.rows.size := by
-  cases state with
-  | mk component multiplicity operations interactions rows messageRows =>
-    rcases installed with eq | ⟨last, eq⟩ <;> change component = _ at eq <;> subst component <;>
-      exact WitnessGeneration.ComponentState.targetHeight_of_demand _ rfl
+  rcases installed with eq | ⟨last, eq⟩ <;>
+    exact WitnessGeneration.ComponentState.targetHeight_of_component (state := state) eq rfl
 
 /-- Separately rounding the two word demands and the call demand preserves these bounds for
 every real execution, even before any physical tables have been generated. -/

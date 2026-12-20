@@ -1,5 +1,7 @@
-import SP1Clean.Soundness.HostLocalCore
-import SP1Clean.Soundness.ProtectedLocalCorePermissions
+module
+
+public import SP1Clean.Soundness.HostLocalCore
+public import SP1Clean.Soundness.ProtectedLocalCorePermissions
 
 /-! # Byte permission authentication with host effects installed
 
@@ -8,6 +10,10 @@ therefore remains exhaustive when appended components prove that they emit only 
 padding on this channel. The extended ensemble's own balance authenticates every requested byte;
 no projection of its Memory or permission balance is used.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostLocalCore
 
@@ -79,7 +85,7 @@ theorem verifier_permission_silent (image : ProgramImage) (source : ExecutionSna
   change ((LocalSourceBoundary.checker image source).install
     (baseEnsemble image source auxiliary channels names channelNames tableChannels)).verifierOperations.interactionValuesWith _ env = []
   rw [PublicVerifier.install_verifier_interactions_of_mem _ _ _ _ (by simp [baseEnsemble, registry])]
-  apply LocalCore.boundaryVerifier_silent image source
+  apply (LocalCore.baseEnsemble (p := p) image source).verifier_silent
   simp [LocalCore.baseEnsemble, sp1Ensemble_channels, OrderedBoundary.channel,
     SnapshotMemoryEnsemble.channelName, OrderedFinalProvider.channelName,
     WritePermissionProvider.channel, circuit_norm]

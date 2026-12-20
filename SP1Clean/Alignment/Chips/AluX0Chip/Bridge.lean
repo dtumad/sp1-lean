@@ -26,6 +26,8 @@ succeed; their values are discarded. -/
 
 public section
 
+open Clean
+
 open LeanRV64D
 namespace SP1Clean.AluX0Sail
 
@@ -283,7 +285,7 @@ register facts are needed only to make the corresponding Sail reads succeed. -/
   view := rowView
   chipSpec := fun inp cols data => Spec inp cols data
   advanceReady := fun _ cols _ _ => advanceReady cols
-  advance := some (PLift.up advance)
+  advance := advance
 
 /-! ## Physical row view and the ECALL opcode exclusion -/
 
@@ -305,14 +307,16 @@ private theorem eval_inputIsReal (env : Environment (ZMod p))
   simpa only [CircuitType.eval_expr] using
     congrArg (fun value : Inputs (ZMod p) => value.is_real) (AluX0Chip.eval_inputs env input)
 
-/-- Scalar projection of AluX0's committed opcode through the completed circuit output. -/
-private theorem eval_outputOpcode (input : Var Inputs (ZMod p)) (offset : ℕ)
-    (env : Environment (ZMod p)) :
-    (Eval.eval env ((AluX0Chip.circuit (p := p)).output input offset)).opcode =
-      Expression.eval env input.opcode := by
-  change (Eval.eval env ((AluX0Chip.elaborated (p := p)).output input offset)).opcode = _
-  rw [AluX0Chip.directOutput_eq, AluX0Chip.eval_columns]
-  simp only [CircuitType.eval_expr]
+/-- The completed row has no additional witness cells. Each column is the
+corresponding field of the evaluated immutable reader input. -/
+theorem physicalCols_eq (env : Environment (ZMod p)) :
+    physicalCols env =
+      let input := Eval.eval env (varFromOffset (F := ZMod p) Inputs 0)
+      ⟨input.state, input.adapter, input.opcode, input.is_real⟩ := by
+  let x : Inputs (Expression (ZMod p)) := varFromOffset Inputs 0
+  change (Eval.eval env ((elaborated (p := p)).output x (size Inputs)) : Columns (ZMod p)) =
+    ⟨(Eval.eval env x).state, (Eval.eval env x).adapter, (Eval.eval env x).opcode, (Eval.eval env x).is_real⟩
+  rw [directOutput_eq, eval_columns, eval_inputs]
 
 /-- The chip-owned LTU byte pull (`opcode < 29`) occupies its declared slot in AluX0's Byte
 interaction list. -/
@@ -351,7 +355,7 @@ private theorem opcodeBound_of_byteGuarantees (input : Var Inputs (ZMod p)) (off
   have msgEq : Eval.eval env ltu.msg =
       (⟨4, 1, Expression.eval env input.opcode, 29⟩ : ByteRow (ZMod p)) := by
     dsimp only [ltu, Channel.pulledIf, pulledIf]
-    simp only [ProvableStruct.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
+    simp only [ProvableStruct.Clean.eval_eq_eval, ProvableStruct.structEvalLiteralProc, Expression.eval]
   rw [msgEq] at spec
   exact byteRowSpec_ltu_29_iff.mp spec
 
@@ -376,7 +380,7 @@ theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
       ((AluX0Chip.main input).operations offset) := by
     have h := (Component.channelGuarantees_iff env (Channels.byteChannel (p := p)).toRaw).mp
       guarantees
-    rw [Component.rowOperations, AluX0Chip.circuit_main_eq] at h
+    simp only [Component.rowOperations, AluX0Chip.component, AluX0Chip.circuit_main_eq] at h
     exact h
   have viewIsReal : (physicalView env).is_real = (Eval.eval env input).is_real := by
     simpa only [physicalView, rowView] using
@@ -386,13 +390,11 @@ theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     rwa [eval_inputIsReal] at realValue
   have opBound : (Expression.eval env input.opcode).val < 29 :=
     opcodeBound_of_byteGuarantees input offset env rowGuarantees realInput
-  have outputEq : Eval.eval env ((AluX0Chip.circuit (p := p)).output input offset) =
-      physicalCols env := rfl
-  have colsOpcode : (physicalCols env).opcode = Expression.eval env input.opcode := by
-    rw [← outputEq]
-    exact eval_outputOpcode input offset env
   have viewOpcode : (physicalView env).opcode = Expression.eval env input.opcode := by
-    simpa only [physicalView, rowView] using colsOpcode
+    rw [physicalView, physicalCols_eq]
+    change (Eval.eval env input).opcode = _
+    rw [eval_inputs]
+    simp only [CircuitType.eval_expr]
   rw [viewOpcode]
   intro h
   rw [h, val_ecall_discriminant] at opBound

@@ -1,5 +1,7 @@
-import SP1Clean.Export.WriteMixedControlTables
-import SP1Clean.Proofs.Completeness.ByteProviderBalance
+module
+
+public import SP1Clean.Export.WriteMixedControlTables
+public import SP1Clean.Proofs.Completeness.ByteProviderBalance
 
 /-! # Installing the complete Byte demand window in the mixed supervisor
 
@@ -7,15 +9,18 @@ The supervisor retains the six original Byte components and seventeen Range comp
 positions 32 through 54. The row construction here uses that exact residual window.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.WriteByteProviderInstallation
 open Circuit Air.Flat Semantics Soundness Machine WriteSourceRegistry LookupAccessList
 open Soundness.ByteProviderDemand hiding component table tables
 
-private abbrev F := ZMod SP1Prime
-variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State F)
+variable (image : ProgramImage) (source target : ExecutionSnapshot) (finish : HostHintQueue.State SP1Field)
 
 /-- Component identity in the original verifier order, relative to position 32. -/
-def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
+@[expose] def provider (pos : Fin 23) : Id := all[pos.val]'(by exact pos.isLt)
 
 /-- Enumerating the physical slots visits each registered Byte or Range provider in order. -/
 theorem ofFn_provider {α : Type*} (f : Id → α) :
@@ -23,7 +28,7 @@ theorem ofFn_provider {α : Type*} (f : Id → α) :
   List.ofFn_getElem_eq_map all f
 
 /-- Pointwise registrations determine the complete ordered window, including its length. -/
-theorem window_of_registered {components : List (Component F)}
+theorem window_of_registered {components : List (Component SP1Field)}
     (installed : ∀ i : Fin 23, components[32 + i.val]? = some (ByteProviderDemand.component (provider i))) :
     (components.drop 32).take 23 = (sp1ProviderTables (p := SP1Prime)).take 23 := by
   change _ = all.map (ByteProviderDemand.component (p := SP1Prime))
@@ -32,13 +37,13 @@ theorem window_of_registered {components : List (Component F)}
   intro i
   rw [List.getElem?_take, List.getElem?_ofFn]
   by_cases inside : i < 23
-  · rw [if_pos inside, dif_pos inside, List.getElem?_drop]
+  · rw [ite_eq_left inside, dite_eq_left inside, List.getElem?_drop]
     exact installed ⟨i, inside⟩
-  · rw [if_neg inside, dif_neg inside]
+  · rw [ite_eq_right inside, dite_eq_right inside]
 
 /-- Build all 23 installed provider buckets from a single native tally. The only partial
 step checks the physical height used by Clean's table constructor. -/
-def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 23 → Table F) :=
+@[expose] def tables? (reads : List (Interaction SP1Field)) (data : ProverData SP1Field) : Option (Fin 23 → Table SP1Field) :=
   let ledger := tally reads
   let support := ledger.demands.map fun d => messageKey d.message
   let count := fun k : LookupKey => (ledger.net ("SP1Byte",fieldMessage k)).natAbs
@@ -47,7 +52,7 @@ def tables? (reads : List (Interaction F)) (data : ProverData F) : Option (Fin 2
   else none
 
 /-- Successful native funding preserves the exact registered provider order. -/
-theorem tables?_components {reads : List (Interaction F)} {data : ProverData F} {paid : Fin 23 → Table F}
+theorem tables?_components {reads : List (Interaction SP1Field)} {data : ProverData SP1Field} {paid : Fin 23 → Table SP1Field}
     (made : tables? reads data = some paid) :
     (List.ofFn paid).map Table.component = (sp1ProviderTables (p := SP1Prime)).take 23 := by
   dsimp only [tables?] at made
@@ -59,7 +64,7 @@ theorem tables?_components {reads : List (Interaction F)} {data : ProverData F} 
 
 /-- The real registered readers guarantee that all 23 height checks succeed. Each
 result is the original paid table, including its multiplicity cells and padding. -/
-theorem tables?_of_readers (reads : List (Interaction F)) (data : ProverData F)
+theorem tables?_of_readers (reads : List (Interaction SP1Field)) (data : ProverData SP1Field)
     (serve : ∀ i ∈ reads, i.mult ≠ 0 → ByteServable (messageKey i.msg)) :
     tables? reads data = some (fun i => ByteProviderDemand.table (requested reads) (readerCount reads)
       (requested_servable reads serve) data (provider i)) := by
@@ -83,13 +88,11 @@ theorem registered (pos : Fin 23) :
     List.getElem?_eq_getElem (show pos.val < all.length from pos.isLt)]
   rfl
 
-private abbrev suffix := (base image source target finish).tables.drop 6
-
-private theorem residual {i : Fin (suffix image source target finish).length}
+private theorem residual {i : Fin (supervisorTail image source target finish).length}
     (a : sourceAt (6 + i.val) = none) (b : WriteMixedHostTables.indexAt (6 + i.val) = none)
     (c : WriteMixedFixedResources.indexAt (6 + i.val) = none) (d : WriteMixedControlTables.indexAt (6 + i.val) = none) :
     32 ≤ 6 + i.val ∧ 6 + i.val < 55 := by
-  have found : 6 + i.val ∈ (List.range' 6 (suffix image source target finish).length).filter
+  have found : 6 + i.val ∈ (List.range' 6 (supervisorTail image source target finish).length).filter
       (fun j => (sourceAt j).isNone && (WriteMixedHostTables.indexAt j).isNone &&
         (WriteMixedFixedResources.indexAt j).isNone && (WriteMixedControlTables.indexAt j).isNone) := by
     apply List.mem_filter.mpr
@@ -114,7 +117,7 @@ theorem source_registered (pos : Fin 23) :
     WriteSourceRegistry.decorate, (window image source target finish pos).1]
   rfl
 
-variable (support : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k ∈ support, ByteServable k) (data : ProverData F)
+variable (support : List LookupKey) (count : LookupKey → ℕ) (valid : ∀ k ∈ support, ByteServable k) (data : ProverData SP1Field)
 
 /-- The 23 generated native providers fill all remaining original physical positions. -/
 def remaining : WriteMixedControlTables.Remaining image source target finish :=
@@ -128,7 +131,7 @@ def remaining : WriteMixedControlTables.Remaining image source target finish :=
 
 /-- At each provider index, the installed physical table is its corresponding generated
 opcode or range bucket. -/
-theorem remaining_at (pos : Fin 23) (i : Fin (suffix image source target finish).length)
+theorem remaining_at (pos : Fin 23) (i : Fin (supervisorTail image source target finish).length)
     (same : 6 + i.val = 32 + pos.val) (a b c d) :
     (remaining image source target finish support count valid data i a b c d).1 =
       ByteProviderDemand.table support count valid data (provider pos) := by
@@ -144,7 +147,7 @@ theorem remaining_valid : ∀ i a b c d, let t := (remaining image source target
 
 /-- Every original remaining slot is generated from the support and counts of the native
 tally on the physical reads. -/
-def ofReaders (reads : List (Interaction F))
+@[expose] def ofReaders (reads : List (Interaction SP1Field))
     (serve : ∀ item ∈ reads, item.mult ≠ 0 → ByteServable (messageKey item.msg)) :
     WriteMixedControlTables.Remaining image source target finish :=
   remaining image source target finish (requested reads) (readerCount reads) (requested_servable reads serve) data

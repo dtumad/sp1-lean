@@ -1,5 +1,6 @@
 module
 
+import SP1ToMathlib.BitVec
 import SP1Clean.Math.Gate
 import SP1Clean.Proofs.Chips.DivRemChip.Math
 public import SP1Clean.Math.Word
@@ -203,15 +204,6 @@ lemma signed_prod_toInt (x y : BitVec 64) :
   apply Int.bmod_eq_of_le_mul_two <;> push_cast <;> omega
 
 omit [Fact p.Prime] in
-private lemma setWidth_signExtend_self (x : BitVec 64) : (x.signExtend 128).setWidth 64 = x := by
-  apply BitVec.eq_of_toNat_eq
-  rw [BitVec.toNat_setWidth, BitVec.toNat_signExtend]
-  have hx : x.toNat < 2 ^ 64 := x.isLt
-  rcases Bool.eq_false_or_eq_true x.msb with h | h
-  · rw [h]; simp; omega
-  · rw [h]; simp
-
-omit [Fact p.Prime] in
 /-- **Signed 128-bit product, low/high `toNat` split.** The chip's `MUL`/`MULH` result words `rwlo`/
 `rwhi` are the low/high 64 bits of the signed product `P = quotient · c`; concatenating recovers
 `P.toNat = rwlo.toNat + rwhi.toNat · 2^64`. With `signed_prod_toInt` this gives the `toInt` product the
@@ -228,36 +220,13 @@ lemma prod128_toNat_split {q c rwlo rwhi : Word (ZMod p)}
       = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).toNat % 2 ^ 64 := by
     have heq : rwlo.toBitVec64
         = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).setWidth 64 := by
-      rw [hlo]; simp [BitVec.setWidth_mul, setWidth_signExtend_self]
+      rw [hlo]; simp [BitVec.setWidth_mul, BitVec.setWidth_signExtend_eq_self (by decide : 64 ≤ 128)]
     rw [heq, BitVec.toNat_setWidth]
   have hhin : rwhi.toBitVec64.toNat
       = (q.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128).toNat / 2 ^ 64 := by
     rw [hhi, BitVec.toNat_setWidth, BitVec.toNat_ushiftRight, Nat.shiftRight_eq_div_pow,
         Nat.mod_eq_of_lt (Nat.div_lt_of_lt_mul (by rw [← pow_add]; exact hPlt))]
   rw [hlon, hhin]; omega
-
-omit [Fact p.Prime] in
-private lemma toInt_eq_toNat_sub64 (x : BitVec 64) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 64 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 64 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-omit [Fact p.Prime] in
-private lemma toInt_eq_toNat_sub128 (x : BitVec 128) :
-    x.toInt = (x.toNat : ℤ) - (if x.msb then 2 ^ 128 else 0) := by
-  rw [BitVec.toInt_eq_toNat_cond, BitVec.msb_eq_decide]
-  have hlt : x.toNat < 2 ^ 128 := x.isLt
-  split <;> rename_i h <;> simp only [decide_eq_true_eq] at * <;> split <;> omega
-
-omit [Fact p.Prime] in
-private lemma toNat_eq_toInt_add128 (x : BitVec 128) :
-    (x.toNat : ℤ) = x.toInt + (if x.toInt < 0 then 2 ^ 128 else 0) := by
-  by_cases hm : x.msb = true
-  · have h1 : x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_left h1, toInt_eq_toNat_sub128, ite_eq_left hm]; ring
-  · have h1 : ¬ x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_right h1, toInt_eq_toNat_sub128, ite_eq_right hm]; ring
 
 /-- **Signed Euclidean identity from the carry chain.** The signed analogue of
 `euclid_identity_unsigned`: the eight carry-chain limb equations carry the `b_neg`/`rem_neg` sign fills
@@ -341,10 +310,10 @@ lemma euclid_identity_signed
     lo0 lo1 lo2 lo3 hi0 hi1 hi2 hi3 rc0 rc1 rc2 rc3 bb0 bb1 bb2 bb3
     hc0 hc1 hc2 hc3 hc4 hc5 hc6 C0 C1 C2 C3 C4 C5 C6
   -- The `toInt`/`toNat` bridges (atoms, NOT expanded into limbs) and the product magnitude bound.
-  have hpn := toNat_eq_toInt_add128 (quotient.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128)
+  have hpn := BitVec.toNat_eq_toInt_add_cond (quotient.toBitVec64.signExtend 128 * c.toBitVec64.signExtend 128)
   rw [signed_prod_toInt] at hpn
-  have hbif := toInt_eq_toNat_sub64 b.toBitVec64
-  have hrif := toInt_eq_toNat_sub64 remc.toBitVec64
+  have hbif := BitVec.toInt_eq_toNat_sub_msb b.toBitVec64
+  have hrif := BitVec.toInt_eq_toNat_sub_msb remc.toBitVec64
   rw [Word.toBitVec64_toNat hbU] at hbif
   rw [Word.toBitVec64_toNat hremcU] at hrif
   have hbif2 : (if b.toBitVec64.msb then (2:ℤ)^64 else 0) = (b_neg.val:ℤ) * 2^64 := by
@@ -618,17 +587,6 @@ lemma euclid_identity_word_unsigned
   omega
 
 omit [Fact p.Prime] in
-/-- `toNat ↔ toInt` for a 64-bit `BitVec`: the unsigned value is the signed value plus a `2^64`
-correction when negative (the 64-bit analogue of `toNat_eq_toInt_add128`). -/
-private lemma toNat_eq_toInt_add64 (x : BitVec 64) :
-    (x.toNat : ℤ) = x.toInt + (if x.toInt < 0 then 2 ^ 64 else 0) := by
-  by_cases hm : x.msb = true
-  · have h1 : x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_left h1, toInt_eq_toNat_sub64, ite_eq_left hm]; ring
-  · have h1 : ¬ x.toInt < 0 := by rw [BitVec.msb_eq_toInt] at hm; simpa using hm
-    rw [ite_eq_right h1, toInt_eq_toNat_sub64, ite_eq_right hm]; ring
-
-omit [Fact p.Prime] in
 /-- `toInt` of a 64-bit product whose integer value fits in `[-2^62, 2^62]` is bmod-free (the 64-bit,
 clean-context analogue of `signed_prod_toInt`'s core). Kept standalone so the `bmod`/`omega` step runs
 in a minimal hypothesis context — `omega` in the heavy carry-chain context produces a huge certificate
@@ -704,11 +662,11 @@ lemma euclid_identity_word_signed
     rw [Word.toNat_def, Word.toNat_def, Word.toNat_def]; omega
   -- `toNat ↔ toInt` bridges (the sign corrections are multiples of `2^64`); the product `toInt` is
   -- bmod-free by `hctqloInt`.
-  have eQ := toNat_eq_toInt_add64 ctqlo.toBitVec64
+  have eQ := BitVec.toNat_eq_toInt_add_cond ctqlo.toBitVec64
   rw [Word.toBitVec64_toNat hloU, hctqloInt] at eQ
-  have eB := toNat_eq_toInt_add64 b.toBitVec64
+  have eB := BitVec.toNat_eq_toInt_add_cond b.toBitVec64
   rw [Word.toBitVec64_toNat hbU] at eB
-  have eR := toNat_eq_toInt_add64 remc.toBitVec64
+  have eR := BitVec.toNat_eq_toInt_add_cond remc.toBitVec64
   rw [Word.toBitVec64_toNat hrU] at eR
   have hc3v : (carry[3].val : ℤ) = 0 ∨ (carry[3].val : ℤ) = 1 := by
     have := bool_val_le hcb3; omega

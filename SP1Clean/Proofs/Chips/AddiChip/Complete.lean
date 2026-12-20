@@ -42,9 +42,9 @@ theorem proverAssumptions_of_event {e : ITypeEvent} (h : e.WellFormed)
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   -- the register source, the immediate word, and the value the `op_a` write displaces: all
   -- committed limb-wise, so `isU64` regardless of the event
-  · exact wordOfNat_isU64 _
-  · exact wordOfNat_isU64 _
-  · exact fun _ => wordOfNat_isU64 _
+  · exact Word.isU64_ofNat _
+  · exact Word.isU64_ofNat _
+  · exact fun _ => Word.isU64_ofNat _
   -- the row is real
   · exact Or.inr rfl
   -- `rd ≠ x0`, so the `op_a_0` zeroing flag is off

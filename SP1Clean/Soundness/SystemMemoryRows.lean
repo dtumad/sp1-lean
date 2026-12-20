@@ -1,6 +1,9 @@
-import SP1Clean.Soundness.TypedMemoryBalance
+module
+
+public import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.SyscallGrounding
 import SP1ToMathlib.ListFilterMap
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # System rows as exact Memory access pairs
 
@@ -10,6 +13,10 @@ entire produced/consumed message lists, including repetitions. HALT and syscall 
 three register touches; MemoryBump contributes one refresh pair.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -17,12 +24,12 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- Decode exactly the active physical rows, retaining order and duplicate occurrences. -/
-noncomputable def activeSystemRows {α : Type} (table : Table (ZMod p))
+@[expose] noncomputable def activeSystemRows {α : Type} (table : Table (ZMod p))
     (decode : Array (ZMod p) → α) (gate : α → ZMod p) : List α :=
   (table.table.map decode).filter (fun row => gate row = 1)
 
 /-- The complete gated ledger of a list of paired prior/new Memory records. -/
-def memoryPairInteractions (gate : ZMod p)
+@[expose] def memoryPairInteractions (gate : ZMod p)
     (pairs : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :
     List (TypedInteraction (memoryChannel (p := p))) :=
   pairs.flatMap fun pair =>
@@ -71,19 +78,19 @@ private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
       decide_eq_true_eq]
 
 /-- A register refresh changes the timestamp while retaining location and value. -/
-def MemoryBumpChip.memoryPairs (row : MemoryBumpChip.Inputs (ZMod p)) :
+@[expose] def MemoryBumpChip.memoryPairs (row : MemoryBumpChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(MemoryBumpChip.pulledMessage row, MemoryBumpChip.pushedMessage row)]
 
 /-- HALT's three exact register read-prior/read-back pairs. -/
-def HaltChip.memoryPairs (row : HaltChip.Inputs (ZMod p)) :
+@[expose] def HaltChip.memoryPairs (row : HaltChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(HaltChip.memPulledMessage row row.x5_memory 5, HaltChip.memPushedMessage row row.x5_memory 5 4),
    (HaltChip.memPulledMessage row row.x10_memory 10, HaltChip.memPushedMessage row row.x10_memory 10 3),
    (HaltChip.memPulledMessage row row.x11_memory 11, HaltChip.memPushedMessage row row.x11_memory 11 2)]
 
 /-- The syscall's exact register pairs; the first push contains the written `op_a_value`. -/
-def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
+@[expose] def SyscallInstrsChip.memoryPairs (row : SyscallInstrsChip.Inputs (ZMod p)) :
     List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p)) :=
   [(SyscallInstrsChip.memPulledMessage row row.op_a_memory row.op_a,
       SyscallInstrsChip.memPushedMessage row row.op_a 4 row.op_a_value),
@@ -167,7 +174,7 @@ theorem syscallRows_projection (table : Table (ZMod p)) (data : ProverData (ZMod
 
 /-- HALT as a timed row. Its three unchanged registers are read at the row's pre-state time;
 the read-back records retain their actual access timestamps. -/
-noncomputable def haltRowFacts (row : HaltChip.Inputs (ZMod p)) : RowFacts p :=
+@[expose] noncomputable def haltRowFacts (row : HaltChip.Inputs (ZMod p)) : RowFacts p :=
   { statePull := HaltChip.statePulledMessage row
     statePush := HaltChip.statePushedMessage row
     fetch := HaltChip.programMessage row

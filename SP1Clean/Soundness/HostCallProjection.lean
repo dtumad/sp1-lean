@@ -1,7 +1,11 @@
-import SP1Clean.Soundness.HostCallLedger
+module
+
+public import Clean.Backends.Program
+public import SP1Clean.Soundness.HostCallLedger
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Air.EnsembleProjection
 import ToClean.Air.ExpressionScope
+import SP1Clean.Proofs.Chips.CoreSyscallChip.Bridge
 
 /-! # The host wrapper retains instruction constraints and State chronology
 
@@ -9,6 +13,10 @@ The wrapper uses the exact released instruction input type. Its full-code guard 
 constraint witnesses and its single host receipt extends the channel inventory.
 Every original channel occurrence remains in order, including on padding rows.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Soundness.HostCallProjection
 
@@ -78,6 +86,12 @@ attribute [local circuit_norm]
   SyscallInstrsChip.FieldBoundArm.circuit SyscallInstrsChip.FieldBoundArm.main
   U16CompareOperation.circuit U16CompareOperation.main
 
+-- The equality assertions use zipped vectors. Keep the evaluator on the public array API.
+@[local cbv_eval] private theorem zip_arrays {α β : Type} (xs : Array α) (ys : Array β) :
+    xs.zip ys = ⟨xs.toList.zip ys.toList⟩ := by
+  apply Array.toList_inj.mp
+  rw [Array.toList_zip]
+
 /-- Clean's scope checker bounds every original assertion, multiplicity and message by the
 instruction's own width, independent of the wider host wrapper. -/
 theorem original_scope :
@@ -90,7 +104,14 @@ theorem original_scope :
   rw [width]
   constructor
   · simp only [circuit_norm]
-    cbv
+    simp only [Backends.expressionsBadVariable, List.findSome?_eq_none_iff,
+      FlatOperation.constraints, Operations.constraints, Operations.toFlat,
+      List.ofFn_succ, List.ofFn_zero, List.forall_mem_append, List.forall_mem_cons]
+    repeat' apply And.intro
+    all_goals solve
+      | exact List.forall_mem_nil _
+      | (apply List.findSome?_eq_none_iff.mp; cbv)
+      | cbv
   · simp only [circuit_norm]
     -- Check each expression separately so a larger message does not deepen one reduction.
     simp only [Backends.expressionsBadVariable, List.findSome?_eq_none_iff,

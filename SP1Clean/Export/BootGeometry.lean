@@ -1,5 +1,7 @@
-import SP1Clean.Export.BootExecution
-import ToClean.Air.SlotEnsemble
+module
+
+public import SP1Clean.Export.BootExecution
+public import ToClean.Air.SlotEnsemble
 
 /-! # Public field layout of the installed boot tables
 
@@ -9,12 +11,16 @@ Together with the 130 public capacities it determines every physical offset and 
 total length of the assignment. The result concerns layout alone.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Export.BootExecution
 open Air.Flat Machine Soundness Semantics
 open NativeShard.SpatialReads NativeShard.SpatialReads.Payload
 
 /-- Transport the public registry's capacities to the installed table indices. -/
-def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
+@[expose] def capacities (ctx : InstalledAssembly.Context) (caps : Vector Nat 130) :
     Vector Nat (Payload.assembly ctx).tables.length := caps.cast (Payload.table_count ctx).symm
 
 /-- Field layout for one installation at the public physical capacities. -/
@@ -34,19 +40,6 @@ private theorem widths_eq {F : Type} [FiniteField F] {a b : List (Component F)}
     funext fun c => GeneralFormalCircuit.size_eq c.circuit
   rw [width, ← List.map_map, ← List.map_map, eq_of_beq same]
 
-open FixedProgramProvider.Preprocessed in
-private theorem program_width (image : ProgramImage) :
-    (FixedProgramProvider.Preprocessed.component (p := SP1Prime) image).width = ProvableType.size Input := by
-  rw [Component.width, GeneralFormalCircuit.size_eq]
-  -- Empty ROMs constrain the count to zero. Neither branch allocates a local witness.
-  change ProvableType.size Input +
-    (if rows (p := SP1Prime) image = [] then _ else _ : GeneralFormalCircuit (ZMod SP1Prime) Input unit).localLength
-      (varFromOffset Input 0) = _
-  split <;> rfl
-
-private abbrev finish (ctx : InstalledAssembly.Context) :=
-  HostHintQueueBoundary.initial (p := SP1Prime) ctx.target.host.io.hints
-
 -- The replace function selects a fixed receipt for each instruction slot.
 private theorem replace_widths {a b : List (Component (ZMod SP1Prime))}
     (same : a.map Component.width = b.map Component.width) :
@@ -65,8 +58,8 @@ private theorem replace_widths {a b : List (Component (ZMod SP1Prime))}
         Option.map_some, Option.some.injEq] using h
 
 private theorem supervisor_widths (ctx other : InstalledAssembly.Context) :
-    (WriteSourceRegistry.base ctx.image ctx.source ctx.target (finish ctx)).tables.map Component.width =
-      (WriteSourceRegistry.base other.image other.source other.target (finish other)).tables.map Component.width := by
+    (WriteSourceRegistry.base ctx.image ctx.source ctx.target ctx.rebasedHintQueue).tables.map Component.width =
+      (WriteSourceRegistry.base other.image other.source other.target other.rebasedHintQueue).tables.map Component.width := by
   simp only [WriteSourceRegistry.base, HostObserved.ensemble, ClosedVerifier.withInteractions,
     HostObserved.producers, HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble, PublicVerifier.install]
   apply replace_widths
@@ -78,14 +71,14 @@ private theorem supervisor_widths (ctx other : InstalledAssembly.Context) :
   all_goals first
     | with_reducible rfl
     | apply widths_eq; rfl
-    | simp only [List.map_cons, List.map_nil, program_width]
+    | simp only [List.map_cons, List.map_nil, FixedProgramProvider.Preprocessed.component_width]
 
 private theorem native_widths (ctx other : InstalledAssembly.Context) :
     (NativeShard.assembly ctx).tables.map Component.width =
       (NativeShard.assembly other).tables.map Component.width := by
   simp only [original_components, List.map_append]
-  rw [(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target (finish ctx)).widths,
-    (WriteSourceRegistry.sameRows other.image other.source other.target (finish other)).widths]
+  rw [(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target ctx.rebasedHintQueue).widths,
+    (WriteSourceRegistry.sameRows other.image other.source other.target other.rebasedHintQueue).widths]
   exact congrArg₂ List.append (congrArg₂ List.append (supervisor_widths ctx other) (widths_eq rfl)) (widths_eq rfl)
 
 private theorem spatial_widths (ctx other : InstalledAssembly.Context) :
@@ -123,18 +116,22 @@ private theorem host_widths (ctx other : InstalledAssembly.Context)
   rw [(CumulativeInstallation.retained _ _).widths, (CumulativeInstallation.retained _ _).widths]
   exact congrArg₂ List.append (counted_widths ctx other events) (widths_eq rfl)
 
+private theorem allocation_widths (ctx : InstalledAssembly.Context) :
+    (HintPeaks.prior ctx).tables.map Component.width =
+      ((HostResources.assembly ctx).tables.map Component.width).set (HostResources.sealSlot ctx).index.val
+        (HostResources.allocationSeal ctx).width := by
+  change ((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val (HostResources.allocationSeal ctx)).map _ = _
+  rw [List.map_set]
+
 private theorem prefix_widths (ctx other : InstalledAssembly.Context)
     (events : ctx.limits.events = other.limits.events) :
     (HintPeaks.prior ctx).tables.map Component.width =
       (HintPeaks.prior other).tables.map Component.width := by
-  change ((HostResources.assembly ctx).tables.set (HostResources.sealSlot ctx).index.val
-      (HostResources.allocationSeal ctx)).map _ =
-    ((HostResources.assembly other).tables.set (HostResources.sealSlot other).index.val
-      (HostResources.allocationSeal other)).map _
-  rw [List.map_set, List.map_set, host_widths ctx other events]
+  rw [allocation_widths, allocation_widths, host_widths ctx other events]
+  simp only [HostResources.sealSlot, TableSlot.ofGetElem?_index]
   have seals : [HostResources.allocationSeal ctx].map Component.width =
       [HostResources.allocationSeal other].map Component.width := widths_eq rfl
-  exact congrArg (List.set _ (HostResources.sealSlot ctx).index.val) (List.cons.inj seals).1
+  exact congrArg (List.set _ _) (List.cons.inj seals).1
 
 private theorem payload_widths (ctx other : InstalledAssembly.Context) :
     (Payload.extra ctx).map Component.width = (Payload.extra other).map Component.width := by
@@ -204,7 +201,7 @@ open FormalModel FormalModel.Shard
 
 /-- A verifier can compute the vector length before receiving either private input.
 The boot snapshot serves only to read the row widths. -/
-def cellCount (c : BootClaim) (caps : Vector Nat 130) : Nat :=
+@[expose] def cellCount (c : BootClaim) (caps : Vector Nat 130) : Nat :=
   let ctx := context c [] (c.boot [])
   SlotEnsemble.width (Payload.assembly ctx) (capacities ctx caps)
 

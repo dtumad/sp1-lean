@@ -1,46 +1,48 @@
-import SP1Clean.Export.WriteMixedHostTables
-import SP1Clean.Export.CheckedLedger
+module
+
+public import SP1Clean.Export.WriteMixedHostTables
+public import SP1Clean.Export.CheckedLedger
 import SP1Clean.Proofs.Completeness.MixedPublicValues
-import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
+public import SP1Clean.Proofs.Completeness.MixedCommitDeclarations
 
 /-! # Physical PublicValues history and capacity on the mixed compiler's own tables -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.WriteMixedHostTables
 
 open Circuit Air.Flat Channels Semantics Machine TraceGen FormalModel.Shard Soundness WitnessGeneration
 
-private abbrev F := ZMod SP1Prime
-private abbrev ch := publicValuesChannel (p := SP1Prime)
-
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}
     (run : ReleaseAdmissibleExecution (ResourceLimits.native SP1Prime) SP1Prime image source target events)
     {mixed : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some mixed)
-    (data : ProverData F) (hint : ProverHint F)
+    (data : ProverData SP1Field) (hint : ProverHint SP1Field)
 
 /-- Every historical publication of a single bank in the physical order of its eight lanes. -/
-noncomputable def publicBankLedger (d : Bool) :=
-  (List.finRange 8).flatMap fun slot => (table run.1 data (.bank d (some slot))).interactionsWith ch.toRaw
+@[expose] noncomputable def publicBankLedger (d : Bool) :=
+  (List.finRange 8).flatMap fun slot => (table run.1 data (.bank d (some slot))).interactionsWith publicValuesChannel.toRaw
 
 /-- The historical PublicValues ledger of the physical ECALL table and both generated banks. -/
-noncomputable def historicalLedger :=
+@[expose] noncomputable def historicalLedger :=
   let cpu := MixedSyscallTable.table mixed data hint (WriteMixedSourceTables.heights run routed).ecall
-  (cpu.interactionsWith ch.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
+  (cpu.interactionsWith publicValuesChannel.toRaw ++ publicBankLedger run data false) ++ publicBankLedger run data true
 
 /-- The signed PublicValues sums vanish on the compiler's ECALL and bank tables. -/
-theorem historicalLedger_balanced : LogUpBalanced (historicalLedger run routed data hint) :=
-  publicValues_balanced run.1 routed data hint _ (bankRows run.1) (bankRows_eq run.1) (bankLaneFits run.1)
+theorem historicalLedger_balanced : LogUpBalanced (historicalLedger run routed data hint) := by
+  simp only [historicalLedger, publicBankLedger, bank_lane]
+  exact publicValues_balanced run.1 routed data hint _ (bankRows run.1) (bankRows_eq run.1) (bankLaneFits run.1)
 
 private theorem bank_length (d : Bool) : (publicBankLedger run data d).length =
     (if d then 2 else 5) * CommitBanks.declarationSites (bankRows run.1 d) := by
-  let rows := bankRows run.1 d
-  change ((List.finRange 8).flatMap fun slot =>
-    (CommitBanks.laneTable d slot rows data (bankLaneFits run.1 d slot)).interactionsWith ch.toRaw).length = _
+  simp only [publicBankLedger, bank_lane]
   simp only [List.length_flatMap,CommitBanks.lane_public_occurrences,guardedRows_length,List.sum_map_mul_left]
   rfl
 
 /-- Number of physical ECALL and bank sites selected by the two schedulers. -/
-def historicalSites (mixed : List MixedCompiledRow) : ℕ :=
+@[expose] def historicalSites (mixed : List MixedCompiledRow) : ℕ :=
   7 * demandHeight (mixed.filterMap (MixedCompiledRow.syscallInput? (p := SP1Prime))).length +
     5 * CommitBanks.declarationSites (bankRows run.1 false) + 2 * CommitBanks.declarationSites (bankRows run.1 true)
 

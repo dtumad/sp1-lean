@@ -1,7 +1,10 @@
-import SP1Clean.Circuits.Channels.FinalMemoryRead
-import SP1Clean.Proofs.Operations.AddressDiv8
+module
+
+public import SP1Clean.Circuits.Channels.FinalMemoryRead
+public import SP1Clean.Proofs.Operations.AddressDiv8
 import SP1Clean.Math.WordEquality
-import ToClean.Air.FiniteMembership
+public import ToClean.Air.FiniteMembership
+import Mathlib.Tactic.IntervalCases
 
 /-! # Byte reads of a private final-memory opening
 
@@ -9,6 +12,10 @@ The request uses the same four address limbs as the native interval provider. Th
 divider authenticates the aligned RAM key and byte lane. A private eight-byte decomposition
 is checked against the first matching word in the opening over the public source.
 -/
+
+public section
+
+open Clean
 
 namespace SP1Clean.Export.PrivateRamByte
 open Circuit Semantics FinalMemoryChange
@@ -31,17 +38,19 @@ provable_struct_eval_lemmas Probe
 /-- The authenticated sparse opening and a byte query. -/
 abbrev Input (n : Nat) := ProvablePair (Opening n) Probe
 
-private def cell (a : Nat) : MemLoc := .ram (BitVec.ofNat 61 (a / 8))
+/-- RAM location of the word containing a byte at address `a`. -/
+@[expose] def cell (a : Nat) : MemLoc := .ram (BitVec.ofNat 61 (a / 8))
 
 private theorem cell_address {a : Nat} (h : a < 2^48) :
     (cell a).busAddress = a / 8 * 8 := by
   simp only [cell, MemLoc.busAddress, BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega : a / 8 < 2^61)]
 
-private def lane (a : Nat) : Fin 8 := ⟨a % 8,Nat.mod_lt _ (by decide)⟩
+/-- Position of the byte in its little-endian word. -/
+@[expose] def lane (a : Nat) : Fin 8 := ⟨a % 8,Nat.mod_lt _ (by decide)⟩
 
 /-- The four address limbs must be canonical and inside RAM, and the eight private bytes
 must encode the word selected by the opening. -/
-def Valid (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : Prop :=
+@[expose] def Valid (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : Prop :=
   let a := Word.toNat x.2.address
   Word.isU64 x.2.address ∧ a < 2^48 ∧
     (∀ i : Fin 8, x.2.octets[i].val < 256) ∧
@@ -51,12 +60,13 @@ def Valid (s : MemorySnapshot) {n : Nat} (x : Input n (ZMod p)) : Prop :=
 private theorem rounded_key {x : AddressDiv8.Inputs (ZMod p)} {out : AddressDiv8.Output (ZMod p)}
     (h : AddressDiv8.Spec x out) : (⟨1,out.rounded⟩ : Key (ZMod p)) = encode (cell (Word.toNat x.value)) := by
   congr 1
-  apply Word.eq_of_toBitVec64_eq h.2.2.2.2.2.1 (isU64_bitVecToWord _)
-  rw [toBitVec64_bitVecToWord]
+  apply Word.eq_of_toBitVec64_eq h.2.2.2.2.2.1 (Word.isU64_ofBitVec64 _)
+  rw [Word.toBitVec64_ofBitVec64]
   change BitVec.ofNat 64 (Word.toNat out.rounded) = BitVec.ofNat 64 (cell _).busAddress
   rw [cell_address h.2.1, h.2.2.2.2.2.2]
 
-private def laneInput {R : Type} (numeral : Nat → R) (k byte : R) (bs : Vector R 8) :
+/-- Pair a proposed byte with its index in the eight-entry lookup. -/
+@[expose] def laneInput {R : Type} (numeral : Nat → R) (k byte : R) (bs : Vector R 8) :
     Air.Flat.FiniteLookup.Input 2 8 R := (#v[k,byte],Vector.ofFn fun i : Fin 8 => #v[numeral i.val,bs[i]])
 
 private theorem lane_spec (k byte : ZMod p) (bs : Vector (ZMod p) 8) {a : Nat} (eq : k.val = a % 8) :
@@ -96,7 +106,7 @@ private theorem eval_word (env : Environment (ZMod p)) (bs : Vector (Expression 
 
 /-- An arithmetic assertion over the public source and fixed change capacity. Clean computes
 the division witnesses from the address limbs in its serializable witness IR. -/
-def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) where
+@[expose] def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) where
   main x := do
     let a := x.2.address
     let q ← witnessVector 3 (.lit (.ofFn fun i : Fin 3 => (a[i.val].val / (8 : Nat)).toField))
@@ -119,15 +129,15 @@ def circuit (s : MemorySnapshot) (n : Nat) : FormalAssertion (ZMod p) (Input n) 
     subst input
     obtain ⟨word,within,bounds,readEq,byte⟩ := h_spec
     obtain ⟨quotients,divides⟩ := h_env
-    have ready : AddressDiv8.ProverAssumptions ⟨(ProvableStruct.eval env.toEnvironment input_var.2).address, Vector.mapRange 3 (fun i => env.get (i₀ + i))⟩ := by
+    have ready : AddressDiv8.ProverAssumptions ⟨(ProvableStruct.Clean.eval env.toEnvironment input_var.2).address, Vector.mapRange 3 (fun i => env.get (i₀ + i))⟩ := by
       refine ⟨word,within,?_⟩
       congr 1
       ext i hi
       simp only [Vector.getElem_mapRange, Vector.getElem_ofFn]
       rw [quotients ⟨i,hi⟩]
-      have small : ((ProvableStruct.eval env.toEnvironment input_var.2).address[i]).val < 2^16 := word ⟨i,by omega⟩
+      have small : ((ProvableStruct.Clean.eval env.toEnvironment input_var.2).address[i]).val < 2^16 := word ⟨i,by omega⟩
       rw [Nat.mod_eq_of_lt (by omega :
-        ((ProvableStruct.eval env.toEnvironment input_var.2).address[i]).val < 2^64)]
+        ((ProvableStruct.Clean.eval env.toEnvironment input_var.2).address[i]).val < 2^64)]
     have divided := divides ready
     refine ⟨ready, ⟨trivial, fun _ => ?_⟩, ⟨trivial,?_⟩, bounds⟩
     · simpa only [rounded_key divided] using readEq
@@ -170,7 +180,7 @@ theorem sound (s : MemorySnapshot) {n : Nat} {x : Input n (ZMod p)} (checked : (
 
 /-- Canonical private auxiliary bytes for an honest query. The original address limbs
 remain the circuit input. -/
-def populate (t : MemorySnapshot) (address : Word (ZMod p)) : Probe (ZMod p) :=
+@[expose] def populate (t : MemorySnapshot) (address : Word (ZMod p)) : Probe (ZMod p) :=
   let a := Word.toNat address
   ⟨address, ((t.memory.read a).toNat : ZMod p),
     (t.memory.wordBytes (a / 8 * 8)).map (fun b => (b.toNat : ZMod p))⟩
@@ -192,8 +202,8 @@ theorem complete (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPatch?
     exact b.isLt
   · change read s (slots.map encodeSlot).toList (encode (cell a)) = Word.ofBytes ((t.memory.wordBytes (a / 8 * 8)).map _)
     rw [read_encoded s t opened _ (cell_bound within),cell_read _ within]
-    apply Word.eq_of_toBitVec64_eq (isU64_bitVecToWord _) (Word.ofBytes_isU64 _)
-    rw [toBitVec64_bitVecToWord,Word.toBitVec64_ofBytes]
+    apply Word.eq_of_toBitVec64_eq (Word.isU64_ofBitVec64 _) (Word.ofBytes_isU64 _)
+    rw [Word.toBitVec64_ofBitVec64,Word.toBitVec64_ofBytes]
     rfl
   · change ((t.memory.read a).toNat : ZMod p) = (Vector.map _ (t.memory.wordBytes (a / 8 * 8)))[lane a]
     simp only [Vector.getElem_map, ByteMemory.wordBytes, Fin.getElem_fin, Vector.getElem_ofFn]
@@ -211,7 +221,7 @@ theorem language_iff (s t : MemorySnapshot) {n : Nat} {slots} (opened : s.openPa
     refine ⟨canonical,within,?_⟩
     rw [read_encoded s t opened _ (cell_bound within)] at readEq
     exact selected.trans (byte_of_word t within bs bounded
-      ((congrArg Word.toBitVec64 readEq).symm.trans (toBitVec64_bitVecToWord _)))
+      ((congrArg Word.toBitVec64 readEq).symm.trans (Word.toBitVec64_ofBitVec64 _)))
   · rintro ⟨canonical,within,rfl⟩
     exact ⟨_,complete s t opened address canonical within⟩
 

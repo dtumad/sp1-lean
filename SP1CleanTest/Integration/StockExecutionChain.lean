@@ -1,7 +1,13 @@
-import SP1Clean.Export.ShardExecutionChain
-import SP1CleanTest.Integration.StockCommitmentChain
+module
+
+public import SP1Clean.Export.ShardExecutionChain
+public import SP1CleanTest.Integration.StockCommitmentChain
 
 /-! # Opening released Core records with a native boot-to-HALT guest -/
+
+public section
+
+open Clean
 
 namespace SP1CleanTest.Integration.StockExecutionChain
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export
@@ -9,7 +15,7 @@ open SP1CleanTest.Integration.StockCommitmentChain (fixture banks)
 open SP1Clean.Export.NativeShard.SpatialReads
 
 /-- The common Rust commitment guest with an optional instruction prefix at its entry. -/
-def guestImage (prefixCode : List (BitVec 32)) : ProgramImage :=
+@[expose] def guestImage (prefixCode : List (BitVec 32)) : ProgramImage :=
   let addi (rd rs imm : Nat) := BitVec.ofNat 32 (imm * 2^20 + rs * 2^15 + rd * 2^7 + 0x13)
   let shift := (0x00859593 : BitVec 32) -- SLLI x11, x11, 8
   let code := [addi 5 0 16, addi 10 0 3, addi 11 0 0x12, shift, addi 11 11 0x34, shift,
@@ -22,7 +28,7 @@ def guestImage (prefixCode : List (BitVec 32)) : ProgramImage :=
 /-- Replay the Rust labels on the guest ROM, compile and verify all three native witnesses,
 and check the original Rust fields against their endpoints. A consistent change to the final
 clock or cumulative exit code still fails to open the native execution. -/
-def checkGuest (_ : Unit) : Bool := Id.run do
+@[expose] def checkGuest (_ : Unit) : Bool := Id.run do
   let image := guestImage []
   let .ok (events, raw) := fixture | return false
   let [first, active, last] := raw | return false

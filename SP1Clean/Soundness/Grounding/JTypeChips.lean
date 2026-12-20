@@ -16,6 +16,8 @@ that upstream behavior.
 
 public section
 
+open Clean
+
 open LeanRV64D
 
 namespace SP1Clean.Soundness
@@ -86,24 +88,6 @@ structure JTypeMemoryInteractionShape (chip : SupportedChip p) : Prop where
   imm_c_eq_one : ∀ (decoded : DecodedInstructionRow p) (data : ProverData (ZMod p)),
     decoded.chip = chip → (decoded.toChipRow data).view.adapter.imm_c = 1
 
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem consumedMessages_jtypeTwo (a w : MemoryMsg (ZMod p)) :
-    consumedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [a] := by
-  simp [consumedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
-omit [Fact (2 ^ 25 < p)] [Fact (2 ^ 17 < p)] in
-private theorem producedMessages_jtypeTwo (a w : MemoryMsg (ZMod p)) :
-    producedMessages
-      [TypedInteraction.pulledIfValue (memoryChannel (p := p)) 1 a,
-       TypedInteraction.pushedIfValue memoryChannel 1 w] = [w] := by
-  simp [producedMessages, TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
-    TypedInteraction.mult, TypedInteraction.message, Channel.pulledIfValue, Channel.pushedIfValue,
-    ProvableType.fromElements_toElements]
-
 /-- An active J-type row consumes exactly its destination prior record. -/
 theorem consumedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
     (shape : JTypeMemoryInteractionShape chip) (decoded : DecodedInstructionRow p)
@@ -117,7 +101,7 @@ theorem consumedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold jtypeMemoryInteractions
   rw [real]
-  exact consumedMessages_jtypeTwo _ _
+  simp [consumedMessages_pull, consumedMessages_push, consumedMessages_nil]
 
 /-- An active J-type row produces exactly its destination-slot push. -/
 theorem producedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
@@ -129,7 +113,7 @@ theorem producedMemoryMessages_eq_of_jtypeShape {chip : SupportedChip p}
   rw [shape.interactions decoded data hchip]
   unfold jtypeMemoryInteractions
   rw [real]
-  exact producedMessages_jtypeTwo _ _
+  simp [producedMessages_pull, producedMessages_push, producedMessages_nil]
 
 /-- Wiring for the one-access J-type window, including its honest `rd = x0` push case. -/
 private theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.RowFacts p}
@@ -184,31 +168,8 @@ private theorem rowWiring_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics.
     rw [pushes_eq] at messageMem
     simp only [List.mem_singleton] at messageMem
     subst message
-    rcases op_a_0_binary with opA0 | opA0
-    · refine Or.inr (Or.inl ?_)
-      have indexEq : ((BitVec.ofNat 5 view.adapter.op_a.val).toNat : ZMod p) =
-          view.adapter.op_a := by
-        rw [BitVec.toNat_ofNat,
-          Nat.mod_eq_of_lt (show view.adapter.op_a.val < 2 ^ 5 by omega)]
-        exact ZMod.natCast_zmod_val _
-      refine ⟨?_, write_isU64, ?_, rfl, ?_⟩
-      · rw [commit_eq]
-        unfold Trace.CommitEffect.destination
-        rw [ite_eq_left opA0]
-        rfl
-      · exact ⟨BitVec.ofNat 5 view.adapter.op_a.val,
-          MemoryMsg.locOf_register _ _ indexEq rfl rfl, indexEq⟩
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
-    · refine Or.inr (Or.inr (Or.inr (Or.inl ?_)))
-      have indexEq : (((0#5 : BitVec 5).toNat : ℕ) : ZMod p) = view.adapter.op_a := by
-        simp [zero_index opA0]
-      refine ⟨?_, write_isU64, MemoryMsg.locOf_register _ 0#5 indexEq rfl rfl,
-        zero_value opA0, ?_⟩
-      · rw [commit_eq]
-        unfold Trace.CommitEffect.destination
-        rw [ite_eq_right (by simp [opA0])]
-        rfl
-      · rw [timeNat_rtypeWriteMessage bounds, ← statePull_eq]
+    exact ClassifiedPush.destination bounds statePull_eq commit_eq op_a_0_binary
+      opa_lt write_isU64 zero_index zero_value
   push_clkBound := by
     intro message messageMem
     rw [pushes_eq] at messageMem
@@ -256,11 +217,7 @@ private theorem rowAligned_jtype {view : Trace.RowView (ZMod p)} {rf : Semantics
         SP1Clean.Channels.MemoryMsg.ClkBound (tc : Touch p).1.1 →
           (tc : Touch p).1.1.clk_high.val < 2 ^ 24 →
             MemoryMsg.timeNat (tc : Touch p).1.1 < MemoryMsg.timeNat tc.2) := by
-  have indexEq : ((BitVec.ofNat 5 view.adapter.op_a.val).toNat : ZMod p) =
-      view.adapter.op_a := by
-    rw [BitVec.toNat_ofNat,
-      Nat.mod_eq_of_lt (show view.adapter.op_a.val < 2 ^ 5 by omega)]
-    exact ZMod.natCast_zmod_val _
+  have indexEq := registerIndexCast _ opa_lt
   have priorLoc : MemoryMsg.locOf
       (rtypePriorMessage view view.adapter.op_a view.adapter.op_a_memory) =
       MemLoc.reg (BitVec.ofNat 5 view.adapter.op_a.val) :=
@@ -557,11 +514,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem jalViewOf_isReal (env : Environment (ZMod p)) :
     (jalViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) JalChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset JalChip.Inputs 0) =
-      (JalChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env
-  simpa only [jalViewOf, JalChip.rowView] using
-    congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : JalChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset JalChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem jalViewOf_rdWrite (env : Environment (ZMod p)) :
@@ -778,11 +732,8 @@ omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeViewOf_isReal (env : Environment (ZMod p)) :
     (uTypeViewOf env).is_real =
       (Eval.eval env (varFromOffset (F := ZMod p) UTypeChip.Inputs 0)).is_real := by
-  have inputEq : Eval.eval env (varFromOffset UTypeChip.Inputs 0) =
-      (UTypeChip.component (p := p)).rowInput env :=
-    eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env
-  simpa only [uTypeViewOf, UTypeChip.rowView] using
-    congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real) inputEq.symm
+  exact congrArg (fun input : UTypeChip.Inputs (ZMod p) => input.is_real)
+    (eval_varFromOffset_valueFromOffset UTypeChip.Inputs 0 env).symm
 
 omit [Fact (2 ^ 25 < p)] in
 private theorem uTypeViewOf_rdWrite (env : Environment (ZMod p)) :

@@ -1,5 +1,11 @@
-import SP1Clean.Export.BootSlotProjection
-import SP1Clean.Export.PrivateFinalMemory
+module
+
+meta import SP1Clean.Export.BootSlotProjection
+meta import SP1Clean.Export.BootSnapshotCounts
+meta import SP1Clean.Export.BootTableRows
+meta import ToClean.Air.BalanceScan
+public import SP1Clean.Export.BootSlotProjection
+public import SP1Clean.Export.PrivateFinalMemory
 import SP1Clean.Export.BootTableRows
 import SP1Clean.Export.BootSnapshotCounts
 import ToClean.Air.EnsembleWiring
@@ -11,12 +17,16 @@ The zero branch skips one ADDI. Both paths write byte 42 to the public-values
 descriptor, declare commitment word zero as 42, and halt successfully.
 -/
 
+public section
+
+open Clean
+
 namespace SP1CleanTest.Core.BootExecution
 
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel SP1Clean.Export
 
 /-- Relocate the two LUI addresses by a page-aligned base for the ELF fixture. -/
-def guestWords (base : BitVec 32) : List (BitVec 32) := [
+@[expose] def guestWords (base : BitVec 32) : List (BitVec 32) := [
   base + 0x00020537, -- lui a0, base + 0x20000 (hint destination)
   0x00100593, -- addi a1, zero, 1
   0x0f100293, -- addi t0, zero, HINT_READ
@@ -66,7 +76,7 @@ structure BranchRow where
   cells : Array (ZMod SP1Prime)
   selector : Nat
 
-private def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchRow := do
+def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchRow := do
   let table ← w.rows.tables.find? (·.component.circuit.name == "sp1.native.branch")
   let input : Var BranchChip.Inputs (ZMod SP1Prime) := varFromOffset BranchChip.Inputs 0
   let .var selector := input.isBeq | none
@@ -74,12 +84,12 @@ private def branchRow? (w : Export.BootExecution.Witness claim) : Option BranchR
   return ⟨table.component, cells, selector.index⟩
 
 /-- Compile the branching guest and recover its active BEQ for backend comparisons. -/
-def compiledBranch? (hint : BitVec 8) : Option BranchRow := do
+@[expose] def compiledBranch? (hint : BitVec 8) : Option BranchRow := do
   branchRow? (← Export.BootExecution.compile? claim [[hint]])
 
 /-- Read the two public State messages from the guest interpreter around its sixth
 instruction. The native branch table and its generated cells are independent inputs. -/
-def branchEndpoints? (hint : BitVec 8) : Option (Array (ZMod SP1Prime)) := do
+@[expose] def branchEndpoints? (hint : BitVec 8) : Option (Array (ZMod SP1Prime)) := do
   let step := ExecutionSnapshot.nextEvent? (Shard.policy SP1Prime claim.image) claim.image.program
   let mut source := claim.boot [[hint]]
   for _ in [:5] do
@@ -92,7 +102,7 @@ def branchEndpoints? (hint : BitVec 8) : Option (Array (ZMod SP1Prime)) := do
 
 /-- Both public State endpoints and every private BEQ cell feed the same arithmetic
 program. The active selector rules out a padding row at an identity boundary. -/
-def BranchRow.transition? (r : BranchRow) : Option (Circuit (ZMod SP1Prime) Unit) := do
+@[expose] def BranchRow.transition? (r : BranchRow) : Option (Circuit (ZMod SP1Prime) Unit) := do
   guard r.component.operations.lookups.isEmpty
   let ch := Channels.stateChannel (p := SP1Prime)
   let stateWidth := size Channels.StateMsg
@@ -108,11 +118,11 @@ def BranchRow.transition? (r : BranchRow) : Option (Circuit (ZMod SP1Prime) Unit
     assertion (Air.Flat.RowConstraints.assertions r.component.width r.component.operations.constraints) cells
     assertion balance (varFromOffset (fields fullWidth) 0)
 
-def BranchRow.program (r : BranchRow) : Circuit (ZMod SP1Prime) Unit :=
+@[expose] def BranchRow.program (r : BranchRow) : Circuit (ZMod SP1Prime) Unit :=
   (Air.Flat.RowConstraints.assertions r.component.width r.component.operations.constraints).main
     (varFromOffset (fields r.component.width) 0)
 
-def BranchRow.forged (r : BranchRow) : Array (ZMod SP1Prime) := r.cells.setIfInBounds r.selector 2
+@[expose] def BranchRow.forged (r : BranchRow) : Array (ZMod SP1Prime) := r.cells.setIfInBounds r.selector 2
 
 private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.run do
   let some r := branchRow? w | return false
@@ -123,7 +133,7 @@ private def checkBranch (w : Export.BootExecution.Witness claim) : Bool := Id.ru
 
 /-- Public slot budget for this guest's 130 tables. The sparse byte, memory-boundary
 and cumulative-resource tables need more than the 32 slots reserved for other tables. -/
-def slotBudget : Vector Nat 130 := Vector.ofFn fun i =>
+@[expose] def slotBudget : Vector Nat 130 := Vector.ofFn fun i =>
   if i.val = 111 then 512 else if i.val = 60 || i.val = 97 then 128
   else if i.val = 54 || i.val = 98 then 64 else 32
 
@@ -135,7 +145,7 @@ structure MemoryCase where
   cells : Array (ZMod SP1Prime)
   accepted : Bool
 
-def memoryCases? (regs ram : Air.Flat.SlotEnsemble.Block (ZMod SP1Prime))
+@[expose] def memoryCases? (regs ram : Air.Flat.SlotEnsemble.Block (ZMod SP1Prime))
     (opening : FinalMemoryChange.Opening 8 (ZMod SP1Prime)) (cells : Array (ZMod SP1Prime)) :
     Option (List MemoryCase) := do
   let bumpWord (e : FinalMemoryChange.Entry (ZMod SP1Prime)) :=

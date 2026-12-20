@@ -12,6 +12,8 @@ These are structural lookup facts; committed-ROM membership remains a stronger g
 
 public section
 
+open Clean
+
 namespace SP1Clean.Soundness
 
 open SP1Clean

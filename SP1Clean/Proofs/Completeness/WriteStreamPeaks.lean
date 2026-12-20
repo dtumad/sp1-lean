@@ -1,10 +1,14 @@
-import SP1Clean.Proofs.Completeness.WriteStreamExecution
+module
+
+public import SP1Clean.Proofs.Completeness.WriteStreamExecution
 
 /-! # Peak output and hook occupancy on arbitrary SP1 execution paths
 
 Output bytes and recorded hook requests grow by appending authenticated WRITE contributions.
 Their maximum on a complete segment is therefore bounded by its actual outgoing state.
 -/
+
+public section
 
 namespace SP1Clean.WriteEffects
 open Semantics Machine

@@ -1,6 +1,8 @@
-import SP1Clean.Soundness.HostHintQueueBoundary
-import SP1Clean.Soundness.HostLocalCoreMemoryBounds
-import SP1Clean.Soundness.HostRamTouches
+module
+
+public import SP1Clean.Soundness.HostHintQueueBoundary
+public import SP1Clean.Soundness.HostLocalCoreMemoryBounds
+public import SP1Clean.Soundness.HostRamTouches
 
 /-! # Full Memory balance of the installed hint handlers
 
@@ -9,6 +11,10 @@ its actual AIR constraints and balance. The word consumers and wrapper accesses 
 ledger. Source and pushed-record clock bounds transfer through that permutation to every prior
 record, proving strict order for installed word writes. Predecessor value currency remains open.
 -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.Soundness.HostHintReadLocal
 
@@ -133,8 +139,9 @@ theorem word_memory_sublist {image : ProgramImage} {source : ExecutionSnapshot}
        memoryChannel.pushedIfValue (HintReadCoverage.rowActivity row) (HintReadCoverage.rowInput row).ram.pushed])).Sublist
       ((HostLocalCore.memoryInterior witness).map TypedInteraction.raw) := by
   rw [HostLocalCore.memoryInterior_raw, ← HintReadWriteLedger.memory_ledger _ (wordTables_aligned witness)]
-  have suffix : (witness.tables.drop 63).Sublist (witness.tables.drop 6) := by
-    simpa only [List.drop_drop] using List.drop_sublist 57 (witness.tables.drop 6)
+  have suffix : (HostLocalCore.auxiliaryTables witness).Sublist (witness.tables.drop 6) := by
+    rw [HostLocalCore.auxiliaryTables_eq]
+    exact List.drop_sublist_drop_left _ (by rw [ProtectedLocalCore.tables_length]; decide)
   have physical : (wordTables witness).Sublist (witness.tables.drop 6) :=
     ((List.take_sublist 2 _).trans (List.drop_sublist _ _)).trans suffix
   exact physical.flatMap _

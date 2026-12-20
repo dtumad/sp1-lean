@@ -1,6 +1,13 @@
-import SP1Clean.Machine.Grounding.Contracts
+module
+
+public import SP1Clean.Machine.Grounding.Contracts
+import SP1Clean.Alignment.Chips.AddwChip.Contracts
 
 /-! # Addw instruction grounding -/
+
+public section
+
+open Clean
 
 open LeanRV64D
 
@@ -19,7 +26,6 @@ variable [Fact (2 ^ 25 < p)]
 /-- Addw's residue for the shared immediate-capable ALU constructor. -/
 theorem addwChip_aluTypeGroundingData :
     ALUTypeChipGroundingData (addwChipDescriptor (p := p)) where
-  migrated := rfl
   memoryShape := addwChip_aluTypeMemoryInteractionShape.constrained
   viewClockBounds := addwChip_viewClockBounds
   timestampBounds := addwChip_activeTimestampBounds

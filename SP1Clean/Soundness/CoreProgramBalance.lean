@@ -1,5 +1,9 @@
-import SP1Clean.Soundness.CoreTables
+module
+
+public import SP1Clean.Soundness.CoreTables
 import SP1Clean.Soundness.TypedProgram
+import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
+import SP1Clean.Soundness.TypedSelectors
 
 /-! # Shared Program authentication for native core assemblies
 
@@ -8,6 +12,10 @@ silent or emit gated unit pulls. Clean's actual count-bounded balance therefore 
 active fetch, independently of table order and of State/Memory grounding.
 -/
 
+public section
+
+open Clean hiding Table
+
 namespace SP1Clean.Soundness.NativeCore
 
 open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
@@ -15,7 +23,7 @@ open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 /-- A structural Program consumer contributes only disabled interactions or unit pulls. -/
-def ProgramPulls (component : Component (ZMod p)) : Prop :=
+@[expose] def ProgramPulls (component : Component (ZMod p)) : Prop :=
   ∀ data physical, component.operations.ConstraintsHold (Environment.fromArray physical data) →
     ∀ interaction ∈ component.operations.interactionValuesWith programChannel.toRaw
       (Environment.fromArray physical data), interaction.mult = 0 ∨ interaction.Pull

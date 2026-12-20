@@ -1,13 +1,20 @@
-import SP1Clean.Proofs.Completeness.KeccakRows
-import SP1Clean.Native.Chips.Keccak.Permission
+module
+
+public import SP1Clean.Proofs.Completeness.KeccakRows
+public import SP1Clean.Native.Chips.Keccak.Permission
+import SP1Clean.FormalModel.ShardNextPC
 
 /-! # Physical Keccak contracts at every chronological supervisor retirement -/
+
+public section
+
+open Clean hiding Table
 
 namespace SP1Clean.TraceGen.SparseTape.Supervisor
 open Semantics Machine ExecutionSnapshot Native.Keccak FormalModel.Shard LeanRV64D
 
 /-- Obligations of a compiled precompile occurrence at its exact execution label. -/
-def Row.KeccakValid (image : ProgramImage) (e : ExecutionEvent) : Row → Prop
+@[expose] def Row.KeccakValid (image : ProgramImage) (e : ExecutionEvent) : Row → Prop
   | .core _ => ∀ c, e = .syscall c → c.rawCode ≠ Semantics.Keccak.code
   | .keccak cpu controller rounds =>
     e = .syscall (Soundness.syscallEventOfRow cpu) ∧

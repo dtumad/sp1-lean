@@ -1,4 +1,6 @@
-import SP1Clean.Export.ShardMemoryInitialization
+module
+
+public import SP1Clean.Export.ShardMemoryInitialization
 
 /-! # Fresh HINT_READ destinations suffice for the supervisor Global check
 
@@ -8,9 +10,11 @@ The occupied chunks come from the native hint queue. Unoccupied padding posts
 zero, exactly the credit for an unallocated word.
 -/
 
+public section
+
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
-open InstalledAssembly (Context Fp)
+open InstalledAssembly (Context)
 
 private def reserve (seen : Std.TreeSet Nat) (op : MemoryTouch) : Option (Std.TreeSet Nat) :=
   if op.pulled.isNone && seen.contains op.posted.key then none else some (seen.insert op.posted.key)
@@ -73,7 +77,7 @@ private theorem word_credit {image : ProgramImage} {source target : ExecutionSna
     {rows : List MixedCompiledRow}
     (routed : routeMixedRows? (policy SP1Prime image) image.program AccessFrontier.initial source.realize events = some rows)
     {i event g} (present : events[i]? = some event) (atRow : SparseTape.Retirement.At image source events rows i event g)
-    (w : Bool × HintReadWordChip.RowInput Fp) (mem : w ∈ g.words) :
+    (w : Bool × HintReadWordChip.RowInput SP1Field) (mem : w ∈ g.words) :
     32 ≤ Address.toNat w.2.1.address ∧
       ((Word.toBitVec64 w.2.1.ram.new_value).toNat = 0 ∨
        (Address.toNat w.2.1.address,(Word.toBitVec64 w.2.1.ram.new_value).toNat) ∈
@@ -386,7 +390,7 @@ open FormalModel in
 the actual Global scan on supervisor ELF constructor output. -/
 theorem compileElfCore?_global_sum_of_fresh {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key) :
     let pieces := w.shards.map SubmittedShard.piece
@@ -408,7 +412,7 @@ open FormalModel in
 hypotheses at all. All other syscalls and arbitrary CPU cuts remain available. -/
 theorem compileElfCore?_global_sum_of_no_hintRead {claim : ElfBootClaim} {hints : List Bytes}
     (run : claim.Executes hints) (budget : claim.limits.LE InstalledAssembly.fixedProviderPreset)
-    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector Fp 4}
+    {layout : SP1PublicValuesLayout} {cuts : List Nat} {place : MemoryPlacement} {nonce : Vector SP1Field 4}
     {w : ElfCoreWitness} (built : compileElfCore? claim layout hints cuts place nonce = some w)
     {key : SupervisorKey} (setup : elfMachineKey? claim.file layout = some key)
     (quiet : ∀ call, ExecutionEvent.syscall call ∈ w.shards.flatMap SubmittedShard.tape →

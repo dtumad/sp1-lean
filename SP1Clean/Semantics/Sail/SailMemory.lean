@@ -6,8 +6,6 @@ public import SP1Clean.Math.Word
 
 @[expose] public section
 
-set_option linter.style.longLine false
-
 /-! # Configured memory execution through Sail
 
 SP1's machine-mode assumptions disable pointer masking, MPRV, HTIF and PMP entries. They leave
@@ -19,8 +17,6 @@ open LeanRV64D
 namespace SP1Clean.SailMem
 
 open LeanRV64D.Functions Sail Sail.ArchSem SailState SP1Clean.TryStepReduction
-
-set_option linter.style.setOption false
 
 attribute [local simp]
   regidxToRegister_inj
@@ -141,7 +137,6 @@ lemma update_elp_state_of_isInitialized (rs1 : regidx) (s : SailState)
     Sail.run_readReg_bind_of_isInitialized s _ hs, hs'.h_cur_privilege, hmlpe]
   rfl
 
-set_option linter.style.native false in
 /-- Read counterpart of `run_within_mmio_writable_mmio`. -/
 lemma run_within_mmio_readable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     (width : ℕ) (s : SailState) (hs : SailState.isInitialized s)
@@ -153,7 +148,6 @@ lemma run_within_mmio_readable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     Sail.BitVec.zeroExtend, Sail.BitVec.toNatInt, within_sig,
     Std.ExtDHashMap.get?_eq_some_get (hs _), h_htif]
 
-set_option linter.style.native false in
 /-- Write counterpart of `run_within_mmio_readable_mmio`. -/
 lemma run_within_mmio_writable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     (width : ℕ) (s : SailState) (hs : SailState.isInitialized s)
@@ -165,55 +159,26 @@ lemma run_within_mmio_writable_mmio (reg_val : BitVec 64) (offset : BitVec 64)
     Sail.BitVec.zeroExtend, Sail.BitVec.toNatInt, within_sig,
     Std.ExtDHashMap.get?_eq_some_get (hs _), h_htif]
 
-private lemma run_check_pma_load (addr : physaddrbits) (width : ℕ) (s : SailState)
+/-- SP1 grants aligned instruction fetches, loads and stores in its one PMA region. -/
+private lemma run_check_pma (access : MemoryAccessType mem_payload)
+    (allowed : (access = .Load .Data ∨ access = .InstructionFetch ()) ∨ access = .Store .Data)
+    (addr : physaddrbits) (width : ℕ) (s : SailState)
     (hs : SailState.isInitialized s)
     (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
     (h_region : matching_pma_region [SP1_PMA_Region] (physaddr.Physaddr addr) width
       = some SP1_PMA_Region)
     (h_aligned : is_aligned_paddr (physaddr.Physaddr addr) width = true) :
-    runSail (check_pma_with_pmp_priority (MemoryAccessType.Load mem_payload.Data)
-      page_based_mem_type.PBMT_PMA Privilege.Machine (physaddr.Physaddr addr) width false) s
+    runSail (check_pma_with_pmp_priority access page_based_mem_type.PBMT_PMA
+      Privilege.Machine (physaddr.Physaddr addr) width false) s
       = .ok (.Ok ⟨Splittability.CannotSplit, 0⟩) s := by
   simp only [check_pma_with_pmp_priority, pmaCheck, LeanRV64D.SailME.run,
     bind_assoc, pure_bind, PreSail.PreSailME.run_lift_bind,
     runSail_bind, LeanRV64D.readReg, run_readReg,
     Std.ExtDHashMap.get?_eq_some_get (hs _), h_pma, h_region]
-  simp [ SP1_PMA, override_PMA, mag_pma_check, h_aligned,
-    is_mag_applicable_access, PreSail.sail_assert,  LeanRV64D.not]
-  rfl
-
-private lemma run_check_pma_fetch (addr : physaddrbits) (width : ℕ) (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (h_region : matching_pma_region [SP1_PMA_Region] (physaddr.Physaddr addr) width
-      = some SP1_PMA_Region)
-    (h_aligned : is_aligned_paddr (physaddr.Physaddr addr) width = true) :
-    runSail (check_pma_with_pmp_priority (MemoryAccessType.InstructionFetch ())
-      page_based_mem_type.PBMT_PMA Privilege.Machine (physaddr.Physaddr addr) width false) s
-      = .ok (.Ok ⟨Splittability.CannotSplit, 0⟩) s := by
-  simp only [check_pma_with_pmp_priority, pmaCheck, LeanRV64D.SailME.run,
-    bind_assoc, pure_bind, PreSail.PreSailME.run_lift_bind,
-    runSail_bind, LeanRV64D.readReg, run_readReg,
-    Std.ExtDHashMap.get?_eq_some_get (hs _), h_pma, h_region]
-  simp [ SP1_PMA, override_PMA, mag_pma_check, h_aligned,
-    is_mag_applicable_access,   LeanRV64D.not]
-
-private lemma run_check_pma_store (addr : physaddrbits) (width : ℕ) (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (h_region : matching_pma_region [SP1_PMA_Region] (physaddr.Physaddr addr) width
-      = some SP1_PMA_Region)
-    (h_aligned : is_aligned_paddr (physaddr.Physaddr addr) width = true) :
-    runSail (check_pma_with_pmp_priority (MemoryAccessType.Store mem_payload.Data)
-      page_based_mem_type.PBMT_PMA Privilege.Machine (physaddr.Physaddr addr) width false) s
-      = .ok (.Ok ⟨Splittability.CannotSplit, 0⟩) s := by
-  simp only [check_pma_with_pmp_priority, pmaCheck, LeanRV64D.SailME.run,
-    bind_assoc, pure_bind, PreSail.PreSailME.run_lift_bind,
-    runSail_bind, LeanRV64D.readReg, run_readReg,
-    Std.ExtDHashMap.get?_eq_some_get (hs _), h_pma, h_region]
-  simp [ SP1_PMA, override_PMA, mag_pma_check, h_aligned,
-    is_mag_applicable_access, PreSail.sail_assert,  LeanRV64D.not]
-  rfl
+  rcases allowed with (rfl | rfl) | rfl
+  all_goals simp [SP1_PMA, override_PMA, mag_pma_check, h_aligned,
+    is_mag_applicable_access, PreSail.sail_assert, LeanRV64D.not]
+  all_goals rfl
 
 open SP1Clean.SailEarlyReturn
 
@@ -383,19 +348,7 @@ private lemma loop_len_eq (width : ℕ) (hw : 0 < width) :
 private lemma addInt_zero {n : ℕ} (x : BitVec n) : BitVec.addInt x 0 = x := by
   simp [BitVec.addInt]
 
-/-- The physical address every `checked_mem_*` statement names — `zero_extend (addInt (rs + imm) 0)`
-— is just the plain sum. Stated at `toNat`, which is the form `mem_at` needs to retarget the byte
-hypotheses from `(reg_val + offset).toNat` onto it. -/
-private lemma addr_toNat_eq (reg_val offset : BitVec 64) :
-    (reg_val + offset).toNat
-      = ((zero_extend (BitVec.addInt (reg_val + offset) 0) : BitVec 64)).toNat := by
-  rw [addInt_zero]
-  simp [zero_extend, Sail.BitVec.zeroExtend]
-
-/-- SP1's single PMA region matches any access its chips have already bounded. `matching_pma_region`
-walks a one-element list, so this is just its `range_subset` guard firing — but it needs
-`zero_extend_idem_addInt` first, since `matching_pma_region` re-`zero_extend`s an address that is
-already the zero-extension of a physical one. Factored out of the ten sites that inlined it. -/
+/-- A bounded access selects SP1's single physical memory region. -/
 private lemma matching_pma_region_sp1 (reg_val offset : BitVec 64) (width : ℕ)
     (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
       (to_bits width) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
@@ -554,7 +507,7 @@ private lemma run_checked_mem_write_aligned (access : MemoryAccessType mem_paylo
         · exact continues_pure_of_eq _ _ s' (by simp)
 
 /-- Dropping the metadata from a successful checked read preserves its value and state. -/
-private theorem run_mem_read_of_checked (access : MemoryAccessType mem_payload)
+theorem run_mem_read_of_checked (access : MemoryAccessType mem_payload)
     (paddr : physaddr) (width : Nat) (data : BitVec (8 * width)) (s : SailState)
     (h : runSail (checked_mem_read access page_based_mem_type.PBMT_PMA Privilege.Machine
       paddr width false false false false) s = .ok (.Ok (data, ())) s) :
@@ -563,7 +516,7 @@ private theorem run_mem_read_of_checked (access : MemoryAccessType mem_payload)
   simp [mem_read, mem_read_priv_meta, h, MemoryOpResult_drop_meta]
 
 /-- The generated write callback preserves a successful checked write's final state. -/
-private theorem run_mem_write_value_of_checked (access : MemoryAccessType mem_payload)
+theorem run_mem_write_value_of_checked (access : MemoryAccessType mem_payload)
     (paddr : physaddr) (width : Nat) (data : BitVec (8 * width)) (s target : SailState)
     (h : runSail (checked_mem_write paddr width data access page_based_mem_type.PBMT_PMA
       Privilege.Machine () false false false) s = .ok (.Ok true) target) :
@@ -571,69 +524,59 @@ private theorem run_mem_write_value_of_checked (access : MemoryAccessType mem_pa
       false false false) s = .ok (.Ok true) target := by
   simp [mem_write_value, mem_write_value_priv_meta, default_meta, h]
 
-/-- Eight-byte `checked_mem_read` under kernel config. -/
-lemma run_checked_mem_read_eight_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ : BitVec 8)
+/-- The generated RV64 physical address is the original 64-bit sum. -/
+private lemma physicalAddress_eq (addr : BitVec 64) :
+    (zero_extend (BitVec.addInt addr 0) : physaddrbits) = addr := by
+  change (zero_extend (BitVec.addInt addr 0) : BitVec 64) = addr
+  simp [addInt_zero, zero_extend, Sail.BitVec.zeroExtend]
+
+/-- A successful RAM read passes the configured physical checks, for both data and code. -/
+lemma run_checked_mem_read_sp1 (access : MemoryAccessType mem_payload)
+    (allowed : access = .Load .Data ∨ access = .InstructionFetch ())
+    (reg_val offset : BitVec 64) (width : ℕ) (hw : 0 < width) (data : BitVec (8 * width))
     (s : SailState) (hs : SailState.isInitialized s)
     (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 8) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
+      (to_bits width) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
     (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8 = true)
+      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) width = true)
     (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
     (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
     (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
-    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
-    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃)
-    (hmem₄ : s.mem[(reg_val + offset).toNat + 4]? = some data₄)
-    (hmem₅ : s.mem[(reg_val + offset).toNat + 5]? = some data₅)
-    (hmem₆ : s.mem[(reg_val + offset).toNat + 6]? = some data₆)
-    (hmem₇ : s.mem[(reg_val + offset).toNat + 7]? = some data₇) :
-    runSail (checked_mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8
-        false false false false) s
-      = .ok (.Ok (data₇ ++ data₆ ++ data₅ ++ data₄ ++ data₃ ++ data₂ ++ data₁ ++ data₀, ())) s := by
-  have haddr := addr_toNat_eq reg_val offset
-  exact run_checked_mem_read_aligned _ _ 8 _ s hs h_pmp (by norm_num)
-    (run_check_pma_load _ 8 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 8 h_in_range) h_aligned)
-    (run_within_mmio_readable_mmio reg_val offset 8 s hs h_htif)
-    (run_read_ram_eight _ _ data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ s
-      (mem_at s haddr 0 hmem₀) (mem_at s haddr 1 hmem₁)
-      (mem_at s haddr 2 hmem₂) (mem_at s haddr 3 hmem₃)
-      (mem_at s haddr 4 hmem₄) (mem_at s haddr 5 hmem₅)
-      (mem_at s haddr 6 hmem₆) (mem_at s haddr 7 hmem₇))
+    (h_ram : runSail (read_ram read_kind.Read_plain access
+      (physaddr.Physaddr (reg_val + offset)) width false) s = .ok (data, ()) s) :
+    runSail (checked_mem_read access page_based_mem_type.PBMT_PMA Privilege.Machine
+      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) width
+      false false false false) s = .ok (.Ok (data, ())) s := by
+  refine run_checked_mem_read_aligned _ _ width _ s hs h_pmp hw
+    (run_check_pma _ (.inl allowed) _ width s hs h_pma
+      (matching_pma_region_sp1 reg_val offset width h_in_range) h_aligned)
+    (run_within_mmio_readable_mmio reg_val offset width s hs h_htif) ?_
+  rw [physicalAddress_eq]
+  exact h_ram
 
-/-- Eight-byte `mem_read` under kernel config. -/
-lemma run_mem_read_eight_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
+/-- The physical checks preserve the exact final state of the RAM store. -/
+lemma run_checked_mem_write_sp1 (reg_val offset : BitVec 64) (width : ℕ)
+    (hw : 0 < width) (data : BitVec (8 * width)) (s target : SailState)
+    (hs : SailState.isInitialized s)
     (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 8) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
+      (to_bits width) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
     (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
-    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
-    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃)
-    (hmem₄ : s.mem[(reg_val + offset).toNat + 4]? = some data₄)
-    (hmem₅ : s.mem[(reg_val + offset).toNat + 5]? = some data₅)
-    (hmem₆ : s.mem[(reg_val + offset).toNat + 6]? = some data₆)
-    (hmem₇ : s.mem[(reg_val + offset).toNat + 7]? = some data₇) :
-    runSail (mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8
-        false false false) s
-      = .ok (.Ok (data₇ ++ data₆ ++ data₅ ++ data₄ ++ data₃ ++ data₂ ++ data₁ ++ data₀)) s := by
-  apply run_mem_read_of_checked
-  exact run_checked_mem_read_eight_bytes_of_isInitialized reg_val offset
-    data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-    hmem₀ hmem₁ hmem₂ hmem₃ hmem₄ hmem₅ hmem₆ hmem₇
+      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) width = true)
+    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
+    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
+    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
+    (h_ram : runSail (write_ram write_kind.Write_plain (.Store .Data)
+      (physaddr.Physaddr (reg_val + offset)) width data ()) s = .ok true target) :
+    runSail (checked_mem_write
+      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) width data
+      (.Store .Data) page_based_mem_type.PBMT_PMA Privilege.Machine () false false false) s =
+      .ok (.Ok true) target := by
+  refine run_checked_mem_write_aligned _ _ width _ s _ hs h_pmp hw
+    (run_check_pma _ (.inr rfl) _ width s hs h_pma
+      (matching_pma_region_sp1 reg_val offset width h_in_range) h_aligned)
+    (run_within_mmio_writable_mmio reg_val offset width s hs h_htif) ?_
+  rw [physicalAddress_eq]
+  exact h_ram
 
 /-- Convert the Sail-level alignment check to a plain `Nat`-mod fact. -/
 lemma is_aligned_vaddr_iff_mod (addr : BitVec 64) (N : ℕ) :
@@ -782,7 +725,7 @@ lemma run_mem_write_ea_of_isInitialized (reg_val offset : BitVec 64) (width : Na
   simp only [LeanRV64D.SailME.run]
   apply ContinuesWith.run
   refine ContinuesWith.bind (value := ⟨Splittability.CannotSplit, 0⟩) (middle := s) ?_ ?_
-  · refine (ContinuesWith.lift (run_check_pma_store _ width s hs h_pma
+  · refine (ContinuesWith.lift (run_check_pma _ (.inr rfl) _ width s hs h_pma
       (matching_pma_region_sp1 reg_val offset width h_in_range) h_aligned)).bind ?_
     exact ContinuesWith.pure _ s
   refine (ContinuesWith.lift (run_split_misaligned_cannotSplit _ width 0 s)).bind ?_
@@ -812,12 +755,9 @@ lemma run_mem_write_ea_of_isInitialized (reg_val offset : BitVec 64) (width : Na
 
 /-! ### The page-split obligation
 
-`split_on_page_boundary` (new in `11d8fa21`) takes an `else` branch that asserts
-`8 - (addr % 8) < width`. For an ALIGNED access that assert is false — so the branch is not merely
-unused, it is unreachable, and the surrounding proof is only sound once `intra_page_access` is known
-to be `true`. These three lemmas establish it arithmetically. They deliberately avoid `bv_decide`:
-this file is upstream of every chip's memory bridge, so introducing `Lean.ofReduceBool` /
-`Lean.trustCompiler` here would change the axiom set of the whole-machine theorems. -/
+`split_on_page_boundary` asserts `8 - (addr % 8) < width` on the fallback branch.
+For an aligned access that assertion would fail. The following arithmetic lemmas
+establish `intra_page_access` and rule out that branch. -/
 
 /-- Dividing past bit `e` cannot see a `c < 2 ^ e` added to a multiple of `2 ^ e`. -/
 private lemma div_add_small (e c k : ℕ) (hc : c < 2 ^ e) (i : ℕ) (hi : e ≤ i) :
@@ -866,8 +806,7 @@ private lemma subInt_addInt_one (addr : BitVec 64) (width : ℕ) (hw : 0 < width
     simp [BitVec.toNat_add, Nat.add_mod]
   simp only [BitVec.addInt, BitVec.subInt, BitVec.ofInt_natCast, BitVec.ofNat_eq_ofNat,
     Nat.add_sub_cancel, hstep]
-  -- NB `BitVec.instAdd` is not `AddSemigroup.toAdd`, so mathlib's `add_assoc` does not apply here;
-  -- `bv_omega` reduces to `omega` on `toNat` and adds no axioms (unlike `bv_decide`)
+  -- `bv_omega` reduces this fixed-width identity to natural-number arithmetic.
   show addr + (BitVec.ofNat 64 w' + 1#64) - 1#64 = addr + BitVec.ofNat 64 w'
   bv_omega
 
@@ -1095,74 +1034,7 @@ private lemma run_vmem_write_of_addr (rs : BitVec 5) (base offset : BitVec 64) (
   refine (ContinuesWith.lift hwrite).bind ?_
   exact ContinuesWith.pure _ target
 
-lemma run_vmem_read_of_width_8'
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64) -- thing inside `rs_addr_bv`
-    (offset : BitVec 64)
-    (data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ : BitVec 8) -- bigger for others
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 8 = true) ---width
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 8) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
-    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
-    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃)
-    (hmem₄ : s.mem[(reg_val + offset).toNat + 4]? = some data₄)
-    (hmem₅ : s.mem[(reg_val + offset).toNat + 5]? = some data₅)
-    (hmem₆ : s.mem[(reg_val + offset).toNat + 6]? = some data₆)
-    (hmem₇ : s.mem[(reg_val + offset).toNat + 7]? = some data₇) :
-    let width := 8
-    let data := data₇ ++ data₆ ++ data₅ ++ data₄ ++ data₃ ++ data₂ ++ data₁ ++ data₀
-    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
-      false false false) s = .ok (.Ok data) s := by
-  have hmr := run_mem_read_eight_bytes_of_isInitialized reg_val offset data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ s hs
-    h_in_range (is_aligned_paddr_addInt_of_vaddr _ 8 h_aligned) hconfig hmem₀ hmem₁ hmem₂ hmem₃ hmem₄ hmem₅ hmem₆ hmem₇
-  simp only [addInt_zero] at hmr
-  apply run_vmem_read_of_addr rs_addr_bv reg_val offset 8
-    (MemoryAccessType.Load mem_payload.Data) _ s s hs hconfig h_reg_val
-  refine run_vmem_read_addr_aligned (reg_val + offset) 3 8 rfl (by decide)
-    (MemoryAccessType.Load mem_payload.Data) rfl
-    (physaddr.Physaddr (zero_extend (m := 64) (reg_val + offset))) _ s hs h_aligned ?_
-  exact run_translate_and_read_value_load (reg_val + offset) 8 _ s hs hconfig hmr
-
-/-- Four-byte `checked_mem_read` under kernel config (the width-4 analogue of the eight-byte
-version, for `LW`/`LWU`). -/
-lemma run_checked_mem_read_four_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
-    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
-    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃) :
-    runSail (checked_mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4
-        false false false false) s
-      = .ok (.Ok (data₃ ++ data₂ ++ data₁ ++ data₀, ())) s := by
-  have haddr := addr_toNat_eq reg_val offset
-  exact run_checked_mem_read_aligned _ _ 4 _ s hs h_pmp (by norm_num)
-    (run_check_pma_load _ 4 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 4 h_in_range) h_aligned)
-    (run_within_mmio_readable_mmio reg_val offset 4 s hs h_htif)
-    (run_read_ram_four _ _ data₀ data₁ data₂ data₃ s
-      (mem_at s haddr 0 hmem₀) (mem_at s haddr 1 hmem₁)
-      (mem_at s haddr 2 hmem₂) (mem_at s haddr 3 hmem₃))
-
-/-- Four-byte `checked_mem_read` on the **`InstructionFetch`** path under kernel config. Identical to the
-`Load` version — `SP1_PMA` grants `executable := true` alongside `readable := true`, so `phys_access_check`
-passes for a fetch exactly as for a load. The fetch reduction (`fetch () = F_Base w`) reuses this. -/
+/-- SP1's PMA region permits instruction fetches as well as data loads. -/
 lemma run_checked_mem_read_four_bytes_fetch_of_isInitialized
     (reg_val offset : BitVec 64)
     (data₀ data₁ data₂ data₃ : BitVec 8)
@@ -1183,14 +1055,10 @@ lemma run_checked_mem_read_four_bytes_fetch_of_isInitialized
         (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4
         false false false false) s
       = .ok (.Ok (data₃ ++ data₂ ++ data₁ ++ data₀, ())) s := by
-  have haddr := addr_toNat_eq reg_val offset
-  exact run_checked_mem_read_aligned _ _ 4 _ s hs h_pmp (by norm_num)
-    (run_check_pma_fetch _ 4 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 4 h_in_range) h_aligned)
-    (run_within_mmio_readable_mmio reg_val offset 4 s hs h_htif)
-    (run_read_ram_four _ _ data₀ data₁ data₂ data₃ s
-      (mem_at s haddr 0 hmem₀) (mem_at s haddr 1 hmem₁)
-      (mem_at s haddr 2 hmem₂) (mem_at s haddr 3 hmem₃))
+  exact run_checked_mem_read_sp1 _ (.inr rfl) reg_val offset 4 (by decide) _ s hs
+    h_in_range h_aligned h_htif h_pmp h_pma
+    (run_read_ram_four _ (reg_val + offset) data₀ data₁ data₂ data₃ s
+      hmem₀ hmem₁ hmem₂ hmem₃)
 
 /-- Four-byte `mem_read` on the **`InstructionFetch`** path under kernel config. `effectivePrivilege` for a
 fetch ignores `MPRV` (the `bne` is false), landing directly at `cur_privilege = Machine`. -/
@@ -1289,29 +1157,99 @@ lemma run_fetch_eq_F_Base_of_isInitialized
     ite_true,
     currentlyEnabled.eq_def, hartSupports.eq_def, h_not_rvc, hfb]
 
-/-- Four-byte `mem_read` under kernel config. -/
-lemma run_mem_read_four_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
+/-- An aligned power-of-two load fitting in a page reduces to one plain RAM read. -/
+lemma run_vmem_read_of_ram (rs : BitVec 5) (reg_val offset : BitVec 64) (e width : ℕ)
+    (hwidth : width = 2 ^ e) (he : e ≤ 12) (data : BitVec (8 * width))
     (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4 = true)
+    (h_reg_val : s.get_reg? rs = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) width = true)
     (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits width) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
+    (h_ram : runSail (read_ram read_kind.Read_plain (.Load .Data)
+      (physaddr.Physaddr (reg_val + offset)) width false) s = .ok (data, ()) s) :
+    runSail (vmem_read (.Regidx rs) offset width (.Load .Data)
+      false false false) s = .ok (.Ok data) s := by
+  have hw : 0 < width := hwidth.symm ▸ Nat.two_pow_pos e
+  have hmr := run_mem_read_of_checked _ _ width data s
+    (run_checked_mem_read_sp1 _ (.inl rfl) reg_val offset width hw data s hs h_in_range
+      (is_aligned_paddr_addInt_of_vaddr _ width h_aligned)
+      hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions h_ram)
+  rw [addInt_zero] at hmr
+  apply run_vmem_read_of_addr rs reg_val offset width (.Load .Data) data s s hs hconfig h_reg_val
+  refine run_vmem_read_addr_aligned (reg_val + offset) e width hwidth he (.Load .Data) rfl
+    (physaddr.Physaddr (zero_extend (m := 64) (reg_val + offset))) data s hs h_aligned ?_
+  exact run_translate_and_read_value_load (reg_val + offset) width data s hs hconfig hmr
+
+/-- Address translation and both phases of an aligned store preserve the RAM update. -/
+lemma run_vmem_write_of_ram (rs : BitVec 5) (reg_val offset : BitVec 64) (e width : ℕ)
+    (hwidth : width = 2 ^ e) (he : e ≤ 12) (data : BitVec (8 * width))
+    (s target : SailState) (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) width = true)
+    (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits width) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
+    (h_ram : runSail (write_ram write_kind.Write_plain (.Store .Data)
+      (physaddr.Physaddr (reg_val + offset)) width data ()) s = .ok true target) :
+    runSail (vmem_write (.Regidx rs) offset width data (.Store .Data)
+      false false false) s = .ok (.Ok true) target := by
+  have hw : 0 < width := hwidth.symm ▸ Nat.two_pow_pos e
+  have hap := is_aligned_paddr_addInt_of_vaddr (reg_val + offset) width h_aligned
+  have hea := run_mem_write_ea_of_isInitialized reg_val offset width s hs h_in_range hap
+    hconfig.h_pma_regions hconfig.h_pmp_off
+  have hwv := run_mem_write_value_of_checked _ _ width data s target
+    (run_checked_mem_write_sp1 reg_val offset width hw data s target hs h_in_range hap
+      hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions h_ram)
+  rw [addInt_zero] at hea hwv
+  apply run_vmem_write_of_addr rs reg_val offset width data (.Store .Data) true s target hs
+    hconfig h_reg_val
+  exact run_vmem_write_addr_aligned _ e width hwidth he data s target hs h_aligned hconfig hea hwv
+
+lemma run_vmem_read_of_width_1'
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data₀ : BitVec 8)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 1 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
+    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀) :
+    let width := 1
+    let data := data₀
+    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
+      false false false) s = .ok (.Ok data) s := by
+  exact run_vmem_read_of_ram rs_addr_bv reg_val offset 0 1 rfl (by decide) _ s hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_read_ram_one _ (reg_val + offset) data₀ s
+      hmem₀)
+
+lemma run_vmem_read_of_width_2'
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data₀ data₁ : BitVec 8)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 2 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
     (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
-    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
-    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃) :
-    runSail (mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4
-        false false false) s
-      = .ok (.Ok (data₃ ++ data₂ ++ data₁ ++ data₀)) s := by
-  apply run_mem_read_of_checked
-  exact run_checked_mem_read_four_bytes_of_isInitialized reg_val offset
-    data₀ data₁ data₂ data₃ s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-    hmem₀ hmem₁ hmem₂ hmem₃
+    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁) :
+    let width := 2
+    let data := data₁ ++ data₀
+    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
+      false false false) s = .ok (.Ok data) s := by
+  exact run_vmem_read_of_ram rs_addr_bv reg_val offset 1 2 rfl (by decide) _ s hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_read_ram_two _ (reg_val + offset) data₀ data₁ s
+      hmem₀ hmem₁)
 
 lemma run_vmem_read_of_width_4'
     (rs_addr_bv : BitVec 5)
@@ -1333,77 +1271,103 @@ lemma run_vmem_read_of_width_4'
     let data := data₃ ++ data₂ ++ data₁ ++ data₀
     runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
       false false false) s = .ok (.Ok data) s := by
-  have hmr := run_mem_read_four_bytes_of_isInitialized reg_val offset data₀ data₁ data₂ data₃ s hs
-    h_in_range (is_aligned_paddr_addInt_of_vaddr _ 4 h_aligned) hconfig hmem₀ hmem₁ hmem₂ hmem₃
-  simp only [addInt_zero] at hmr
-  apply run_vmem_read_of_addr rs_addr_bv reg_val offset 4
-    (MemoryAccessType.Load mem_payload.Data) _ s s hs hconfig h_reg_val
-  refine run_vmem_read_addr_aligned (reg_val + offset) 2 4 rfl (by decide)
-    (MemoryAccessType.Load mem_payload.Data) rfl
-    (physaddr.Physaddr (zero_extend (m := 64) (reg_val + offset))) _ s hs h_aligned ?_
-  exact run_translate_and_read_value_load (reg_val + offset) 4 _ s hs hconfig hmr
+  exact run_vmem_read_of_ram rs_addr_bv reg_val offset 2 4 rfl (by decide) _ s hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_read_ram_four _ (reg_val + offset) data₀ data₁ data₂ data₃ s
+      hmem₀ hmem₁ hmem₂ hmem₃)
 
-/-- Eight-byte `checked_mem_write` under kernel config. -/
-lemma run_checked_mem_write_eight_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 64)
-    (s : SailState) (hs : SailState.isInitialized s)
+lemma run_vmem_read_of_width_8'
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ : BitVec 8)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 8 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
     (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
       (to_bits 8) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region]) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((((((((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
-      (paddr_nat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
-      (paddr_nat + 3) (BitVec.ofNat 8 (data.toNat >>> 24))).insert
-      (paddr_nat + 4) (BitVec.ofNat 8 (data.toNat >>> 32))).insert
-      (paddr_nat + 5) (BitVec.ofNat 8 (data.toNat >>> 40))).insert
-      (paddr_nat + 6) (BitVec.ofNat 8 (data.toNat >>> 48))).insert
-      (paddr_nat + 7) (BitVec.ofNat 8 (data.toNat >>> 56)))
-    runSail (checked_mem_write
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8
-        data (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine () false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  exact run_checked_mem_write_aligned _ _ 8 _ s _ hs h_pmp (by norm_num)
-    (run_check_pma_store _ 8 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 8 h_in_range) h_aligned)
-    (run_within_mmio_writable_mmio reg_val offset 8 s hs h_htif)
-    (run_write_ram_eight _ _ data s)
+    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
+    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁)
+    (hmem₂ : s.mem[(reg_val + offset).toNat + 2]? = some data₂)
+    (hmem₃ : s.mem[(reg_val + offset).toNat + 3]? = some data₃)
+    (hmem₄ : s.mem[(reg_val + offset).toNat + 4]? = some data₄)
+    (hmem₅ : s.mem[(reg_val + offset).toNat + 5]? = some data₅)
+    (hmem₆ : s.mem[(reg_val + offset).toNat + 6]? = some data₆)
+    (hmem₇ : s.mem[(reg_val + offset).toNat + 7]? = some data₇) :
+    let width := 8
+    let data := data₇ ++ data₆ ++ data₅ ++ data₄ ++ data₃ ++ data₂ ++ data₁ ++ data₀
+    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
+      false false false) s = .ok (.Ok data) s := by
+  exact run_vmem_read_of_ram rs_addr_bv reg_val offset 3 8 rfl (by decide) _ s hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_read_ram_eight _ (reg_val + offset) data₀ data₁ data₂ data₃ data₄ data₅ data₆ data₇ s
+      hmem₀ hmem₁ hmem₂ hmem₃ hmem₄ hmem₅ hmem₆ hmem₇)
 
-/-- Eight-byte `mem_write_value` under kernel config. -/
-lemma run_mem_write_value_eight_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 64)
-    (s : SailState) (hs : SailState.isInitialized s)
+lemma run_vmem_write_of_width_1
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data : BitVec 8)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 1 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
     (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 8) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8 = true)
-    (hconfig : SailState.isValidMemConfig s hs) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((((((((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
-      (paddr_nat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
-      (paddr_nat + 3) (BitVec.ofNat 8 (data.toNat >>> 24))).insert
-      (paddr_nat + 4) (BitVec.ofNat 8 (data.toNat >>> 32))).insert
-      (paddr_nat + 5) (BitVec.ofNat 8 (data.toNat >>> 40))).insert
-      (paddr_nat + 6) (BitVec.ofNat 8 (data.toNat >>> 48))).insert
-      (paddr_nat + 7) (BitVec.ofNat 8 (data.toNat >>> 56)))
-    runSail (mem_write_value
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 8
-        data Privilege.Machine (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  apply run_mem_write_value_of_checked
-  exact run_checked_mem_write_eight_bytes_of_isInitialized reg_val offset data
-    s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
+      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
+    runSail (vmem_write (.Regidx rs_addr_bv) offset 1 data
+      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
+        { s with mem := s.mem.insert (reg_val + offset).toNat data } := by
+  exact run_vmem_write_of_ram rs_addr_bv reg_val offset 0 1 rfl (by decide) data s _ hs
+    h_reg_val h_aligned hconfig h_in_range
+    (by simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using
+      run_write_ram_one (.Store .Data) (reg_val + offset) data s)
+
+lemma run_vmem_write_of_width_2
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data : BitVec 16)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 2 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
+    runSail (vmem_write (.Regidx rs_addr_bv) offset 2 data
+      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
+        { s with mem := ((s.mem.insert
+          (reg_val + offset).toNat (BitVec.ofNat 8 data.toNat)).insert
+          ((reg_val + offset).toNat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))) } := by
+  exact run_vmem_write_of_ram rs_addr_bv reg_val offset 1 2 rfl (by decide) data s _ hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_write_ram_two _ (reg_val + offset) data s)
+
+lemma run_vmem_write_of_width_4
+    (rs_addr_bv : BitVec 5)
+    (reg_val : BitVec 64)
+    (offset : BitVec 64)
+    (data : BitVec 32)
+    (s : SailState)
+    (hs : SailState.isInitialized s)
+    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
+    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 4 = true)
+    (hconfig : SailState.isValidMemConfig s hs)
+    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
+      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
+    runSail (vmem_write (.Regidx rs_addr_bv) offset 4 data
+      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
+        { s with mem := ((((s.mem.insert
+          (reg_val + offset).toNat (BitVec.ofNat 8 data.toNat)).insert
+          ((reg_val + offset).toNat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
+          ((reg_val + offset).toNat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
+          ((reg_val + offset).toNat + 3) (BitVec.ofNat 8 (data.toNat >>> 24))) } := by
+  exact run_vmem_write_of_ram rs_addr_bv reg_val offset 2 4 rfl (by decide) data s _ hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_write_ram_four _ (reg_val + offset) data s)
 
 lemma run_vmem_write_of_width_8
     (rs_addr_bv : BitVec 5)
@@ -1428,395 +1392,8 @@ lemma run_vmem_write_of_width_8
           ((reg_val + offset).toNat + 5) (BitVec.ofNat 8 (data.toNat >>> 40))).insert
           ((reg_val + offset).toNat + 6) (BitVec.ofNat 8 (data.toNat >>> 48))).insert
           ((reg_val + offset).toNat + 7) (BitVec.ofNat 8 (data.toNat >>> 56))) } := by
-  have hap := is_aligned_paddr_addInt_of_vaddr (reg_val + offset) 8 h_aligned
-  have hea := run_mem_write_ea_of_isInitialized reg_val offset 8 s hs h_in_range hap
-    hconfig.h_pma_regions hconfig.h_pmp_off
-  have hwv := run_mem_write_value_eight_bytes_of_isInitialized reg_val offset data s hs h_in_range hap hconfig
-  rw [addInt_zero] at hea hwv
-  simp only [zero_extend, Sail.BitVec.zeroExtend, BitVec.setWidth_eq] at hwv
-  apply run_vmem_write_of_addr rs_addr_bv reg_val offset 8 data
-    (MemoryAccessType.Store mem_payload.Data) true s _ hs hconfig h_reg_val
-  exact run_vmem_write_addr_aligned _ 3 8 rfl (by decide) data s _ hs h_aligned hconfig hea hwv
-
-/-- Four-byte `checked_mem_write` under kernel config (width-4 analogue, for `SW`). -/
-lemma run_checked_mem_write_four_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 32)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region]) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
-      (paddr_nat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
-      (paddr_nat + 3) (BitVec.ofNat 8 (data.toNat >>> 24)))
-    runSail (checked_mem_write
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4
-        data (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine () false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  exact run_checked_mem_write_aligned _ _ 4 _ s _ hs h_pmp (by norm_num)
-    (run_check_pma_store _ 4 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 4 h_in_range) h_aligned)
-    (run_within_mmio_writable_mmio reg_val offset 4 s hs h_htif)
-    (run_write_ram_four _ _ data s)
-
-/-- Four-byte `mem_write_value` under kernel config. -/
-lemma run_mem_write_value_four_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 32)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4 = true)
-    (hconfig : SailState.isValidMemConfig s hs) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
-      (paddr_nat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
-      (paddr_nat + 3) (BitVec.ofNat 8 (data.toNat >>> 24)))
-    runSail (mem_write_value
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 4
-        data Privilege.Machine (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  apply run_mem_write_value_of_checked
-  exact run_checked_mem_write_four_bytes_of_isInitialized reg_val offset data
-    s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-
-lemma run_vmem_write_of_width_4
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64)
-    (offset : BitVec 64)
-    (data : BitVec 32)
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 4 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 4) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
-    runSail (vmem_write (.Regidx rs_addr_bv) offset 4 data
-      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
-        { s with mem := ((((s.mem.insert
-          (reg_val + offset).toNat (BitVec.ofNat 8 data.toNat)).insert
-          ((reg_val + offset).toNat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))).insert
-          ((reg_val + offset).toNat + 2) (BitVec.ofNat 8 (data.toNat >>> 16))).insert
-          ((reg_val + offset).toNat + 3) (BitVec.ofNat 8 (data.toNat >>> 24))) } := by
-  have hap := is_aligned_paddr_addInt_of_vaddr (reg_val + offset) 4 h_aligned
-  have hea := run_mem_write_ea_of_isInitialized reg_val offset 4 s hs h_in_range hap
-    hconfig.h_pma_regions hconfig.h_pmp_off
-  have hwv := run_mem_write_value_four_bytes_of_isInitialized reg_val offset data s hs h_in_range hap hconfig
-  rw [addInt_zero] at hea hwv
-  simp only [zero_extend, Sail.BitVec.zeroExtend, BitVec.setWidth_eq] at hwv
-  apply run_vmem_write_of_addr rs_addr_bv reg_val offset 4 data
-    (MemoryAccessType.Store mem_payload.Data) true s _ hs hconfig h_reg_val
-  exact run_vmem_write_addr_aligned _ 2 4 rfl (by decide) data s _ hs h_aligned hconfig hea hwv
-
-/-- Two-byte `checked_mem_read` under kernel config (the width-2 analogue, for `LH`/`LHU`). -/
-lemma run_checked_mem_read_two_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁) :
-    runSail (checked_mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2
-        false false false false) s
-      = .ok (.Ok (data₁ ++ data₀, ())) s := by
-  have haddr := addr_toNat_eq reg_val offset
-  exact run_checked_mem_read_aligned _ _ 2 _ s hs h_pmp (by norm_num)
-    (run_check_pma_load _ 2 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 2 h_in_range) h_aligned)
-    (run_within_mmio_readable_mmio reg_val offset 2 s hs h_htif)
-    (run_read_ram_two _ _ data₀ data₁ s (mem_at s haddr 0 hmem₀) (mem_at s haddr 1 hmem₁))
-
-/-- Two-byte `mem_read` under kernel config. -/
-lemma run_mem_read_two_bytes_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ data₁ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁) :
-    runSail (mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2
-        false false false) s
-      = .ok (.Ok (data₁ ++ data₀)) s := by
-  apply run_mem_read_of_checked
-  exact run_checked_mem_read_two_bytes_of_isInitialized reg_val offset
-    data₀ data₁ s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-    hmem₀ hmem₁
-
-lemma run_vmem_read_of_width_2'
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64)
-    (offset : BitVec 64)
-    (data₀ data₁ : BitVec 8)
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 2 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀)
-    (hmem₁ : s.mem[(reg_val + offset).toNat + 1]? = some data₁) :
-    let width := 2
-    let data := data₁ ++ data₀
-    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
-      false false false) s = .ok (.Ok data) s := by
-  have hmr := run_mem_read_two_bytes_of_isInitialized reg_val offset data₀ data₁ s hs
-    h_in_range (is_aligned_paddr_addInt_of_vaddr _ 2 h_aligned) hconfig hmem₀ hmem₁
-  simp only [addInt_zero] at hmr
-  apply run_vmem_read_of_addr rs_addr_bv reg_val offset 2
-    (MemoryAccessType.Load mem_payload.Data) _ s s hs hconfig h_reg_val
-  refine run_vmem_read_addr_aligned (reg_val + offset) 1 2 rfl (by decide)
-    (MemoryAccessType.Load mem_payload.Data) rfl
-    (physaddr.Physaddr (zero_extend (m := 64) (reg_val + offset))) _ s hs h_aligned ?_
-  exact run_translate_and_read_value_load (reg_val + offset) 2 _ s hs hconfig hmr
-
-/-- Two-byte `checked_mem_write` under kernel config (width-2 analogue, for `SH`). -/
-lemma run_checked_mem_write_two_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 16)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region]) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8)))
-    runSail (checked_mem_write
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2
-        data (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine () false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  exact run_checked_mem_write_aligned _ _ 2 _ s _ hs h_pmp (by norm_num)
-    (run_check_pma_store _ 2 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 2 h_in_range) h_aligned)
-    (run_within_mmio_writable_mmio reg_val offset 2 s hs h_htif)
-    (run_write_ram_two _ _ data s)
-
-/-- Two-byte `mem_write_value` under kernel config. -/
-lemma run_mem_write_value_two_bytes_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 16)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2 = true)
-    (hconfig : SailState.isValidMemConfig s hs) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := ((s.mem.insert paddr_nat
-      (BitVec.ofNat 8 data.toNat)).insert
-      (paddr_nat + 1) (BitVec.ofNat 8 (data.toNat >>> 8)))
-    runSail (mem_write_value
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 2
-        data Privilege.Machine (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  apply run_mem_write_value_of_checked
-  exact run_checked_mem_write_two_bytes_of_isInitialized reg_val offset data
-    s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-
-lemma run_vmem_write_of_width_2
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64)
-    (offset : BitVec 64)
-    (data : BitVec 16)
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 2 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 2) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
-    runSail (vmem_write (.Regidx rs_addr_bv) offset 2 data
-      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
-        { s with mem := ((s.mem.insert
-          (reg_val + offset).toNat (BitVec.ofNat 8 data.toNat)).insert
-          ((reg_val + offset).toNat + 1) (BitVec.ofNat 8 (data.toNat >>> 8))) } := by
-  have hap := is_aligned_paddr_addInt_of_vaddr (reg_val + offset) 2 h_aligned
-  have hea := run_mem_write_ea_of_isInitialized reg_val offset 2 s hs h_in_range hap
-    hconfig.h_pma_regions hconfig.h_pmp_off
-  have hwv := run_mem_write_value_two_bytes_of_isInitialized reg_val offset data s hs h_in_range hap hconfig
-  rw [addInt_zero] at hea hwv
-  simp only [zero_extend, Sail.BitVec.zeroExtend, BitVec.setWidth_eq] at hwv
-  apply run_vmem_write_of_addr rs_addr_bv reg_val offset 2 data
-    (MemoryAccessType.Store mem_payload.Data) true s _ hs hconfig h_reg_val
-  exact run_vmem_write_addr_aligned _ 1 2 rfl (by decide) data s _ hs h_aligned hconfig hea hwv
-
-/-- One-byte `checked_mem_read` under kernel config (the width-1 analogue, for `LB`/`LBU`). -/
-lemma run_checked_mem_read_one_byte_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region])
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀) :
-    runSail (checked_mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1
-        false false false false) s
-      = .ok (.Ok (data₀, ())) s := by
-  have haddr := addr_toNat_eq reg_val offset
-  exact run_checked_mem_read_aligned _ _ 1 _ s hs h_pmp (by norm_num)
-    (run_check_pma_load _ 1 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 1 h_in_range) h_aligned)
-    (run_within_mmio_readable_mmio reg_val offset 1 s hs h_htif)
-    (run_read_ram_one _ _ data₀ s (mem_at s haddr 0 hmem₀))
-
-/-- One-byte `mem_read` under kernel config. -/
-lemma run_mem_read_one_byte_of_isInitialized
-    (reg_val offset : BitVec 64)
-    (data₀ : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀) :
-    runSail (mem_read (MemoryAccessType.Load mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1
-        false false false) s
-      = .ok (.Ok data₀) s := by
-  apply run_mem_read_of_checked
-  exact run_checked_mem_read_one_byte_of_isInitialized reg_val offset
-    data₀ s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-    hmem₀
-
-lemma run_vmem_read_of_width_1'
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64)
-    (offset : BitVec 64)
-    (data₀ : BitVec 8)
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 1 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (hmem₀ : s.mem[(reg_val + offset).toNat]? = some data₀) :
-    let width := 1
-    let data := data₀
-    runSail (vmem_read (.Regidx rs_addr_bv) offset width (MemoryAccessType.Load mem_payload.Data)
-      false false false) s = .ok (.Ok data) s := by
-  have hmr := run_mem_read_one_byte_of_isInitialized reg_val offset data₀ s hs
-    h_in_range (is_aligned_paddr_addInt_of_vaddr _ 1 h_aligned) hconfig hmem₀
-  simp only [addInt_zero] at hmr
-  apply run_vmem_read_of_addr rs_addr_bv reg_val offset 1
-    (MemoryAccessType.Load mem_payload.Data) _ s s hs hconfig h_reg_val
-  refine run_vmem_read_addr_aligned (reg_val + offset) 0 1 rfl (by decide)
-    (MemoryAccessType.Load mem_payload.Data) rfl
-    (physaddr.Physaddr (zero_extend (m := 64) (reg_val + offset))) _ s hs h_aligned ?_
-  exact run_translate_and_read_value_load (reg_val + offset) 1 _ s hs hconfig hmr
-
-/-- One-byte `checked_mem_write` under kernel config (width-1 analogue, for `SB`). -/
-lemma run_checked_mem_write_one_byte_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1 = true)
-    (h_htif : s.regs.get Register.htif_tohost_base (hs _) = none)
-    (h_pmp : s.regs.get Register.pmpcfg_n (hs _) = Vector.replicate 64 0#8)
-    (h_pma : s.regs.get Register.pma_regions (hs _) = [SP1_PMA_Region]) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := s.mem.insert paddr_nat (BitVec.ofNat 8 data.toNat)
-    runSail (checked_mem_write
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1
-        data (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA Privilege.Machine () false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  exact run_checked_mem_write_aligned _ _ 1 _ s _ hs h_pmp (by norm_num)
-    (run_check_pma_store _ 1 s hs h_pma
-      (matching_pma_region_sp1 reg_val offset 1 h_in_range) h_aligned)
-    (run_within_mmio_writable_mmio reg_val offset 1 s hs h_htif)
-    (run_write_ram_one _ _ data s)
-
-/-- One-byte `mem_write_value` under kernel config. -/
-lemma run_mem_write_value_one_byte_of_isInitialized
-    (reg_val offset : BitVec 64) (data : BitVec 8)
-    (s : SailState) (hs : SailState.isInitialized s)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true)
-    (h_aligned : is_aligned_paddr
-      (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1 = true)
-    (hconfig : SailState.isValidMemConfig s hs) :
-    let paddr_nat :=
-      BitVec.toNat ((zero_extend (BitVec.addInt (reg_val + offset) 0)) : BitVec 64)
-    let new_mem := s.mem.insert paddr_nat data
-    runSail (mem_write_value
-        (physaddr.Physaddr (zero_extend (BitVec.addInt (reg_val + offset) 0))) 1
-        data Privilege.Machine (MemoryAccessType.Store mem_payload.Data)
-        page_based_mem_type.PBMT_PMA false false false) s
-      = .ok (.Ok true) { s with mem := new_mem } := by
-  apply run_mem_write_value_of_checked
-  simpa only [BitVec.ofNat_toNat, BitVec.setWidth_eq] using
-    run_checked_mem_write_one_byte_of_isInitialized reg_val offset data
-    s hs h_in_range h_aligned hconfig.h_htif_disabled hconfig.h_pmp_off hconfig.h_pma_regions
-
-lemma run_vmem_write_of_width_1
-    (rs_addr_bv : BitVec 5)
-    (reg_val : BitVec 64)
-    (offset : BitVec 64)
-    (data : BitVec 8)
-    (s : SailState)
-    (hs : SailState.isInitialized s)
-    (h_reg_val : s.get_reg? rs_addr_bv = some reg_val)
-    (h_aligned : is_aligned_vaddr (virtaddr.Virtaddr (reg_val + offset)) 1 = true)
-    (hconfig : SailState.isValidMemConfig s hs)
-    (h_in_range : range_subset (zero_extend (BitVec.addInt (reg_val + offset) 0))
-      (to_bits 1) (2#64 ^ 16) (2#64 ^ 48 - 2#64 ^ 16) = true) :
-    runSail (vmem_write (.Regidx rs_addr_bv) offset 1 data
-      (MemoryAccessType.Store mem_payload.Data) false false false) s = .ok (.Ok true)
-        { s with mem := s.mem.insert (reg_val + offset).toNat data } := by
-  have hap := is_aligned_paddr_addInt_of_vaddr (reg_val + offset) 1 h_aligned
-  have hea := run_mem_write_ea_of_isInitialized reg_val offset 1 s hs h_in_range hap
-    hconfig.h_pma_regions hconfig.h_pmp_off
-  have hwv := run_mem_write_value_one_byte_of_isInitialized reg_val offset data s hs h_in_range hap hconfig
-  rw [addInt_zero] at hea hwv
-  simp only [zero_extend, Sail.BitVec.zeroExtend, BitVec.setWidth_eq] at hwv
-  apply run_vmem_write_of_addr rs_addr_bv reg_val offset 1 data
-    (MemoryAccessType.Store mem_payload.Data) true s _ hs hconfig h_reg_val
-  exact run_vmem_write_addr_aligned _ 0 1 rfl (by decide) data s _ hs h_aligned hconfig hea hwv
+  exact run_vmem_write_of_ram rs_addr_bv reg_val offset 3 8 rfl (by decide) data s _ hs
+    h_reg_val h_aligned hconfig h_in_range
+    (run_write_ram_eight _ (reg_val + offset) data s)
 
 end SP1Clean.SailMem
