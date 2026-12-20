@@ -133,18 +133,6 @@ private def selectColumnFE (address : Word (FExpr (ZMod p))) :
       (selectColumnFE address rest)
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem evalList_const (ctx : Ctx (ZMod p)) (values : List (ZMod p))
-    (index : ℕ) (bound : index < values.length) :
-    FExpr.evalList ctx index (values.map FExpr.const) = values[index] := by
-  induction values generalizing index with
-  | nil => simp at bound
-  | cons value rest ih =>
-      cases index with
-      | zero => rfl
-      | succ index =>
-          exact ih index (by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using bound)
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMod p)))
     (rows : List MemoryInterval) (bound : ctx.idx < size MemoryIntervalRow) :
     (selectColumnFE address rows).eval ctx =
@@ -156,8 +144,7 @@ private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr 
       simp only [selectColumnFE, selectFE, FExprOver.eval, U64ExprOver.eval,
         UInt64.toNat_ofNat', Nat.mod_eq_of_lt small, ih]
       split
-      · exact (evalList_const ctx (toElements (interval.encode (p := p))).toList ctx.idx
-          (by simpa only [Vector.length_toList] using bound)).trans (Vector.getElem_toList _)
+      · rw [evalList_map_vector_const, dif_pos bound]
       · rfl
 
 /-- One compact loop emits the nine interval cells without duplicating its search tree. -/
@@ -174,7 +161,7 @@ theorem intervalIR_eval_cell (env : ProverEnvironment (ZMod p)) (memory : ByteMe
       (selectFE (address.map FExpr.expr)
         (fun interval => (toElements (interval.encode (p := p)))[index.val])
         (memory.intervals limit)).eval { env, idx := index.val } := by
-  simp only [intervalIR, WitgenIR.eval, Witgen.evalSteps, VExpr.getElem_eval_mapRange]
+  simp only [intervalIR, WitgenIROver.eval, Witgen.evalSteps, VExpr.getElem_eval_mapRange]
   exact selectColumnFE_eval _ _ _ index.isLt
 
 omit [Fact (2 ^ 17 < p)] in
@@ -189,7 +176,8 @@ omit [Fact (2 ^ 17 < p)] in
     intervalIR_eval_cell env' memory limit address ⟨i, hi⟩]
   apply selectFE_congr
   intro j hj
-  simpa only [Vector.getElem_map, FExprOver.eval, ProvableType.Clean.getElem_eval_fields] using
+  simpa only [Vector.getElem_map, FExprOver.eval, WitgenEnv.readVar_eq,
+    ProvableType.Clean.getElem_eval_fields] using
     congrArg (fun value : Word (ZMod p) => value[j]) h
 
 /-- The compact witness program selects exactly the semantic interval row. -/
@@ -211,6 +199,6 @@ theorem intervalIR_eval (env : ProverEnvironment (ZMod p)) (memory : ByteMemory)
     rw [found]
     rfl
   · intro i hi
-    simpa only [Vector.getElem_map, FExprOver.eval] using evaluates i hi
+    simpa only [Vector.getElem_map, FExprOver.eval, WitgenEnv.readVar_eq] using evaluates i hi
 
 end SP1Clean.InitialMemoryLookup

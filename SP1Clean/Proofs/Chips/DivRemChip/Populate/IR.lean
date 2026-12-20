@@ -268,9 +268,8 @@ section WordAndFlags
 
 /-- The u64 pack of a committed word (`Word.toBitVec64`'s value as IR). -/
 @[expose] def wordU (b : Word (Expression (ZMod p))) : Clean.U64Expr (ZMod p) :=
-  Clean.U64Expr.val (.expr b[0]) + Clean.U64Expr.val (.expr b[1]) * 65536
-    + Clean.U64Expr.val (.expr b[2]) * 4294967296
-    + Clean.U64Expr.val (.expr b[3]) * 281474976710656
+  let limb (x : Expression (ZMod p)) : Clean.U64Expr (ZMod p) := .val (.expr x)
+  limb b[0] + limb b[1] * 65536 + limb b[2] * 4294967296 + limb b[3] * 281474976710656
 
 /-- The seven supplied selector leaves (`[div, rem, remu, divw, remw, divuw, remuw]`). -/
 @[expose] def selectorF (k : Fin 7) : Clean.FExpr (ZMod p) := .expr selectors[k]
@@ -431,7 +430,8 @@ theorem remBitsU_toNat (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p)
   · exact sext32U_toNat env _ (srem32U_toNat env _ _ hlo32b hlo32c)
   · exact sext32U_toNat env _ hlo32b
   · refine sext32U_toNat env _ ?_
-    have e1 : Witgen.U64ExprOver.eval { env := env } ((low32U (wordU B)).mod (low32U (wordU C)))
+    have e1 : Witgen.U64ExprOver.eval { env := env }
+          (Witgen.U64ExprOver.mod (low32U (wordU B)) (low32U (wordU C)))
         = Witgen.U64ExprOver.eval { env := env } (low32U (wordU B))
           % Witgen.U64ExprOver.eval { env := env } (low32U (wordU C)) := rfl
     rw [e1, UInt64.toNat_mod, hlo32b, hlo32c, BitVec.umod_eq, BitVec.toNat_umod]
