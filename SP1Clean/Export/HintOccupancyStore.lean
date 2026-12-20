@@ -37,7 +37,7 @@ theorem physical_store_peaks (w : EnsembleWitness (native image source target)) 
     (limits : ResourceLimits) (input : QueueFits limits source.host.io.hints) (rows : List (HintNodeOccupancy.Step SP1Field))
     (localCheck : ∀ r ∈ rows, r.parent.Bounded → r.Valid limits)
     (tickets : ((allocationInputs (observed w)).2.map (·.node.node)).Perm (rows.map (·.node)))
-    (parents : ∀ r ∈ rows,(sourceTable source.host.io.hints).Spec r.parent ∨ ∃ q ∈ rows,q.child = r.parent) :
+    (parents : ∀ r ∈ rows,(HintNodeOccupancy.sourceTable source.host.io.hints).Spec r.parent ∨ ∃ q ∈ rows,q.child = r.parent) :
     checkOccupancies limits store = true := by
   have actual (r) (mem : r ∈ rows) : r.Stored store := by
     have node := tickets.mem_iff.mpr (List.mem_map_of_mem (f := HintNodeOccupancy.Step.node) mem)
