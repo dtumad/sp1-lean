@@ -25,20 +25,37 @@ variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : Hos
 abbrev hostWitness (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :=
   HostHintQueueBoundary.projected (HostFinalMemory.baseWitness (HostObserved.baseWitness witness))
 
-/-- The ECALL instruction and every word row survive all three witness projections. -/
+/-- All physical arrays survive projection through the queue, memory and receipt checks.
+The projections can still change component specifications and interaction declarations. -/
 theorem host_arrays (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
-    ((hostWitness witness).tables.drop 58).map (·.table) = (witness.tables.drop 58).map (·.table) := by
-  rw [hostWitness, HostHintQueueBoundary.projected_drop _ _ (by decide), List.map_drop,
-    HostFinalMemory.baseWitness_rows, HostObserved.baseWitness_rows witness, List.map_drop]
+    (hostWitness witness).tables.map Table.table = witness.tables.map Table.table := by
+  rw [hostWitness, HostHintQueueBoundary.projected_rows,
+    HostFinalMemory.baseWitness_rows, HostObserved.baseWitness_rows witness]
+
+/-- A host decoder and the submitted supervisor read the same cells at each registered index. -/
+theorem host_array_at (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (i : Fin 98) :
+    ((hostWitness witness).tables[i.val]'(by
+      have size := congrArg List.length (host_arrays witness)
+      rw [List.length_map, List.length_map, ← witness.same_length, HostObserved.tables_length] at size
+      rw [size]; exact i.isLt)).table =
+    (witness.tables[i.val]'(by rw [← witness.same_length, HostObserved.tables_length]; exact i.isLt)).table := by
+  have rows := host_arrays witness
+  have kept := List.getElem_of_eq rows (i := i.val) (by
+    rw [rows, List.length_map, ← witness.same_length, HostObserved.tables_length]
+    exact i.isLt)
+  simpa only [List.getElem_map] using kept
+
+/-- Every auxiliary position decodes the supervisor's original array, including
+receiver and resource tables beyond the protected instruction block. -/
+theorem auxiliary_array (witness : EnsembleWitness (HostObserved.ensemble image source target final)) (i : ℕ) :
+    ((HostLocalCore.auxiliaryTables (hostWitness witness)).map Table.table)[i]? =
+      (witness.tables.map Table.table)[63 + i]? := by
+  rw [HostLocalCore.auxiliaryTables, List.map_drop, host_arrays, List.getElem?_drop]
 
 /-- The projected host dispatcher reads the exact original ECALL cells. -/
 theorem ecall_rows (witness : EnsembleWitness (HostObserved.ensemble image source target final)) :
     (HostLocalCore.hostCallTable (hostWitness witness)).table = (raw witness (.host .ecall)).table := by
-  have h := host_arrays witness
-  have same := List.getElem_of_eq h (i := 0) (by
-    rw [h, List.length_map, List.length_drop, ← witness.same_length, HostObserved.tables_length]; decide)
-  simp only [List.getElem_map, List.getElem_drop, Nat.add_zero] at same
-  exact same
+  exact host_array_at witness 58
 
 /-- The actual ECALL source cells publish one timestamped readback per original register pull. -/
 theorem ecall_records (env : Environment SP1Field) :
@@ -91,13 +108,6 @@ theorem syscall_predecessor (witness : EnsembleWitness (HostObserved.ensemble im
   refine ⟨.host .ecall, sources_complete _, List.mem_flatMap.mpr ⟨cells, physical, ?_⟩⟩
   exact ecall_record_of_pull cells host.data table.data enabled pulled
 
-private theorem suffix_array_at {left right : List (Table SP1Field)} (i : ℕ) (after : 58 ≤ i)
-    (inside : i < left.length) (outside : i < right.length)
-    (rows : (left.drop 58).map (·.table) = (right.drop 58).map (·.table)) :
-    (left[i]'inside).table = (right[i]'outside).table := by
-  have same := List.getElem_of_eq rows (i := i - 58) (by simp only [List.length_map, List.length_drop]; omega)
-  simpa only [List.getElem_map, List.getElem_drop, Nat.add_sub_of_le after] using same
-
 private theorem word_origin (witness : EnsembleWitness (HostObserved.ensemble image source target final))
     {last : Bool} {table : Table SP1Field}
     (paired : (last, table) ∈ HintReadCoverage.variants.zip (HostHintReadLocal.wordTables (hostWitness witness))) :
@@ -105,18 +115,12 @@ private theorem word_origin (witness : EnsembleWitness (HostObserved.ensemble im
   obtain ⟨i, hi, same⟩ := List.mem_iff_getElem.mp paired
   rw [List.length_zip] at hi
   have small : i < 2 := (lt_min_iff.mp hi).1
-  have total := witness.same_length.symm.trans (HostObserved.tables_length (image := image)
-    (source := source) (target := target) (final := final))
-  have bounds : i + 84 < (hostWitness witness).tables.length := by
-    have len := congrArg List.length (host_arrays witness)
-    simp only [List.length_map, List.length_drop, total] at len
-    omega
   simp only [List.getElem_zip, HostHintReadLocal.wordTables, List.getElem_take, HostLocalHandoff.resourceTables,
     HostLocalCore.auxiliaryTables, List.getElem_drop, Prod.mk.injEq] at same
   obtain ⟨rfl, rfl⟩ := same
   interval_cases i
-  · exact suffix_array_at 84 (by decide) bounds (by omega) (host_arrays witness)
-  · exact suffix_array_at 85 (by decide) bounds (by omega) (host_arrays witness)
+  · exact host_array_at witness 84
+  · exact host_array_at witness 85
 
 /-- Each physical word cell publishes the actual RAM predecessor at its original instruction clock. -/
 theorem word_records (last : Bool) (env : Environment SP1Field) :

@@ -73,7 +73,7 @@ private theorem handler_cells (h : Handler) :
 
 private theorem receiver_values (bus : RawChannel SP1Field) (ts sourceTables : List (Table SP1Field)) (generated : Handler → Table SP1Field)
     (reg : ∀ h, (generated h).component = h.component)
-    (actual : ts.map Table.table = ((sourceTables.drop 63).take 21).map Table.table)
+    (actual : ∀ i < 21, (ts.map Table.table)[i]? = (sourceTables.map Table.table)[63 + i]?)
     (physical : ts.map Table.component = handlers.map Handler.component)
     (cells : ∀ h, (sourceTables.map Table.table)[h.position]? = some (generated h).table) :
     ts.map (·.interactionsWith bus) = handlers.map (fun h => (generated h).interactionsWith bus) := by
@@ -86,14 +86,15 @@ private theorem receiver_values (bus : RawChannel SP1Field) (ts sourceTables : L
     have e := List.getElem_of_eq positions (i := i) (by simpa using ri)
     simpa only [List.getElem_map,List.getElem_range',Nat.one_mul] using e
   have hi : i < ts.length := by simpa using left
-  have stored := congrArg (fun xs : List (List (Array SP1Field)) => xs[i]?) actual
-  simp only [List.getElem?_map,List.getElem?_eq_getElem hi,List.getElem?_take_of_lt (len ▸ ri),List.getElem?_drop] at stored
+  have stored := actual i (len ▸ ri)
   have kept := cells handlers[i]
-  rw [index,List.getElem?_map] at kept
+  rw [index] at kept
+  have same := stored.trans kept
+  rw [List.getElem?_map, List.getElem?_eq_getElem hi, Option.map_some] at same
   have whereAt := List.getElem_of_eq physical (i := i) (by simpa using hi)
   simp only [List.getElem_map] at whereAt ⊢
   apply Table.interactionsWith_eq_of_rows
-  · exact Option.some.inj (stored.trans kept)
+  · exact Option.some.inj same
   · rw [whereAt,reg]
 
 /-- On any channel the twenty-one physical host receivers contribute the ordered
@@ -104,11 +105,11 @@ theorem receiver_ledgers (bus : RawChannel SP1Field) :
       handlers.flatMap (fun h => (table run routed data h).interactionsWith bus) := by
   intro w
   let host := hostWitness w
-  have arrays := congrArg (List.take 21 ∘ List.drop 5) (host_arrays w)
-  have actual : (HostLocalHandoff.receiverTables host).map Table.table = ((w.tables.drop 63).take 21).map Table.table := by
-    have count : (HostHintReadHandoff.receiver (p := SP1Prime) :: HostCallReceivers.available).length = 21 := by decide
-    simpa only [host, count, HostLocalHandoff.receiverTables,HostLocalCore.auxiliaryTables,List.map_take,List.map_drop,
-      Function.comp_apply,List.drop_drop] using arrays
+  have actual (i : ℕ) (inside : i < 21) :
+      ((HostLocalHandoff.receiverTables host).map Table.table)[i]? = (w.tables.map Table.table)[63 + i]? := by
+    rw [HostLocalHandoff.receiverTables, List.map_take, HostTableRegistry.receivers_length,
+      List.getElem?_take_of_lt inside]
+    exact auxiliary_array w i
   have equal := receiver_values bus (HostLocalHandoff.receiverTables host) w.tables (table run routed data)
     (table_component run routed data) actual ((HostLocalHandoff.receiverTables_components host).trans components.symm)
     (handler_cells run routed data hint finish header packets bank)

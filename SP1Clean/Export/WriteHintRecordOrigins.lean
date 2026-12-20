@@ -24,8 +24,7 @@ attribute [local irreducible] withSources preprocessing
 
 /-- Components of the original host receiver and resource block in registration order. -/
 @[expose] def hintHostComponents (source target : ExecutionSnapshot) : List (Component SP1Field) :=
-  ((HostHintReadHandoff.receiver :: HostCallReceivers.available).map (·.component)) ++
-     (HostHintReadHandoff.wordResources ++ (HostHintReadLocal.sourceResources source.host.io.hints ++ FinalMemoryChecks.checkTables target.sail.memorySnapshot))
+  HostTableRegistry.auxiliary source.host.io.hints (FinalMemoryChecks.checkTables target.sail.memorySnapshot)
 
 private def hostRows (w : EnsembleWitness (preprocessing image source target final)) :=
   HostLocalCore.auxiliaryTables (hostWitness (supervisor w))
@@ -52,16 +51,11 @@ theorem hintHostTable_component (w : EnsembleWitness (preprocessing image source
 /-- The projected host circuit reads the very same physical array at its supervisor offset. -/
 theorem hintHostTable_cells (w : EnsembleWitness (preprocessing image source target final)) (i : Fin 35) :
     ((supervisor w).tables.map Table.table)[(63 : Nat) + i.val]? = some (hintHostTable w i).table := by
-  have eqn := congrArg (fun xs : List (List (Array SP1Field)) => xs[(5 : Nat) + i.val]?) (WriteSourceRegistry.host_arrays (supervisor w))
-  simp only [List.map_drop,List.getElem?_drop] at eqn
-  rw [← Nat.add_assoc] at eqn
-  change ((hostWitness (supervisor w)).tables.map Table.table)[(63 : Nat) + i.val]? = _ at eqn
-  rw [← eqn, List.getElem?_map, List.getElem?_eq_getElem (by
-    have inside : i.val < (hostRows w).length := (host_size w).symm ▸ i.isLt
-    change i.val < ((hostWitness (supervisor w)).tables.drop 63).length at inside
-    rw [List.length_drop] at inside
-    omega),Option.map_some]
-  simp only [hintHostTable,HostLocalCore.auxiliaryTables,List.getElem_drop]
+  have inside : i.val < (hostRows w).length := (host_size w).symm ▸ i.isLt
+  rw [← auxiliary_array (supervisor w)]
+  change ((hostRows w).map Table.table)[i.val]? = _
+  rw [List.getElem?_map, List.getElem?_eq_getElem inside]
+  rfl
 
 private theorem host_constraints (w : EnsembleWitness (preprocessing image source target final)) (checked : w.Constraints)
     (i : Fin 35) : (hintHostTable w i).Constraints := by

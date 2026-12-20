@@ -88,11 +88,7 @@ private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources
 theorem observer_hint_cells (w : EnsembleWitness (withCumulativeResources ctx)) :
     (HostHintReadLocal.handlerTable (nativeHost (hostObserver ctx w))).table = (originalTable ctx w 63).table := by
   let old := supervisor (observed (hostObserver ctx w))
-  have arrays := host_arrays old
-  have atFive := List.getElem_of_eq arrays (i := 5) (by
-    rw [arrays,List.length_map,List.length_drop,← old.same_length,base_length]; decide)
-  simp only [List.getElem_map,List.getElem_drop] at atFive
-  refine Eq.trans ?_ (atFive.trans (supervisor_cells ctx w 63 (by decide)))
+  refine Eq.trans ?_ ((host_array_at old 63).trans (supervisor_cells ctx w 63 (by decide)))
   simp only [HostHintReadLocal.handlerTable,HostLocalHandoff.receiverTable,HostLocalHandoff.receiverTables,
     HostLocalCore.auxiliaryTables,List.getElem_take,List.getElem_drop]
   rfl
