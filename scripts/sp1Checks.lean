@@ -20,7 +20,7 @@ private def inventory : List (String × List (String × (Unit → Bool))) :=
     ("LocalCore", SP1CleanTest.Core.LocalCore.checks),
     ("BootExecution", SP1CleanTest.Core.BootExecution.checks),
     ("BootElf", SP1CleanTest.Core.BootElf.checks),
-    ("BoundaryPayload", [("partition", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checkPartition)]),
+    ("BoundaryPayload", SP1CleanTest.Alignment.Core.SparseBoundaryPayload.checks),
     ("StockExecutionChain", [("guest", SP1CleanTest.Integration.StockExecutionChain.checkGuest)]),
     ("StockGlobalMemory", [("packed", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest true),
       ("split", fun _ => SP1CleanTest.Integration.StockGlobalMemory.checkGuest false),

@@ -49,7 +49,12 @@
     "BootElf.loaded-hint"
   ],
   "boundary": [
-    "BoundaryPayload.partition"
+    "BoundaryPayload.partition",
+    "BoundaryPayload.mixed",
+    "BoundaryPayload.empty",
+    "BoundaryPayload.observed_rows",
+    "BoundaryPayload.measured_peaks",
+    "BoundaryPayload.observed_cells"
   ],
   "stock": [
     "StockExecutionChain.guest",

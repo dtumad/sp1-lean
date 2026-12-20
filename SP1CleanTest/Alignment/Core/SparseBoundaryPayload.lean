@@ -1,7 +1,7 @@
 module
 
-meta import SP1Clean.Export.ShardExecutionChain
-meta import SP1CleanTest.Alignment.Core.SparseObservedRows
+import SP1CleanTest.Alignment.Core.SparseHintPeakRows
+import SP1CleanTest.Alignment.Core.SparseSpatialCells
 public import SP1Clean.Export.ShardExecutionChain
 public import SP1Clean.Export.BoundaryPayloadSchedule
 public import SP1Clean.Export.BoundaryPayloadTape
@@ -41,18 +41,9 @@ private def checkCase (labels : List ExecutionEvent) (suffixHeights : List Nat)
     summaries retire == changes && Address.toNat endpoint.1 == rank && endpoint.2 == 1 &&
     Payload.checkExecution ctx witness labels && !(Payload.checkExecution ctx witness wrong)
 
-/-- Four physical retirement summaries carry five contributions, including a zero-change RAM word.
-The genuine physical witness rejects changing the order of the submitted execution labels. -/
-example : checkCase events [1,4,8,4,1] [(273,2,8,0),(833,1,0,10),(1105,1,8,0),(1377,1,0,2)]
-    1378 events.reverse = true := by native_decide
-
-/-- An empty execution has no dynamic signed rows and still pays its single zero-rank endpoint.
-The exact-label checker rejects inserting an ordinary retirement at the same public boundary. -/
-example : checkCase [] [0,0,0,0,1] [] 0 [.ordinary] = true := by native_decide
-
 /-- Split through the hint and WRITE traffic, checking every shard's compiler output and complete
 boundary. The first cut and the last two cuts exercise identity shards at both ends of the tape. -/
-@[expose] def checkPartition (_ : Unit) : Bool := Id.run do
+private def checkPartition (events : List ExecutionEvent) : Bool := Id.run do
   let some target := source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events | return false
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
   let cuts := [0,3,6,100,0]
@@ -76,5 +67,20 @@ boundary. The first cut and the last two cuts exercise identity shards at both e
   return pieces.map (fun piece => piece.2.length) == [0,3,6,4,0,0] && shards.length == pieces.length &&
     pieces.flatMap Prod.snd == events && prior.equivalent target &&
     (Payload.compilePartition? ctx events.reverse [3]).isNone
+
+set_option compiler.extract_closed false in
+/-- Run the mixed and empty shards, partition and component checks on demand in the compiled
+boundary suite. Disabling closed-term extraction keeps the work inside each timed call. -/
+def checks : List (String × (Unit → Bool)) := [
+  ("partition", fun _ => checkPartition events),
+  -- Four retirements carry five contributions, including a zero-change RAM word. Reject
+  -- a permutation of the submitted execution labels on this same physical witness.
+  ("mixed", fun _ => checkCase events [1,4,8,4,1]
+    [(273,2,8,0),(833,1,0,10),(1105,1,8,0),(1377,1,0,2)] 1378 events.reverse),
+  -- No dynamic rows, one zero-rank endpoint. Reject an inserted ordinary retirement.
+  ("empty", fun _ => checkCase [] [0,0,0,0,1] [] 0 [.ordinary]),
+  ("observed_rows", fun _ => SparseObservedRows.observed_rows events),
+  ("measured_peaks", fun _ => SparseHintPeakRows.measured_peaks events),
+  ("observed_cells", fun _ => SparseSpatialCells.observed_cells events)]
 
 end SP1CleanTest.Alignment.Core.SparseBoundaryPayload

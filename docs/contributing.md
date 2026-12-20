@@ -109,6 +109,12 @@ A missing or unexpectedly skipped job fails. The Rust matrix also needs a receip
 configuration and group at this revision. `build-full` certifies only exhaustive runs. The
 weekly run discards project outputs. A release rehearsal also skips native object restores.
 
+The compiled `boundary` suite checks the full mixed and empty payloads, a partition with
+empty shards, stream-block messages, hint peaks and physical spatial openings. Building `SP1CleanTest` alone
+only typechecks these fixtures. Build `sp1Checks` and run
+`python3 scripts/run_bounded.py run python3 scripts/check_native.py boundary` to execute them.
+CI selects the suite for changes in the fixture imports on either revision.
+
 ## Change a circuit or proof
 
 Read the pinned Clean proving and performance guides first. Start with an existing feature's
