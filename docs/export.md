@@ -350,8 +350,12 @@ theorem, this supplies the witness for the interactive arithmetic protocol. JSON
 and WASM execution are tested independently and remain outside the lowering proof.
 [Arithmetic lowering proofs](../backends/arklib/CleanArkLib/Flatten.lean) · [Product witness](../ToClean/Backends/Circom/ProductWitness.lean) · [Signal layout](../ToClean/Backends/Circom/ProductLayout.lean)
 
-The JSON and WASM interoperability test checks the full assignments of the committed
-channel and finite-lookup fixtures in ArkLib.
+The JSON and WASM interoperability test checks complete assignments in ArkLib.
+[The driver](../backends/arklib/check_fixture.py) loads the constraint system once per fixture.
+Each check uses its own public vector and complete witness. The driver requires one indexed
+decision per pair, including a changed public vector paired with the original accepted witness.
+[The single-pair command](../backends/arklib/CheckR1CS.lean) still exits with status 1 on rejection.
+
 The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
 use 512 signals. The ten public inputs encode the interpreter's source and target clocks
 and PCs. The 45 physical BEQ inputs are private. Hints 1 and 2 give different private rows
