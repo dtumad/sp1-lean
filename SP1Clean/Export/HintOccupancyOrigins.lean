@@ -99,7 +99,7 @@ theorem witness_parents (ctx : InstalledAssembly.Context) (w : EnsembleWitness (
     {fixed dynamic : Table SP1Field} (pair : w.tables.drop (marked ctx).tables.length = [fixed,dynamic])
     (first : fixed.component = source ctx.source.host.io.hints) (second : dynamic.component = stepComponent ctx.limits) :
     let active := enabledInputs (guardedInputs Step dynamic)
-    ∀ r ∈ active,(sourceTable ctx.source.host.io.hints).Spec r.parent ∨ ∃ q ∈ active,q.child = r.parent := by
+    ∀ r ∈ active,(HintNodeOccupancy.sourceTable ctx.source.host.io.hints).Spec r.parent ∨ ∃ q ∈ active,q.child = r.parent := by
   have suffix {t : Table SP1Field} (m : t ∈ [fixed,dynamic]) : t.Constraints :=
     checked t (List.mem_of_mem_drop (pair ▸ m))
   have paid := EnsembleWitness.balancedChannels_of_balanced fit balance channel.toRaw
