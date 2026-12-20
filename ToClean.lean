@@ -1,6 +1,7 @@
 module
 
 public import ToClean.Circuit.AssertionList
+public import ToClean.Circuit.ChannelRequirements
 public import ToClean.Specs.Keccak256BitVec
 public import ToClean.Gadgets.ReadLookups
 public import ToClean.Gadgets.PackLimbs
