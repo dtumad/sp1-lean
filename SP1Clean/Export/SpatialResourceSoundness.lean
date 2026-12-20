@@ -57,8 +57,8 @@ theorem carrier_event_bound (w : EnsembleWitness (withCumulativeResources ctx)) 
     rw [LocalCore.programTable_component,(programSlot ctx).table_component])
   have free := ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events
     (spatial_lookupFree ctx)
-  have prior := CumulativeInstallation.project_constraints (withEventCounter ctx) (dispatchSlot ctx) w free checked
-  have balance := CumulativeInstallation.project_balance (withEventCounter ctx) (dispatchSlot ctx) w raw
+  have prior := (CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).constraints w free checked
+  have balance := (CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).balance w raw
   rw [ledger] at count
   exact count.trans (ProgramCounterInstallation.project_program_budget _ _ _ _ prior balance)
 
@@ -73,8 +73,8 @@ theorem physical_read_bytes_bound (w : EnsembleWitness (withCumulativeResources 
       ((dispatchSlot ctx).table old).table := (NativeShard.observer_dispatch_arrays (projectNative ctx w)).trans
     ((retained_rows ctx w 106 (by decide) (by decide)
       (by rw [← EnsembleWitness.same_length,NativeShard.table_count]; decide)
-      (by rw [← EnsembleWitness.same_length,table_count]; decide)).trans (ProgramCounterInstallation.project_rows
-      (assembly ctx) ctx.image (programSlot ctx) old ⟨106,by rw [table_count]; decide⟩))
+      (by rw [← EnsembleWitness.same_length,table_count]; decide)).trans ((ProgramCounterInstallation.stage
+      (assembly ctx) ctx.image (programSlot ctx)).rows old ⟨106,by rw [table_count]; decide⟩))
   have rows : CumulativeInstallation.sourceRows _ (dispatchSlot ctx) old =
       guardedInputs Dispatch ((slot ctx.image ctx.source ctx.target _ 8).table (observed (hostObserver ctx w))) := by
     unfold CumulativeInstallation.sourceRows guardedInputs

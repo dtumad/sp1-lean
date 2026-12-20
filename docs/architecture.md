@@ -47,9 +47,16 @@ from the authenticated machine. The [family contracts](../SP1Clean/Machine/Groun
 lift local routing and clock facts to the witness. Keep instruction-specific claims about
 registers, immediates and memory effects in the bridge.
 
-The final two native stages use
-`Machine.StageProjection` to recover prior rows and signed ledgers. The production backend
-entry point is `Export.lowerNativeAir`.
+The program counter, cumulative resources, shared host accumulator, hint peaks and
+boundary payload use [the same installation interface](../ToClean/Air/StageProjection.lean).
+Each names its new channels, changes publishers in place and appends tables silent on
+the earlier channels. Projection restores the original public input, ordered ledgers
+and exact prefix heights. The original tables must be lookup-free to recover their
+constraints under the restored prover data. The shared accumulator composes both
+publisher changes before reconstructing that data. Extending a witness and projecting
+it back recovers the entire canonical witness.
+
+The production backend entry point is `Export.lowerNativeAir`.
 
 The current import rules are encoded in [layering.txt](../scripts/layering.txt);
 [the layering guide](layering.md) describes their mechanical enforcement.

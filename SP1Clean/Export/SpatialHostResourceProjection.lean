@@ -21,18 +21,6 @@ open Circuit Air.Flat CumulativeBudget WriteEffects Semantics
 
 variable (ctx : InstalledAssembly.Context)
 
-private theorem project_fit (w : EnsembleWitness (assembly ctx)) (fit : w.InteractionsFit .logUp) :
-    (project ctx w).InteractionsFit .logUp := by
-  intro ch m
-  rw [project_ledger ctx w ch m]
-  exact fit ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))
-
-private theorem project_balance (w : EnsembleWitness (assembly ctx)) (paid : w.Balanced .logUp) :
-    (project ctx w).Balanced .logUp := by
-  intro ch m
-  rw [project_ledger ctx w ch m]
-  exact paid ch (List.mem_cons_of_mem _ (List.mem_cons_of_mem _ m))
-
 include ctx in
 private theorem dispatch_width : (dispatchComponent (p := SP1Prime)).channelWidth Channels.byteChannel.toRaw = 4 := by
   let final := ctx.rebasedHintQueue
@@ -58,9 +46,8 @@ accumulator, and the same public commitment as the two-source verifier. -/
   CumulativeInstallation.compile (base ctx) (dispatchSlot ctx) (project ctx w) ctx.limits.readBytes
 
 theorem readObserver_header (w : EnsembleWitness (assembly ctx)) : (readObserver ctx w).publicInput = w.publicInput := by
-  rw [readObserver,CumulativeInstallation.compile_header,project,sourceBase,
-    (CumulativeInstallation.retained (base ctx) (dispatchSlot ctx)).publicInput,(retained ctx).publicInput,
-    (appended ctx).publicInput]
+  rw [readObserver, CumulativeInstallation.compile_header]
+  exact (stage ctx).header w
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing
@@ -68,13 +55,13 @@ attribute [local irreducible] HostResources.assembly SpatialReads.assembly Nativ
 /-- The reconstructed read observer retains every original physical array, including all padding. -/
 theorem readObserver_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (base ctx).tables.length) :
     ((readObserver ctx w).tables.map Table.table)[i.val]? = (w.tables.map Table.table)[i.val]? := by
-  let old := project ctx w
-  have inside : i.val < (old.tables.map Table.table).length := by
-    rw [List.length_map,← old.same_length]; exact i.isLt
-  have wi : i.val < w.tables.length := by rw [← w.same_length,table_count]; exact i.isLt.trans_le ((withEventCounter_count ctx).le.trans (by decide))
-  rw [readObserver,CumulativeInstallation.compile_arrays,List.getElem?_append_left inside,List.getElem?_map,List.getElem?_map,
-    List.getElem?_eq_getElem (show i.val < old.tables.length by simpa only [List.length_map] using inside),List.getElem?_eq_getElem wi]
-  exact congrArg some (project_rows ctx w i)
+  have cells := (CumulativeInstallation.stage (base ctx) (dispatchSlot ctx)).arrays (readObserver ctx w)
+  have prior : CumulativeInstallation.project (base ctx) (dispatchSlot ctx) (readObserver ctx w) = project ctx w :=
+    CumulativeInstallation.project_compile _ _ _ _
+  change (CumulativeInstallation.project (base ctx) (dispatchSlot ctx) (readObserver ctx w)).tables.map Table.table = _ at cells
+  rw [prior] at cells
+  have kept := congrArg (fun xs => xs[i.val]?) (cells.symm.trans ((stage ctx).arrays w))
+  simpa only [List.getElem?_take_of_lt i.isLt] using kept
 
 /-- Both local validity and all ordered ledgers used by execution soundness hold on the
 reconstructed witness. The existing physical Byte inventory gives its occurrence capacity. -/
@@ -85,10 +72,8 @@ theorem readObserver_valid (w : EnsembleWitness (assembly ctx)) (checked : w.Con
   let slot := dispatchSlot ctx
   let limit := ctx.limits.readBytes
   have bounds := source_bounds ctx w checked fit funded
-  have ok := project_constraints ctx w checked
-  have room := project_fit ctx w fit
-  have paid := project_balance ctx w funded
   have free : LookupFree (base ctx).tables := ProgramCounterInstallation.assembly_lookupFree _ _ _ _ (spatial_lookupFree ctx)
+  obtain ⟨ok,room,paid⟩ := (stage ctx).valid w free checked fit funded
   have accepted := CumulativeInstallation.compile_statement (base ctx) slot old limit free ok room paid bounds.readBytes bounds.readWidth bounds.readLimbs (dispatch_room ctx old room)
   have sums := CumulativeInstallation.compile_funded (base ctx) slot old limit ok bounds.readWidth bounds.readLimbs
   refine ⟨CumulativeInstallation.compile_constraints (base ctx) slot old limit free ok bounds.readWidth bounds.readBytes,

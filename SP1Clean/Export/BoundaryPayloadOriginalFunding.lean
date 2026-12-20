@@ -2,7 +2,6 @@ module
 
 public import SP1Clean.Export.BoundaryPayloadGroupedFunding
 import SP1Clean.Export.BoundaryPayloadPublisherLedgers
-import ToClean.Air.RelabelInverse
 import ToClean.Air.AppendedAuthentication
 import ToClean.Air.GatedFunding
 
@@ -46,18 +45,8 @@ theorem SourceFacts.receivers {w : EnsembleWitness (prior ctx)} (known : SourceF
 
 /-- Every original signed ledger is unchanged on the constructed 130-table witness. -/
 theorem compiled_original (w : EnsembleWitness (prior ctx)) (input : Inputs) (fit : input.Fits) (ch : RawChannel SP1Field)
-    (old : ch ∈ (prior ctx).channels) : (extendWitness ctx w input fit).interactionsWith ch = w.interactionsWith ch := by
-  have separate := old_separate ctx ch old
-  have keep : ch ≠ ramChannel.toRaw ∧ ch ≠ headerChannel.toRaw :=
-    ⟨fun e => separate (e ▸ List.mem_cons_self),fun e => separate (e ▸ List.mem_cons_of_mem _ List.mem_cons_self)⟩
-  rw [extendWitness,(appended ctx).extend_ledger,(preserved ctx).symm.ledger _ ch keep]
-  suffices none : (addedTables ctx w.data input fit).flatMap (·.interactionsWith ch) = [] by rw [none,List.append_nil]
-  apply List.flatMap_eq_nil_iff.mpr
-  intro t mem
-  apply t.interactionsWith_nil_of_channel_not_mem
-  have entry := List.mem_map_of_mem (f := Table.component) mem
-  rw [added_components] at entry
-  exact fun used => separate (extra_registered ctx entry used)
+    (old : ch ∈ (prior ctx).channels) : (extendWitness ctx w input fit).interactionsWith ch = w.interactionsWith ch :=
+  (stage ctx).extend_ledger w (addedTables ctx w.data input fit) (added_components ctx w.data input fit) ch old
 
 /-- The four non-source payload channels contain only the five tables' concrete decoded rows. -/
 theorem compiled_internal (w : EnsembleWitness (prior ctx)) (input : Inputs) (fit : input.Fits) (valid : input.Valid ctx)

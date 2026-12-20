@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Proofs.Chips.FixedProgramProvider.EventCount
-public import ToClean.Air.ComponentReplacement
+public import ToClean.Air.StageProjection
 public import ToClean.Air.VerifierChannel
 import ToClean.Air.WeightedCounterTable
 
@@ -26,12 +26,11 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] [Fact (2 < p)]
 
 /-- The ensemble with ROM accounting installed before the counter table is appended. -/
 @[expose] def decorated (name : String) (fresh : name ∉ base.channels.map (·.name)) : Ensemble (ZMod p) P :=
-  let registered : Ensemble (ZMod p) P :=
-    { base with
-      channels := WeightedCounter.channel (ZMod p) name :: base.channels
-      unique_channel_names := List.nodup_cons.mpr ⟨fresh,base.unique_channel_names⟩
-      verifier_channels := fun _ used => List.mem_cons_of_mem _ (base.verifier_channels used)
-      tables_channels := fun c mem _ used => List.mem_cons_of_mem _ (base.tables_channels c mem used) }
+  let registered := base.registerChannels [WeightedCounter.channel (ZMod p) name]
+    (by simp) (by
+      intro n mem
+      obtain rfl := List.mem_singleton.mp mem
+      exact fresh)
   registered.replaceComponent slot (EventCount.component name image) rfl (by
     change (EventCount.circuit (p := p) name image).channels ⊆ WeightedCounter.channel (ZMod p) name :: base.channels
     rw [EventCount.channels]
@@ -51,20 +50,16 @@ theorem table_names (name : String) (fresh : name ∉ base.channels.map (·.name
 /-- The single bounded responder is installed alongside its weighted ROM sender. -/
 @[expose] def install (name : String) (limit : ℕ)
     (fresh : name ∉ base.channels.map (·.name)) (newTable : name ∉ base.tables.map (·.circuit.name)) : Ensemble (ZMod p) P :=
-  let old := decorated base image slot name fresh
-  { old with
-    tables := old.tables ++ [WeightedCounter.component name limit]
-    unique_names := by
-      have free : name ∉ old.tables.map (·.circuit.name) := (table_names base image slot name fresh).symm ▸ newTable
-      have named : (WeightedCounter.component (p := p) name limit).circuit.name = name := rfl
-      simpa only [List.map_append,List.map_cons,List.map_nil,List.concat_eq_append,named] using old.unique_names.concat free
-    tables_channels := by
+  (decorated base image slot name fresh).appendTables [WeightedCounter.component name limit]
+    (by simp) (by
+      intro n mem
+      obtain rfl := List.mem_singleton.mp mem
+      rw [table_names]
+      exact newTable) (by
       intro t mem
-      rcases List.mem_append.mp mem with prior | appended
-      · exact old.tables_channels t prior
-      obtain rfl := List.mem_singleton.mp appended
+      obtain rfl := List.mem_singleton.mp mem
       change [WeightedCounter.channel (ZMod p) name] ⊆ _ :: _
-      simp }
+      simp)
 
 /-- The usual name is independent of the program, limits and public snapshots. The
 freshness check also permits embedding the protocol in a larger ensemble that already

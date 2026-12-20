@@ -35,9 +35,9 @@ theorem observer_rows (w : EnsembleWitness (withCumulativeResources ctx)) (k : F
   have second := retained_rows ctx w (98+k.val) (by omega) (by omega)
     (by rw [← EnsembleWitness.same_length,NativeShard.table_count]; omega)
     (by rw [← EnsembleWitness.same_length,SpatialReads.table_count]; omega)
-  have third := ProgramCounterInstallation.project_rows (SpatialReads.assembly ctx) ctx.image (programSlot ctx) event
+  have third := (ProgramCounterInstallation.stage (SpatialReads.assembly ctx) ctx.image (programSlot ctx)).rows event
     ⟨98+k.val,by rw [SpatialReads.table_count]; omega⟩
-  have last := CumulativeInstallation.project_rows (withEventCounter ctx) (dispatchSlot ctx) w
+  have last := (CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).rows w
     ⟨98+k.val,by rw [withEventCounter_count]; omega⟩
   exact first.trans (second.trans (third.trans last))
 

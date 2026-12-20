@@ -3,7 +3,6 @@ module
 public import SP1Clean.Export
 public import SP1Clean.Machine
 public import SP1Clean.Core
-public import SP1Clean.Machine.Assembly.Extension
 public import SP1Clean.Export.CompiledOrdinaryPreset
 public import SP1Clean.Export.BootSlots
 public import SP1Clean.Export.BootHeader

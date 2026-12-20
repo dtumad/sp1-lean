@@ -119,6 +119,6 @@ theorem project_read_bound (limit : ℕ) (w : EnsembleWitness (assembly base slo
   change BalancedInteractions (w.interactionsWith state.toRaw) at sealed
   rw [lay.ledger,parts,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,terminalSilent,List.append_nil,List.append_nil,born,debit] at paid
   rw [lay.ledger,parts,List.flatMap_cons,List.flatMap_cons,List.flatMap_nil,List.append_nil,marked_state,List.nil_append,moves,stop] at sealed
-  exact (charged_total name 0 last work rs (source_bits base slot old (project_constraints base slot w free checked)) localRows paid sealed).trans_le cap.2
+  exact (charged_total name 0 last work rs (source_bits base slot old ((stage base slot).constraints w free checked)) localRows paid sealed).trans_le cap.2
 
 end SP1Clean.Export.CumulativeInstallation

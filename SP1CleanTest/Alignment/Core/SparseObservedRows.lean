@@ -1,7 +1,5 @@
 module
 
-meta import SP1Clean.Export.SparseNativeCells
-meta import SP1CleanTest.Alignment.Core.SparseQueueRows
 import SP1Clean.Export.SparseNativeCells
 public import SP1CleanTest.Alignment.Core.SparseQueueRows
 
@@ -19,7 +17,7 @@ open Clean hiding Table
 
 namespace SP1CleanTest.Alignment.Core.SparseObservedRows
 open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1Clean.WriteEffects
-open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
+open SP1CleanTest.Alignment.Core.SparseQueueRows (image)
 
 private def guest : Bytes := [9, 7]
 private def longHint : Bytes := [11, 12, 13, 14, 15, 16, 17, 18, 19]
@@ -52,7 +50,7 @@ private def blockReads (suffix : List (Table SP1Field)) : Option Bool :=
       blocks words .push == [direct] && blocks words .pull == [short, first, last])
   | _, _, _ => none
 
-def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := do
+private def physical? (events : List Machine.ExecutionEvent) : Option (Nat × Nat × Bool × Bool × Bool × Bool) := do
   let target ← source.replayNative? (FormalModel.Shard.policy SP1Prime image) image.program events
   guard (target.host.io.hints == replies ++ [guest] && target.host.stdout == guest && target.host.replies.isEmpty)
   let ctx : InstalledAssembly.Context := ⟨image,source,target,default,InstalledAssembly.fixedProviderPreset⟩
@@ -70,6 +68,7 @@ def physical? : Option (Nat × Nat × Bool × Bool × Bool × Bool) := do
 
 /-- All 118 native tables are present. The original part carries a nonzero Byte surplus
 which the real observer consumes exactly. -/
-example : physical? = some (98,19,true,true,true,true) := by native_decide
+def observed_rows (events : List Machine.ExecutionEvent) : Bool :=
+  decide (physical? events = some (98,19,true,true,true,true))
 
 end SP1CleanTest.Alignment.Core.SparseObservedRows

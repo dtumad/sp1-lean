@@ -39,6 +39,18 @@ attribute [local irreducible] WriteObservationAssembly.withCursors WriteObservat
 @[expose] def declarationsOf (w : EnsembleWitness (assembly ctx)) : EnsembleWitness (withDeclarations ctx) :=
   (CommitmentBoundary.checker ctx.commitments).project ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project w)
 
+/-- The event counter and the two verifier-only boundary checks retain the original
+declaration witness with all three raw obligations. -/
+theorem eventDeclarations_valid (w : EnsembleWitness (withEventCounter ctx)) (checked : w.Constraints)
+    (fit : w.InteractionsFit .logUp) (raw : w.Balanced .logUp) :
+    let dec := declarationsOf (ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w)
+    dec.Constraints ∧ dec.InteractionsFit .logUp ∧ dec.Balanced .logUp := by
+  obtain ⟨ok, room, paid⟩ := (ProgramCounterInstallation.stage (assembly ctx) ctx.image (programSlot ctx)).valid
+    w (endpoint_lookup_free ctx) checked fit raw
+  let commitments := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
+  let resources := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
+  exact ⟨ok, commitments.project_fit (resources.project_fit room), commitments.project_balance (resources.project_balance paid)⟩
+
 /-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
 through declaration, observer, receipt and supervisor projection. -/
 theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 58)
@@ -105,17 +117,11 @@ theorem eventWitness_soundness (w : EnsembleWitness (withEventCounter ctx)) (che
         eventWitnessReadBytes w := by
   have accepted : (withEventCounter ctx).Statement .logUp w.publicInput w.heights :=
     ⟨(w.interactionsFit_iff .logUp).mpr fitAll,w,rfl,rfl,checked,funded⟩
-  obtain ⟨oldHeight,previous⟩ := endpoint_of_event_statement ctx accepted
-  obtain ⟨_,declared,resources⟩ := (statement_iff ctx w.publicInput oldHeight).mp previous
+  have previous := endpoint_of_event_statement ctx accepted
+  obtain ⟨_,declared,resources⟩ := (statement_iff ctx w.publicInput _).mp previous
   let prior := ProgramCounterInstallation.project (assembly ctx) ctx.image (programSlot ctx) w
   let dec := declarationsOf prior
-  have ok : dec.Constraints := ProgramCounterInstallation.project_constraints _ _ _ w (endpoint_lookup_free ctx) checked
-  have fit : dec.InteractionsFit .logUp := (CommitmentBoundary.checker ctx.commitments).project_fit
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_fit
-      (ProgramCounterInstallation.project_fit _ _ _ w fitAll))
-  have raw : dec.Balanced .logUp := (CommitmentBoundary.checker ctx.commitments).project_balance
-    ((ResourceBoundary.checker ctx.limits ctx.source ctx.target).project_balance
-      (ProgramCounterInstallation.project_balance _ _ _ w funded))
+  obtain ⟨ok,fit,raw⟩ := eventDeclarations_valid w checked fitAll funded
   obtain ⟨c,facts,reads⟩ := soundness_of_declarations dec rfl ok fit raw declared resources
   have tape := carrier_fetch_bound (projectObserver dec) ((declarationLayout ctx).constraints dec
     (observer_lookup_free ctx) ok) (projectObserver_fit dec fit) (projectObserver_open dec raw).effects c

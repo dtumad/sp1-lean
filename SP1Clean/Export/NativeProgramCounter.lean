@@ -63,11 +63,11 @@ theorem endpoint_lookup_free : LookupFree (assembly ctx).tables := by
   rfl
 
 /-- The new public verifier retains every execution, header and declaration fact proved
-by the original verifier. The projection preserves the exact original table occurrences. -/
+by the original verifier at exactly the submitted prefix heights. -/
 theorem endpoint_of_event_statement {header : SP1PublicIO SP1Field} {heights : List ℕ}
     (accepted : (withEventCounter ctx).Statement .logUp header heights) :
-    ∃ originalHeights, (assembly ctx).Statement .logUp header originalHeights :=
-  ProgramCounterInstallation.project_statement _ _ _ (endpoint_lookup_free ctx) accepted
+    (assembly ctx).Statement .logUp header (heights.take (assembly ctx).tables.length) :=
+  (ProgramCounterInstallation.stage (assembly ctx) ctx.image (programSlot ctx)).statement (endpoint_lookup_free ctx) accepted
 
 /-- Lift a funded native shard witness with admissible physical fetch usage to the
 event-counted public statement at precisely its former heights followed by one. -/

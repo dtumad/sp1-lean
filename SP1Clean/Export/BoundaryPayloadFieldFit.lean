@@ -4,7 +4,6 @@ public import SP1Clean.Export.BoundaryPayloadReceiverCapacity
 public import SP1Clean.Export.BoundaryPayloadOriginalFunding
 import SP1Clean.Proofs.Completeness.BoundaryPayloadCapacity
 import SP1Clean.Export.BoundaryPayloadPublisherLedgers
-import ToClean.Air.RelabelInverse
 
 /-! # Field capacity of every channel on the constructed 130-table witness
 

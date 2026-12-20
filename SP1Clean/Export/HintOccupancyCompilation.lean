@@ -56,16 +56,6 @@ private theorem prefix_ledger (w : EnsembleWitness (prior ctx)) (data : ProverDa
   rw [show t.component = _ from slot.table_component retagged]
   exact AllocationSource.issued _
 
-private theorem prepend_silent (w : EnsembleWitness (prior ctx)) (added : List (Table SP1Field)) (reg : added.map Table.component = extra ctx)
-    (ch : RawChannel SP1Field) (old : ch ∈ (prior ctx).channels) :
-    ((appended ctx).extend ((preserved ctx).symm.transport w) added reg).interactionsWith ch = w.interactionsWith ch := by
-  rw [(appended ctx).extend_ledger,(preserved ctx).symm.ledger _ ch (old_distinct ctx ch old).1]
-  have silent : added.flatMap (·.interactionsWith ch) = [] := by
-    apply List.flatMap_eq_nil_iff.mpr
-    intro t m
-    exact t.interactionsWith_nil_of_channel_not_mem (extra_silent ctx ch old _ (reg ▸ List.mem_map_of_mem m))
-  rw [silent,List.append_nil]
-
 /-- The compiler supplies the original named funding and both complete peak ledgers, each
 strictly below the field on this same physical witness. -/
 theorem compiled_witness {events : List ExecutionEvent}
@@ -106,7 +96,7 @@ theorem compiled_witness {events : List ExecutionEvent}
     rw [(appended ctx).extend_ledger,no_prior_occupancies ctx retagged,List.nil_append]
     simp only [added,List.flatMap_cons,List.flatMap_nil,List.append_nil]
   have original (ch) (m : ch ∈ (prior ctx).channels) : full.interactionsWith ch = base.interactionsWith ch :=
-    prepend_silent ctx base added reg ch m
+    (stage ctx).extend_ledger base added reg ch m
   have computedFull : SparseTape.compileHintPeaks? ctx events = some full :=
     SparseTape.compileHintPeaks?_of_allocation execution preset computed collected
   refine ⟨full,computedFull,⟨((appended ctx).extend_publicInput ..).trans (((preserved ctx).symm.publicInput base).trans old.header),?_,?_,?_,?_⟩,?_⟩

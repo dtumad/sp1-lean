@@ -1,8 +1,7 @@
 module
 
 public import SP1Clean.Export.HintOccupancyRegistry
-public import SP1Clean.Machine.Assembly.Extension
-import ToClean.Air.AppendedBuild
+public import ToClean.Air.StageProjection
 
 /-! # The native shard verifier with both live hint peaks
 
@@ -22,7 +21,7 @@ variable (ctx : InstalledAssembly.Context)
 
 /-- Register the ticket and parent lookup while retaining every existing physical role. -/
 @[expose] def registered : Ensemble SP1Field SP1PublicIO :=
-  Machine.registerChannels (prior ctx) [nodeTicket.toRaw, channel.toRaw] (by decide) (by
+  Ensemble.registerChannels (prior ctx) [nodeTicket.toRaw, channel.toRaw] (by decide) (by
     intro name member
     rcases List.mem_cons.mp member with rfl | last
     · exact (channel_names_fresh ctx).1
@@ -50,7 +49,7 @@ theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).t
 
 /-- The installed 125-table verifier. -/
 @[expose] def assembly : Ensemble SP1Field SP1PublicIO :=
-  Machine.appendTables (marked ctx) (extra ctx) (by
+  Ensemble.appendTables (marked ctx) (extra ctx) (by
     change ["sp1.native.hint_suffix_occupancy.source","sp1.native.hint_suffix_step"].Nodup
     decide) (by
       intro a added present
@@ -75,7 +74,7 @@ theorem marked_names : (marked ctx).tables.map (·.circuit.name) = (prior ctx).t
 
 /-- Every earlier row survives in original order. -/
 theorem appended : Ensemble.AppendedTables (marked ctx) (assembly ctx) (extra ctx) := by
-  constructor <;> simp only [assembly, Machine.appendTables]
+  constructor <;> simp only [assembly, Ensemble.appendTables]
 
 /-- Adding the occupancy check leaves all earlier roles except the allocator intact. -/
 theorem retains_prior {i : ℕ} (inside : i < 123) (other : i ≠ 114) :

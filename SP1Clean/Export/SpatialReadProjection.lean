@@ -30,7 +30,7 @@ variable (ctx : InstalledAssembly.Context)
 /-- Both counter projections preserve each previously registered signed ledger. -/
 theorem projectSpatial_ledger (w : EnsembleWitness (withCumulativeResources ctx)) (ch : RawChannel SP1Field)
     (registered : ch ∈ (assembly ctx).channels) : (projectSpatial ctx w).interactionsWith ch = w.interactionsWith ch :=
-  (ProgramCounterInstallation.project_ledger _ _ _ _ ch registered).trans
+  ((ProgramCounterInstallation.stage _ _ _).ledger _ ch registered).trans
     (cumulative_ledger ctx w ch (List.mem_cons_of_mem _ registered))
 
 /-- Recover the ordered 118-table witness, undoing the dispatcher and ROM decorations. -/
@@ -40,8 +40,8 @@ theorem projectSpatial_ledger (w : EnsembleWitness (withCumulativeResources ctx)
 /-- The ordered prefix authenticates the original public header. -/
 theorem projectOrdered_header (w : EnsembleWitness (withCumulativeResources ctx)) :
     (projectOrdered ctx w).publicInput = w.publicInput :=
-  ((appended ctx).publicInput _).trans ((ProgramCounterInstallation.project_header (assembly ctx) ctx.image
-    (programSlot ctx) _).trans (CumulativeInstallation.project_header (withEventCounter ctx) (dispatchSlot ctx) w))
+  ((appended ctx).publicInput _).trans (((ProgramCounterInstallation.stage (assembly ctx) ctx.image
+    (programSlot ctx)).header _).trans ((CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).header w))
 
 /-- Both counter projections preserve the constraints on all 120 original spatial tables. -/
 theorem projectSpatial_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
@@ -49,8 +49,8 @@ theorem projectSpatial_constraints (w : EnsembleWitness (withCumulativeResources
   have free := spatial_lookupFree ctx
   have eventFree : LookupFree (withEventCounter ctx).tables :=
     ProgramCounterInstallation.assembly_lookupFree (assembly ctx) ctx.image (programSlot ctx) ctx.limits.events free
-  exact ProgramCounterInstallation.project_constraints (assembly ctx) ctx.image (programSlot ctx) _ free
-    (CumulativeInstallation.project_constraints (withEventCounter ctx) (dispatchSlot ctx) w eventFree checked)
+  exact (ProgramCounterInstallation.stage (assembly ctx) ctx.image (programSlot ctx)).constraints _ free
+    ((CumulativeInstallation.stage (withEventCounter ctx) (dispatchSlot ctx)).constraints w eventFree checked)
 
 /-- All 118 retained tables satisfy their constraints at their reconstructed witness data. -/
 theorem projectOrdered_constraints (w : EnsembleWitness (withCumulativeResources ctx)) (checked : w.Constraints) :
@@ -120,8 +120,8 @@ theorem opening_rows (w : EnsembleWitness (withCumulativeResources ctx)) :
     ((spatialOpening ctx).table (projectSpatial ctx w)).table = ((openingSlot ctx).table w).table := by
   let i : Fin (assembly ctx).tables.length := ⟨118,by rw [table_count]; decide⟩
   let j : Fin (withEventCounter ctx).tables.length := ⟨118,by rw [withEventCounter_count]; decide⟩
-  exact (ProgramCounterInstallation.project_rows _ _ (programSlot ctx) _ i).trans
-    (CumulativeInstallation.project_rows _ (dispatchSlot ctx) w j)
+  exact ((ProgramCounterInstallation.stage _ _ (programSlot ctx)).rows _ i).trans
+    ((CumulativeInstallation.stage _ (dispatchSlot ctx)).rows w j)
 
 /-- The endpoint and the actual opening table at slot 118 account for the entire original
 channel in order. On the WRITE version channel this retains precisely the extra publications. -/

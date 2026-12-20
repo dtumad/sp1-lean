@@ -35,7 +35,7 @@ theorem read_cells (w : EnsembleWitness (prior ctx)) (i : Fin 121) (other : 109 
       rw [← EnsembleWitness.same_length,withCumulativeResources_count]; omega)).table =
       (w.tables[i.val]'(by rw [← w.same_length,HintPeaks.table_count]; omega)).table := by
   exact (HostResources.allocation_read_rows ctx (HintPeaks.project ctx w) i other).trans
-    ((HintPeaks.preserved ctx).project_rows (HintPeaks.appended ctx) w
+    ((HintPeaks.stage ctx).rows w
       ⟨i.val,by rw [HostResources.allocation_table_count]; omega⟩)
 
 /-- An original payload publisher sees exactly the rows decoded by the native CPU or

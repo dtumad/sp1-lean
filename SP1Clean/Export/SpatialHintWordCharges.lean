@@ -77,8 +77,8 @@ theorem supervisor_cells (w : EnsembleWitness (withCumulativeResources ctx)) (i 
   have e := retained_rows ctx w i.val later (by omega)
     (by rw [← EnsembleWitness.same_length, NativeShard.table_count]; omega)
     (by rw [← EnsembleWitness.same_length, SpatialReads.table_count]; omega)
-  have g := ProgramCounterInstallation.project_rows (assembly ctx) ctx.image (programSlot ctx) (limit := ctx.limits.events) (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w) ⟨i.val,by rw [SpatialReads.table_count]; omega⟩
-  have j := CumulativeInstallation.project_rows _ (dispatchSlot ctx) w ⟨i.val,by rw [withEventCounter_count]; omega⟩
+  have g := (ProgramCounterInstallation.stage (assembly ctx) ctx.image (programSlot ctx) (limit := ctx.limits.events)).rows (CumulativeInstallation.project (withEventCounter ctx) (dispatchSlot ctx) w) ⟨i.val,by rw [SpatialReads.table_count]; omega⟩
+  have j := (CumulativeInstallation.stage _ (dispatchSlot ctx)).rows w ⟨i.val,by rw [withEventCounter_count]; omega⟩
   exact a.trans (b.trans (d.trans (e.trans (g.trans j))))
 
 private theorem spatial_word_cells (w : EnsembleWitness (withCumulativeResources ctx)) (last : Bool) :
