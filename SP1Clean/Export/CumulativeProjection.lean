@@ -65,6 +65,13 @@ theorem stage : Ensemble.StageProjection base (marked base slot) (assembly base 
 @[expose] def project (w : EnsembleWitness (assembly base slot limits fits)) : EnsembleWitness base :=
   (stage base slot).project w
 
+/-- Projecting away cumulative accounting preserves every occurrence on each original channel,
+including its position, direction and multiplicity. -/
+theorem project_ledger (w : EnsembleWitness (assembly base slot limits fits))
+    (ch : RawChannel (ZMod p)) (old : ch ∈ base.channels) :
+    (project base slot w).interactionsWith ch = w.interactionsWith ch :=
+  (stage base slot).ledger w ch old
+
 /-- The original dispatcher slot after adding the read-charge publication. -/
 @[expose] def markedSlot : TableSlot (marked base slot).tables (ReadSource.component (names base)) :=
   slot.setSelf _
