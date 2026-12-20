@@ -69,31 +69,21 @@ abbrev supervisorTail := (base image source target final).tables.drop 6
 
 private abbrev initial := HostFinalMemory.Installed (p := SP1Prime) image source target final
 
-private theorem base_tables : (base image source target final).tables =
-    (initial image source target final).tables.mapIdx HostOrdinaryReceipts.replace := by
-  simp only [base, HostObserved.ensemble, ClosedVerifier.withInteractions, HostObserved.producers,
-    HostOrdinaryReceipts.ensemble, HostSailBoundary.ensemble, PublicVerifier.install, initial, HostFinalMemory.Installed]
-
-private theorem initial_length : (initial image source target final).tables.length = 98 := by
-  simp only [initial, HostFinalMemory.Installed, HostFinalMemory.tables_eq, List.length_set, List.length_append,
-    HostFinalMemory.prefix_length, FinalMemoryChecks.checkTables, List.length_cons, List.length_nil]
-  rfl
-
 /-- Number of components before the packet and endpoint extensions. -/
 theorem base_length : (base image source target final).tables.length = 98 := by
-  rw [base_tables, List.length_mapIdx, initial_length]
+  exact HostObserved.tables_length
 
 private theorem original_ordinary (id : InstructionChipId) :
     (base image source target final).tables[position (.ordinary id)]? = some (original (.ordinary id)) := by
   have bound : InstructionChipId.all.idxOf id < 25 := List.idxOf_lt_length_iff.mpr (InstructionChipId.mem_all id)
-  rw [base_tables, List.getElem?_mapIdx, List.getElem?_eq_getElem (by rw [initial_length]; change 7 + InstructionChipId.all.idxOf id < 98; omega)]
+  rw [base, HostObserved.observed_tables, List.getElem?_mapIdx, List.getElem?_eq_getElem (by rw [HostObserved.original_length]; change 7 + InstructionChipId.all.idxOf id < 98; omega)]
   simp only [position, Option.map_some, HostOrdinaryReceipts.replace,
     show 7 ≤ 7 + InstructionChipId.all.idxOf id ∧ 7 + InstructionChipId.all.idxOf id < 32 by omega,
     and_self, ↓reduceDIte, Nat.add_sub_cancel_left, List.getElem_idxOf, original]
 
 private theorem outside (i : ℕ) (off : ¬(7 ≤ i ∧ i < 32)) :
     (base image source target final).tables[i]? = (initial image source target final).tables[i]? := by
-  rw [base_tables, List.getElem?_mapIdx]
+  rw [base, HostObserved.observed_tables, List.getElem?_mapIdx]
   rw [show HostOrdinaryReceipts.replace (p := SP1Prime) i = id by funext c; exact dite_eq_right off]
   exact congrFun Option.map_id _
 

@@ -57,6 +57,24 @@ private theorem endpoint_registered (image : ProgramImage) (source target : Exec
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
+/-- Receipt publication retains the positions of all existing tables. -/
+theorem observed_tables :
+    (ensemble image source target final).tables =
+      (HostFinalMemory.Installed image source target final).tables.mapIdx HostOrdinaryReceipts.replace := by
+  simp only [ensemble, ClosedVerifier.withInteractions, producers, HostOrdinaryReceipts.ensemble,
+    HostSailBoundary.ensemble, PublicVerifier.install, HostFinalMemory.Installed]
+
+/-- The supervisor before receipt publication, including the four target checks. -/
+theorem original_length :
+    (HostFinalMemory.Installed image source target final).tables.length = 98 := by
+  simp only [HostFinalMemory.Installed, HostFinalMemory.tables_eq, List.length_set, List.length_append,
+    HostFinalMemory.prefix_length, FinalMemoryChecks.checkTables, List.length_cons, List.length_nil]
+  rfl
+
+/-- Publishing receipts preserves the supervisor's size before appending new observers. -/
+theorem tables_length : (ensemble image source target final).tables.length = 98 := by
+  rw [observed_tables, List.length_mapIdx, original_length]
+
 /-- Every original physical component keeps its name and position. -/
 theorem table_names :
     (ensemble image source target final).tables.map (·.circuit.name) =

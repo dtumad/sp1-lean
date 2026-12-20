@@ -22,21 +22,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 
-/-- Receipt publication retains the positions of all existing tables. -/
-private theorem observed_tables :
-    (ensemble image source target final).tables =
-      (HostFinalMemory.Installed image source target final).tables.mapIdx HostOrdinaryReceipts.replace := by
-  simp only [ensemble, ClosedVerifier.withInteractions, producers, HostOrdinaryReceipts.ensemble,
-    HostSailBoundary.ensemble, PublicVerifier.install, HostFinalMemory.Installed]
-
-/-- The observed physical inventory has 98 components before the immutable commitment provider. -/
-theorem tables_length : (ensemble image source target final).tables.length = 98 := by
-  rw [observed_tables, List.length_mapIdx]
-  simp only [HostFinalMemory.Installed, HostFinalMemory.tables_eq, List.length_set, List.length_append,
-    HostFinalMemory.prefix_length, HostCallReceivers.available, HostCallReceivers.availableFor,
-    HostHintReadLocal.sourceResources, HostHintReadLocal.bankResources, OrdinaryObservation.tables,
-    FinalMemoryChecks.checkTables, List.length_ofFn, List.length_cons, List.length_nil]
-
 omit [Fact (2 ^ 25 < p)] in
 private def mapReceiptSlot {tables : List (Component (ZMod p))} {component : Component (ZMod p)}
     (slot : TableSlot tables component) (outside : ¬ (7 ≤ slot.index.val ∧ slot.index.val < 32)) :
@@ -260,6 +245,14 @@ private theorem interval_silent (witness : EnsembleWitness (ensemble image sourc
     (by change channel ≠ _ ∨ ¬ (7 ≤ first + i ∧ first + i < 32); rcases nonInstruction with other | past | before; exact Or.inl other; all_goals right; omega)
     (by change ¬ (90 ≤ first + i ∧ first + i < 94); omega)
 
+private theorem after_observation_silent (witness : EnsembleWitness (ensemble image source target final))
+    (channel : RawChannel (ZMod p)) (listed : channel ∈ observationChannels) :
+    (witness.tables.drop 94).flatMap (·.interactionsWith channel) = [] := by
+  have quiet := interval_silent witness channel listed 94 (witness.tables.drop 94).length
+    (Or.inr (Or.inr (by decide))) (Or.inr le_rfl)
+  rw [List.take_length] at quiet
+  exact quiet
+
 private theorem length_witness (witness : EnsembleWitness (ensemble image source target final)) :
     witness.tables.length = 98 := witness.same_length.symm.trans tables_length
 
@@ -275,16 +268,14 @@ theorem receipt_interactions (witness : EnsembleWitness (ensemble image source t
   have external : channel ∈ HostFinalMemory.externalChannels (p := p) := List.mem_cons_of_mem _ listed
   have before := interval_silent witness channel listed 0 7 (Or.inr (Or.inl (by decide))) (by decide)
   have middle := interval_silent witness channel listed 32 58 (Or.inr (Or.inr (by decide))) (by decide)
-  have after := interval_silent witness channel listed 94 4 (Or.inr (Or.inr (by decide))) (by decide)
-  have stop : witness.tables.drop 98 = [] := List.drop_eq_nil_iff.mpr (by rw [length_witness])
+  have after := after_observation_silent witness channel listed
   have split := NativeCore.flatMap_split witness.tables (·.interactionsWith channel) 0 7
   simp only [List.drop_zero, Nat.zero_add] at split before
   simp only [EnsembleWitness.interactionsWith, EnsembleWitness.verifierInteractionsWith,
     EnsembleWitness.toTables, Tables.interactionsWith, verifier_external _ _ external]
   rw [ite_eq_right (by simp [channel, InstructionReceipt.channel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw]), List.nil_append, split, before, List.nil_append,
     NativeCore.flatMap_split witness.tables _ 7 25, NativeCore.flatMap_split witness.tables _ 32 58, middle,
-    List.nil_append, NativeCore.flatMap_split witness.tables _ 90 4, NativeCore.flatMap_split witness.tables _ 94 4,
-    after, stop]
+    List.nil_append, NativeCore.flatMap_split witness.tables _ 90 4, after]
   simp [channel]
 
 /-- The executable observation-state ledger consists of the verifier's actual source and target
@@ -300,14 +291,13 @@ theorem state_interactions (witness : EnsembleWitness (ensemble image source tar
   have external : channel ∈ HostFinalMemory.externalChannels (p := p) := List.mem_cons_of_mem _ listed
   have other : channel ≠ InstructionReceipt.channel.toRaw := by simp [channel, InstructionReceipt.channel, SP1Clean.OrdinaryObservation.stateChannel, Channel.toRaw]
   have before := interval_silent witness channel listed 0 90 (Or.inl other) (by decide)
-  have after := interval_silent witness channel listed 94 4 (Or.inl other) (by decide)
-  have stop : witness.tables.drop 98 = [] := List.drop_eq_nil_iff.mpr (by rw [length_witness])
+  have after := after_observation_silent witness channel listed
   have split := NativeCore.flatMap_split witness.tables (·.interactionsWith channel) 0 90
   simp only [List.drop_zero, Nat.zero_add] at split before
   simp only [EnsembleWitness.interactionsWith, EnsembleWitness.verifierInteractionsWith,
     EnsembleWitness.toTables, Tables.interactionsWith, verifier_external _ _ external]
   rw [split, before, List.nil_append,
-    NativeCore.flatMap_split witness.tables _ 90 4, NativeCore.flatMap_split witness.tables _ 94 4, after, stop]
+    NativeCore.flatMap_split witness.tables _ 90 4, after]
   simp [channel]
 
 /-- The ordinary consumer or a particular terminal, read directly from the raw accepted table. -/
