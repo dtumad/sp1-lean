@@ -153,9 +153,9 @@ halting shard. One real row per halting shard:
   `x10` (`a0`, the exit-code word), and `x11` (`a1`) through the standard register-access
   pull/push-back pairs at clock offsets `+4/+3/+2`; and
 - it pushes the **reduced** `x10` word on the Exit bus when real (all three upper limbs pinned zero,
-  restricting the exit code to 16 bits), and the zero code when padding; the state-boundary verifier's ungated
-  `⟨exit_code⟩` pull balances against exactly one of them, forcing `exit_code = reduce(a0)` on
-  halting shards and `exit_code = 0` on ordinary shards (see `Channels.ExitMsg`).
+  restricting the exit code to 16 bits), and zero when padding. If the Halt table is
+  nonempty, its one row supplies the verifier's full demand. The empty-table case allows
+  a syscall HALT to supply the exit code (see `Channels.ExitMsg`).
 
 The row struct: the `CPUState` block, the three register-access blocks, and the selector. -/
 structure Inputs (F : Type) where

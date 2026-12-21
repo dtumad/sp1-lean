@@ -108,6 +108,9 @@ regular suites. The full ELF key is an explicit extra check.
 A missing or unexpectedly skipped job fails. The Rust matrix also needs a receipt for every
 configuration and group at this revision. `build-full` certifies only exhaustive runs. The
 weekly run discards project outputs. A release rehearsal also skips native object restores.
+The native timing report includes `StockPreprocessing.full_elf_key` only on a release run.
+Its time includes the entire driver invocation. The ordinary stock suite checks the compact
+example and authenticated openings from the [released guest](examples.md).
 
 The compiled `boundary` suite checks the full mixed and empty payloads, a partition with
 empty shards, stream-block messages, hint peaks and physical spatial openings. Building `SP1CleanTest` alone

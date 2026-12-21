@@ -204,6 +204,9 @@ Stock setup commits to Byte, Program and Range, in that order. Program rounds
 to the next 32-row block and repeats the first instruction for padding. The constructor packs
 the columns at height 2²¹ and applies CompPoly’s proven KoalaBear transform on the 2²³-point
 domain. ArkLib’s Poseidon2 rounds hash bit-reversed rows and compress their Merkle tree.
+For the full tree, Lean’s compiler uses a [specialized permutation](../SP1Clean/Math/StockPoseidon2.lean).
+The `[csimp]` theorem `Compiled.permute_eq_run` proves equality on every input, including
+the scalar correction in each partial round. The logical definition still uses ArkLib’s rounds.
 VCVio’s authentication-path theorem recovers the same root, including on multi-column inputs.
 The final two compressions bind the encoded dimensions and the jagged table shapes.
 `checkElfMachineCore_sound` relates that key to the same boot-to-HALT execution, public output
