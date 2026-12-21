@@ -29,8 +29,7 @@ variable [Fact (2 ^ 25 < p)]
   ⟨.loadByte, LoadByteChip.kind, LoadByteChip.circuit, LoadByteChip.generation, rfl⟩
 
 omit [Fact (2 ^ 25 < p)] in
-/-- Small descriptor projections kept symbolic so decoded-row proofs never normalize the full
-dependent component merely to identify its circuit, row view, or RAM access. -/
+/-- Identify the LoadByte table without normalizing the full dependent descriptor. -/
 theorem loadByteChipDescriptor_table :
     (loadByteChipDescriptor (p := p)).table =
       (LoadByteChip.component (p := p)) := rfl
@@ -38,18 +37,6 @@ theorem loadByteChipDescriptor_table :
 omit [Fact (2 ^ 25 < p)] in
 private theorem loadByteChipDescriptor_rdGuard :
     (loadByteChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-private theorem loadByteChipDescriptor_view (input : LoadByteChip.Inputs (ZMod p))
-    (output : LoadByteChip.Columns (ZMod p)) :
-    (loadByteChipDescriptor (p := p)).kind.view input output =
-      LoadByteChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-private theorem loadByteChipDescriptor_ramAccess (input : LoadByteChip.Inputs (ZMod p))
-    (output : LoadByteChip.Columns (ZMod p)) :
-    (loadByteChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadByteChip.ramAccessView input output) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
 theorem loadByteChipDescriptor_chipSpec

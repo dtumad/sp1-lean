@@ -33,18 +33,6 @@ private theorem storeDoubleChipDescriptor_table :
       (StoreDoubleChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_view (input : StoreDoubleChip.Inputs (ZMod p))
-    (output : StoreDoubleChip.Columns (ZMod p)) :
-    (storeDoubleChipDescriptor (p := p)).kind.view input output =
-      StoreDoubleChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem storeDoubleChipDescriptor_ramAccess (input : StoreDoubleChip.Inputs (ZMod p))
-    (output : StoreDoubleChip.Columns (ZMod p)) :
-    (storeDoubleChipDescriptor (p := p)).kind.ramAccess input output =
-      some (StoreDoubleChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 private theorem storeDoubleChipDescriptor_rdGuard :
     (storeDoubleChipDescriptor (p := p)).rdGuard = .any := rfl
 

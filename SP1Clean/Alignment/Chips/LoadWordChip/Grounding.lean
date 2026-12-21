@@ -38,18 +38,6 @@ private theorem loadWordChipDescriptor_rdGuard :
     (loadWordChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadWordChipDescriptor_view (input : LoadWordChip.Inputs (ZMod p))
-    (output : LoadWordChip.Columns (ZMod p)) :
-    (loadWordChipDescriptor (p := p)).kind.view input output =
-      LoadWordChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadWordChipDescriptor_ramAccess (input : LoadWordChip.Inputs (ZMod p))
-    (output : LoadWordChip.Columns (ZMod p)) :
-    (loadWordChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadWordChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 theorem loadWordChipDescriptor_assumptions_iff
     (env : Environment (ZMod p)) :
     (loadWordChipDescriptor (p := p)).table.CircuitAssumptions env ↔

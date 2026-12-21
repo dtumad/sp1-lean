@@ -38,18 +38,6 @@ private theorem loadDoubleChipDescriptor_rdGuard :
     (loadDoubleChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_view (input : LoadDoubleChip.Inputs (ZMod p))
-    (output : LoadDoubleChip.Columns (ZMod p)) :
-    (loadDoubleChipDescriptor (p := p)).kind.view input output =
-      LoadDoubleChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadDoubleChipDescriptor_ramAccess (input : LoadDoubleChip.Inputs (ZMod p))
-    (output : LoadDoubleChip.Columns (ZMod p)) :
-    (loadDoubleChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadDoubleChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 theorem loadDoubleChipDescriptor_assumptions_iff
     (env : Environment (ZMod p)) :
     (loadDoubleChipDescriptor (p := p)).table.CircuitAssumptions env ↔

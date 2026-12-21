@@ -34,18 +34,6 @@ private theorem storeWordChipDescriptor_table :
       (StoreWordChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeWordChipDescriptor_view (input : StoreWordChip.Inputs (ZMod p))
-    (output : StoreWordChip.Columns (ZMod p)) :
-    (storeWordChipDescriptor (p := p)).kind.view input output =
-      StoreWordChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem storeWordChipDescriptor_ramAccess (input : StoreWordChip.Inputs (ZMod p))
-    (output : StoreWordChip.Columns (ZMod p)) :
-    (storeWordChipDescriptor (p := p)).kind.ramAccess input output =
-      some (StoreWordChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 private theorem storeWordChipDescriptor_rdGuard :
     (storeWordChipDescriptor (p := p)).rdGuard = .any := rfl
 

@@ -34,18 +34,6 @@ private theorem storeHalfChipDescriptor_table :
       (StoreHalfChip.component (p := p)) := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfChipDescriptor_view (input : StoreHalfChip.Inputs (ZMod p))
-    (output : StoreHalfChip.Columns (ZMod p)) :
-    (storeHalfChipDescriptor (p := p)).kind.view input output =
-      StoreHalfChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem storeHalfChipDescriptor_ramAccess (input : StoreHalfChip.Inputs (ZMod p))
-    (output : StoreHalfChip.Columns (ZMod p)) :
-    (storeHalfChipDescriptor (p := p)).kind.ramAccess input output =
-      some (StoreHalfChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 private theorem storeHalfChipDescriptor_rdGuard :
     (storeHalfChipDescriptor (p := p)).rdGuard = .any := rfl
 
