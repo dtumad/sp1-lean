@@ -18,7 +18,7 @@ the original ECALL header and an independent released aligned-word packet.
 
 public section
 
-open Clean
+open Clean hiding Step
 
 namespace SP1CleanTest.Core.WriteBuffer
 open Circuit SP1Clean SP1Clean.WriteBuffer Semantics Air.Flat
