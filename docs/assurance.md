@@ -88,8 +88,12 @@ and constructors, including private dependencies. It uses the owning module to i
 local declarations. It rejects unsafe or partial declarations reached this way.
 The separate axiom scan also follows theorem proofs.
 
-An intentional semantic change needs review before `--update`; changing trust policy does not
-update this record. Declaration-name presence in prose is not a semantic check.
+The gate compares the entire serialized manifest, including row order. On a mismatch it
+lists up to twelve changed declarations, starting with registered roots. Run
+`python3 scripts/check_capstone_contract.py --show-all` to inspect every affected declaration.
+Review the semantic changes before running `--update`. Even an explicit update requires a
+complete record for each root and unique declaration names. Trust policy changes leave
+this record untouched.
 
 ## Provenance and executable evidence
 
