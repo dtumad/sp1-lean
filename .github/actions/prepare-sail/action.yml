@@ -36,9 +36,7 @@ runs:
     - name: Install generator prerequisites
       if: steps.restored.outputs.valid != 'true'
       shell: bash
-      run: |
-        sudo apt-get update
-        sudo apt-get install -y opam cmake z3 libgmp-dev pkg-config zlib1g-dev m4
+      run: bash .github/actions/prepare-sail/install-deps.sh
     - uses: actions/cache@v4
       if: steps.restored.outputs.valid != 'true'
       with:
