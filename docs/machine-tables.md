@@ -20,7 +20,7 @@ SP1, Sail, the Circom adapter or the Rust comparison suite.
 On a shared machine, run the [bounded wrapper](contributing.md#choose-a-validation-run)
 from the root. To use the counter in a Lean module, import `CleanArkLib.Counter` for
 the deterministic statement or `CleanArkLib.CommittedCounter` for the opening game.
-Both expose the Clean example as `Air.Flat.CounterExample`. For trace cuts, import
+Both expose the Clean example as `Clean.Air.Flat.CounterExample`. For trace cuts, import
 `ToClean.PolyFun.Trace` directly. The counter and memory proofs use that module
 internally.
 

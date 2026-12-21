@@ -37,7 +37,7 @@ Each ordinary instruction family defines its flat `component` beside its circuit
 `Formal`. Its `Complete` module supplies the active and padding encoders through
 [`TraceGen.InstructionCompiler`](../SP1Clean/FormalModel/TraceGen/InstructionCompiler.lean).
 `InstructionCompiler.inputs_valid` proves the row premise of
-[`Air.Flat.Table.build_valid`](../ToClean/Air/TableBuild.lean).
+[`Clean.Air.Flat.Table.build_valid`](../ToClean/Air/TableBuild.lean).
 
 The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) shows the other direction.
 Each [`ChipKind`](../SP1Clean/Soundness/ChipRow.lean) supplies a proof that a real row
