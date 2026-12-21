@@ -257,13 +257,6 @@ theorem isConsistentOnline_iff_isConsistentBalanced (accesses : LookupAccessList
     rw [← multiplicitySum_perm permuted accesses h_perm k]
     exact h_bal k
 
-/-! ## Trace-level aggregation -/
-
-/-- Concatenate per-row interaction contributions into one trace-level list. -/
-def aggregateChipRows {α : Type} (rows : List α) (perRow : α → LookupAccessList) :
-    LookupAccessList :=
-  rows.flatMap perRow
-
 /-! ## The provider-cancels-sends lemma (the kernel of "balance ⟹ membership")
 
 For a **lookup** bus (a preprocessed table, e.g. `ByteChip`) the consumers all *send* with

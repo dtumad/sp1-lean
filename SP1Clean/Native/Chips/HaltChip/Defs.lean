@@ -70,8 +70,8 @@ With the gated upper-limb zero checks below this is exactly the low limb, so the
     (input.x10_memory.prev_value[1] +
       (input.x10_memory.prev_value[2] + input.x10_memory.prev_value[3] * 65536) * 65536) * 65536⟩
 
-/-- The Exit-bus payload of a padding row: the zero exit code. The verifier's ungated pull then
-forces `exit_code = 0` on ordinary shards and exactly one halt-table row overall (`ExitMsg`). -/
+/-- A padding Halt row contributes a zero code. Its push supplies the verifier's
+entire demand when the table is nonempty and no Halt row is active. -/
 @[expose, circuit_norm] def exitPaddingMsg : ExitMsg (Expression (ZMod p)) := ⟨0⟩
 
 /-- The halt row: the inline `is_real` gate, the `CPUState` block at the halt transition, the three

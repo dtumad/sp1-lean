@@ -98,10 +98,6 @@ construction, with no boundary premise. -/
 /-- Compatibility name used by the existing circuit layer. -/
 abbrev SP1PublicIO := SP1StateBoundary
 
-/-- Public interface of the supported-core theorem. Stronger host assemblies additionally
-install commitment, queue and terminal-boundary checks. -/
-abbrev SupportedCorePrefixPublicValues := SP1StateBoundary
-
 /-! ## The real SP1 shard public-values layout
 
 The aliases below name the three Rust word representations directly.  They are semantic data types,

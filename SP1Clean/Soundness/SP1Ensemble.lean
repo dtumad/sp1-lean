@@ -93,10 +93,8 @@ matching the always-on State pair. -/
     (⟨6, pi.final_pc1, Expression.const ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (Expression (ZMod p)))
   Channels.byteChannel.pull
     (⟨6, pi.final_pc2, Expression.const ((16 : ℕ) : ZMod p), 0⟩ : ByteRow (Expression (ZMod p)))
-  -- The exit binding (halt-table wave): the verifier's row is exactly the public input
-  -- (`verifier_length_zero`), so it can witness no gate cell — the pull is **ungated**. The halt
-  -- table pushes the reduced `x10` word when real and the zero code when padding; balance then
-  -- forces `exit_code = reduce(a0)` on halting shards and `exit_code = 0` on ordinary shards.
+  -- The verifier has no gate cell. Its one Exit pull balances against all Halt and syscall
+  -- pushes together. See `witness_exitMessages_eq` in Soundness/ExitAccounting.
   Channels.exitChannel.pull (⟨pi.exit_code⟩ : Channels.ExitMsg (Expression (ZMod p)))
 
 instance sp1StateVerifierElaborated :
@@ -238,12 +236,8 @@ theorem sp1StateVerifierMain_exitInteractions (pi : Var SP1PublicIO (ZMod p)) (o
 
 /-! ## The SP1 machine as a plain Clean `Ensemble` -/
 
-/-- Stable cardinalities used by positional decoder and provider-partition proofs. The two complete
-counts come from the role-specific neutral inventories; the intermediate constants name semantic
-prefixes within the provider segment. -/
+/-- Number of instruction tables preceding the ordered provider segment. -/
 @[expose] def instructionTableCount : ℕ := InstructionChipId.count
-def byteProviderTableCount : ℕ := 6
-def rangeProviderTableCount : ℕ := 17
 @[expose] def preprocessedProviderTableCount : ℕ := 24
 @[expose] def nonBumpProviderTableCount : ℕ := 26
 @[expose] def stateSilentProviderTableCount : ℕ := 27
@@ -253,9 +247,6 @@ def rangeProviderTableCount : ℕ := 17
 
 /-- The syscall table follows the instruction prefix in the complete witness. -/
 @[expose] def syscallInstrsIndex : ℕ := instructionTableCount + syscallProviderIndex.val
-
-def providerTableCount : ℕ := ProviderTableId.count
-def ensembleTableCount : ℕ := NativeTableId.all.length
 
 /-- The complete fixed-width realization of SP1's preprocessed Range table, ordered by width
 `0, …, 16`. -/
