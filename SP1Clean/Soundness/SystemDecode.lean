@@ -344,36 +344,6 @@ theorem haltTable_typedMemory_of_component (table : Table (ZMod p)) (data : Prov
          simp only [HaltChip.memPushedMessage, HaltChip.memPushMsg, HaltChip.clkLow,
            circuit_norm, haltRow_eq])
 
-/-- The legacy assembly specializes the component-local Memory projection. -/
-theorem haltTable_typedMemory (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    typedTableInteractionsWith (haltTable witness) memoryChannel =
-      (haltTable witness).table.flatMap fun row =>
-        [TypedInteraction.pulledIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPulledMessage (haltRow witness.data row)
-             (haltRow witness.data row).x5_memory 5),
-         TypedInteraction.pushedIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPushedMessage (haltRow witness.data row)
-             (haltRow witness.data row).x5_memory 5 4),
-         TypedInteraction.pulledIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPulledMessage (haltRow witness.data row)
-             (haltRow witness.data row).x10_memory 10),
-         TypedInteraction.pushedIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPushedMessage (haltRow witness.data row)
-             (haltRow witness.data row).x10_memory 10 3),
-         TypedInteraction.pulledIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPulledMessage (haltRow witness.data row)
-             (haltRow witness.data row).x11_memory 11),
-         TypedInteraction.pushedIfValue memoryChannel
-           (haltRow witness.data row).is_real
-           (HaltChip.memPushedMessage (haltRow witness.data row)
-             (haltRow witness.data row).x11_memory 11 2)] :=
-  haltTable_typedMemory_of_component (haltTable witness) witness.data (haltTable_component witness)
-
 /-- The anchor's Exit entry at the `pushedIf` spelling — same defeq restatement as the Memory
 list's below, for the same reason. -/
 private theorem syscallInstrsExitInteractions_gated
@@ -403,10 +373,8 @@ private theorem syscallInstrsMemoryInteractions_gated
           (SyscallInstrsChip.memPushMsg r r.op_c 2 r.op_c_memory.prev_value)).toRaw] :=
   SyscallInstrsChip.Ledger.syscallInstrsInteractionsWith_memory r offset
 
-/-- One syscall row's typed Memory view. Split out of `syscallInstrsTable_typedMemory` because the
-walk needs it *per row*: the currency antecedent supplies `isU64 ∧ ClkBound` for one row's three
-pulls, and `channelGuarantees_of_consumedMessages` turns exactly that into the memory
-`ChannelGuarantees` the row's own `weakSoundness` consumes. -/
+/-- Per-row Memory interactions of a syscall component. The three register pairs
+are the inputs to the `ChannelGuarantees` proof for one row's weak soundness. -/
 theorem syscallInstrsRow_typedMemory_of_component (table : Table (ZMod p)) (data : ProverData (ZMod p))
     (component : table.component = SyscallInstrsChip.component)
     (row : Array (ZMod p)) :
@@ -462,82 +430,6 @@ theorem syscallInstrsRow_typedMemory_of_component (table : Table (ZMod p)) (data
       | (rw [Channel.eval_pushedIf]
          simp only [SyscallInstrsChip.memPushedMessage, SyscallInstrsChip.memPushMsg,
            SyscallInstrsChip.clkLowVar, circuit_norm, syscallInstrsRow_eq])
-
-/-- The legacy assembly specializes the component-local Memory projection. -/
-theorem syscallInstrsRow_typedMemory (witness : EnsembleWitness (sp1Ensemble (p := p)))
-    (row : Array (ZMod p)) :
-    typedInteractionValuesWith (syscallInstrsTable witness).component.operations memoryChannel
-        (Environment.fromArray row witness.data) =
-      [TypedInteraction.pulledIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_a_memory
-         (syscallInstrsRow witness.data row).op_a),
-     TypedInteraction.pushedIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_a 4
-         (syscallInstrsRow witness.data row).op_a_value),
-     TypedInteraction.pulledIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_b_memory
-         (syscallInstrsRow witness.data row).op_b),
-     TypedInteraction.pushedIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_b 3
-         (syscallInstrsRow witness.data row).op_b_memory.prev_value),
-     TypedInteraction.pulledIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_c_memory
-         (syscallInstrsRow witness.data row).op_c),
-     TypedInteraction.pushedIfValue memoryChannel
-       (syscallInstrsRow witness.data row).is_real
-       (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-         (syscallInstrsRow witness.data row).op_c 2
-         (syscallInstrsRow witness.data row).op_c_memory.prev_value)] :=
-  syscallInstrsRow_typedMemory_of_component (syscallInstrsTable witness) witness.data (syscallInstrsTable_component witness) row
-
-/-- The `SyscallInstrs` table's typed Memory view: three decoded register read-prior/read-back
-pairs (`op_a` at `+4`, `op_b` at `+3`, `op_c` at `+2`). The `op_a` push carries `op_a_value` rather
-than the prior word — that is the `t0` write SP1 performs and the halt table models as a read. -/
-theorem syscallInstrsTable_typedMemory (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    typedTableInteractionsWith (syscallInstrsTable witness) memoryChannel =
-      (syscallInstrsTable witness).table.flatMap fun row =>
-        [TypedInteraction.pulledIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_a_memory
-             (syscallInstrsRow witness.data row).op_a),
-         TypedInteraction.pushedIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_a 4
-             (syscallInstrsRow witness.data row).op_a_value),
-         TypedInteraction.pulledIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_b_memory
-             (syscallInstrsRow witness.data row).op_b),
-         TypedInteraction.pushedIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_b 3
-             (syscallInstrsRow witness.data row).op_b_memory.prev_value),
-         TypedInteraction.pulledIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPulledMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_c_memory
-             (syscallInstrsRow witness.data row).op_c),
-         TypedInteraction.pushedIfValue memoryChannel
-           (syscallInstrsRow witness.data row).is_real
-           (SyscallInstrsChip.memPushedMessage (syscallInstrsRow witness.data row)
-             (syscallInstrsRow witness.data row).op_c 2
-             (syscallInstrsRow witness.data row).op_c_memory.prev_value)] := by
-  rw [typedTableInteractionsWith_eq_flatMap _ witness.data]
-  exact List.flatMap_congr fun row _ => syscallInstrsRow_typedMemory witness row
 
 /-- The `SyscallInstrs` table's typed Exit view: per physical row, a single `is_halt`-gated push.
 There is no anti-gated companion — a many-row table cannot balance the verifier that way, which is

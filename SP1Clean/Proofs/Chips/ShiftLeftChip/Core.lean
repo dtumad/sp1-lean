@@ -1015,13 +1015,6 @@ math), and the sign bit `msb` is the high bit of the placed limb 1. Used by `Chi
 /-- High bit of a 16-bit limb (`a.val / 2^15`), as a field element — SP1's `populate_msb`. -/
 @[expose] def popMsbBit (a : ZMod p) : ZMod p := ((a.val / 32768 : ℕ) : ZMod p)
 
-/-- The six shift-amount bits of `c`'s bottom limb. -/
-def popCbits (c : Word (ZMod p)) : Vector (ZMod p) 6 :=
-  let s := (c[0]).val
-  #v[(((s >>> 0) &&& 1 : ℕ) : ZMod p), (((s >>> 1) &&& 1 : ℕ) : ZMod p),
-     (((s >>> 2) &&& 1 : ℕ) : ZMod p), (((s >>> 3) &&& 1 : ℕ) : ZMod p),
-     (((s >>> 4) &&& 1 : ℕ) : ZMod p), (((s >>> 5) &&& 1 : ℕ) : ZMod p)]
-
 /-- The three power encodings `2^(c%4)`, `2^(c%8)`, `2^(c%16)`. -/
 @[expose] def popV (c : Word (ZMod p)) : Vector (ZMod p) 3 :=
   let s := (c[0]).val

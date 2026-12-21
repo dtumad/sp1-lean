@@ -239,51 +239,6 @@ theorem advance_load_x0_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} 
   rw [sndPc_straightline r hstraight hpc0, ← hrcv]
   exact next
 
-/-- Register arithmetic does not require a memory observation. -/
-theorem advance_write_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (rd : BitVec 5) (value : BitVec 64) (pc : BitVec 64)
-    (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.isInitialized →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ())
-        {t with regs := t.regs.insert (reg_idx_to_Register rd) (bitVecToRegidxVal rd value)})
-    (hrd_ne : rd ≠ 0#5) (hrd_a : (rd.toNat : ZMod p) = r.adapter.op_a)
-    (hval : Word.toBitVec64 r.rdWrite = value)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hwrites : r.commit.writesReg = true)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  exact advance_load_core I rd value pc data₀ data₁ data₂ data₃ cfg hpc hrcv hfetch hdecgen
-    (fun t regs atPc _ initialized _ => hexec t regs atPc initialized)
-    hrd_ne hrd_a hval hstraight hpc0 hwrites hnomem
-
-/-- A discarded arithmetic result leaves the architectural registers intact. -/
-theorem advance_alu_x0_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
-    (I : instruction) (pc : BitVec 64) (data₀ data₁ data₂ data₃ : BitVec 8)
-    (cfg : SailConfigured s)
-    (hpc : s.regs.get? Register.PC = some pc) (hrcv : pc = rcvPcOf (stateAccess r))
-    (hfetch : FetchReady s pc data₀ data₁ data₂ data₃)
-    (hdecgen : ∀ sc : SailState, SailConfigured sc →
-      (runSail (ext_decode (data₃ ++ data₂ ++ data₁ ++ data₀))) sc = .ok I sc)
-    (hexec : ∀ t : SailState, (∀ idx : BitVec 5, SailState.get_reg? t idx = SailState.get_reg? s idx) →
-      t.regs.get? Register.PC = s.regs.get? Register.PC →
-      t.isInitialized → SailConfigured t →
-      (runSail (execute I)) t = .ok (ExecutionResult.Retire_Success ()) t)
-    (hstraight : r.next_pc = #v[r.state.pc[0] + 4, r.state.pc[1], r.state.pc[2]])
-    (hpc0 : (r.state.pc[0]).val < 2 ^ 16)
-    (hnowrite : r.commit.writesReg = false)
-    (hnomem : r.commit.memWrite = none) :
-    ∃ s', SailStep s s' ∧ RowEffect prog r s s' := by
-  exact advance_load_x0_core I pc data₀ data₁ data₂ data₃ cfg hpc hrcv hfetch hdecgen
-    (fun t regs atPc _ => hexec t regs atPc) hstraight hpc0 hnowrite hnomem
-
 /-- A jump stages its destination before committing the link register. -/
 theorem advance_jump_core {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (I : instruction) (rd : BitVec 5) (target link pc : BitVec 64)
