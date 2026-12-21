@@ -8,6 +8,9 @@ Clean requires unique channel names and complete coverage. This addition reorder
 while preserving both invariants: physical tables, the public verifier, data,
 public inputs, and every interaction occurrence remain unchanged. Full `RawChannel` membership,
 including the channel predicate, is the required equivalence; matching names alone is insufficient.
+
+Remove this extension when Clean transports a witness and its constraint and balance
+proofs across a registry permutation and preserves the executable check.
 -/
 
 @[expose] public section

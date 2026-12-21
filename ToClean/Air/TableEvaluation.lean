@@ -9,6 +9,9 @@ comparing two inventories may nevertheless evaluate their constraints at a commo
 These additions express that proof obligation without constructing an inconsistent table.
 Generation may use separate data; the resulting table must carry its own consistency proof.
 Literal interaction values depend only on cells, while lookup constraints may depend on data.
+
+Retire these helpers when Clean can construct rows at separate generation data and
+relate their constraints and interaction values at a common evaluation environment.
 -/
 
 @[expose] public section

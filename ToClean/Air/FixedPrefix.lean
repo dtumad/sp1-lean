@@ -7,6 +7,9 @@ public import Clean.Air.FlatComponent
 Clean exposes fixed-cell agreement but lacks a reusable decoding lemma for a typed fixed payload
 followed by private or multiplicity cells. This addition recovers the verifier-fixed prefix
 independently of the remaining input.
+
+Replace these lemmas when Clean relates typed prefix equality to fixed-cell agreement
+in both directions for arbitrary suffixes, including private cells and multiplicities.
 -/
 
 @[expose] public section

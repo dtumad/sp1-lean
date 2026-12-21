@@ -3,44 +3,25 @@ module
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 
-/-! # Recovering a subcircuit's interactions on a channel it does not declare
+/-! # Recovering interactions through subcircuit composition
 
-For the Memory/Program "emitted = projection" theorems used by SP1's typed interaction layer: a
-composed reader like `Readers/RTypeReader.lean` emits its Memory/Program interactions *directly* in
-`main`, but also composes byte-only `RegisterAccessCols` subcircuits. To recover
-`interactionsWith memoryChannel` over `main`, those subcircuits must provably contribute **nothing**
-to the Memory bus.
+A parent circuit can read one channel directly and also invoke children on other channels.
+To recover its direct reads, the proof needs to eliminate each unrelated child's contribution.
 
-Clean's `interactionsWith_subcircuit` reduces a subcircuit to the *filtered flattened* interactions,
-and `Subcircuit.ChannelsLawful` (available via every `ElaboratedCircuit`'s
-`subcircuitChannelsLawful`) records that a subcircuit's flat channels are ⊆ its declared
-`channelsWith{Guarantees,Requirements}`. So a channel outside both declared lists matches no flat
-interaction — the filter is empty and the subcircuit drops out.
-`interactionsWith_formalSubcircuit_eq_nil` packages exactly that, per `FormalCircuit`.
+`interactionsWith_subcircuit` filters the flattened interactions. `Subcircuit.ChannelsLawful`
+places each of their channels in the declared guarantees or requirements. A channel absent
+from both lists therefore has an empty filtered ledger. For a declared channel, the exposure
+lemmas transport the child's exact list of interactions, including repeated occurrences.
 
-## Upstream
-
-Destined for `Clean/Circuit/Subcircuit.lean`, beside `interactionsWith_subcircuit` and
-`Subcircuit.ChannelsLawful` — the two facts this file composes.
-
-What exists upstream: `interactionsWith_subcircuit` (a subcircuit's interactions on a channel are
-the filtered flattened list) and `Subcircuit.ChannelsLawful` (flat channels ⊆ the declared
-interface). What is missing: the *corollary* that the two together make the list `[]` whenever the
-channel is outside the declared interface. Every multi-bus project needs it — the moment a circuit
-composes a subcircuit that touches a different bus, recovering "emitted = projection" on the
-original bus requires exactly this step — but nothing upstream states it, so each consumer proves
-it inline. The four wrapper kinds (`FormalCircuit`, `FormalAssertion`, `GeneralFormalCircuit`,
-`GeneralFormalCircuit.WithHint`) each need their own restatement because the `Subcircuit` is built
-by a different constructor in each case; that repetition is the file's bulk and would be the same
-upstream.
-
-Acceptance is a plain deletion here plus a repoint of importers to `Clean.*`. -/
+Replace these lemmas with imports from `Clean/Circuit/Subcircuit.lean` when it provides both
+the absence and exposure results for the formal circuit and assertion constructors.
+-/
 
 @[expose] public section
 
 open Clean
 
-namespace InteractionRecovery
+namespace Clean.InteractionRecovery
 
 open Circuit Operations
 
@@ -237,4 +218,4 @@ lemma interactionsWith_main_snd_eq_nil {Input Output : TypeMap}
     interactionsWith channel (circuit.main input offset).2 = [] :=
   interactionsWith_main_eq_nil circuit channel input offset h
 
-end InteractionRecovery
+end Clean.InteractionRecovery

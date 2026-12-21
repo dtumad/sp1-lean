@@ -10,8 +10,9 @@ compose through appended component blocks and select the original physical table
 its rows and the canonical data derived by the whole witness. Constraints and channel guarantees are
 inherited independently; selecting a table makes no claim about projected channel balance.
 
-The intended upstream home is `Clean/Air/FlatEnsemble.lean`. The concrete consumers are
-SP1's finalizer receipt installation and commitment-bank table selection.
+A typed selection API in `Clean/Air/FlatEnsemble.lean` can replace this file once it
+transports table references across appended blocks and exposes the corresponding row
+and data projections.
 -/
 
 @[expose] public section

@@ -11,9 +11,8 @@ Two small layers Clean's witness IR is missing for *struct-shaped* witness paylo
   (`ProvableType.Clean.toElements_eval` / `ProvableType.getElem_eval_toElements`,
   `Clean/Circuit/Provable.lean`). For witness expressions, `Witgen.toElements_eval` and
   `Witgen.getElem_eval_toElements` reduce a flattened cell to a projection of the evaluated
-  struct. A single evaluation theorem then covers every output cell, including the 45 cells
-  of SP1's multiplication witness. Both rewrites follow from the definition of `Witgen.eval`
-  as `fromElements ∘ map eval ∘ toElements`.
+  struct. A single evaluation theorem then covers every output cell. Both rewrites
+  follow from the definition of `Witgen.eval` as `fromElements ∘ map eval ∘ toElements`.
 
 * **Gated struct payloads.** Provers routinely populate a whole column struct only under a flag
   (`if is_real = 1 then populate … else zeroCols`). The witness IR has cell-level `.ite` only, so
@@ -28,7 +27,8 @@ Two small layers Clean's witness IR is missing for *struct-shaped* witness paylo
 Destined for `Clean/Circuit/WitnessIR.lean`, beside `Witgen.eval` and the `fields n`-specialised
 `Clean.eval_fields'` / `Clean.FExpr.eval_getElem` (of which the two collapse lemmas are the
 `ProvableType`-generic forms). Declared in the `Witgen` namespace they would occupy upstream, so
-acceptance is a deletion plus dropping the import. -/
+acceptance is a deletion plus dropping the import.
+-/
 
 @[expose] public section
 

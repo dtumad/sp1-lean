@@ -10,9 +10,8 @@ import ToClean.PolyFun.Trace
 
 /-! # A complete, executable counter arithmetization
 
-This example closes Clean's raw `Ensemble.Statement` against PolyFun's labeled trace
-semantics. It is deliberately independent of RISC-V and of SP1 faithfulness. The single
-event increments a natural number below 15. A fixed lookup prevents modular wraparound;
+This example connects Clean's raw `Ensemble.Statement` to a labeled PolyFun trace. A single
+event increments a natural number below 15. A fixed lookup prevents modular wraparound.
 State balance and a strict rank recover every physical transition occurrence.
 -/
 

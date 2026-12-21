@@ -2,12 +2,12 @@ module
 
 public import SP1ToMathlib.RankedGrounding
 
-/-! # A balanced State ledger with a disconnected cycle
+/-! # Why balanced endpoints alone do not imply a single walk
 
-The two-edge path from 0 to 2 and the cycle between 10 and 11 have balanced endpoints,
-but no walk from 0 to 2 uses all four edges. No natural rank can strictly increase around
-the cycle. This is a counterexample to State balance alone, not an accepted SP1 AIR witness.
-The production ranked-grounding theorem supplies the missing exhaustiveness argument.
+The path from 0 to 2 and the cycle between 10 and 11 have balanced endpoints, but no walk
+from 0 to 2 uses all four edges. Strict rank growth rules out the disconnected cycle.
+This example concerns the State ledger alone. Full constraint satisfaction would require
+a separate argument.
 -/
 
 @[expose] public section
