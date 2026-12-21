@@ -8,7 +8,6 @@ because the Lean frontend can return zero after a stack overflow.
 """
 
 import argparse
-import difflib
 import json
 import os
 from pathlib import Path
@@ -869,17 +868,82 @@ EXPECTED_ROOTS = {
 }
 
 
-def validate_manifest(data):
-    roots = data.get("roots", [])
-    if (data.get("version") != 1 or len(roots) != len(EXPECTED_ROOTS)
-            or set(roots) != EXPECTED_ROOTS or not data.get("declarations")):
+def fingerprint(value):
+    """The Lean probe writes unsigned decimal hashes as JSON strings."""
+    return isinstance(value, str) and value.isascii() and value.isdecimal()
+
+
+def declaration_index(data):
+    """Require a row for each listed root, including before an explicit update."""
+    if (not isinstance(data, dict) or type(data.get("version")) is not int or data["version"] != 1
+            or not isinstance(data.get("roots"), list) or not data["roots"]
+            or not all(isinstance(name, str) for name in data["roots"])
+            or len(set(data["roots"])) != len(data["roots"])
+            or not isinstance(data.get("declarations"), list)):
         raise ValueError("incomplete capstone contract manifest")
+    rows = {}
+    for row in data["declarations"]:
+        if (not isinstance(row, dict) or not isinstance(row.get("name"), str) or not row["name"]
+                or not isinstance(row.get("module"), str) or not row["module"]
+                or not isinstance(row.get("local"), bool)
+                or not fingerprint(row.get("typeFingerprint"))
+                or "bodyFingerprint" not in row
+                or (row["bodyFingerprint"] is not None and not fingerprint(row["bodyFingerprint"]))):
+            raise ValueError("incomplete capstone declaration")
+        if row["name"] in rows:
+            raise ValueError(f"duplicate capstone declaration {row['name']}")
+        rows[row["name"]] = row
+    if not set(data["roots"]).issubset(rows):
+        raise ValueError("missing capstone root declaration")
+    return rows
+
+
+def validate_manifest(data):
+    rows = declaration_index(data)
+    if set(data["roots"]) != EXPECTED_ROOTS:
+        raise ValueError("unexpected capstone roots")
+    return rows
+
+
+def report_drift(original, data, current, show_all):
+    """Compare by name only for diagnostics. The gate still compares the entire snapshot."""
+    try:
+        old = json.loads(original)
+        previous = declaration_index(old)
+    except ValueError as error:
+        print(f"Cannot index the previous snapshot ({error})")
+        return
+    roots = set(old["roots"]) | set(data["roots"])
+    if old["roots"] != data["roots"]:
+        print("The registered root list or its order changed.")
+    added = current.keys() - previous.keys()
+    removed = previous.keys() - current.keys()
+    changed = {n for n in current.keys() & previous.keys() if current[n] != previous[n]}
+    names = added | removed | changed
+    if not names:
+        print("No declaration rows changed. Check the header, row order and formatting.")
+        return
+    print(f"{len(names & roots)} registered declarations affected. "
+          f"All rows: {len(added)} added, {len(removed)} removed, {len(changed)} changed.")
+    ordered = sorted(names, key=lambda n: (n not in roots, n))
+    limit = len(ordered) if show_all else 12
+    for name in ordered[:limit]:
+        before, after = previous.get(name), current.get(name)
+        print(("root " if name in roots else "dependency ") + name)
+        if before:
+            print("  -", json.dumps(before, sort_keys=True))
+        if after:
+            print("  +", json.dumps(after, sort_keys=True))
+    if len(names) > limit:
+        print(f"Showing {limit} of {len(names)} differences. Use --show-all for every affected declaration.")
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--no-build", action="store_true")
-    parser.add_argument("--update", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--update", action="store_true")
+    mode.add_argument("--show-all", action="store_true", help="show all declaration differences on drift")
     args = parser.parse_args()
     probe = "scripts/capstoneContract.lean"
     if not args.no_build:
@@ -906,9 +970,9 @@ def main() -> int:
             print(diagnostics, end="")
             print("FAIL: compiled capstone contract check did not complete cleanly")
             return 1
-        data = json.loads(output.read_text())
         try:
-            validate_manifest(data)
+            data = json.loads(output.read_text())
+            rows = validate_manifest(data)
         except ValueError as error:
             print(f"FAIL: {error}")
             return 1
@@ -916,14 +980,12 @@ def main() -> int:
     if args.update:
         SNAPSHOT.write_text(fresh)
         print(f"Updated {SNAPSHOT.relative_to(ROOT)}; review all semantic/type changes")
-    elif not SNAPSHOT.is_file() or SNAPSHOT.read_text() != fresh:
+    else:
         old = SNAPSHOT.read_text() if SNAPSHOT.is_file() else ""
-        sys.stdout.writelines(difflib.unified_diff(
-            old.splitlines(keepends=True), fresh.splitlines(keepends=True),
-            fromfile=str(SNAPSHOT.relative_to(ROOT)), tofile="compiled contract",
-        ))
-        print("FAIL: capstone contract drift; review before an explicit --update")
-        return 1
+        if old != fresh:
+            report_drift(old, data, rows, args.show_all)
+            print("FAIL: capstone contract drift; review before an explicit --update")
+            return 1
     print(f"PASS: capstone target types and {len(data['declarations'])} definition dependencies")
     return 0
 
