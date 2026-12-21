@@ -131,18 +131,6 @@ private def selectColumnFE (address : Word (FExpr (ZMod p))) :
       (selectColumnFE address rest)
 
 omit [Fact (2 ^ 17 < p)] in
-private theorem evalList_const (ctx : Ctx (ZMod p)) (values : List (ZMod p))
-    (index : ℕ) (bound : index < values.length) :
-    FExpr.evalList ctx index (values.map FExpr.const) = values[index] := by
-  induction values generalizing index with
-  | nil => simp at bound
-  | cons value rest ih =>
-      cases index with
-      | zero => rfl
-      | succ index =>
-          exact ih index (by simpa only [List.length_cons, Nat.succ_lt_succ_iff] using bound)
-
-omit [Fact (2 ^ 17 < p)] in
 private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr (ZMod p)))
     (rows : List MemoryInterval) (bound : ctx.idx < size MemoryIntervalRow) :
     (selectColumnFE address rows).eval ctx =
@@ -154,8 +142,7 @@ private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr 
       simp only [selectColumnFE, selectFE, FExpr.eval, U64Expr.eval,
         UInt64.toNat_ofNat', Nat.mod_eq_of_lt small, ih]
       split
-      · exact (evalList_const ctx (toElements (interval.encode (p := p))).toList ctx.idx
-          (by simpa only [Vector.length_toList] using bound)).trans (Vector.getElem_toList _)
+      · rw [evalList_map_vector_const, dite_eq_left bound]
       · rfl
 
 /-- One compact loop emits the nine interval cells without duplicating its search tree. -/
