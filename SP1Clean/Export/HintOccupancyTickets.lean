@@ -11,7 +11,7 @@ against the appended table counts all active occurrences, including zero-reader 
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
 open Circuit Air.Flat Semantics Semantics.HintQueue HintNodeOccupancy WriteObservationAssembly

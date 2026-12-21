@@ -14,7 +14,7 @@ The original allocator and the fresh receiver also match ticket for ticket.
 
 public section
 
-open Clean hiding Table
+open Clean hiding Table Step
 
 namespace SP1Clean.Export.HintOccupancy
 open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness WitnessGeneration HintNodeOccupancy
