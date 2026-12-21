@@ -195,9 +195,8 @@ theorem execute_ADDIW_reaches (imm : BitVec 12) (rs1_idx rd_idx : BitVec 5)
     run_bind_of_run' s_a _ _ () (run_wX_bits (regidx.Regidx rd_idx) _)]
   rfl
 
-/-- **`execute_UTYPE` pure part** — LUI writes `signExtend (imm ++ 0¹²)` (the immediate `<< 12`); AUIPC writes
-`pc + signExtend (imm ++ 0¹²)` (pc-relative). The only `execute` value in the straight-line family that
-*depends on the pc* — hence the pc-frame in `advance_write_core`'s `hexec`. -/
+/-- LUI writes the sign-extended upper immediate. AUIPC adds the same immediate
+to the current pc, so the execution step must preserve the pc read during fetch. -/
 def execute_UTYPE_pure (op : uop) (pc : BitVec 64) (imm : BitVec 20) : BitVec 64 :=
   match op with
   | .LUI => sign_extend (m := 64) (imm +++ 0#12)

@@ -910,10 +910,9 @@ scoped macro "chipIsRam " r:ident : tactic => do
 scoped macro "chipViewOfDecoded " r:ident : tactic => do
   let s := r.getId.toString
   let tbl := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_table"))
-  let vw := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_view"))
   `(tactic|
     (rw [DecodedInstructionRow.toChipRow_view]
-     simp only [$tbl:ident, $vw:ident]
+     simp only [$tbl:ident]
      unfold $(Lean.mkIdent `circuitRowViewOf):ident
      rfl))
 
@@ -921,11 +920,10 @@ scoped macro "chipViewOfDecoded " r:ident : tactic => do
 scoped macro "chipRamAccessOfDecoded " r:ident : tactic => do
   let s := r.getId.toString
   let tbl := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_table"))
-  let ra := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_ramAccess"))
   `(tactic|
     (unfold $(Lean.mkIdent `decodedRamAccess):ident
      rw [DecodedInstructionRow.toChipRow_ramAccess]
-     simp only [$tbl:ident, $ra:ident, Option.getD_some]
+     simp only [$tbl:ident]
      unfold $(Lean.mkIdent `circuitRamAccessOf):ident
      rfl))
 
@@ -1010,8 +1008,6 @@ scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : t
   let (circ, inputs) := (Lean.mkIdent (ns ++ `circuit), Lean.mkIdent (ns ++ `Inputs))
   let desc := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor"))
   let tbl := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_table"))
-  let vw := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_view"))
-  let ra := Lean.mkIdent (.mkSimple (s ++ "ChipDescriptor_ramAccess"))
   let values := Lean.mkIdent (.mkSimple (s ++ "Chip_memoryInteractionValues_eq"))
   let (decoded, data, hchip) := (Lean.mkIdent `decoded, Lean.mkIdent `data, Lean.mkIdent `hchip)
   `(tactic|
@@ -1024,7 +1020,7 @@ scoped macro "chipTypedMemoryInteractions " field:ident r:ident layout:ident : t
      have outputEq : Eval.eval env
          (($circ (p := $field)).output (varFromOffset $inputs 0) (size $inputs)) =
          ($component (p := $field)).rowOutput env := rfl
-     simp only [$tbl:ident, $vw:ident, $ra:ident, Option.getD_some]
+     simp only [$tbl:ident]
      rw [← inputEq, ← outputEq]
      exact $values:ident env))
 

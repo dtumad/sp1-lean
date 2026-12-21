@@ -119,14 +119,9 @@ private theorem advance_registers {prog : GuestProgram} {r : Trace.RowView (ZMod
   exact step t ((frame rs1).trans (read_register bound.1 b left))
     ((frame rs2).trans (read_register bound.2 c right))
 
-/-- **The R-type chip `advance` — RowView-generic, one call per chip.** For any straight-line R-type row
-`r` refined by `s` (config + ROM + the committed pc), the Memory-bus value bound (`ValueOperandsBound`),
-the Program-bus fetch truth (`decodedInROM`), the opcode/imm column shape, the routing fact `op_a ≠ 0`,
-the low-pc-limb bound, and the `Spec`-derived write value `hval`, one real `try_step` produces the row's
-committed `RowEffect`. Absorbs the whole per-chip plumbing — the ∀-state decode (`decodesRType`), the fetch
-(`fetchReady_of_romLoaded`), and the two register reads — over `advance_write_core`, so each chip's adapter
-only unpacks its own `Spec` for `hval`/`hpc0` and supplies the column-shape facts by `rfl`. **The only
-per-chip-varying inputs are `op` and `hval`.** -/
+/-- Retire a straight-line R-type instruction with a nonzero destination.
+The program row supplies the decoded registers. `advance_registers` binds both reads
+and passes the chip's write identity to the common retirement proof. -/
 theorem advance_of_rtype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : rop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
     (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
@@ -176,12 +171,8 @@ theorem advance_of_rtypew {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s 
     hvalb himmb himmc hopb hopc (rtypew_execute_reaches rs2 rs1 rd op _ _)
     (.commit hnonX0 hwrites hval) hstraight hpc0 hnomem
 
-/-- **The I-type chip `advance` — RowView-generic, one call per chip and immediate ALU op** (`AddiChip`,
-and the immediate forms of Bitwise/Lt). The I-type twin of `advance_of_rtype`: straight-line, one register
-read (`rs1` → `op_b`), and the `op_c` column is the sign-extended immediate (`imm_c = 1`), whose 64-bit
-value the round-trip `Word.toBitVec64_ofBitVec64` recovers. Feeds the shared `advance_write_core` with
-`itype_execute_reaches op`; the only per-chip inputs are `op` and the `Spec`-derived write identity `hval`
-(`rdWrite = execute_ITYPE_pure op_b op_c op`). -/
+/-- An I-type instruction reads one register and sign extends the decoded immediate.
+Recover the value of `op_c` before applying `advance_value` to the decoded destination. -/
 theorem advance_of_itype {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState} (op : iop)
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
     (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))
@@ -280,11 +271,8 @@ theorem advance_of_shiftiwtype {prog : GuestProgram} {r : Trace.RowView (ZMod p)
       ((frame rs1).trans (read_register hvalb.1 himmb hopb)))
     (.commit hnonX0 hwrites hval') hstraight hpc0 hnomem
 
-/-- **The ADDIW chip `advance` — RowView-generic** (the immediate branch of `AddwChip`). The `.ADDIW` twin of
-`advance_of_itype`: straight-line, one register read (`rs1` → `op_b`), the `op_c` column the sign-extended
-immediate (`imm_c = 1`); feeds `advance_write_core` with `execute_ADDIW_reaches`. The per-chip inputs are the
-fixed opcode `ADDW` (= 19, ADDIW shares it) and the `Spec`-derived write identity `hval`
-(`rdWrite = execute_ADDIW_pure op_b op_c`). -/
+/-- ADDIW shares ADDW's opcode. The immediate selector determines the decoder
+and the word operation used to establish the write value. -/
 theorem advance_of_addiw {prog : GuestProgram} {r : Trace.RowView (ZMod p)} {s : SailState}
     (hcfg : SailConfigured s) (hrom : RomLoaded prog s)
     (hpcread : s.regs.get? Register.PC = some (rcvPcOf (stateAccess r)))

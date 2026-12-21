@@ -40,18 +40,6 @@ private theorem loadX0ChipDescriptor_rdGuard :
     (loadX0ChipDescriptor (p := p)).rdGuard = .onlyX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadX0ChipDescriptor_view (input : LoadX0Chip.Inputs (ZMod p))
-    (output : LoadX0Chip.Columns (ZMod p)) :
-    (loadX0ChipDescriptor (p := p)).kind.view input output =
-      LoadX0Chip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadX0ChipDescriptor_ramAccess (input : LoadX0Chip.Inputs (ZMod p))
-    (output : LoadX0Chip.Columns (ZMod p)) :
-    (loadX0ChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadX0Chip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 theorem loadX0ChipDescriptor_assumptions_iff
     (env : Environment (ZMod p)) :
     (loadX0ChipDescriptor (p := p)).table.CircuitAssumptions env ↔

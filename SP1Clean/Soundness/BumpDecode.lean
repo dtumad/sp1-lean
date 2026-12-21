@@ -373,18 +373,6 @@ theorem memoryBumpTable_typedMemory_of_component (table : Table (ZMod p)) (data 
     rw [Channel.eval_pushedIf, eval_memoryBump_pushedMsg]
     simp only [circuit_norm, memoryBumpRow_eq]]
 
-/-- The legacy assembly specializes the component-local Memory projection. -/
-theorem memoryBumpTable_typedMemory (witness : EnsembleWitness (sp1Ensemble (p := p))) :
-    typedTableInteractionsWith (memoryBumpTable witness) memoryChannel =
-      (memoryBumpTable witness).table.flatMap fun row =>
-        [TypedInteraction.pulledIfValue memoryChannel
-           (memoryBumpRow witness.data row).is_real
-           (MemoryBumpChip.pulledMessage (memoryBumpRow witness.data row)),
-         TypedInteraction.pushedIfValue memoryChannel
-           (memoryBumpRow witness.data row).is_real
-           (MemoryBumpChip.pushedMessage (memoryBumpRow witness.data row))] :=
-  memoryBumpTable_typedMemory_of_component (memoryBumpTable witness) witness.data (memoryBumpTable_component witness)
-
 /-! ## Row specs from constraints and grounded byte pulls -/
 
 omit [Fact p.Prime] [Fact (2 ^ 24 < p)] in

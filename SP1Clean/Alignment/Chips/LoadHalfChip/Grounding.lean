@@ -40,18 +40,6 @@ private theorem loadHalfChipDescriptor_rdGuard :
     (loadHalfChipDescriptor (p := p)).rdGuard = .nonX0 := rfl
 
 omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_view (input : LoadHalfChip.Inputs (ZMod p))
-    (output : LoadHalfChip.Columns (ZMod p)) :
-    (loadHalfChipDescriptor (p := p)).kind.view input output =
-      LoadHalfChip.rowView input output := rfl
-
-omit [Fact (2 ^ 25 < p)] in
-theorem loadHalfChipDescriptor_ramAccess (input : LoadHalfChip.Inputs (ZMod p))
-    (output : LoadHalfChip.Columns (ZMod p)) :
-    (loadHalfChipDescriptor (p := p)).kind.ramAccess input output =
-      some (LoadHalfChip.ramAccessView input output) := rfl
-
-omit [Fact (2 ^ 25 < p)] in
 theorem loadHalfChipDescriptor_assumptions_iff
     (env : Environment (ZMod p)) :
     (loadHalfChipDescriptor (p := p)).table.CircuitAssumptions env ↔
