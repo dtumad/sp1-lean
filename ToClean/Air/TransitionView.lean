@@ -23,7 +23,9 @@ variable {Message : TypeMap} [ProvableType Message]
 
 /-- A view of a component's actual gated pull/push pair on one channel. -/
 structure TransitionView (channel : Channel F Message) where
+  /-- The component whose rows realize the transitions. -/
   component : Component F
+  /-- The consumed and produced messages, in that order. -/
   edge : Environment F → Message F × Message F
   /-- The physical row's multiplicity; unguarded components use one. -/
   activity : Expression F := .const 1

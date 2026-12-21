@@ -20,7 +20,9 @@ variable {F : Type} [FiniteField F]
 
 /-- A concrete, prover-data-independent realization of a lookup predicate. -/
 structure FiniteLookup (F : Type) where
+  /-- The lookup relation consulted by the circuit. -/
   table : RawTable F
+  /-- A finite enumeration of the accepted rows, shared across prover data. -/
   rows : List (Vector F table.arity)
   realizes : ∀ data row, table.Contains data row ↔ row ∈ rows
 

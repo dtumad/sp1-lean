@@ -18,6 +18,7 @@ namespace Clean.Channel
 
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]
 
+/-- The raw push of a typed message with the specified field multiplicity. -/
 @[circuit_norm]
 def emittedValue (channel : Channel F Message) (mult : F) (msg : Message F) : Interaction F where
   channel := channel.toRaw

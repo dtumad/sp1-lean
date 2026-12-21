@@ -31,6 +31,7 @@ variable {F : Type} [FiniteField F]
 structure ClosedVerifier (F : Type) [FiniteField F] where
   /-- Stable stem used when allocating this boundary's fresh assertion channel. -/
   name : String
+  /-- The boundary circuit with no input, output or local witness cells. -/
   circuit : GeneralFormalCircuit F unit unit
   assumptions : ∀ data, circuit.Assumptions () data
   length_zero : circuit.localLength () = 0

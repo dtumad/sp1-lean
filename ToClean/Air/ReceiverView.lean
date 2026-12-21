@@ -22,7 +22,9 @@ variable {Message : TypeMap} [ProvableType Message]
 
 /-- Each active physical row consumes exactly one complete typed message. -/
 structure ReceiverView (channel : Channel F Message) where
+  /-- The component whose physical rows issue the pulls. -/
   component : Component F
+  /-- The typed payload of the pull before applying the activity flag. -/
   message : Environment F → Message F
   /-- Unguarded receivers consume one message per physical row. -/
   activity : Expression F := .const 1
@@ -38,6 +40,7 @@ namespace ReceiverView
 
 variable {channel : Channel F Message}
 
+/-- Messages from active rows in physical order, retaining repeated occurrences. -/
 def tableMessages (view : ReceiverView channel) (table : Table F) : List (Message F) :=
   (table.table.filter fun physical => decide (table.environment physical view.activity = 1)).map
     fun physical => view.message (table.environment physical)
