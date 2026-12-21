@@ -11,11 +11,11 @@ acts on Montgomery representatives and contributes a scalar inverse of 2³² whe
 in canonical field coordinates.
 -/
 
-@[expose] public section
-
 namespace SP1Clean.StockPoseidon2
 
 open Poseidon2
+
+@[expose] public section
 
 /-- Initial four full-round constant vectors from the released `RC16` table. -/
 def initial : Vector (Vector KoalaBear.Field 16) 4 := #v[
@@ -46,5 +46,71 @@ def permute (input : Vector KoalaBear.Field 16) : Vector KoalaBear.Field 16 :=
   let scale : KoalaBear.Field := (2^32)⁻¹
   let state := partialConstants.foldl (fun s k => (partialRound parameters s k).map (· * scale)) state
   terminal.foldl (fullRound parameters) state
+
+end
+
+/-
+The public permutation above uses ArkLib's round definitions. For native code, specialize
+the field operations to the underlying Fin arithmetic and combine adjacent vector traversals.
+This matters for the 2^23-leaf supervisor key. The compiler rule below checks the replacement
+against the original function, including the scaling after every partial round.
+-/
+namespace Compiled
+
+private abbrev K := KoalaBear.Field
+private abbrev State := Vector K 16
+
+@[inline] private def add (x y : K) : K := Fin.add (n := KoalaBear.fieldSize) x y
+@[inline] private def mul (x y : K) : K := Fin.mul (n := KoalaBear.fieldSize) x y
+@[inline] private def cube (x : K) : K := mul (mul x x) x
+
+private def block (v : Vector K 4) : Vector K 4 :=
+  letI : Add K := ⟨add⟩
+  letI : Mul K := ⟨mul⟩
+  Vector.Matrix.mulVec m4Matrix v
+
+private def externalLayer (v : State) : State :=
+  let rows := (Vector.Matrix.ofFlatten (m := 4) (n := 4) v).map block
+  let sums := (Vector.Matrix.transpose rows).map (fun col => col.foldl add 0)
+  (rows.map (fun row => row.zipWith add sums)).flatten
+
+private def full (v c : State) : State :=
+  externalLayer (v.zipWith (fun x k => cube (add x k)) c)
+
+private def step (v : State) (c : K) : State :=
+  let v := v.set 0 (cube (add v[0] c))
+  let scale : K := (2^32)⁻¹
+  let sum := v.foldl add 0
+  v.zipWith (fun x d => mul (add sum (mul d x)) scale) parameters.internalDiagVectors
+
+/-- Executable specialization of the stock width-16 permutation. -/
+public def run (input : Vector KoalaBear.Field 16) : Vector KoalaBear.Field 16 :=
+  let state := initial.foldl full (externalLayer input)
+  let state := partialConstants.foldl step state
+  terminal.foldl full state
+
+private theorem cube_eq (x : K) : x ^ sBoxDegree = cube x := by
+  change x ^ (3 : Nat) = x * x * x
+  rw [pow_succ, sq]
+
+private theorem full_eq : fullRound parameters = full := by
+  funext v c
+  simp only [fullRound, Vector.map_zipWith, cube_eq]
+  rfl
+
+private theorem step_eq :
+    (fun v c => (partialRound parameters v c).map (· * (2^32 : KoalaBear.Field)⁻¹)) = step := by
+  funext v c
+  simp only [partialRound, Vector.getElem_set_self, Vector.set_set, cube_eq,
+    internalLinearLayer, Vector.map_zipWith]
+  rfl
+
+/-- The compiled permutation agrees with the released round sequence on every input. -/
+@[csimp] public theorem permute_eq_run : SP1Clean.StockPoseidon2.permute = run := by
+  funext v
+  simp only [SP1Clean.StockPoseidon2.permute, full_eq, step_eq]
+  rfl
+
+end Compiled
 
 end SP1Clean.StockPoseidon2
