@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import time
 
 ROOT = Path(__file__).resolve().parents[1]
 DRIVER = ROOT / ".lake/build/bin/sp1Checks"
@@ -55,6 +56,15 @@ def invoke(args, verbose=True):
     return lines
 
 
+def check_full_key():
+    """Require the release-only driver's complete reply and time the entire invocation."""
+    print(f"Checking {FULL_KEY}", flush=True)
+    start = time.monotonic_ns()
+    if invoke(["--full-elf-key"]) != [f"PASS {FULL_KEY}"]:
+        raise ValueError("incomplete full ELF key check")
+    return (time.monotonic_ns() - start) // 1_000_000
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("suites", nargs="*", help="default: all regular suites")
@@ -68,8 +78,8 @@ def main():
     for suite in args.suites or [None]:
         names = [key for group, key in cases() if suite is None or group == suite]
         timings.update(validate_results(invoke(["--suite", suite] if suite else []), names))
-    if args.full_elf_key and invoke(["--full-elf-key"]) != [f"PASS {FULL_KEY}"]:
-        raise ValueError("incomplete full ELF key check")
+    if args.full_elf_key:
+        timings[FULL_KEY] = check_full_key()
     if args.report:
         args.report.parent.mkdir(parents=True, exist_ok=True)
         args.report.write_text(json.dumps({"milliseconds": timings, "fullKey": args.full_elf_key},

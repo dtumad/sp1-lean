@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 SCRIPTS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -134,6 +135,22 @@ class Native(unittest.TestCase):
         for lines in (success[:1], success[1:], success[:1] + success, [], ["FAIL x (2 ms)", "0 failed"]):
             with self.assertRaises(ValueError):
                 check_native.validate_results(lines, ["x"])
+
+
+class ReleaseKey(unittest.TestCase):
+    @patch("builtins.print")
+    @patch("check_native.invoke")
+    def test_only_a_complete_full_key_run_counts(self, invoke, _print):
+        message = f"PASS {check_native.FULL_KEY}"
+        self.assertNotIn(check_native.FULL_KEY, {case for _, case in check_native.cases()})
+        for lines in ([], ["FAIL"], ["PASS wrong_key"], [message, message], [message, "truncated"]):
+            invoke.return_value = lines
+            with self.assertRaises(ValueError):
+                check_native.check_full_key()
+        invoke.return_value = [message]
+        with patch("check_native.time.monotonic_ns", side_effect=[500, 42_000_500]):
+            self.assertEqual(check_native.check_full_key(), 42)
+        invoke.assert_called_with(["--full-elf-key"])
 
 
 @unittest.skipUnless(sys.platform in ("darwin", "linux"), "requires a supported group counter")
