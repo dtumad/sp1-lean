@@ -144,7 +144,7 @@ private theorem selectColumnFE_eval (ctx : Ctx (ZMod p)) (address : Word (FExpr 
       simp only [selectColumnFE, selectFE, FExprOver.eval, U64ExprOver.eval,
         UInt64.toNat_ofNat', Nat.mod_eq_of_lt small, ih]
       split
-      · rw [evalList_map_vector_const, dif_pos bound]
+      · rw [evalList_map_vector_const, dite_eq_left bound]
       · rfl
 
 /-- One compact loop emits the nine interval cells without duplicating its search tree. -/

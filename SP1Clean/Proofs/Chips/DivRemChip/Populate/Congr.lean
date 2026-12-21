@@ -332,10 +332,10 @@ private theorem productArgsCongr :
 include hB hC hselectors in
 /-- Environment-locality of the shared product-limb program. -/
 theorem ctqCongr :
-    ((ctqProgram selectors B C).toIRLiteral (value := fields 8)).eval env
-      = ((ctqProgram selectors B C).toIRLiteral (value := fields 8)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 8) (ctqProgram selectors B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 8) (ctqProgram selectors B C)).eval env' := by
   have hargs := productArgsCongr selectors env env' B C hB hC hselectors
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 8))
   apply Vector.ext
   intro i hi
@@ -455,14 +455,14 @@ theorem miscCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the shared `clProgram` witness site. -/
 theorem clCongr :
-    ((clProgram selectors ir B C).toIRLiteral (value := fields 2)).eval env
-      = ((clProgram selectors ir B C).toIRLiteral (value := fields 2)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 2) (clProgram selectors ir B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 2) (clProgram selectors ir B C)).eval env' := by
   have hgate := ltGateCongr selectors env env' C ir hC hir hselectors
   have hscan := LtOperationUnsigned.scanF_congr { env := env } { env := env' }
     (absRemFE selectors B C) (maxAbsFE selectors C)
     (absRemCellCongr selectors env env' B C hB hC hselectors)
     (maxAbsCellCongr selectors env env' C hC hselectors)
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 2))
   apply Vector.ext
   intro i hi
@@ -471,14 +471,14 @@ theorem clCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the shared `ltfProgram` witness site. -/
 theorem ltfCongr :
-    ((ltfProgram selectors ir B C).toIRLiteral (value := fields 4)).eval env
-      = ((ltfProgram selectors ir B C).toIRLiteral (value := fields 4)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 4) (ltfProgram selectors ir B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 4) (ltfProgram selectors ir B C)).eval env' := by
   have hgate := ltGateCongr selectors env env' C ir hC hir hselectors
   have hscan := LtOperationUnsigned.scanF_congr { env := env } { env := env' }
     (absRemFE selectors B C) (maxAbsFE selectors C)
     (absRemCellCongr selectors env env' B C hB hC hselectors)
     (maxAbsCellCongr selectors env env' C hC hselectors)
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 4))
   apply Vector.ext
   intro i hi
@@ -487,14 +487,14 @@ theorem ltfCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the shared `neiProgram` witness site. -/
 theorem neiCongr :
-    ((neiProgram selectors ir B C).toIRLiteral (value := fields 1)).eval env
-      = ((neiProgram selectors ir B C).toIRLiteral (value := fields 1)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 1) (neiProgram selectors ir B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 1) (neiProgram selectors ir B C)).eval env' := by
   have hgate := ltGateCongr selectors env env' C ir hC hir hselectors
   have hscan := LtOperationUnsigned.scanF_congr { env := env } { env := env' }
     (absRemFE selectors B C) (maxAbsFE selectors C)
     (absRemCellCongr selectors env env' B C hB hC hselectors)
     (maxAbsCellCongr selectors env env' C hC hselectors)
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 1))
   apply Vector.ext
   intro i hi
@@ -503,14 +503,14 @@ theorem neiCongr :
 include hB hC hir hselectors in
 /-- Environment-locality of the shared `bitProgram` witness site. -/
 theorem bitCongr :
-    ((bitProgram selectors ir B C).toIRLiteral (value := fields 1)).eval env
-      = ((bitProgram selectors ir B C).toIRLiteral (value := fields 1)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 1) (bitProgram selectors ir B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 1) (bitProgram selectors ir B C)).eval env' := by
   have hgate := ltGateCongr selectors env env' C ir hC hir hselectors
   have hscan := LtOperationUnsigned.scanF_congr { env := env } { env := env' }
     (absRemFE selectors B C) (maxAbsFE selectors C)
     (absRemCellCongr selectors env env' B C hB hC hselectors)
     (maxAbsCellCongr selectors env env' C hC hselectors)
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 1))
   apply Vector.ext
   intro i hi
@@ -527,10 +527,10 @@ theorem remCongr :
 include hB hC hir hselectors in
 /-- The shared negation word reads only its input operands, gate and selectors. -/
 theorem wRnegCongr :
-    ((wRnegProgram selectors ir B C).toIRLiteral (value := fields 4)).eval env
-      = ((wRnegProgram selectors ir B C).toIRLiteral (value := fields 4)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 4) (wRnegProgram selectors ir B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 4) (wRnegProgram selectors ir B C)).eval env' := by
   have hgate := congrArg₂ (· * ·) (remNegCongr selectors env env' B C hB hC hselectors) hir
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 4))
   apply Vector.ext
   intro i hi
@@ -582,9 +582,9 @@ theorem quotMsbCongr :
 include hB hC hir hselectors in
 /-- Both shared multiplication programs depend only on the input operands, gate and selectors. -/
 theorem mulProgramCongr (upper : Bool) :
-    (mulProgram selectors ir B C upper).toIRLiteral.eval env
-      = (mulProgram selectors ir B C upper).toIRLiteral.eval env' := by
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+    (Witgen.MOver.toIRLiteral (mulProgram selectors ir B C upper)).eval env
+      = (Witgen.MOver.toIRLiteral (mulProgram selectors ir B C upper)).eval env' := by
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg toElements
   rw [mulProgram_eval, (mulProgram_eval selectors)]
   have hq := Witgen.cell_congr_of_ofCompositeFExpr_congr
@@ -603,15 +603,15 @@ theorem mulProgramCongr (upper : Bool) :
 include hB hC hselectors in
 /-- Environment-locality of the shared carry program. -/
 theorem carryCongr :
-    ((carryProgram selectors B C).toIRLiteral (value := fields 8)).eval env
-      = ((carryProgram selectors B C).toIRLiteral (value := fields 8)).eval env' := by
+    (Witgen.MOver.toIRLiteral (value := fields 8) (carryProgram selectors B C)).eval env
+      = (Witgen.MOver.toIRLiteral (value := fields 8) (carryProgram selectors B C)).eval env' := by
   have hargs := productArgsCongr selectors env env' B C hB hC hselectors
   have hr := Witgen.cell_congr_of_ofCompositeFExpr_congr
     (remCompCongr selectors env env' B C hB hC hselectors)
   have hs := remNegCongr selectors env env' B C hB hC hselectors
   have hch := (carryChainU_congr selectors) { env := env } { env := env' } _ _ _ _ _ _ _ _
     hargs.1 hargs.2 hr hs hselectors
-  rw [Witgen.M.eval_toIRLiteral, Witgen.M.eval_toIRLiteral]
+  rw [Witgen.MOver.eval_toIRLiteral, Witgen.MOver.eval_toIRLiteral]
   apply congrArg (toElements (M := fields 8))
   apply Vector.ext
   intro i hi

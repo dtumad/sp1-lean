@@ -431,7 +431,7 @@ section OvSites
 /-- The `is_overflow_b` struct payload (real rows; word-truncated on the W classes). -/
 @[expose] def ovbFE (ir : Expression (ZMod p)) (B : Word (Expression (ZMod p))) :
     Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
-  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
+  Witgen.gateFE ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p))
     (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
       (IsEqualWordOperation.populateFE
         (#v[.expr B[0], .expr B[1], 0, 0]) (#v[0, .const 32768, 0, 0]))
@@ -441,7 +441,7 @@ section OvSites
 /-- The `is_overflow_c` struct payload. -/
 @[expose] def ovcFE (ir : Expression (ZMod p)) (C : Word (Expression (ZMod p))) :
     Circuits.Types.IsEqualWordOperation (Clean.FExpr (ZMod p)) :=
-  Witgen.gateFE ((Clean.FExpr.expr ir) =? (1 : ZMod p))
+  Witgen.gateFE ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p))
     (Witgen.iteFE (((wSumF selectors)) =? (1 : ZMod p))
       (IsEqualWordOperation.populateFE
         (#v[.expr C[0], .expr C[1], 0, 0]) (#v[.const 65535, .const 65535, 0, 0]))
@@ -619,10 +619,10 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Shared product limbs preserve the expression semantics for arbitrary operand and selector values. -/
 theorem ctqProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (B C : Word (Expression (ZMod p))) (k : ℕ) (hk : k < 8) :
-    ((ctqProgram selectors B C).eval (value := fields 8) env)[k] =
+    (Witgen.MOver.eval (value := fields 8) env (ctqProgram selectors B C))[k] =
       (ctqLimbF selectors (quotCompBitsU selectors (wordU B) (wordU C)) (compU selectors (wordU C)) k).eval
         { env := env } := by
-  simp only [ctqProgram, Witgen.M.eval, Witgen.M.bind_def, Witgen.M.pure_def,
+  simp only [ctqProgram, Witgen.MOver.eval, Witgen.M.bind_def, Witgen.M.pure_def,
     Witgen.letU_def, Array.size_empty,
     List.cons_append, List.nil_append, Witgen.evalSteps,
     Witgen.eval, explicit_provable_type, circuit_norm, Vector.getElem_ofFn, ctqLimbF]
@@ -643,7 +643,7 @@ variable (B C : Word (Expression (ZMod p))) (vB vC : Word (ZMod p))
 include hWB hWC hUB hUC in
 /-- Evaluating a product limb is the corresponding `populateCtq` cell. -/
 theorem ctqProgram_eval (k : ℕ) (hk : k < 8) :
-    ((ctqProgram selectors B C).eval (value := fields 8) env)[k] = (populateCtq vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[k] := by
+    (Witgen.MOver.eval (value := fields 8) env (ctqProgram selectors B C))[k] = (populateCtq vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[k] := by
   have hq : ((Witgen.U64ExprOver.eval { env := env }
       (quotCompBitsU selectors (wordU B) (wordU C))).toNat)
       = (Word.toBitVec64 (populateQuotComp vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))).toNat := by
@@ -743,11 +743,11 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Sharing preserves the negation word without range or honest-selector assumptions. -/
 theorem wRnegProgram_eval_value (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) :
-    (wRnegProgram selectors ir B C).eval (value := fields 4) env =
+    Witgen.MOver.eval (value := fields 4) env (wRnegProgram selectors ir B C) =
       if (remNegFE selectors B C).eval { env := env } * ir.eval env.toEnvironment = 1 then
         Witgen.eval (M := fields 4) { env := env } (AddOperation.populateFW (remFE selectors B C) (absRemFE selectors B C))
       else Vector.replicate 4 0 := by
-  simp only [wRnegProgram, Witgen.M.eval, Witgen.M.bind_def, Witgen.M.pure_def,
+  simp only [wRnegProgram, Witgen.MOver.eval, Witgen.M.bind_def, Witgen.M.pure_def,
     Witgen.letU_def, Witgen.letF_def, Array.size_empty, Array.size_push, Array.toList_push,
     List.cons_append, List.nil_append, Witgen.evalSteps]
   rw [Witgen.eval_gateFE]
@@ -769,7 +769,7 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Cellwise reading of the shared negation program. -/
 theorem wRnegProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (i : ℕ) (hi : i < 4) :
-    ((wRnegProgram selectors ir B C).eval (value := fields 4) env)[i] =
+    (Witgen.MOver.eval (value := fields 4) env (wRnegProgram selectors ir B C))[i] =
       if (remNegFE selectors B C).eval { env := env } * ir.eval env.toEnvironment = 1 then
         ((AddOperation.populateFW (remFE selectors B C) (absRemFE selectors B C))[i]).eval { env := env }
       else 0 := by
@@ -809,7 +809,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating a `rem_neg_operation` cell is the corresponding `wRnegWitness` cell. -/
 theorem wRnegProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) (i : ℕ) (hi : i < 4) :
-    ((wRnegProgram selectors ir B C).eval (value := fields 4) env)[i]
+    (Witgen.MOver.eval (value := fields 4) env (wRnegProgram selectors ir B C))[i]
       = (wRnegWitness vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] := by
   have hrn := remNegFE_eval selectors env B C vB vC hWB hWC hUB hUC
   have hadd := AddOperation.populateFW_eval env (remFE selectors B C) (absRemFE selectors B C)
@@ -876,14 +876,14 @@ private theorem comparisonProgram_eval_limb {n : ℕ} (env : ProverEnvironment (
       (∀ (j : ℕ) (_ : j < 4), c[j].eval ctx = c'[j].eval ctx') →
       ∀ k, (cell a c k).eval ctx = (cell a' c' k).eval ctx')
     (i : ℕ) (hi : i < n) :
-    ((comparisonProgram selectors ir B C cell).eval (value := fields n) env)[i] =
+    (Witgen.MOver.eval (value := fields n) env (comparisonProgram selectors ir B C cell))[i] =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         (cell (absRemFE selectors B C) (maxAbsFE selectors C) ⟨i, hi⟩).eval { env := env } else 0 := by
-  have heval : (comparisonProgram selectors ir B C cell).eval (value := fields n) env =
+  have heval : Witgen.MOver.eval (value := fields n) env (comparisonProgram selectors ir B C cell) =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         Witgen.eval (M := fields n) { env := env } (Vector.ofFn (cell (absRemFE selectors B C) (maxAbsFE selectors C)))
       else Vector.replicate n 0 := by
-    simp only [comparisonProgram, Witgen.M.eval, Witgen.M.bind_def, Witgen.M.pure_def,
+    simp only [comparisonProgram, Witgen.MOver.eval, Witgen.M.bind_def, Witgen.M.pure_def,
       Witgen.letU_def, Witgen.letF_def, Array.size_empty, Array.size_push, Array.toList_push,
       List.cons_append, List.nil_append, Witgen.evalSteps, maxAbsFE_eval_ctx]
     rw [Witgen.eval_gateFE]
@@ -913,7 +913,7 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Shared operands preserve this comparison cell for arbitrary inputs and selectors. -/
 theorem clProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (i : ℕ) (hi : i < 2) :
-    ((clProgram selectors ir B C).eval (value := fields 2) env)[i] =
+    (Witgen.MOver.eval (value := fields 2) env (clProgram selectors ir B C))[i] =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         (LtOperationUnsigned.comparisonLimbsF (absRemFE selectors B C) (maxAbsFE selectors C) ⟨i, hi⟩).eval { env := env } else 0 := by
   apply (comparisonProgram_eval_limb selectors)
@@ -929,7 +929,7 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Shared operands preserve this comparison cell for arbitrary inputs and selectors. -/
 theorem ltfProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (i : ℕ) (hi : i < 4) :
-    ((ltfProgram selectors ir B C).eval (value := fields 4) env)[i] =
+    (Witgen.MOver.eval (value := fields 4) env (ltfProgram selectors ir B C))[i] =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         (LtOperationUnsigned.flagsF (absRemFE selectors B C) (maxAbsFE selectors C) ⟨i, hi⟩).eval { env := env } else 0 := by
   apply (comparisonProgram_eval_limb selectors)
@@ -945,7 +945,7 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Shared operands preserve this comparison cell for arbitrary inputs and selectors. -/
 theorem neiProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (i : ℕ) (hi : i < 1) :
-    ((neiProgram selectors ir B C).eval (value := fields 1) env)[i] =
+    (Witgen.MOver.eval (value := fields 1) env (neiProgram selectors ir B C))[i] =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         (LtOperationUnsigned.notEqInvF (absRemFE selectors B C) (maxAbsFE selectors C)).eval { env := env } else 0 := by
   apply (comparisonProgram_eval_limb selectors)
@@ -961,7 +961,7 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Shared operands preserve this comparison cell for arbitrary inputs and selectors. -/
 theorem bitProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (i : ℕ) (hi : i < 1) :
-    ((bitProgram selectors ir B C).eval (value := fields 1) env)[i] =
+    (Witgen.MOver.eval (value := fields 1) env (bitProgram selectors ir B C))[i] =
       if (ltGateFE selectors ir C).eval { env := env } = 1 then
         (LtOperationUnsigned.compareBitF (absRemFE selectors B C) (maxAbsFE selectors C)).eval { env := env } else 0 := by
   apply (comparisonProgram_eval_limb selectors)
@@ -1007,7 +1007,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating a comparison-limb cell is the corresponding `ltClWitness` cell. -/
 theorem clProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) (i : ℕ) (hi : i < 2) :
-    ((clProgram selectors ir B C).eval (value := fields 2) env)[i]
+    (Witgen.MOver.eval (value := fields 2) env (clProgram selectors ir B C))[i]
       = (ltClWitness vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] := by
   have hlg := ltGateFE_eval selectors env C vC hWC hUC ir vir hir
   have hscan := (ltScan selectors env B C vB vC hWB hWC hUB hUC).1 ⟨i, hi⟩
@@ -1021,7 +1021,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating a `u16_flags` cell is the corresponding `ltFlagsWitness` cell. -/
 theorem ltfProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) (i : ℕ) (hi : i < 4) :
-    ((ltfProgram selectors ir B C).eval (value := fields 4) env)[i]
+    (Witgen.MOver.eval (value := fields 4) env (ltfProgram selectors ir B C))[i]
       = (ltFlagsWitness vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] := by
   have hlg := ltGateFE_eval selectors env C vC hWC hUC ir vir hir
   have hscan := (ltScan selectors env B C vB vC hWB hWC hUB hUC).2.1 ⟨i, hi⟩
@@ -1035,7 +1035,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating the `not_eq_inv` cell is the `ltNotEqInvWitness` cell. -/
 theorem neiProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) (i : ℕ) (hi : i < 1) :
-    ((neiProgram selectors ir B C).eval (value := fields 1) env)[i]
+    (Witgen.MOver.eval (value := fields 1) env (neiProgram selectors ir B C))[i]
       = (ltNotEqInvWitness vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] := by
   have hlg := ltGateFE_eval selectors env C vC hWC hUC ir vir hir
   have hscan := (ltScan selectors env B C vB vC hWB hWC hUB hUC).2.2.1
@@ -1050,7 +1050,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating the compare-bit cell is the `ltBitWitness` cell. -/
 theorem bitProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) (i : ℕ) (hi : i < 1) :
-    ((bitProgram selectors ir B C).eval (value := fields 1) env)[i]
+    (Witgen.MOver.eval (value := fields 1) env (bitProgram selectors ir B C))[i]
       = (ltBitWitness vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[i] := by
   have hlg := ltGateFE_eval selectors env C vC hWC hUC ir vir hir
   have hscan := (ltScan selectors env B C vB vC hWB hWC hUB hUC).2.2.2
@@ -1079,8 +1079,8 @@ them. `upper` selects the existing 64-bit/signed gate without changing the 45-ce
   let c2 ← (compF selectors C)[2]
   let c3 ← (compF selectors C)[3]
   let gate := if upper then
-    ((Clean.FExpr.expr ir) =? (1 : ZMod p)).and (((longSumF selectors)) =? (1 : ZMod p))
-    else (Clean.FExpr.expr ir) =? (1 : ZMod p)
+    ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).and (((longSumF selectors)) =? (1 : ZMod p))
+    else (.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)
   return Witgen.gateFE gate
     (MulOperation.populateFEW (wordFOfU64 q) #v[c0, c1, c2, c3]
       (if upper then flagF selectors 0 + flagF selectors 2 else 0) 0 0)
@@ -1099,22 +1099,22 @@ omit [Fact (2 ^ 24 < p)] in
 selectors. This is an authoring proof over Clean's evaluator, not an additional IR transformation. -/
 theorem mulProgram_eval (env : ProverEnvironment (ZMod p))
     (ir : Expression (ZMod p)) (B C : Word (Expression (ZMod p))) (upper : Bool) :
-    (mulProgram selectors ir B C upper).eval env =
+    Witgen.MOver.eval env (mulProgram selectors ir B C upper) =
       Witgen.eval { env := env }
         (Witgen.gateFE
-          (if upper then ((Clean.FExpr.expr ir) =? (1 : ZMod p)).and
-            (((longSumF selectors)) =? (1 : ZMod p)) else (Clean.FExpr.expr ir) =? (1 : ZMod p))
+          (if upper then ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).and
+            (((longSumF selectors)) =? (1 : ZMod p)) else (.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p))
           (MulOperation.populateFEW (quotCompFE selectors B C) (compF selectors C)
             (if upper then flagF selectors 0 + flagF selectors 2 else 0) 0 0)) := by
-  simp only [mulProgram, Witgen.M.eval, Witgen.M.bind_def, Witgen.M.pure_def,
+  simp only [mulProgram, Witgen.MOver.eval, Witgen.M.bind_def, Witgen.M.pure_def,
     Witgen.letU_def, Witgen.letF_def, Array.size_push, Array.size_empty,
     Array.toList_push, List.cons_append, List.nil_append, Witgen.evalSteps, compF_eval_ctx]
   rw [Witgen.eval_gateFE, Witgen.eval_gateFE]
   have hgate (ctx : Clean.Ctx (ZMod p)) :
-      (if upper then ((Clean.FExpr.expr ir) =? (1 : ZMod p)).and
-        (((longSumF selectors)) =? (1 : ZMod p)) else (Clean.FExpr.expr ir) =? (1 : ZMod p)).eval ctx
-      = (if upper then ((Clean.FExpr.expr ir) =? (1 : ZMod p)).and
-        (((longSumF selectors)) =? (1 : ZMod p)) else (Clean.FExpr.expr ir) =? (1 : ZMod p)).eval
+      (if upper then ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).and
+        (((longSumF selectors)) =? (1 : ZMod p)) else (.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).eval ctx
+      = (if upper then ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).and
+        (((longSumF selectors)) =? (1 : ZMod p)) else (.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).eval
           { env := ctx.env } := by
     cases upper <;> simp only [Bool.false_eq_true,
       longSumF, flagF, selectorF, circuit_norm, -Witgen.u64Wrap]
@@ -1170,7 +1170,7 @@ include hWB hWC hUB hUC in
 /-- Evaluating the lower product payload is `populateMulLower`. -/
 theorem mulLowerProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir) :
-    (mulProgram selectors ir B C false).eval env
+    Witgen.MOver.eval env (mulProgram selectors ir B C false)
       = populateMulLower vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨hqw, hcw⟩ := mulOperandEvals selectors env B C vB vC hWB hWC hUB hUC
   have hinner := MulOperation.populateFEW_eval env (quotCompFE selectors B C) (compF selectors C) 0 0 0
@@ -1190,7 +1190,7 @@ theorem mulUpperProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     (hir : Expression.eval env.toEnvironment ir = vir)
     (hf02 : (selectorFlags (Eval.eval env.toEnvironment selectors))[0] + (selectorFlags (Eval.eval env.toEnvironment selectors))[2] = 0
       ∨ (selectorFlags (Eval.eval env.toEnvironment selectors))[0] + (selectorFlags (Eval.eval env.toEnvironment selectors))[2] = 1) :
-    (mulProgram selectors ir B C true).eval env
+    Witgen.MOver.eval env (mulProgram selectors ir B C true)
       = populateMulUpper vir vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)) := by
   obtain ⟨hqw, hcw⟩ := mulOperandEvals selectors env B C vB vC hWB hWC hUB hUC
   have hh : Witgen.FExprOver.eval { env := env }
@@ -1207,9 +1207,9 @@ theorem mulUpperProgram_eval (ir : Expression (ZMod p)) (vir : ZMod p)
     ((selectorFlags (Eval.eval env.toEnvironment selectors))[0] + (selectorFlags (Eval.eval env.toEnvironment selectors))[2]) 0 0
     hqw hcw hh rfl rfl (populateQuotComp_isU64 vB vC _) (cComp_isU64 hUC _)
     hf02 (Or.inl rfl) hsumv
-  have hband : ((Clean.BExpr.and ((Clean.FExpr.expr ir) =? (1 : ZMod p))
+  have hband : ((Clean.BExpr.and ((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p))
       (((longSumF selectors)) =? (1 : ZMod p))).eval { env := env })
-      = ((((Clean.FExpr.expr ir) =? (1 : ZMod p)).eval { env := env })
+      = ((((.expr ir : Clean.FExpr (ZMod p)) =? (1 : ZMod p)).eval { env := env })
         && ((((longSumF selectors)) =? (1 : ZMod p)).eval { env := env })) := rfl
   rw [mulProgram_eval]
   simp only [↓reduceIte, Witgen.eval_gateFE, populateMulUpper]
@@ -1287,10 +1287,10 @@ omit [Fact (2 ^ 24 < p)] in
 /-- Authored sharing preserves each carry for every environment, including malformed selectors. -/
 theorem carryProgram_eval_limb (env : ProverEnvironment (ZMod p))
     (B C : Word (Expression (ZMod p))) (k : ℕ) (hk : k < 8) :
-    ((carryProgram selectors B C).eval (value := fields 8) env)[k] =
+    (Witgen.MOver.eval (value := fields 8) env (carryProgram selectors B C))[k] =
       ((carryChainU selectors (quotCompBitsU selectors (wordU B) (wordU C)) (compU selectors (wordU C))
         (remCompFE selectors B C) (remNegFE selectors B C) k).eval { env := env }).toNat := by
-  simp only [carryProgram, Witgen.M.eval, Witgen.M.bind_def, Witgen.M.pure_def,
+  simp only [carryProgram, Witgen.MOver.eval, Witgen.M.bind_def, Witgen.M.pure_def,
     Witgen.letU_def, Witgen.letF_def, Array.size_empty,
     List.cons_append, List.nil_append, Witgen.evalSteps,
     Witgen.eval, explicit_provable_type, circuit_norm, Vector.getElem_ofFn]
@@ -1415,7 +1415,7 @@ include hWB hWC hUB hUC in
 theorem carryProgram_eval
     (hf : ∀ (k : ℕ) (_ : k < 8), (selectorFlags (Eval.eval env.toEnvironment selectors))[k] = 0 ∨ (selectorFlags (Eval.eval env.toEnvironment selectors))[k] = 1)
     (k : ℕ) (hk : k < 8) :
-    ((carryProgram selectors B C).eval (value := fields 8) env)[k]
+    (Witgen.MOver.eval (value := fields 8) env (carryProgram selectors B C))[k]
       = (populateCarry vB vC (selectorFlags (Eval.eval env.toEnvironment selectors)))[k] := by
   have h := (carryChainU_toNat selectors env B C vB vC hWB hWC hUB hUC hf k hk).1
   rw [carryProgram_eval_limb]
