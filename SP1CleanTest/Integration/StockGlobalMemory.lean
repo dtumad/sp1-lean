@@ -199,6 +199,42 @@ private def checkMemoryHandoffs (image : ProgramImage) (activity : Activity)
     edges.map Prod.fst ++ [Payload.memoryEnd image activity k] ==
       Payload.memoryOrigin image activity k :: edges.map Prod.snd
 
+-- The public layouts encode the same physical execution. Reuse an already
+-- compiled native witness, recomputing the feature checks and all record fields.
+private def recordsFor? (claim : FormalModel.ElfBootClaim) (w : Payload.ElfCoreWitness)
+    (layout : SP1PublicValuesLayout) (nonce : Vector SP1Field 4) : Option (List (Array SP1Field)) := do
+  let boot ← claim.resolve?
+  let cfg ← Payload.supervisorConfig? claim.file layout
+  guard (cfg.checkAir layout)
+  let fields ← Payload.coreRecordFields? boot.image boot.commitments cfg nonce w.shards w.chunks
+  return fields.map (·.encode.toArray)
+
+-- Guard the optimization against changes to the public compiler. Reusing
+-- the shards preserves successes and failures for every destination layout.
+example {claim : FormalModel.ElfBootClaim} {fromLayout hints cuts placement nonce w}
+    (built : Payload.compileElfCore? claim fromLayout hints cuts placement nonce = some w)
+    (layout : SP1PublicValuesLayout) (nextNonce : Vector SP1Field 4) :
+    Payload.compileElfCore? claim layout hints cuts placement nextNonce =
+      (recordsFor? claim w layout nextNonce).map fun records => {w with records} := by
+  unfold Payload.compileElfCore? at built ⊢
+  obtain ⟨boot, resolved, built⟩ := Option.bind_eq_some_iff.mp built
+  obtain ⟨cfg, _, built⟩ := Option.bind_eq_some_iff.mp built
+  split at built
+  · contradiction
+  obtain ⟨⟨events, target⟩, ran, built⟩ := Option.bind_eq_some_iff.mp built
+  have observed : boot.observes target.host events = true := by
+    by_contra denied
+    simp [Bool.eq_false_iff.mpr denied] at built
+  simp only [observed, Bool.not_true, Bool.false_eq_true, ite_false] at built
+  obtain ⟨⟨shards, chunks⟩, allocated, built⟩ := Option.bind_eq_some_iff.mp built
+  obtain ⟨fields, _, rfl⟩ := Option.map_eq_some_iff.mp built
+  cases config : Payload.supervisorConfig? claim.file layout with
+  | none => simp [recordsFor?, resolved, config]
+  | some value =>
+    cases air : value.checkAir layout <;>
+      simp [recordsFor?, resolved, config, air, ran, observed, allocated]
+    cases Payload.coreRecordFields? boot.image boot.commitments value nextNonce shards chunks <;> rfl
+
 private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : SP1SepticDigest SP1Field)
     (run : Lean.Json) : Except String Bool := do
   let hint := BitVec.ofNat 8 (← run.getObjValAs? Nat "hint")
@@ -219,19 +255,26 @@ private def checkPublicRun (file : ByteArray) (image : ProgramImage) (initial : 
       let fini ← (← r.getObjValAs? (List (List Nat)) "fini").mapM row
       let groups : Rows := fun lane => match lane with | .init => init | .finalize => fini | _ => []
       return groups
+    -- Run each layout directly on one branch. Both layouts are checked
+    -- against Rust on both branches and at both sets of cuts.
+    let first := if hint == 0 then SP1PublicValuesLayout.base else .mprotect
+    let cuts := if name == "packed" then [] else [16]
+    let nonce : Vector SP1Field 4 := #v[3,5,7,11]
+    let some w := Payload.compileElfCore? claim first hints cuts .packed nonce | return false
+    let ⟨target,shards,chunks,_⟩ := w
+    unless shards.map (·.tape.length) == counts && sameRows chunks expectedChunks do return false
+    let pieces := shards.map fun s => (s.context,s.tape)
+    let some localRows := Payload.localMemoryRows? image pieces | return false
+    let some batches := Payload.stockBatches? image pieces | return false
+    let activity := Payload.collectActivity batches.flatten
+    unless checkMemoryHandoffs image activity localRows do return false
+    if name == "split" && checkMemoryHandoffs image activity localRows.reverse then return false
+    let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
+    let traffic := List.zipWith FormalModel.StockGlobalInteraction.ofMemory localRows chunks
+    unless actual == expected && checkMessageBalance image traffic do return false
     for layout in [SP1PublicValuesLayout.base, .mprotect] do
-      let cuts := if name == "packed" then [] else [16]
-      let some ⟨target,shards,chunks,generated⟩ := Payload.compileElfCore? claim layout hints cuts .packed #v[3,5,7,11] | return false
-      unless shards.map (·.tape.length) == counts && sameRows chunks expectedChunks do return false
-      let pieces := shards.map fun s => (s.context,s.tape)
-      let some localRows := Payload.localMemoryRows? image pieces | return false
-      let some batches := Payload.stockBatches? image pieces | return false
-      let activity := Payload.collectActivity batches.flatten
-      unless checkMemoryHandoffs image activity localRows do return false
-      if name == "split" && checkMemoryHandoffs image activity localRows.reverse then return false
-      let actual := localRows.map (List.map fun (a,b) => [a.key, a.value, a.clock, b.value, b.clock])
-      let traffic := List.zipWith FormalModel.StockGlobalInteraction.ofMemory localRows chunks
-      unless actual == expected && checkMessageBalance image traffic do return false
+      let some generated := if layout == first then some w.records else recordsFor? claim w layout nonce
+        | return false
       let key : SP1MachineVerifyingKey SP1Field Unit := ⟨Payload.corePc image.entry,initial,(),config layout⟩
       let wires ← records.mapM fun r => do
         let fields ← r.getObjValAs? (Array Nat) (match layout with | .base => "base" | .mprotect => "mprotect")
