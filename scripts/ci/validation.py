@@ -44,15 +44,12 @@ DRIVERS.update({
 })
 INTEGRATIONS = set(ROOTS) | {"rust", "sail"}
 FLAGS = INTEGRATIONS | {"lean", "full", "exhaustive", "release"}
-HEADER = re.compile(r"(?:module|prelude)\b")
 MODULE = re.compile(r"[A-Za-z_][\w'.]*")
-IMPORT = re.compile(r"(?:(?:public|meta|private)\s+)*import\s+(?:all\s+)?")
 COMMENT = re.compile(r"/-|-/")
 
 
-def imports(text):
-    """Read a Lean header, ignoring nested comments, and fail closed on unfamiliar imports."""
-    pos = 0
+def skip_space(text, pos):
+    """Lean permits comments between any two import tokens."""
     while pos < len(text):
         if text[pos].isspace():
             pos += 1
@@ -68,19 +65,29 @@ def imports(text):
                     break
             else:
                 raise ValueError("unclosed Lean comment")
-        elif match := HEADER.match(text, pos):
-            pos = match.end()
-        elif match := IMPORT.match(text, pos):
-            name = MODULE.match(text, match.end())
-            if not name or (name.end() < len(text) and not text[name.end()].isspace()
-                            and not text.startswith(("--", "/-"), name.end())):
-                raise ValueError("unknown Lean import syntax")
-            yield name[0]
-            pos = name.end()
         else:
-            if re.match(r"(?:(?:public|meta|private)\s+)*import\b", text[pos:]):
-                raise ValueError("unhandled Lean import")
+            break
+    return pos
+
+
+def imports(text):
+    """Collect the dependencies of a Lean header or fail closed on unfamiliar imports."""
+    pos = skip_space(text, 0)
+    while word := MODULE.match(text, pos):
+        if word[0] in {"module", "prelude", "public", "meta", "private"}:
+            pos = skip_space(text, word.end())
+            continue
+        if word[0] != "import":
             return
+        pos = skip_space(text, word.end())
+        name = MODULE.match(text, pos)
+        if name and name[0] == "all":
+            name = MODULE.match(text, skip_space(text, name.end()))
+        if not name or (name.end() < len(text) and not text[name.end()].isspace()
+                        and not text.startswith(("--", "/-"), name.end())):
+            raise ValueError("unknown Lean import syntax")
+        yield name[0]
+        pos = skip_space(text, name.end())
 
 
 def git(*args):

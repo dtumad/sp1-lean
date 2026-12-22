@@ -78,6 +78,20 @@ class Changes(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(validation.imports("import «A».B"))
 
+    def test_comments_between_import_tokens(self):
+        header = """module
+          public /- note /- import Fake -/ -/ import A
+          meta -- a private dependency
+            import B
+          import all/- read private declarations -/ C
+          public/- no space -/meta import D
+          public section
+          def text := "import Wrong" """
+        self.assertEqual(list(validation.imports(header)), ["A", "B", "C", "D"])
+        for fragment in ("import /- open", "import all/- note -/", "meta /- note -/ import «C»"):
+            with self.subTest(fragment=fragment), self.assertRaises(ValueError):
+                list(validation.imports(fragment))
+
     def test_deletion_and_rename(self):
         old, new = "SP1Clean/Old.lean", "SP1Clean/New.lean"
         p = validation.classify({old, new}, [{"stock": {old}}, {"export": {new}}])
