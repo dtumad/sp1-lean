@@ -72,26 +72,24 @@ theorem rightFactors {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
   · rw [eq_v0123, eq_v012, eq_v01]
     exact power
 
-/-- Sign extension adds the high one bits above the shifted limb.
-The low part is strictly below the complementary power. -/
-private lemma sign_fill_limb_val {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
-    (S : ℕ) (h_S_le : S ≤ 15) (M : ℕ) (h_M_eq : M = 2 ^ (16 - S))
-    {cb0 cb1 cb2 cb3 v0123 hl : ZMod p}
-    (h_v0123_explicit : v0123 = ((M : ℕ) : ZMod p))
-    (h_inner_eq : cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p) + cb3 * 8
-                  = ((S : ℕ) : ZMod p))
-    (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
-                                  + cb3 * 8) : ZMod p).val) :
-    (hl + (((65536 : ℕ) : ZMod p) - v0123)).val = hl.val + (65536 - M) := by
+/-- The sign extension above the shifted limb has its ordinary integer value
+and fits in 16 bits. This includes a full-limb shift, where the low part is zero. -/
+lemma sign_fill_limb {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
+    {s m : ℕ} (small : s ≤ 16) (power : m = 2 ^ (16 - s))
+    {amount factor high : ZMod p} (eq : factor = (m : ZMod p))
+    (inner : amount = (s : ZMod p)) (fits : high.val < 2 ^ (16 - amount).val) :
+    (high + (((65536 : ℕ) : ZMod p) - factor)).val = high.val + (65536 - m) ∧
+    (high + (((65536 : ℕ) : ZMod p) - factor)).val < 65536 := by
   have hp : 2 ^ 17 < p := Fact.out
-  have bound : M ≤ 65536 := by
-    rw [h_M_eq, show (65536 : ℕ) = 2 ^ 16 from rfl]
+  have bound : m ≤ 65536 := by
+    rw [power, show (65536 : ℕ) = 2 ^ 16 from rfl]
     exact Nat.pow_le_pow_right (by decide) (Nat.sub_le ..)
-  rw [inner_hi_val (by omega) h_inner_eq, ← h_M_eq] at lt_hl
-  have cast : hl + (((65536 : ℕ) : ZMod p) - v0123) =
-      ((hl.val + (65536 - M) : ℕ) : ZMod p) := by
-    rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_sub bound, h_v0123_explicit]
+  rw [inner_hi_val small inner, ← power] at fits
+  have cast : high + (((65536 : ℕ) : ZMod p) - factor) =
+      ((high.val + (65536 - m) : ℕ) : ZMod p) := by
+    rw [Nat.cast_add, ZMod.natCast_zmod_val, Nat.cast_sub bound, eq]
   rw [cast, ZMod.val_natCast_of_lt (by omega)]
+  exact ⟨rfl, by omega⟩
 
 /-- Two complementary portions of adjacent limbs fit in one shifted limb. -/
 lemma limb_result_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
@@ -125,12 +123,9 @@ lemma sign_fill_lt {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     (lt_hl : hl.val < 2 ^ (16 - (cb0 + cb1 * ((2 : ℕ) : ZMod p) + cb2 * ((4 : ℕ) : ZMod p)
                                   + cb3 * 8) : ZMod p).val) :
     (hl + (((65536 : ℕ) : ZMod p) - v0123)).val < 65536 := by
-  obtain ⟨s, m, n, bound, radix, -, left, -, -, inner, power⟩ :=
+  obtain ⟨_, _, _, bound, _, _, left, _, _, inner, power⟩ :=
     rightFactors b_cb0 b_cb1 b_cb2 b_cb3 eq_v01 eq_v012 eq_v0123
-  rw [sign_fill_limb_val s bound m left power inner lt_hl]
-  rw [inner_hi_val (by omega) inner, ← left] at lt_hl
-  have le : m ≤ 65536 := Nat.le_of_dvd (by decide) ⟨n, radix.symm⟩
-  omega
+  exact (sign_fill_limb (Nat.le.step bound) left power inner lt_hl).2
 
 /-- A disabled high-limb split has no carry into the word result.
 The split first cancels in the field, then lifts without wrap. -/
@@ -269,7 +264,7 @@ lemma sra_close_su16_0_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   -- The limb-3 sign-fill `val`, shared with the other byte-shift cases.
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh3).1
   -- cb-total val = S
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val = S := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -358,7 +353,7 @@ lemma sra_close_su16_1_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh3).1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 16 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -449,7 +444,7 @@ lemma sra_close_su16_2_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh3).1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 32 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -542,7 +537,7 @@ lemma sra_close_su16_3_case {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 < p)]
     h_b0_dec h_b1_dec h_b2_dec h_b3_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add3_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh3
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh3).1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16 + cb5 * 32).val
                       = S + 48 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
@@ -834,7 +829,7 @@ lemma sraw_close_su16_0_case_msb1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 <
     h_M_lt_p h_v0123_explicit h_inner_eq h_total_eq
     lt_ll0 lt_lh0 lt_ll1 lt_lh1 h_b0_dec h_b1_dec
   have h_add1_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh1
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh1).1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val = S := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
   -- Limb-1 bridge: SRAW.toNat ≡ SRLW.toNat + (65536 - M) * 2^16 (mod 2^32).
@@ -903,7 +898,7 @@ lemma sraw_close_su16_1_case_msb1 {p : ℕ} [Fact (Nat.Prime p)] [Fact (2 ^ 17 <
     lt_ll0 lt_lh0 lt_ll1 lt_lh1 h_b0_dec h_b1_dec
   have h_65535_val : ((65535 : ℕ) : ZMod p).val = 65535 := ZMod.val_natCast_of_lt (by omega)
   have h_add1_val :=
-    sign_fill_limb_val S h_S_le M h_M_eq h_v0123_explicit h_inner_eq lt_lh1
+    (sign_fill_limb (Nat.le.step h_S_le) h_M_eq h_v0123_explicit h_inner_eq lt_lh1).1
   have h_total_val : (cb0 + cb1 * (2 : ZMod p) + cb2 * 4 + cb3 * 8 + cb4 * 16).val = S + 16 := by
     rw [h_total_eq]; exact ZMod.val_natCast_of_lt (by omega)
   -- SRLW output: #v[hl1, 0]. SRAW output: #v[hl1 + (65536-v0123), 65535].
