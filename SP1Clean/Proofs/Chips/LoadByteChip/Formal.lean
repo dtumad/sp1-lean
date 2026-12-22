@@ -201,12 +201,12 @@ equations + the reader `Spec`s. The non-reserved-address lower bound is real-row
     input.selected_byte = input.offset_bit[0] * highByte input
         + (1 - input.offset_bit[0]) * input.selected_limb_low_byte ∧
     Readers.CPUState.Spec
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, isReal input⟩ ∧
+      (Readers.CPUState.sequential input.state (isReal input)) ∧
     Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, clkLow input.state, 0, 0, 0,
+      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
         input.memory_access.prev_value, isReal input⟩ ∧
     Readers.ITypeReader.Spec
-      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
         input.state.pc, input.is_lb * 29 + input.is_lbu * 32,
         input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb,
         65535 * input.msb⟩
@@ -266,7 +266,6 @@ theorem completeness :
   have h_mem := hp22.1
   have hp23 := hp22.2
   have h_it := hp23
-  simp only [isReal] at hbin
   -- G1: the *push* side clock bounds, from the prover-supplied CPUState clock byte bounds.
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec h_cpu
   have h_msb_lt : input_msb.val < 256 := by
@@ -327,30 +326,30 @@ this list beside `circuit` makes Clean's exposure interface the single structura
 semantic grounding. -/
 @[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
-  [ memoryChannel.pulledIf (input.is_lb + input.is_lbu)
+  [ memoryChannel.pulledIf (isReal input)
       ⟨input.memory_access.access_timestamp.prev_high,
        input.memory_access.access_timestamp.prev_low,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
          (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 1,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 1,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
          (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0,
        #v[input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb,
           65535 * input.msb]⟩ ]
@@ -358,7 +357,7 @@ semantic grounding. -/
 omit [Fact (2 ^ 17 < p)] in
 /-- The exact RAM-access pull occupies its declared slot in LoadByte's exposed Memory list. -/
 theorem ramPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.memory_access.access_timestamp.prev_high,
        input.memory_access.access_timestamp.prev_low,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
@@ -371,7 +370,7 @@ theorem ramPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 omit [Fact (2 ^ 17 < p)] in
 /-- The exact source-B pull occupies its declared slot in LoadByte's exposed Memory list. -/
 theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
       exposedMemoryInteractions input offset := by
@@ -379,9 +378,8 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 
 /-- The `LoadByte` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the two off-gate byte pulls (`is_real`-gated U8 pair +
-  -- `is_lb`-gated MSB) are discharged by the inline `is_real`/`is_lb` boolean gates in `main`; the
-  -- residual buses are the readers'.
+  -- The boolean gates in main cover both disabled pulls, the U8 pair gated by is_real and the MSB
+  -- check gated by is_lb.
   { name := "sp1.native.load_byte", main, elaborated,
     computableWitnesses := by
       intro n input env env'
@@ -416,18 +414,13 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
     -- enabled flag is the **derived** selector sum `is_lb + is_lbu` (SP1's `is_real`).
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf (input.is_lb + input.is_lbu)
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf (input.is_lb + input.is_lbu)
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state (isReal input))) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReader`, gate
       -- `is_trusted = is_lb + is_lbu`, opcode `LB·29 + LBU·32`), consumed by
       -- `Soundness/TypedProgram.lean`.
       expose programChannel
-        [ programChannel.pulledIf (input.is_lb + input.is_lbu)
+        [ programChannel.pulledIf (isReal input)
             ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
              input.is_lb * 29 + input.is_lbu * 32, input.adapter.op_a,
              #v[input.adapter.op_b, 0, 0, 0], input.adapter.op_c_imm,
@@ -502,7 +495,7 @@ theorem lookups_empty :
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
-    (fun input => input.is_lb + input.is_lbu)
+    (fun input => isReal input)
 
 /-- The LoadByte chip as a flat-AIR component: one circuit, checked independently on each row.
 

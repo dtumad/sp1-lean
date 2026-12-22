@@ -89,10 +89,8 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
-@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_lb + input.is_lbu
+/-- Enable one physical byte load when either signed or unsigned selection is active. -/
+@[expose, reducible, circuit_norm] def isReal {F : Type} [Add F] (input : Inputs F) : F := input.is_lb + input.is_lbu
 
 /-- The sub-limb high byte `(selected_limb - selected_limb_low_byte)·256⁻¹` (over the field). -/
 @[expose, reducible] def highByte (input : Inputs (ZMod p)) : ZMod p :=
@@ -103,11 +101,10 @@ limb's two bytes. It receives the activity gate followed by the low and high byt
 @[expose, circuit_norm] def withByteCheck (input : Var Inputs (ZMod p))
     (check : Expression (ZMod p) → Expression (ZMod p) → Expression (ZMod p) → Circuit (ZMod p) Unit) :
     Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let is_real := input.is_lb + input.is_lbu
+  let is_real := isReal input
   let high := (input.selected_limb - input.selected_limb_low_byte)
     * Expression.const ((256 : ZMod p)⁻¹)
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], is_real⟩
@@ -117,7 +114,7 @@ limb's two bytes. It receives the activity gate followed by the low and high byt
     addr_op
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.memory_access.prev_value, is_real⟩
   check is_real input.selected_limb_low_byte high
@@ -125,12 +122,12 @@ limb's two bytes. It receives the activity gate followed by the low and high byt
     (⟨5, input.msb, input.selected_byte, 0⟩ : ByteRow (Expression (ZMod p)))
   let _ ← Readers.ITypeReader.circuit
     ⟨input.adapter, is_real, is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, input.is_lb * 29 + input.is_lbu * 32,
       input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb, 65535 * input.msb⟩
   -- Write the sign- or zero-extended byte after reading the prior memory value.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a,
      #v[input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb,
         65535 * input.msb], is_real⟩
@@ -205,7 +202,7 @@ zero-extension gate, and the selector binaries. -/
       input.offset_bit[2], isReal input⟩
     cols.address_operation ∧
   Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
+    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
       (AddressOperation.alignedValue
         ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
           input.offset_bit[2], isReal input⟩
@@ -220,7 +217,7 @@ zero-extension gate, and the selector binaries. -/
         cols.address_operation)[2],
       input.memory_access.prev_value, isReal input⟩ ∧
   Readers.ITypeReader.Spec
-    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
       input.state.pc, input.is_lb * 29 + input.is_lbu * 32,
       input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb, 65535 * input.msb⟩ ∧
   (isReal input = 1 → input.selected_limb_low_byte.val < 256 ∧ (highByte input).val < 256

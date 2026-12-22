@@ -2,7 +2,7 @@ module
 
 import ToClean.Air.ComponentOutput
 public import SP1Clean.Soundness.ChipRegistry
-public import SP1Clean.Soundness.TypedInteractions
+public import ToClean.Air.TypedInteractions
 public import Clean.Air.FlatComponent
 
 /-! # Deterministic decoding of heterogeneous chip tables

@@ -45,7 +45,7 @@ turns it into ISA semantics. -/
   Readers.RTypeReader.Spec
     { cols := cols.adapter, is_real := input.is_real, is_trusted := input.is_real,
       clk_high := cols.state.clk_high,
-      clk_low := cols.state.clk_0_16 + cols.state.clk_16_24 * 65536,
+      clk_low := cols.state.clkLow,
       pc := cols.state.pc,
       opcode := DivRemContract.encodedOpcode cols,
       wv0 := cols.a[0], wv1 := cols.a[1], wv2 := cols.a[2], wv3 := cols.a[3] } ∧
@@ -67,7 +67,7 @@ private def readerInputExpr (input : Var Inputs (ZMod p))
     (cols : Var Columns (ZMod p)) : Var Readers.RTypeReader.Inputs (ZMod p) :=
   { cols := input.adapter, is_real := input.is_real, is_trusted := input.is_real,
     clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+    clk_low := input.state.clkLow,
     pc := input.state.pc,
     opcode := cols.is_divu * 16 + cols.is_remu * 18 + cols.is_div * 15 + cols.is_rem * 17
       + cols.is_divw * 25 + cols.is_remw * 27 + cols.is_divuw * 26 + cols.is_remuw * 28,
@@ -78,7 +78,7 @@ private def readerInputValue (input : Inputs (ZMod p)) (cols : Columns (ZMod p))
     Readers.RTypeReader.Inputs (ZMod p) :=
   { cols := input.adapter, is_real := input.is_real, is_trusted := input.is_real,
     clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+    clk_low := input.state.clkLow,
     pc := input.state.pc, opcode := DivRemContract.encodedOpcode cols,
     wv0 := cols.a[0], wv1 := cols.a[1], wv2 := cols.a[2], wv3 := cols.a[3] }
 
@@ -88,7 +88,8 @@ private theorem eval_readerInputExpr (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Eval.eval env (readerInputExpr input cols) =
       readerInputValue (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [readerInputExpr, readerInputValue, DivRemContract.encodedOpcode]
+  simp only [readerInputExpr, readerInputValue, DivRemContract.encodedOpcode,
+    Circuits.Types.CPUState.clkLow]
   provable_struct_simp
   simp only [Expression.eval, true_and]
 
@@ -96,14 +97,14 @@ private theorem eval_readerInputExpr (env : Environment (ZMod p))
 private def writeInputExpr (input : Var Inputs (ZMod p))
     (cols : Var Columns (ZMod p)) : Var Readers.RegisterWrite.Inputs (ZMod p) :=
   { clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    clk_low := input.state.clkLow + 4,
     op_a := input.adapter.op_a, value := cols.a, is_real := input.is_real }
 
 /-- Value-level spelling of `writeInputExpr`. -/
 private def writeInputValue (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) :
     Readers.RegisterWrite.Inputs (ZMod p) :=
   { clk_high := input.state.clk_high,
-    clk_low := input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    clk_low := input.state.clkLow + 4,
     op_a := input.adapter.op_a, value := cols.a, is_real := input.is_real }
 
 omit [Fact (2 ^ 24 < p)] in
@@ -112,7 +113,7 @@ private theorem eval_writeInputExpr (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Eval.eval env (writeInputExpr input cols) =
       writeInputValue (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [writeInputExpr, writeInputValue]
+  simp only [writeInputExpr, writeInputValue, Circuits.Types.CPUState.clkLow]
   provable_struct_simp
   simp only [Expression.eval, true_and]
 
@@ -122,8 +123,7 @@ to one fresh `cols` variable before applying any arithmetic theorem. -/
 private def ConstrainRowSpecs (data : ProverData (ZMod p)) (input : Inputs (ZMod p))
     (cols : Columns (ZMod p)) : Prop :=
   let cpuInput : Readers.CPUState.Inputs (ZMod p) :=
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩
+    (Readers.CPUState.sequential input.state input.is_real)
   let readerInput := readerInputValue input cols
   let compareInput := DivRemCompare.Inputs.ofCols cols
   let writeInput := writeInputValue input cols
@@ -141,7 +141,8 @@ private theorem constrainRow_specs (env : Environment (ZMod p))
     (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) (offset : ℕ)
     (h : ConstraintsHold.Soundness env ((constrainRow input cols).operations offset)) :
     ConstrainRowSpecs env.data (Eval.eval env input) (Eval.eval env cols) := by
-  simp only [constrainRow, ConstraintsHold.Soundness, Circuit.bind_forAllNoOffset,
+  simp only [constrainRow, Readers.CPUState.sequential, Circuits.Types.CPUState.clkLow,
+    ConstraintsHold.Soundness, Circuit.bind_forAllNoOffset,
     Circuit.pure_def, Circuit.operations, Operations.forAllNoOffset] at h
   obtain ⟨hcpu, hreader, hcompare, hcore, hwrite⟩ := h
   simp only [subcircuitWithAssertion, Operations.forAllNoOffset,
@@ -267,8 +268,7 @@ private theorem constrainRow_interactionsWith_state (input : Var Inputs (ZMod p)
     (cols : Var Columns (ZMod p)) (offset : ℕ) :
     Operations.interactionsWith stateChannel.toRaw ((constrainRow input cols).operations offset) =
       (Readers.CPUState.stateInteractions
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   simp only [constrainRow, Circuit.operations, Circuit.bind_def, Circuit.pure_def,
     subcircuitWithAssertion, assertion, Operations.localLength,
     Operations.interactionsWith_append, Readers.CPUState.interactionsWith_state_subcircuit,
@@ -392,16 +392,16 @@ so whole-machine proofs never need to normalize the 210-cell witness program. -/
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c, 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, cols.a⟩ ]
 
 /-- The constraint suffix's Memory traffic is exactly the reader list followed by the destination
@@ -459,9 +459,7 @@ Publishing it is required by whole-machine grounding even though DivRem is itsel
 table rather than a child circuit. -/
 @[expose] def stateExposure (input : Var Inputs (ZMod p)) (_offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real)
 
 /-- DivRem's complete top-level exposure: the State edge followed by the six Memory interactions. -/
 @[expose] def exposedChannels (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -670,16 +668,9 @@ the public reader/selection/eight-case contract. The disclosed whole-chip seams 
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the core's 32 byte pulls are gated
-    -- by the shallow `is_real` gate `E355`; the word-gated pulls live in `DivRemCompare`'s
-    -- `U16MSBOperation` subcircuits. Their `Requirements` are discharged locally via
-    -- `off_gate_vacuous`, so this circuit needs no `byteChannel` entry in
-    -- `channelsWithRequirements`; the assembled provider ledger handles the active multiplicities
-    -- globally. The gate is already shallow (emitted via `assertZeros (ownAsserts cols)`), so `main`
-    -- is unchanged.
-    -- (W11 flip) `programChannel` also dropped: `RTypeReader` now **pulls** the program fetch (a
-    -- guarantee, not a requirement) with its off-gate `Requirements` discharged inside the reader, so the
-    -- chip owes no program requirement and `programChannel` moves to `channelsWithGuarantees` (`Defs`).
+    -- The shallow is_real gate controls the 32 byte pulls. DivRemCompare handles its word gates in
+    -- U16MSBOperation. Both discharge disabled pulls locally. RTypeReader checks the gate on the
+    -- program fetch and receives the Program guarantee.
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
     -- The exact State pull/push pair already emitted by the composed CPUState reader.  This public
@@ -709,9 +700,7 @@ Consumers can use it without unfolding the 210-cell witness program or five-subc
 theorem interactionsWith_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
       (Readers.CPUState.stateInteractions
-        ⟨input.state,
-          #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   simp only [main, Circuit.operations, Circuit.bind_def, Operations.interactionsWith_append,
     populateRow_interactionsWith_eq_nil, constrainRow_interactionsWith_state, List.nil_append]
 

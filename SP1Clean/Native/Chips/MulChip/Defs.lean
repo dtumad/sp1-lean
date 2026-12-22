@@ -36,8 +36,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 Witnesses result word `a`; derives activity from the input selectors and assembles `Columns`.
 `RTypeReader` carries the flag-weighted opcode (`E16–E23`). -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let is_mul := input.isMul; let is_mulh := input.isMulh; let is_mulhu := input.isMulhu
   let is_mulhsu := input.isMulhsu; let is_mulw := input.isMulw
   -- Clean's witness IR computes the arithmetic block; `populateFE_eval` relates it to `populate`.
@@ -76,12 +75,12 @@ Witnesses result word `a`; derives activity from the input selectors and assembl
   -- The reader authenticates the flag-weighted opcode and the source operands.
   let _ ← Readers.RTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      is_mul * 11 + is_mulh * 12 + is_mulhu * 13 + is_mulhsu * 14 + is_mulw * 24,
      a[0], a[1], a[2], a[3]⟩
   -- Write the completed result at clock + 4; `MulOperation` supplies its word-range guarantee.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, a, input.is_real⟩
   return ⟨input.state, input.adapter, a, cols, is_mul, is_mulh, is_mulhu, is_mulhsu, is_mulw⟩
 
@@ -120,7 +119,7 @@ downstream timestamp and structural proofs independent of the multiplication wit
       input.isMulhsu * Expression.const (14 : ZMod p) +
       input.isMulw * Expression.const (24 : ZMod p)
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-    input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+    input.state.clkLow, input.state.pc,
     opcode, value[0], value[1], value[2], value[3]⟩
 
 /-! ### Operand words, in `circuit_norm`'s own orientation (the `AddChip/Defs.lean` pattern) —

@@ -270,8 +270,8 @@ theorem terminal_retirement_entries {source target : SailSnapshot} {input : Term
 
 end
 
-/-- Match the field equality used by Clean's gated balance filters. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The installed component exposes its actual row activity and physical transition. -/
 @[expose] def view : TransitionView (stateChannel (p := p)) where

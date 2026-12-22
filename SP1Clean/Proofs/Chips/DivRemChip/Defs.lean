@@ -89,13 +89,13 @@ what makes the ungated lower glue and the flag-gated shape asserts dischargeable
       clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+      input.state.clkLow + 3⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_c_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
+      input.state.clkLow + 2⟩ ∧
   -- (W11 flip) the `RTypeReader` program **pull** now *derives* the decode bounds into its `Spec`
   -- (destination index `< 32`, pc limbs `< 2^16`, on real rows) — completeness must provide them.
   (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
@@ -1034,13 +1034,12 @@ chip: the two readers, the comparison cluster, the arithmetic core, and the dest
 @[expose] def constrainRow (input : Var Inputs (ZMod p)) (cols : Var Columns (ZMod p)) :
     Circuit (ZMod p) (Var Columns (ZMod p)) := do
   -- Readers (after the witness stream, extracted order — `E382` opcode + result-word write):
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   -- `RTypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.RTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * (65536 : Expression (ZMod p)), input.state.pc,
+     input.state.clkLow, input.state.pc,
      cols.is_divu * 16 + cols.is_remu * 18 + cols.is_div * 15 + cols.is_rem * 17
        + cols.is_divw * 25 + cols.is_remw * 27 + cols.is_divuw * 26 + cols.is_remuw * 28,
      cols.a[0], cols.a[1], cols.a[2], cols.a[3]⟩
@@ -1056,7 +1055,7 @@ chip: the two readers, the comparison cluster, the arithmetic core, and the dest
   -- the arithmetic so `isU64 a` (the flag-selected quotient/remainder output, byte-range-checked) discharges
   -- its requirement — breaking the old reader-circularity. Write access clock is the recombined low clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, cols.a, input.is_real⟩
   return cols
 

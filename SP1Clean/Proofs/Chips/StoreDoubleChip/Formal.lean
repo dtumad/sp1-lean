@@ -60,8 +60,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   have h_addr_spec := h_addr h_addr_as
   simp only [circuit_norm] at h_addr_spec
   have h_it := h_itype ⟨h_bin, h_bin, h_clk⟩
-  -- (W11 memory flip) the pushed `new_value` for SD is the rs2 read (`op_a_memory.prev_value`), whose
-  -- `isU64` is exposed by the immutable I-type adapter's `Spec` on a real row — no new assumption needed.
+  -- SD writes the prior value of rs2. The immutable I-type reader bounds this word on a real row.
   have h_new : input_is_real = 1 → Word.isU64 input_adapter_op_a_memory_prev_value :=
     fun hr => (h_it.2.2.2.2.2 hr).1
   -- The remaining per-subcircuit channel requirements are structural obligations.
@@ -81,12 +80,12 @@ clock/timestamp `Spec`s + `is_real` binary. -/
     (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 8 = 0 ∧
     (input.is_real = 0 ∨ input.is_real = 1) ∧
     Readers.CPUState.Spec
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩ ∧
+      (Readers.CPUState.sequential input.state input.is_real) ∧
     Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, clkLow input.state, 0, 0, 0,
+      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
         input.adapter.op_a_memory.prev_value, input.is_real⟩ ∧
     Readers.ITypeReaderImmutable.Spec
-      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
         input.state.pc, 39⟩ ∧
     (input.is_real = 1 → input.adapter.op_a.val < 32 ∧ input.state.pc[0].val < 2 ^ 16
       ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16)
@@ -146,7 +145,7 @@ semantic grounding. -/
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 1,
+      ⟨input.state.clk_high, input.state.clkLow + 1,
        var { index := offset } - (4 : Expression (ZMod p)) * 0 -
          (2 : Expression (ZMod p)) * 0 - 0,
        var { index := offset + 1 }, var { index := offset + 2 },
@@ -155,13 +154,13 @@ semantic grounding. -/
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -222,12 +221,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
     soundness := soundness, completeness := completeness,
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReaderImmutable`,
       -- gate `is_trusted = is_real`, opcode `SD = 39`), consumed by `Soundness/TypedProgram.lean`.

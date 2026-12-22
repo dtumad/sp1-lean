@@ -86,8 +86,9 @@ vacuous — including both `op_a_0` forcing gates, which on a zero row read `0 �
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
     ProverAssumptions (aluX0PaddingInputs (p := p)) data hint := by
   refine ⟨Or.inl rfl, ?_, ?_, ?_, ?_, ?_⟩ <;>
-    simp [aluX0PaddingInputs, isReal, clkLow, zeroALUTypeReaderCols, zeroAccessCols,
-      zeroCPUStateCols, Readers.CPUState.Spec, Readers.ALUTypeReaderImmutable.Spec,
+    simp [aluX0PaddingInputs, isReal, Circuits.Types.CPUState.clkLow, zeroALUTypeReaderCols, zeroAccessCols,
+      zeroCPUStateCols, Readers.CPUState.sequential, Readers.CPUState.Spec,
+      Readers.ALUTypeReaderImmutable.Spec,
       Readers.RegisterAccessCols.Spec, Readers.RegisterAccessTimestamp.Spec]
 
 /-- The registered event encoder and padding row satisfy the chip's prover contract. -/

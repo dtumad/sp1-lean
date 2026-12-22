@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
 import SP1Clean.Soundness.TypedMemory
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # ShiftLeft — circuit-grounding contracts
 
@@ -58,7 +59,7 @@ theorem ShiftLeftChip.controlFacts_of_mainConstraints
     (input.isSllw * (input.isSllw - 1) - 0)
     (ShiftLeftChip.sllwBool_mem_constraints input offset)
   let coreInput := ShiftLeftChip.coreInput input offset
-  have coreConstraints := constraintsHold_assertionSubcircuit_of_mem env
+  have coreConstraints := Operations.constraintsHold_assertionSubcircuit_of_mem env
     ((ShiftLeftChip.main input).operations offset) ShiftLeftCore.circuit coreInput
     (offset + 31) (ShiftLeftChip.core_mem_subcircuits input offset) constraints
   have coreGuarantees :
@@ -230,7 +231,7 @@ theorem ShiftLeftChip.rowViewOpCBinding_of_constraints
   let readerInput := ShiftLeftChip.aluReaderInput input offset
   have mainConstraints : ((ShiftLeftChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((ShiftLeftChip.main input).operations offset) Readers.ALUTypeReader.circuit
     readerInput (offset + 31)
     (ShiftLeftChip.aluReader_mem_subcircuits input offset) mainConstraints

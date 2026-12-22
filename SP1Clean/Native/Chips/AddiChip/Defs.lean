@@ -40,21 +40,20 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 `AddOperation.populateIR` (the exportable witness IR; `populate` remains its value-level anchor), gate `is_real`, and assemble the native `Columns` struct. The `ITypeReader`
 carries opcode `1` and the four `op_a_write_value` limbs. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let value ← witnessVectorIR 4 (AddOperation.populateIR input.op_b_val input.op_c_val)
   assertion AddOperation.circuit ⟨input.op_b_val, input.op_c_val, { value := value }, input.is_real⟩
   -- `ITypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ITypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 1,
+     input.state.clkLow, input.state.pc, 1,
      value[0], value[1], value[2], value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddOperation`, so `isU64 value` (the ALU result range-check) discharges its requirement — breaking the
   -- old reader-circularity. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, value, input.is_real⟩
   -- Rust routes ADDI rows only when the decoded destination is not x0.  This is the second assertion
   -- in the extracted chip tail and must be verifier-enforced rather than merely prover-supplied.

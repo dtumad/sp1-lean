@@ -3,6 +3,7 @@ module
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.BitwiseChip.Bridge
 import SP1Clean.Soundness.TypedMemory
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Bitwise — circuit-grounding contracts
 
@@ -241,7 +242,7 @@ theorem BitwiseChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p)
   let readerInput := BitwiseChip.aluTypeReaderInput input offset
   have mainConstraints : ((BitwiseChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((BitwiseChip.main input).operations offset) Readers.ALUTypeReader.circuit readerInput
     (offset + 16) (BitwiseChip.aluTypeReader_mem input offset) mainConstraints
   have inputEq : Eval.eval env input =

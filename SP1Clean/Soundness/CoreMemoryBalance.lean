@@ -223,8 +223,8 @@ theorem memoryBoundary_records_perm (initial final : List (ZMod p × MemoryMsg (
     (((initial.filter fun row => decide (row.1 = 1)).map Prod.snd) ++ producedMessages interior).Perm
       (((final.filter fun row => decide (row.1 = 1)).map Prod.snd) ++ consumedMessages interior) := by
   classical
-  have paired := producedMessages_perm_consumedMessages _ balanced
-    (memoryBoundary_binary initial final interior initialBinary finalBinary binary)
+  have paired := (TypedInteraction.balanced_iff _
+    (memoryBoundary_binary initial final interior initialBinary finalBinary binary)).mp balanced
   simpa only [producedMessages_append, consumedMessages_append,
     (initial_activeMessages _ initialBinary).1, (initial_activeMessages _ initialBinary).2,
     (final_activeMessages _ finalBinary).1, (final_activeMessages _ finalBinary).2,

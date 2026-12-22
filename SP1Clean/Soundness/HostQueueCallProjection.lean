@@ -25,8 +25,8 @@ open Circuit Air.Flat Semantics HostHintReadLocal HostQueueOrder HostQueueCPUOrd
 variable {includeVerify : Bool}
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 
-/-- Use Clean's field equality when projecting the original physical balance. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 @[expose] def project (message : HostCallChip.Message (ZMod p)) : Option HintQueue.Event :=
   queueCallEvent? (Word.toBitVec64 message.code) (Word.toBitVec64 message.arg2)

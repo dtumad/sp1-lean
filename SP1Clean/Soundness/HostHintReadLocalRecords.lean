@@ -5,6 +5,7 @@ public import SP1Clean.Soundness.HostHintReadLocal
 import SP1Clean.Soundness.HostLocalCoreAuthentication
 public import SP1Clean.Native.Operations.HostCommitBoundary
 public import SP1Clean.Soundness.OrdinaryObservationResources
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Record authentication in the installed HINT_READ assembly
 
@@ -208,7 +209,7 @@ private theorem word_step_of_channels (last : Bool) (input : Var HintReadWordChi
       ((HintReadWordChip.main last input).operations offset).subcircuits := by
     simp only [HintReadWordChip.main, circuit_norm, Operations.subcircuits, stepOffset]
     simp
-  have checked := constraintsHold_generalSubcircuit_of_mem env _ (HintReadStep.circuit last)
+  have checked := Operations.constraintsHold_generalSubcircuit_of_mem env _ (HintReadStep.circuit last)
     (input.step last) stepOffset retained constraints
   have guarantees : (((HintReadStep.circuit last).main (input.step last)).operations stepOffset).FullGuarantees env := by
     rw [(HintReadStep.circuit last).guarantees_iff]

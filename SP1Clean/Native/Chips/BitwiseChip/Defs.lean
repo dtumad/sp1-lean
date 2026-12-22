@@ -33,8 +33,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 /-- Build a Bitwise row from committed selectors and reader inputs. Only the sixteen byte
 columns are witnessed; activity has no independent cell or external hint. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let is_xor := input.isXor; let is_or := input.isOr; let is_and := input.isAnd
   let byteOpcode : Expression (ZMod p) := is_xor * 2 + is_or * 1 + is_and * 0
   -- The chip witnesses the `BitwiseU16Operation` column struct (the two `U16toU8` low-byte blocks +
@@ -50,7 +49,7 @@ columns are witnessed; activity has no independent cell or external hint. -/
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ALUTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      is_xor * 3 + is_or * 4 + is_and * 5,
      r[0] + r[1] * 256, r[2] + r[3] * 256, r[4] + r[5] * 256, r[6] + r[7] * 256⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
@@ -58,7 +57,7 @@ columns are witnessed; activity has no independent cell or external hint. -/
   -- the bitwise byte-bus pulls) discharges its requirement. The written value is the four-limb result word
   -- `#v[r[0]+r[1]*256, …]`; the write access clock is the recombined low clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, #v[r[0] + r[1] * 256, r[2] + r[3] * 256, r[4] + r[5] * 256, r[6] + r[7] * 256],
      input.is_real⟩
   is_xor * (is_xor - 1) === 0

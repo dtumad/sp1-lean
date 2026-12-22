@@ -40,8 +40,7 @@ struct. The `RTypeReader`'s four `op_a_write_value` limbs are the **sign-extende
 `[value[0], value[1], msb·65535, msb·65535]`; the Program-bus opcode is `20`. Only the
 `SubwOperation` gadget witnesses; the two readers are `assertion`s over the threaded `state`/`adapter`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   -- The chip witnesses the result low limbs + sign bit via the operation's witness IR, then composes the
   -- demoted `SubwOperation` gadget as a Clean `assertion`.
   let value ← witnessVectorIR 2 (SubwOperation.valueIR input.op_b_val input.op_c_val)
@@ -51,13 +50,13 @@ struct. The `RTypeReader`'s four `op_a_write_value` limbs are the **sign-extende
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.RTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 20,
+     input.state.clkLow, input.state.pc, 20,
      value[0], value[1], msb[0] * 65535, msb[0] * 65535⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `SubwOperation`, so `isU64` of the sign-extended result word discharges its requirement. The op_a write
   -- value is the W result `[v0, v1, msb·65535, msb·65535]` (= `SubwOperation.resultWord`); clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, #v[value[0], value[1], msb[0] * 65535, msb[0] * 65535], input.is_real⟩
   -- Rust routes SUBW rows only when the decoded destination is not x0.  Keep the extracted AIR's
   -- chip-owned `op_a_0 = 0` assertion in the native verifier as well.

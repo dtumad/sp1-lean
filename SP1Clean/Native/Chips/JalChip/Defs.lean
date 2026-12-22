@@ -57,13 +57,13 @@ the data-dependent `next_pc = add_operation.value`; the link add's gate is `is_r
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.JTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 46,
+     input.state.clkLow, input.state.pc, 46,
      op_a_value[0], op_a_value[1], op_a_value[2], op_a_value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- the link `AddOperation`, so `isU64 op_a_value` (the link result `pc + 4` / zeroing-gate range-check)
   -- discharges its requirement. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, op_a_value, input.is_real⟩
   byteChannel.pullIf input.is_real
     (⟨6, (add_value[0] * (4 : ZMod p)⁻¹), Expression.const ((14 : ℕ) : ZMod p), 0⟩ :

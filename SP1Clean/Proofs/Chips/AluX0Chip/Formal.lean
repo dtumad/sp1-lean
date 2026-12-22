@@ -71,7 +71,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   -- result is discarded). The offset is left to unification, so this line never names the
   -- destructured state columns.
   have h_clk := Readers.ClkDiscipline.of_cpuState_spec (h_cpu h_bin)
-  simp only [isReal, clkLow, opcodeVal]
+  simp only [isReal, opcodeVal]
   -- The per-emitter channel-requirement tail: the off-gate-vacuous byte pull (`is_real ∈ {0,1}`
   -- rules out the `¬is_real = 0` ∧ `¬-is_real = -1` antecedents), and the immutable reader.
   exact ⟨⟨h_reader ⟨h_bin, h_bin, h_clk⟩,
@@ -88,9 +88,9 @@ CPUState clock bounds + the immutable-ALU-reader contract, and the dynamic opcod
   isReal input * (input.adapter.op_a_0 - 1) = 0 ∧
   (isReal input - 1) * input.adapter.op_a_0 = 0 ∧
   Readers.CPUState.Spec
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, isReal input⟩ ∧
+    (Readers.CPUState.sequential input.state (isReal input)) ∧
   Readers.ALUTypeReaderImmutable.Spec
-    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
       input.state.pc, opcodeVal input⟩ ∧
   (isReal input = 1 → input.opcode.val < 29)
 
@@ -98,7 +98,7 @@ CPUState clock bounds + the immutable-ALU-reader contract, and the dynamic opcod
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
   circuit_proof_start
-  simp only [isReal, clkLow, opcodeVal] at h_assumptions
+  simp only [isReal, opcodeVal] at h_assumptions
   obtain ⟨h_bin, h_oa1, h_oa2, h_cpu, h_reader, h_op_lt⟩ := h_assumptions
   -- G1: the *push* side clock bounds (op_a `+ 4` / op_b `+ 3` / op_c `+ 2`), from the prover-supplied
   -- CPUState clock byte bounds. The *pull* side bounds are already carried by `h_reader`, since
@@ -117,20 +117,13 @@ theorem completeness :
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ]
+  Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)
 
 /-- Exact Byte-channel list: two CPU clock checks, the chip-owned opcode check, and the six
 register-timestamp checks emitted by the immutable ALU adapter. -/
 @[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let opCGate := input.is_real - input.adapter.imm_c
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -177,19 +170,19 @@ beside `circuit` makes Clean's exposure interface the single structural source c
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩ ]
 
 /-- Exact Program fetch emitted by the immutable ALU adapter. -/
@@ -232,8 +225,7 @@ theorem opCPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- The `AluX0` chip row as a `GeneralFormalCircuit`: validates the ALU-into-`x0` program/register accesses
 and advances state (the result discarded); output is the native `Columns` row. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate LTU byte-pull `Requirements` is discharged by the
-  -- inline `is_real` boolean gate in `main`; the residual buses (state/memory/program) are the readers'.
+  -- The boolean gate in main discharges the disabled LTU pull locally.
   { name := "sp1.native.alu_x0", main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
@@ -245,11 +237,7 @@ and advances state (the result discarded); output is the native `Columns` row. -
         Readers.ALUTypeReaderImmutable.circuit,
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto,
-    -- W11 (A2): expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair (pc+4, clk+8)
-    -- as chip-owned interactions (the Clean `VmTables` re-base that motivated the shape was investigated
-    -- and deferred — roadmap W11); descends to the composed `CPUState` subcircuit's lone pull+push.
-    -- The chip's own LTU byte-pull and the reader's pulls are on byteChannel/programChannel/memoryChannel,
-    -- filtered out by `interactionsWith stateChannel`.
+    -- The LTU, Program and Memory interactions do not contribute to the State projection.
     exposedChannels := fun input offset =>
       expose stateChannel (exposedStateInteractions input) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++

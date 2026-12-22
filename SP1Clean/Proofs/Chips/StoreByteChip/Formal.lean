@@ -146,12 +146,12 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       input.store_value[3] = input.memory_access.prev_value[3]
         + input.increment * input.offset_bit[1] * input.offset_bit[2]) ∧
     Readers.CPUState.Spec
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩ ∧
+      (Readers.CPUState.sequential input.state input.is_real) ∧
     Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, clkLow input.state, 0, 0, 0,
+      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
         input.store_value, input.is_real⟩ ∧
     Readers.ITypeReaderImmutable.Spec
-      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
         input.state.pc, 36⟩ ∧
     (input.is_real = 1 → input.adapter.op_a.val < 32 ∧ input.state.pc[0].val < 2 ^ 16
       ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
@@ -259,7 +259,7 @@ list beside `circuit` makes Clean's exposure interface the single structural sou
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 1,
+      ⟨input.state.clk_high, input.state.clkLow + 1,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
          (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
        var { index := offset + 1 }, var { index := offset + 2 },
@@ -268,13 +268,13 @@ list beside `circuit` makes Clean's exposure interface the single structural sou
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -382,8 +382,7 @@ private theorem requirementsChannelsLawful_main (input : Var Inputs (ZMod p)) (o
 
 /-- The `StoreByte` chip row as a `GeneralFormalCircuit`; output is the extracted `Columns`. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the two off-gate byte-pull `Requirements` (register/mem U8 pairs)
-  -- are discharged by the inline `is_real` boolean gate in `main`; the residual buses are the readers'.
+  -- The boolean gate in main covers the disabled register and memory U8 pairs.
   { name := "sp1.native.store_byte", main, elaborated,
     computableWitnesses := by
       intro n input env env'
@@ -412,12 +411,7 @@ private theorem requirementsChannelsLawful_main (input : Var Inputs (ZMod p)) (o
     requirementsChannelsLawful := by exact requirementsChannelsLawful_main,
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReaderImmutable`,
       -- gate `is_trusted = is_real`, opcode `SB = 36`), consumed by `Soundness/TypedProgram.lean`.

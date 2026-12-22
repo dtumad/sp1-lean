@@ -113,14 +113,12 @@ row's own cells rather than the literals `5`/`10`/`11`. -/
 /-- The State message a syscall row pulls — the pre-syscall `(clk, pc)`. -/
 @[expose] def SyscallInstrsChip.statePulledMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
     Channels.StateMsg (ZMod p) :=
-  ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536,
-    r.state.pc[0], r.state.pc[1], r.state.pc[2]⟩
+  Readers.CPUState.stateMsgOf r.state
 
 /-- The State message a syscall row pushes — `(clk + 264, next_pc)`. -/
 @[expose] def SyscallInstrsChip.statePushedMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :
     Channels.StateMsg (ZMod p) :=
-  ⟨r.state.clk_high, r.state.clk_0_16 + r.state.clk_16_24 * 65536 + 264,
-    r.next_pc[0], r.next_pc[1], r.next_pc[2]⟩
+  Readers.CPUState.nextStateMsgOf r.state r.next_pc 264
 
 /-- The Program message a syscall row pulls — the committed `ECALL op_a, op_b, op_c` at its pc. -/
 @[expose] def SyscallInstrsChip.programMessage (r : SyscallInstrsChip.Inputs (ZMod p)) :

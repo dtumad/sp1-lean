@@ -90,7 +90,6 @@ public import SP1Clean.Soundness.HintSnapshotDecode
 public import SP1Clean.Soundness.HostCallProjection
 public import SP1Clean.Soundness.OrderedBoundaryEnsemble
 public import SP1Clean.Soundness.RefreshElimination
-public import SP1Clean.Soundness.TypedInteractions
 public import SP1Clean.Soundness.WriteBufferCoverage
 public import SP1Clean.Soundness.WritePlacementCoverage
 public import SP1Clean.Soundness.WriteProbeConsumers

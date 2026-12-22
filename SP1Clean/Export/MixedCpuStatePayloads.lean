@@ -31,7 +31,7 @@ theorem ecall_edge (f : AccessFrontier) (call : CoreSyscallEvent) :
   have high : (cpuStateCols (p := SP1Prime) call.clock call.pc.toNat).clk_high = (call.clock / 2^24 : ℕ) := by
     rw [cpuStateCols_clk_high,Nat.shiftRight_eq_div_pow]
   constructor
-  · unfold SyscallInstrsChip.statePulledMessage StateRecord.toMessage
+  · unfold SyscallInstrsChip.statePulledMessage Readers.CPUState.stateMsgOf StateRecord.toMessage
     rw [StateMsg.mk.injEq]
     refine ⟨high,low,?_,?_,?_⟩
     all_goals simp [r,syscallInstruction,StateRecord.canonical,cpuStateCols,Nat.shiftRight_eq_div_pow]

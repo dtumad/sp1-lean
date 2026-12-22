@@ -37,7 +37,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
         input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
       ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+        input.state.clkLow + 4,
         input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pulledIf input.is_real
       ⟨input.state.clk_high,
@@ -45,7 +45,7 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
         input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
       ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+        input.state.clkLow + 3,
         input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -68,14 +68,15 @@ theorem opBPull_mem_exposedMemoryInteractions
       exposedMemoryInteractions input offset := by
   simp [exposedMemoryInteractions]
 
+/-- These three columns supply the successor PC of the State interaction. -/
+@[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
+  #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩, var ⟨offset + 13⟩]
+
 /-- State, Memory, and Program interactions exposed by the exact Branch row.
 `next_pc` occupies local cells `offset + 11 .. offset + 13`. -/
 @[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state,
-      #v[var ⟨offset + 11⟩, var ⟨offset + 12⟩, var ⟨offset + 13⟩],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState ⟨input.state, exposedNextPc offset, 8, input.is_real⟩ ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel
     [ programChannel.pulledIf input.is_real

@@ -201,7 +201,7 @@ the decision from those cells and feeds it to the existing next-PC witness IR. -
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, opcode⟩
+     input.state.clkLow, input.state.pc, opcode⟩
   byteChannel.pullIf input.is_real
     (⟨6, (next_pc[0] * (4 : ZMod p)⁻¹), Expression.const ((14 : ℕ) : ZMod p), 0⟩ :
       ByteRow (Expression (ZMod p)))

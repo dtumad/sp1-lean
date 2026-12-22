@@ -95,18 +95,13 @@ theorem eval_addressInput {F : Type} [FiniteField F]
   all_goals simp
   rw [← ProvableStruct.Clean.eval_eq_eval, eval_inputs]
 
-/-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
 /-- Compose the four column blocks as Clean sub-circuits and assemble the extracted `Columns`.
 `CPUState` advances pc by 4 / clk by 8; `AddressOperation` computes `rs1 + imm` (offset bits `0` — SD is
 8-byte aligned); `MemoryAccess` is a write (`new_value = adapter.op_a_memory.prev_value`, the rs2 word) at
 the 48-bit address; `ITypeReaderImmutable` reads op_a (rs2) / op_b (rs1) (opcode `39 = SD`). The `is_real`
 binary gate is imposed directly. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
   let address := AddressOperation.alignedValue
@@ -115,12 +110,12 @@ binary gate is imposed directly. -/
   -- via the GFC `CoeFun` (`let _ ←` discards the `unit` output). Their `Spec`s (Contracts) are unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.adapter.op_a_memory.prev_value, input.is_real⟩
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, 39⟩
   assertZero (input.is_real * (input.is_real - 1))
   return ⟨input.state, input.adapter, addr_op, input.memory_access, input.is_real⟩
@@ -160,13 +155,13 @@ the `MemoryAccess` timestamp monotonicity (whose `new_value` is the rs2 word —
 @[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   AddressOperation.RowSpec (addressInput input) cols.address_operation ∧
   Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
+    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
       (AddressOperation.alignedValue (addressInput input) cols.address_operation)[0],
       (AddressOperation.alignedValue (addressInput input) cols.address_operation)[1],
       (AddressOperation.alignedValue (addressInput input) cols.address_operation)[2],
       input.adapter.op_a_memory.prev_value, input.is_real⟩ ∧
   Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
       input.state.pc, 39⟩ ∧
   (input.is_real = 0 ∨ input.is_real = 1)
 

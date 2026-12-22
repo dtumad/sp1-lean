@@ -2,6 +2,8 @@ module
 
 import SP1Clean.Soundness.TypedSelectors
 public import SP1Clean.Soundness.TypedMemory
+import ToClean.Gadgets.Equality
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Memory multiplicities are gated by the physical row selector
 
@@ -123,12 +125,12 @@ private theorem aluTypeReader_gateFacts_of_constraints
   simp only [Readers.ALUTypeReader.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, _, _, _, paddingConstraints, subGateConstraints, _⟩ := constraints
   have paddingEq :=
-    equality_of_singleton_constraintsHold env _ _ _ paddingConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ paddingConstraints
   have subGateEq :=
-    equality_of_singleton_constraintsHold env _ _ _ subGateConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ subGateConstraints
   simpa only [Expression.eval] using And.intro paddingEq subGateEq
 
 /-- The immutable ALU reader carries the same immediate-padding and source-gate equations. -/
@@ -142,12 +144,12 @@ private theorem aluTypeReaderImmutable_gateFacts_of_constraints
   simp only [Readers.ALUTypeReaderImmutable.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, _, _, _, paddingConstraints, subGateConstraints, _⟩ := constraints
   have paddingEq :=
-    equality_of_singleton_constraintsHold env _ _ _ paddingConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ paddingConstraints
   have subGateEq :=
-    equality_of_singleton_constraintsHold env _ _ _ subGateConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ subGateConstraints
   simpa only [Expression.eval] using And.intro paddingEq subGateEq
 
 omit [Fact (2 ^ 24 < p)] in
@@ -988,8 +990,8 @@ theorem DecodedInstructionRow.memoryInteractions_binary
   · rw [selector]
     exact decoded.selectorBinary_of_constraints data tables decodedMem constraints
 
-/-- Use the field instance consistently when filtering physical interaction counts. -/
-local instance memorySelectorDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- A constrained padding instruction row emits no active Memory message on either side. -/
 theorem DecodedInstructionRow.paddingMemoryMessages_eq_nil

@@ -50,22 +50,21 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
        input.is_auipc * input.state.pc[2], 0]
     input.adapter.op_b_imm)
   let addendV : Word (Expression (ZMod p)) := #v[addend[0], addend[1], addend[2], 0]
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   assertion AddOperation.circuit
     ⟨addendV, input.adapter.op_b_imm, { value := add_value }, input.is_real - input.adapter.op_a_0⟩
   -- `JTypeReader` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.JTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      input.is_auipc * 48 + (1 - input.is_auipc) * 49,
      add_value[0], add_value[1], add_value[2], add_value[3]⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddOperation`, so `isU64 add_value` (the LUI/AUIPC result / zeroing-gate range-check) discharges its
   -- requirement. The write access clock is the recombined low clock `+ 4` (matching the reader).
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, add_value, input.is_real⟩
   addend[0] - input.is_auipc * input.state.pc[0] === 0
   addend[1] - input.is_auipc * input.state.pc[1] === 0

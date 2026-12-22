@@ -68,16 +68,14 @@ theorem eval_clk1 {F : Type} [FiniteField F]
 
 /-- Current-state message emitted by the reader.  Shared by `main` and its exposed-channel interface. -/
 @[expose, circuit_norm] def currentMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
-  ⟨input.cols.clk_high, input.cols.clk_0_16 + input.cols.clk_16_24 * 65536,
-    input.cols.pc[0], input.cols.pc[1], input.cols.pc[2]⟩
+  stateMsgOf input.cols
 
 /-- Successor-state message emitted by the reader.  Shared by `main` and its exposed-channel interface. -/
 @[expose, circuit_norm] def nextMsg (input : Var Inputs (ZMod p)) : StateMsg (Expression (ZMod p)) :=
-  ⟨input.cols.clk_high, input.cols.clk_0_16 + input.cols.clk_16_24 * 65536 + input.clk_inc,
-    input.next_pc[0], input.next_pc[1], input.next_pc[2]⟩
+  nextStateMsgOf input.cols input.next_pc input.clk_inc
 
 /-- Typed State interactions emitted by `CPUState`, reusable by every composing chip. -/
-@[expose] def stateInteractions (input : Var Inputs (ZMod p)) :
+@[expose, circuit_norm] def stateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
   [stateChannel.pulledIf input.is_real (currentMsg input),
     stateChannel.pushedIf input.is_real (nextMsg input)]

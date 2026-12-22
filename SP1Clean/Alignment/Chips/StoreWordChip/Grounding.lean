@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Machine.Grounding.Contracts
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # StoreWord instruction grounding -/
 
@@ -355,7 +356,7 @@ theorem StoreWordChip.storeValue_isU64_of_constraints
       ((StoreWordChip.main input).operations offset).ConstraintsHold env := by
     exact rowConstraints
   have addressMem := storeWordAddress_mem input offset
-  have addressConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have addressConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((StoreWordChip.main input).operations offset) AddressOperation.circuit
     addressInput offset addressMem mainConstraints
   have offsetBoolRaw :=

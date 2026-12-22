@@ -85,9 +85,6 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
 /-- High byte of the register low limb: `(op_a_memory.prev_value[0] - register_low_byte)·256⁻¹`. -/
 @[expose, reducible] def regHigh (input : Inputs (ZMod p)) : ZMod p :=
   (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte) * (256 : ZMod p)⁻¹
@@ -106,8 +103,7 @@ theorem eval_inputs {F : Type} [FiniteField F]
   let regHigh := (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte)
     * Expression.const ((256 : ZMod p)⁻¹)
   let memHigh := (input.mem_limb - input.mem_limb_low_byte) * Expression.const ((256 : ZMod p)⁻¹)
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], is_real⟩
@@ -119,12 +115,12 @@ theorem eval_inputs {F : Type} [FiniteField F]
   -- via the GFC `CoeFun` (`let _ ←` discards the `unit` output). Their `Spec`s (Contracts) are unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.store_value, is_real⟩
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, is_real, is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 36⟩
+      input.state.clkLow, input.state.pc, 36⟩
   byteChannel.pullIf is_real
     (⟨3, 0, input.register_low_byte, regHigh⟩ : ByteRow (Expression (ZMod p)))
   byteChannel.pullIf is_real
@@ -199,7 +195,7 @@ the increment identity, the read-modify-write equations, and the `is_real` binar
       input.offset_bit[2], input.is_real⟩
     cols.address_operation ∧
   Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
+    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
       (AddressOperation.alignedValue
         ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
           input.offset_bit[2], input.is_real⟩
@@ -214,7 +210,7 @@ the increment identity, the read-modify-write equations, and the `is_real` binar
         cols.address_operation)[2],
       input.store_value, input.is_real⟩ ∧
   Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
       input.state.pc, 36⟩ ∧
   (input.is_real = 1 → input.register_low_byte.val < 256 ∧ (regHigh input).val < 256
       ∧ input.mem_limb_low_byte.val < 256 ∧ (memHigh input).val < 256) ∧

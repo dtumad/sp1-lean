@@ -119,8 +119,8 @@ section CleanTranslation
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- Match Clean's balance-ledger equality when rewriting filtered interaction lists. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The integer ledger of one raw channel recovers its field-valued balance for any queried
 message, including messages absent from the ledger. -/

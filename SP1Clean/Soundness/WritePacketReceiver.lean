@@ -44,7 +44,8 @@ private theorem call_interactions (input : Var Inputs (ZMod p)) (offset : ℕ) :
       Channel.pulledValue, Channel.pulledIfValue, mul_one]
     rfl
 
-attribute [local instance] Soundness.cleanBalanceDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Removing zero-weight padding yields precisely the typed active packet calls. -/
 theorem active_call_ledger (table : Table (ZMod p)) (installed : table.component = component) (checked : table.Constraints) :

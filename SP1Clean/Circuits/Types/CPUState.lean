@@ -26,6 +26,11 @@ structure CPUState (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas CPUState
 
+/-- Lower 24 bits of the SP1 clock, shared by the symbolic reader and the evaluated row. -/
+@[reducible, circuit_norm] def CPUState.clkLow {F : Type} [Add F] [Mul F] [OfNat F 65536]
+    (state : CPUState F) : F :=
+  state.clk_0_16 + state.clk_16_24 * 65536
+
 -- Temporary: field names mirror SP1's Rust column structs; rename them to lowerCamelCase
 -- together with their consumers (#16).
 attribute [nolint defsWithUnderscore]

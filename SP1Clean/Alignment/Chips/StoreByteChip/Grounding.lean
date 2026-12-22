@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Machine.Grounding.Contracts
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # StoreByte instruction grounding -/
 
@@ -933,7 +934,7 @@ theorem StoreByteChip.storeValue_isU64_of_constraints
   have mainGuarantees :
       ((StoreByteChip.main input).operations offset).ChannelGuarantees byteChannel.toRaw env := by
     exact rowGuarantees
-  have addressConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have addressConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((StoreByteChip.main input).operations offset) AddressOperation.circuit
     addressInput offset (storeByteAddress_mem input offset) mainConstraints
   have offsetBools :=

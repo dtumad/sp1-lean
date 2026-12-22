@@ -164,10 +164,10 @@ theorem active_stateLedger_eq (trace : SupportedCoreTraceWitness p)
   have instructions := fun d hd => signed (hbinary d hd)
   have bumps := fun row member => signed (Or.inr (trace.stateBumpRows_active row member))
   have halts := fun row member => signed (Or.inl (trace.haltTablePadding.2 row member))
-  rw [stateLedger_eq_channelLedger, ← typedEnsembleInteractionsWith_raw,
+  rw [stateLedger_eq_channelLedger, ← Air.Flat.typedEnsembleInteractionsWith_raw,
     typedEnsembleStateInteractions_eq, syscallInstrsTable_nil trace]
   simp only [List.map_append, List.map_flatMap, List.map_cons, List.map_nil,
-    TypedInteraction.pulledIfValue, TypedInteraction.pushedIfValue,
+    Air.Flat.TypedInteraction.pulledIfValue, Air.Flat.TypedInteraction.pushedIfValue,
     toAccess_pulledIfValue, toAccess_pushedIfValue, signedVal_neg hp, h1,
     List.flatMap_nil, List.append_nil, active_append]
   rw [active_flatMap_gatedPair _ _ _ _ instructions,

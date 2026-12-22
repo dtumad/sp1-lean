@@ -107,10 +107,10 @@ alignment (`(jump_target[0] - lsb) / 4 < 2^14`). The destination flag is exact: 
     { cols := input.state, next_pc := input.state.pc, clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+      input.state.clkLow + 3⟩ ∧
   (jumpTargetWord input)[3] = 0 ∧
   (input.is_real - input.adapter.op_a_0 = 1 → (linkTargetWord input)[3] = 0) ∧
   (input.is_real = 1 →
@@ -433,26 +433,22 @@ theorem completeness :
   · exact h_op0_pad
   · rcases h_bin with h | h <;> rw [h] <;> simp
 
+/-- JALR clears the low bit using the separately constrained parity witness. -/
+@[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
+  #v[var ⟨offset⟩ - var ⟨offset + 8⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩]
+
 /-- Exact State-channel pair emitted by the composed CPU-state reader.  JALR's
 successor PC is the witnessed jump target with its low bit cleared. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       var ⟨offset⟩ - var ⟨offset + 8⟩,
-       var ⟨offset + 1⟩, var ⟨offset + 2⟩⟩ ]
+  Readers.CPUState.stateInteractions ⟨input.state, exposedNextPc offset, 8, input.is_real⟩
 
 /-- Exact Byte-channel list emitted by the native JALR composition: CPU clock
 checks, both add-result limb checks, the destination/source register timestamp
 checks, and the cleared-target alignment check. -/
 @[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let linkGate := input.is_real - input.adapter.op_a_0
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -514,10 +510,10 @@ consumed by semantic grounding. -/
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 4 + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -549,8 +545,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- The JALR chip row as a `GeneralFormalCircuit`: register-indirect jump with LSB clearing, composing the
 two witnessed `AddOperation` gadgets and the I-type reader; output is the native `Columns` row. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate alignment byte-pull `Requirements` is discharged by
-  -- the inline `is_real` boolean gate in `main`; the residual buses are the readers'/add-ops'.
+  -- The boolean gate in main discharges the disabled alignment pull locally.
   { name := "sp1.native.jalr", main, elaborated,
     channelsWithRequirements := [stateChannel.toRaw, memoryChannel.toRaw],
     Assumptions := Assumptions, Spec := Spec,
@@ -561,10 +556,6 @@ two witnessed `AddOperation` gadgets and the I-type reader; output is the native
         Readers.RegisterWrite.circuit,
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto,
-    -- W11: expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair as chip-owned
-    -- interactions (the Clean `VmTables` re-base that motivated the shape was investigated and deferred
-    -- — roadmap W11). `next_pc` is the **witnessed** LSB-cleared jump target the chip feeds `CPUState`:
-    -- low limb `add_value[0] - lsb` (cells `offset+0` minus `offset+8`), high limbs `add_value[1..2]`.
     exposedChannels := fun input offset =>
       expose stateChannel (exposedStateInteractions input offset) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
@@ -596,10 +587,7 @@ two witnessed `AddOperation` gadgets and the I-type reader; output is the native
           Operations.interactionsWith_nil, List.nil_append]
         simp only [Operations.interactionsWith_subcircuit, FormalAssertion.toSubcircuit_interactions,
           Gadgets.Equality.main, circuit_norm, List.filter_nil, List.nil_append]
-        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false, List.append_nil]
-        simp [Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
-          Readers.CPUState.nextMsg]
-        exact ⟨rfl, rfl⟩
+        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false]
       · -- Memory branch: compositional — the I-type reader keeps its three Memory interactions and
         -- `RegisterWrite` its write push via the reader-local `_subcircuit` lemmas; every other
         -- child is nil.

@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.SP1Ensemble
-public import SP1Clean.Soundness.TypedInteractions
+public import ToClean.Air.TypedInteractions
 import SP1Clean.Soundness.TypedState
 public import SP1Clean.Semantics.Transition.Truth
 public import SP1Clean.FormalModel.Contracts.PublicValues

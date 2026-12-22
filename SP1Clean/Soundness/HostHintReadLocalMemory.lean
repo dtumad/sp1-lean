@@ -3,6 +3,7 @@ module
 public import SP1Clean.Soundness.HostHintQueueBoundary
 public import SP1Clean.Soundness.HostLocalCoreMemoryBounds
 public import SP1Clean.Soundness.HostRamTouches
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Full Memory balance of the installed hint handlers
 
@@ -31,7 +32,7 @@ private theorem word_access (last : Bool) (input : Var HintReadWordChip.Inputs (
   have retained : ⟨offset, HostRamAccessChip.circuit.toSubcircuit offset input.ram⟩ ∈
       ((HintReadWordChip.main last input).operations offset).subcircuits := by
     simp only [HintReadWordChip.main, circuit_norm, Operations.subcircuits]
-  have checked := constraintsHold_generalSubcircuit_of_mem env _ HostRamAccessChip.circuit
+  have checked := Operations.constraintsHold_generalSubcircuit_of_mem env _ HostRamAccessChip.circuit
     input.ram offset retained constraints
   have guarantees := (channelGuarantees_toSubcircuit_generalFormalCircuit byteChannel.toRaw env
     HostRamAccessChip.circuit offset input.ram).mp

@@ -1207,7 +1207,6 @@ public import SP1Clean.Soundness.SyscallRowSemantics
 public import SP1Clean.Soundness.KeccakDispatch
 public import SP1Clean.Soundness.SyscallWiring
 public import SP1Clean.Soundness.SystemMemoryRows
-public import SP1Clean.Soundness.SystemStateRows
 public import SP1Clean.Soundness.SystemDecode
 public import SP1Clean.Soundness.SystemTables
 public import SP1Clean.Soundness.SystemTimestamps
@@ -1215,7 +1214,6 @@ public import SP1Clean.Soundness.SystemTouches
 public import SP1Clean.Soundness.TimeExtraction
 public import SP1Clean.Soundness.TimedGrounding
 public import SP1Clean.Soundness.TouchChains
-public import SP1Clean.Soundness.TypedInteractions
 public import SP1Clean.Soundness.TypedMemory
 public import SP1Clean.Soundness.TypedMemoryBalance
 public import SP1Clean.Soundness.TypedMemorySelectors

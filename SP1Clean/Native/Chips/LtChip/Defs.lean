@@ -31,19 +31,18 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Build a less-than row from reader inputs and committed selectors, without flag hints. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let is_slt := input.isSlt; let is_sltu := input.isSltu
   let lt_cols ← witness (var := Var Circuits.Types.LtOperationSigned)
     (LtOperationSigned.populateFE input.op_b_val input.op_c_val is_slt input.is_real)
   assertion LtOperationSigned.circuit ⟨input.op_b_val, input.op_c_val, lt_cols, is_slt, input.is_real⟩
   let _ ← Readers.ALUTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+     input.state.clkLow, input.state.pc,
      is_slt * 9 + is_sltu * 10,
      lt_cols.result.u16_compare_operation.bit, 0, 0, 0⟩
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, #v[lt_cols.result.u16_compare_operation.bit, 0, 0, 0], input.is_real⟩
   assertZero (input.is_real * (input.is_real - 1))
   is_slt * (is_slt - 1) === 0

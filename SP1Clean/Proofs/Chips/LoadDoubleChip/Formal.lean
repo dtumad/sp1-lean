@@ -96,12 +96,12 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     (input.is_real = 0 ∨ input.is_real = 1) ∧
     input.adapter.op_a_0 = 0 ∧
     Readers.CPUState.Spec
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩ ∧
+      (Readers.CPUState.sequential input.state input.is_real) ∧
     Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, clkLow input.state, 0, 0, 0,
+      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
         input.memory_access.prev_value, input.is_real⟩ ∧
     Readers.ITypeReader.Spec
-      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
         input.state.pc, 35,
         input.memory_access.prev_value[0], input.memory_access.prev_value[1],
         input.memory_access.prev_value[2], input.memory_access.prev_value[3]⟩
@@ -162,7 +162,7 @@ makes Clean's exposure interface the single structural source consumed by semant
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 1,
+      ⟨input.state.clk_high, input.state.clkLow + 1,
        var { index := offset } - (4 : Expression (ZMod p)) * 0 -
          (2 : Expression (ZMod p)) * 0 - 0,
        var { index := offset + 1 }, var { index := offset + 2 },
@@ -174,10 +174,10 @@ makes Clean's exposure interface the single structural source consumed by semant
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, input.memory_access.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -231,12 +231,7 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
     soundness := soundness, completeness := completeness,
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf input.is_real
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReader`, gate
       -- `is_trusted = is_real`, opcode `LD = 35`), consumed by `Soundness/TypedProgram.lean`.

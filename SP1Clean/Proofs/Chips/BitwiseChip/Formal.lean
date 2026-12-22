@@ -55,12 +55,12 @@ CPU clock bounds and prior-access timestamps. No external selector hint is neede
     { cols := input.state, next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
       clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+    ⟨input.adapter.op_a_memory, input.is_real, input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+    ⟨input.adapter.op_b_memory, input.is_real, input.state.clkLow + 3⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
+      input.state.clkLow + 2⟩ ∧
   (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
     input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
   -- G1: the three pulled prior records' 24-bit access clocks (`Channels.MemoryMsg.ClkBound`, the clock
@@ -330,14 +330,7 @@ theorem completeness :
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ]
+  Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)
 
 /-- Byte operation selected by the input flags: AND = 0, OR = 1, XOR = 2. -/
 @[expose] def exposedByteOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
@@ -390,7 +383,7 @@ interleaved with the four derived high bytes. -/
 bitwise rows, and the ALU reader's six register-timestamp checks. -/
 @[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let opCGate := input.is_real - input.adapter.imm_c
   let opcode := exposedByteOpcode input
   let b := exposedBBytes input offset
@@ -451,16 +444,16 @@ single structural source consumed by semantic grounding. -/
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0,
        #v[var { index := offset + 8 } + var { index := offset + 9 } * 256,
           var { index := offset + 10 } + var { index := offset + 11 } * 256,
@@ -556,9 +549,6 @@ the native `Columns` row. -/
     soundness := soundness, completeness := completeness,
     channelsWithRequirements :=
       [stateChannel.toRaw, memoryChannel.toRaw],
-    -- W11 (A2): expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair (pc+4, clk+8)
-    -- as chip-owned interactions (the Clean `VmTables` re-base that motivated the shape was investigated
-    -- and deferred — roadmap W11); descends to the composed `CPUState` subcircuit's lone pull+push.
     exposedChannels := fun input offset =>
       expose stateChannel (exposedStateInteractions input) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++

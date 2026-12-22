@@ -4,6 +4,7 @@ public import SP1Clean.Alignment.Chips.DivRemChip.Bridge
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Soundness.TypedMemory
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # DivRem — circuit-grounding contracts
 
@@ -64,7 +65,7 @@ private theorem DivRemChip.coreShallow (input : Var DivRemChip.Inputs (ZMod p)) 
     ConstraintsHold.Shallow env
       ((DivRemCore.main (DivRemChip.populatedRowAt input offset)).operations (offset + 210)) := by
   let cols := DivRemChip.populatedRowAt input offset
-  have coreFlat := constraintsHoldFlat_subcircuit_of_mem env
+  have coreFlat := Operations.constraintsHoldFlat_subcircuit_of_mem env
     ((DivRemChip.main input).operations offset)
     (DivRemCore.circuit.toSubcircuit (offset + 210) cols)
     (DivRemChip.divRemCore_mem input offset) rowConstraints

@@ -41,8 +41,7 @@ operation's witness IR (`valueIR`/`msbIR`, whose value-level anchors are `addwVa
 **sign-extended** W result `[value[0], value[1], msb·65535, msb·65535]`; the Program-bus opcode is
 `19`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let value ← witnessVectorIR 2 (AddwOperation.valueIR input.op_b_val input.op_c_val)
   let msb ← witnessVectorIR 1 (AddwOperation.msbIR input.op_b_val input.op_c_val)
   assertion AddwOperation.circuit ⟨input.op_b_val, input.op_c_val, ⟨value, ⟨msb[0]⟩⟩, input.is_real⟩
@@ -50,14 +49,14 @@ operation's witness IR (`valueIR`/`msbIR`, whose value-level anchors are `addwVa
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ALUTypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-     input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, 19,
+     input.state.clkLow, input.state.pc, 19,
      value[0], value[1], msb[0] * 65535, msb[0] * 65535⟩
   -- Option B: the op_a (`rd`) write Memory **push** is composed here (factored OUT of the reader), *after*
   -- `AddwOperation`, so `isU64 (resultWord)` (the sign-extended W result, range-checked by the operation)
   -- discharges its requirement. The written value is the sign-extended W word
   -- `#v[value[0], value[1], msb·65535, msb·65535]`; the write access clock is the recombined low clock `+ 4`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, #v[value[0], value[1], msb[0] * 65535, msb[0] * 65535], input.is_real⟩
   -- Rust routes ADDW rows only when the decoded destination is not x0.  Keep the extracted AIR's
   -- chip-owned `op_a_0 = 0` assertion in the native verifier as well.

@@ -163,9 +163,9 @@ theorem bumpTables_registerMemory (regs : List MemoryBumpEvent) (states : List S
     (mh : WitnessGeneration.demandHeight regs.length ≤ UInt64.size)
     (sh : WitnessGeneration.demandHeight states.length ≤ UInt64.size) (valid : ∀ e ∈ regs, e.WellFormed) :
     let t := (bumpTables regs states data mh sh).1
-    let ledger := Soundness.typedTableInteractionsWith t Channels.memoryChannel
-    Soundness.consumedMessages ledger = regs.map (fun e => (MemoryHistoryAccess.ofMemoryBump e).pulledEntry.toMemoryMsg) ∧
-      Soundness.producedMessages ledger = regs.map (fun e => (MemoryHistoryAccess.ofMemoryBump e).pushedEntry.toMemoryMsg) := by
+    let ledger := typedTableInteractionsWith t Channels.memoryChannel
+    consumedMessages ledger = regs.map (fun e => (MemoryHistoryAccess.ofMemoryBump e).pulledEntry.toMemoryMsg) ∧
+      producedMessages ledger = regs.map (fun e => (MemoryHistoryAccess.ofMemoryBump e).pushedEntry.toMemoryMsg) := by
   intro t ledger
   have sides := Soundness.memoryBumpRows_projection t t.data rfl (bumpTables_registerValid _ _ _ _ _ valid).1
   have decoded : Soundness.activeSystemRows t (Soundness.memoryBumpRow t.data) (·.is_real) = regs.map memoryBumpCols := by

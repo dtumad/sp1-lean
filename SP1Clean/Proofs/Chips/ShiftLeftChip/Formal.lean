@@ -57,13 +57,13 @@ consistency, CPU clock bounds and register-access timestamps. Hints are unused. 
       clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+      input.state.clkLow + 3⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
+      input.state.clkLow + 2⟩ ∧
   (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
     input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
   -- G1: completeness of the reader's Memory pulls must exhibit the channel guarantee for each
@@ -332,9 +332,7 @@ composed `ALUTypeReader`, gate = the reader's literal derived selector sum, opco
 flag encoding). -/
 @[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real) ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel
     [ programChannel.pulledIf (exposedGate input)
@@ -430,16 +428,11 @@ output is the native `Columns` row struct. Soundness is proved (assembled from t
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the nine `gate`-gated byte pulls'
-    -- off-gate `Requirements` are discharged locally via the shallow `(is_sll + is_sllw)` boolean gate
-    -- (`off_gate_vacuous`), so this circuit needs no Byte-channel requirement; the assembled
-    -- provider ledger handles the active multiplicities globally.
+    -- The shallow selector sum discharges the nine disabled byte pulls. Active multiplicities still
+    -- need the assembled provider ledger.
     channelsWithRequirements := [memoryChannel.toRaw],
     requirementsChannelsLawful := fun input_var i₀ =>
       requirementsChannelsLawful_main input_var i₀,
-    -- W11 (A2): the State pair + Memory closed form + Program fetch, via `stateExposure` above;
-    -- lawfulness is the standalone `main_exposedChannelsLawful` (which also backs
-    -- `interactionsWith_memory_eq` below directly).
     exposedChannels := stateExposure,
     exposedChannels_eq := by exact main_exposedChannelsLawful }
 

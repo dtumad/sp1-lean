@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Soundness.TypedMemorySelectors
 public import SP1Clean.Soundness.SP1Ensemble
-public import SP1Clean.Soundness.TypedInteractions
+public import ToClean.Air.TypedInteractions
 import SP1Clean.Soundness.TypedState
 import SP1Clean.Semantics.Transition.Truth
 public import SP1Clean.FormalModel.Contracts.PublicValues
@@ -35,36 +35,6 @@ open Air.Flat Circuit
 open SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
-
-/-- Use the field instance consistently when filtering physical interaction counts. -/
-local instance memoryBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
-
-/-! ## Generic distribution of produced/consumed messages over `flatMap` -/
-
-section Distribution
-
-variable {Message : TypeMap} [ProvableType Message] {channel : Channel (ZMod p) Message}
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Active produced messages distribute over a `flatMap`: the produced messages of a concatenated
-family are the concatenation of each block's produced messages. -/
-theorem producedMessages_flatMap {α : Type*} (l : List α)
-    (f : α → List (TypedInteraction channel)) :
-    producedMessages (l.flatMap f) = l.flatMap fun x => producedMessages (f x) := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => rw [List.flatMap_cons, producedMessages_append, ih, List.flatMap_cons]
-
-omit [Fact (2 ^ 24 < p)] in
-/-- Active consumed messages distribute over a `flatMap`. -/
-theorem consumedMessages_flatMap {α : Type*} (l : List α)
-    (f : α → List (TypedInteraction channel)) :
-    consumedMessages (l.flatMap f) = l.flatMap fun x => consumedMessages (f x) := by
-  induction l with
-  | nil => rfl
-  | cons x l ih => rw [List.flatMap_cons, consumedMessages_append, ih, List.flatMap_cons]
-
-end Distribution
 
 /-! ## The boundary verifier contributes nothing to the Memory channel -/
 

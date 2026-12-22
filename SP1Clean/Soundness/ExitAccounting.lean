@@ -216,9 +216,8 @@ theorem witness_exitMessages_eq
   classical
   have channelBalanced := typedInteractions_balanced witness balanced exitChannel
     (by simp [sp1Ensemble_channels])
-  have messagePerm := producedMessages_perm_consumedMessages
-    (typedEnsembleInteractionsWith witness exitChannel) channelBalanced
-    (witness_exitInteractions_binary witness constraints)
+  have messagePerm := (TypedInteraction.balanced_iff _
+    (witness_exitInteractions_binary witness constraints)).mp channelBalanced
   rw [witness_exitProduced_eq witness constraints,
     witness_exitConsumed_eq witness] at messagePerm
   exact List.perm_singleton.mp messagePerm

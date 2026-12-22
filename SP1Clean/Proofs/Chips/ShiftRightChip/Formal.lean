@@ -56,7 +56,7 @@ three register-access timestamp `Spec`s (op_c gated `is_real - imm_c`). -/
   let f := #v[input.isSrl, input.isSra, input.isSrlw, input.isSraw]
   Word.isU64 input.adapter.op_b_memory.prev_value ∧
   Word.isU64 input.adapter.op_c_memory.prev_value ∧
-  -- (W11 memory flip) the op_a read-prior `isU64`, surfaced by the now-pure-read `ALUTypeReader` `Spec`.
+  -- The ALUTypeReader contract bounds the prior value of operand A.
   (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
   (input.is_real = 0 ∨ input.is_real = 1) ∧
   (f[0] = 0 ∨ f[0] = 1) ∧ (f[1] = 0 ∨ f[1] = 1) ∧
@@ -74,13 +74,13 @@ three register-access timestamp `Spec`s (op_c gated `is_real - imm_c`). -/
       clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3⟩ ∧
+      input.state.clkLow + 3⟩ ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2⟩ ∧
+      input.state.clkLow + 2⟩ ∧
   (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
     input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
   -- G1: completeness of the reader's Memory pulls must exhibit the channel guarantee for each
@@ -372,8 +372,8 @@ theorem completeness :
       hrac_a, hrac_b, hrac_c, hdec,
       fun hr => ⟨ha_prev hr, hbU, (hprev_ab hr).1, (hprev_ab hr).2⟩,
       fun hc => ⟨hcU, hprev_c hc⟩⟩⟩,
-    -- (W11 Option B) the op_a write `RegisterWrite` block: gate `sum` binary + the witnessed result `a`
-    -- (`populateA`) is `U64` (`populateA_val_lt`, unconditional under the prover assumptions).
+    -- RegisterWrite needs a binary selector sum and a 64-bit result. The prover assumptions give the
+    -- latter through populateA_val_lt.
     ⟨⟨hsum01, fun _ => ?_, by simpa only [hsum] using h_clk.at_four⟩, trivial⟩,
     by rcases hbin with h | h <;> rw [h] <;> simp,
     by
@@ -466,17 +466,14 @@ the Memory-channel closed form above, plus the Program-bus instruction fetch (de
 composed `ALUTypeReader`, gate `is_trusted = is_real`, opcode = the committed flag encoding). -/
 @[expose] def stateExposure (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ExposedChannel (ZMod p)) :=
-  Readers.CPUState.exposedState
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      8, input.is_real⟩ ++
+  Readers.CPUState.exposedState (Readers.CPUState.sequential input.state input.is_real) ++
   expose memoryChannel (exposedMemoryInteractions input offset) ++
   expose programChannel (exposedProgramInteractions input)
 
 private theorem main_stateInteractions_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
       (Readers.CPUState.stateInteractions
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   exact interactionsWith_main_state_eq input offset
 
 /-- The ALU-type reader's five Memory interactions and `RegisterWrite`'s write push are the only
@@ -589,16 +586,11 @@ so the bundle clears ≤40000 against the plain default. -/
     Assumptions := Assumptions, Spec := Spec,
     ProverAssumptions := ProverAssumptions, ProverSpec := fun _ _ _ => True,
     soundness := soundness, completeness := completeness,
-    -- `byteChannel` dropped from `channelsWithRequirements` (W11): the nine `gate`-gated byte pulls'
-    -- off-gate `Requirements` are discharged locally via the shallow `sum` boolean gate
-    -- (`off_gate_vacuous`), so this circuit needs no Byte-channel requirement; the assembled
-    -- provider ledger handles the active multiplicities globally.
+    -- The shallow selector sum discharges the nine disabled byte pulls. Active multiplicities still
+    -- need the assembled provider ledger.
     channelsWithRequirements := [memoryChannel.toRaw],
     requirementsChannelsLawful := fun input_var i₀ =>
       requirementsChannelsLawful_main input_var i₀,
-    -- W11 (A2): the State pair + Memory closed form + Program fetch, via `stateExposure` above;
-    -- lawfulness is the standalone `main_exposedChannelsLawful` (which also backs
-    -- `interactionsWith_memory_eq` below directly).
     exposedChannels := stateExposure,
     exposedChannels_eq := by exact main_exposedChannelsLawful }
 

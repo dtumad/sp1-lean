@@ -24,7 +24,7 @@ open Clean hiding Table
 
 namespace SP1Clean.Soundness
 
-open Air.Flat (Table)
+open Air.Flat
 open SP1Clean.Channels (programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

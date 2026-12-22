@@ -176,7 +176,7 @@ instance witnessPrefixExplicit (input : Var Inputs (ZMod p)) :
 @[expose, circuit_norm] def postWitnessReaderInput (input : Var Inputs (ZMod p))
     (witnesses : WitnessVars (ZMod p)) : Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-    input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+    input.state.clkLow, input.state.pc,
     input.isSrl * (7 : Expression (ZMod p)) +
       input.isSra * (8 : Expression (ZMod p)) +
       input.isSrlw * (22 : Expression (ZMod p)) +
@@ -212,11 +212,9 @@ folded while structural consumers select the early reader boundary. -/
   -- "All interactions are done with multiplicity `is_real`", their sum): the result `a` is range-checked only
   -- when a variant fires (`sum = 1`), so the write's `isU64 a` requirement is sound exactly on those rows.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, a, is_srl + is_sra + is_srlw + is_sraw⟩
-  -- `is_real` boolean gate emitted **inline** (`assertZero`, not `=== 0`) so the `enabled = is_real`
-  -- selector is visible to `ConstraintsHold.Shallow` as a chip-owned constraint (the `VmTables`
-  -- re-base that motivated this was investigated and deferred — roadmap W11).
+  -- Inline assertZero keeps the boolean selector visible to ConstraintsHold.Shallow.
   assertZero (input.is_real * (input.is_real - 1))
   -- The chip-local assertions retain the exact Rust order.  The four flag booleans and combined
   -- boolean gate stay at parent level: the latter must be visible to `ConstraintsHold.Shallow` to
@@ -264,8 +262,7 @@ gadgets (`b_msb` on `op_b` limb 3 gated `is_sra` and limb 1 gated `is_sraw`; `sr
 assertions and nine byte-range pulls, and assemble the native
 `Columns` struct. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let witnesses ← witnessPrefix input
   postWitness input witnesses
 
@@ -286,7 +283,7 @@ structural chip interface used by grounding proofs; it does not duplicate the re
 @[expose] def aluReaderInput (input : Var Inputs (ZMod p)) (offset : ℕ) :
     Var Readers.ALUTypeReader.Inputs (ZMod p) :=
   ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-    input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc,
+    input.state.clkLow, input.state.pc,
     input.isSrl * 7 + input.isSra * 8 +
       input.isSrlw * 22 + input.isSraw * 23,
     var ⟨offset⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩, var ⟨offset + 3⟩⟩
@@ -366,8 +363,7 @@ private theorem postWitness_constraints_decompose
 
 private theorem cpuCircuitLocalLength_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     (Readers.CPUState.circuit
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-        8, input.is_real⟩).localLength offset = 0 := by
+      (Readers.CPUState.sequential input.state input.is_real)).localLength offset = 0 := by
   simp only [circuit_norm]
 
 /-- Channel projections of the whole chip can discard the witness-only prefix before inspecting
@@ -377,8 +373,7 @@ theorem interactionsWith_main_decompose (input : Var Inputs (ZMod p)) (offset : 
     (channel : RawChannel (ZMod p)) :
     ((main input).operations offset).interactionsWith channel =
       ((Readers.CPUState.circuit
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).operations offset).interactionsWith channel ++
+        (Readers.CPUState.sequential input.state input.is_real)).operations offset).interactionsWith channel ++
       ((postWitness input ((witnessPrefix input).output offset)).operations
         (offset + 33)).interactionsWith channel := by
   unfold main
@@ -429,8 +424,7 @@ post-witness body has no State interaction. -/
 theorem interactionsWith_main_state_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
       (Readers.CPUState.stateInteractions
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).map ChannelInteraction.toRaw := by
+        (Readers.CPUState.sequential input.state input.is_real)).map ChannelInteraction.toRaw := by
   rw [interactionsWith_main_decompose, postWitness_stateInteractions_eq]
   simp only [Circuit.operations, subcircuitWithAssertion,
     Readers.CPUState.interactionsWith_state_subcircuit,
@@ -439,26 +433,14 @@ theorem interactionsWith_main_state_eq (input : Var Inputs (ZMod p)) (offset : �
 /-- ShiftRight's State pair written directly over the chip inputs. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-        input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-        input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-        input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ]
+  Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)
 
 /-- Direct-input form of ShiftRight's exact State projection. -/
 theorem interactionsWith_main_state_exposed_eq
     (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).interactionsWith stateChannel.toRaw =
-      (exposedStateInteractions input).map ChannelInteraction.toRaw := by
-  rw [interactionsWith_main_state_eq]
-  simp only [Readers.CPUState.stateInteractions,
-    Readers.CPUState.currentMsg, Readers.CPUState.nextMsg,
-    exposedStateInteractions, List.map_cons, List.map_nil,
-    Vector.getElem_mk, List.getElem_toArray,
-    List.getElem_cons_zero, List.getElem_cons_succ]
+      (exposedStateInteractions input).map ChannelInteraction.toRaw :=
+  interactionsWith_main_state_eq input offset
 
 /-- The Program-fetch opcode selected by the committed inputs. -/
 @[expose] def exposedOpcode (input : Var Inputs (ZMod p)) : Expression (ZMod p) :=
@@ -483,7 +465,7 @@ theorem interactionsWith_main_state_exposed_eq
   let isSraw : Expression (ZMod p) := input.isSraw
   let gate : Expression (ZMod p) := input.is_real
   let clkLow : Expression (ZMod p) :=
-    input.state.clk_0_16 + input.state.clk_16_24 * 65536
+    input.state.clkLow
   let bitShift : Expression (ZMod p) :=
     cBits[0] * (1 : Expression (ZMod p)) +
       cBits[1] * (2 : Expression (ZMod p)) +
@@ -641,7 +623,8 @@ theorem interactionsWith_main_byte_eq
   rw [interactionsWith_main_decompose,
     Readers.CPUState.interactionsWith_byte,
     postWitness_byteInteractions_eq]
-  simp only [Readers.CPUState.byteInteractions, U16MSBOperation.byteInteractions,
+  simp only [Readers.CPUState.sequential, Readers.CPUState.byteInteractions,
+    U16MSBOperation.byteInteractions,
     Readers.ALUTypeReader.byteInteractions, Readers.RegisterAccessCols.byteInteractions,
     shiftRangeByteInteractionsRaw,
     exposedByteInteractions, postWitnessReaderInput, witnessPrefix,
@@ -661,16 +644,16 @@ theorem interactionsWith_main_byte_eq
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
     memoryChannel.pulledIf (input.is_real - input.adapter.imm_c)
       ⟨input.state.clk_high, input.adapter.op_c_memory.access_timestamp.prev_low,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf (input.is_real - input.adapter.imm_c)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 2,
+      ⟨input.state.clk_high, input.state.clkLow + 2,
        input.adapter.op_c[0], 0, 0, input.adapter.op_c_memory.prev_value⟩,
     memoryChannel.pushedIf (input.is_real)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + i }⟩ ]
 
 private theorem postWitness_memoryInteractions_eq (input : Var Inputs (ZMod p)) (offset : ℕ) :
@@ -709,12 +692,10 @@ theorem interactionsWith_main_memory_eq (input : Var Inputs (ZMod p)) (offset : 
   rw [interactionsWith_main_decompose, postWitness_memoryInteractions_eq]
   have cpuNil :
       ((Readers.CPUState.circuit
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).operations offset).interactionsWith memoryChannel.toRaw = [] := by
+        (Readers.CPUState.sequential input.state input.is_real)).operations offset).interactionsWith memoryChannel.toRaw = [] := by
     change Operations.interactionsWith memoryChannel.toRaw
       [.subcircuit ((Readers.CPUState.circuit (p := p)).toSubcircuit offset
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩)] = []
+        (Readers.CPUState.sequential input.state input.is_real))] = []
     exact InteractionRecovery.interactionsWith_generalSubcircuit_eq_nil
       Readers.CPUState.circuit memoryChannel.toRaw _ []
       (by
@@ -769,12 +750,10 @@ theorem interactionsWith_main_program_eq (input : Var Inputs (ZMod p)) (offset :
   rw [interactionsWith_main_decompose, postWitness_programInteractions_eq]
   have cpuNil :
       ((Readers.CPUState.circuit
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).operations offset).interactionsWith programChannel.toRaw = [] := by
+        (Readers.CPUState.sequential input.state input.is_real)).operations offset).interactionsWith programChannel.toRaw = [] := by
     change Operations.interactionsWith programChannel.toRaw
       [.subcircuit ((Readers.CPUState.circuit (p := p)).toSubcircuit offset
-        ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩)] = []
+        (Readers.CPUState.sequential input.state input.is_real))] = []
     exact InteractionRecovery.interactionsWith_generalSubcircuit_eq_nil
       Readers.CPUState.circuit programChannel.toRaw _ []
       (by
@@ -877,9 +856,7 @@ private theorem constraints_main_bind_decompose
     (input : Var Inputs (ZMod p)) (offset : ℕ) :
     ((main input).operations offset).constraints =
       ((Readers.CPUState.circuit
-        ⟨input.state,
-          #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-          8, input.is_real⟩).operations offset).constraints ++
+        (Readers.CPUState.sequential input.state input.is_real)).operations offset).constraints ++
       ((postWitness input ((witnessPrefix input).output offset)).operations
         (offset + 33)).constraints := by
   unfold main
@@ -906,9 +883,7 @@ theorem constraints_decompose
       (List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((Readers.CPUState.main
-              ⟨input.state,
-                #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-                8, input.is_real⟩).operations offset).constraints) ∧
+              (Readers.CPUState.sequential input.state input.is_real)).operations offset).constraints) ∧
        List.Forall (· = 0)
           (List.map (Expression.eval env)
             ((U16MSBOperation.main

@@ -28,8 +28,8 @@ private theorem cpu_high (clock pc : ℕ) (fits : clock < 2 ^ 48) :
 
 private theorem cpu_low (clock pc : ℕ) :
     let s := cpuStateCols (p := SP1Prime) clock pc
-    (s.clk_0_16 + s.clk_16_24 * 65536).val < 2 ^ 24 := by
-  dsimp only
+    s.clkLow.val < 2 ^ 24 := by
+  dsimp only [Circuits.Types.CPUState.clkLow]
   rw [clkLow_eq]
   exact small_cast (Nat.mod_lt _ (by decide))
 
@@ -68,15 +68,17 @@ local macro "exposeClocks " chip:ident : tactic => do
   let native := Lean.mkIdent `native
   `(tactic| (
     let sym := varFromOffset (F := SP1Field) $ty 0
-    let layout : AccessSupply.Layout SP1Prime $ty := ⟨$exposure, fun v => cpuStatePullMessage v.state⟩
+    let layout : AccessSupply.Layout SP1Prime $ty := ⟨$exposure, fun v => Readers.CPUState.stateMsgOf v.state⟩
     change ∀ pair ∈ (layout.pulls sym (size $ty)).map (fun i =>
-      ($env i.mult, AccessSupply.readback (eval $env (cpuStatePullMessage sym.state)) (eval $env i.msg))), Counted.Bounded pair.2
+      ($env i.mult, AccessSupply.readback
+        (eval $env (Readers.CPUState.stateMsgOf sym.state)) (eval $env i.msg))), Counted.Bounded pair.2
     first
     | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_, _, _] → Counted.Bounded pair.2
     | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_, _] → Counted.Bounded pair.2
     | change ∀ pair : SP1Field × Readback SP1Field, pair ∈ [_] → Counted.Bounded pair.2
     simp only [List.forall_mem_cons, List.not_mem_nil, false_implies, implies_true, and_true]
-    simp only [Counted.Bounded, AccessSupply.readback, AccessSupply.atClock, cpuStatePullMessage, Channel.pulledIf, circuit_norm]
+    simp only [Counted.Bounded, AccessSupply.readback, AccessSupply.atClock,
+      Readers.CPUState.stateMsgOf, Channel.pulledIf, circuit_norm]
     have full : ProvableStruct.Clean.eval $env (varFromOffset (F := SP1Field) $ty 0) = $native :=
       (ProvableStruct.Clean.eval_eq_eval ..).symm.trans ((eval_varFromOffset_valueFromOffset $ty 0 $env).trans $decoded)
     simp only [sym, full]

@@ -62,7 +62,7 @@ op_a register-access timestamp bounds, a 48-bit jump target and an enabled 48-bi
     { cols := input.state, next_pc := input.state.pc, clk_inc := 8, is_real := input.is_real } ∧
   Readers.RegisterAccessCols.Spec
     ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4⟩ ∧
+      input.state.clkLow + 4⟩ ∧
   (jumpTargetWord input)[3] = 0 ∧
   (input.is_real - input.adapter.op_a_0 = 1 → (linkTargetWord input)[3] = 0) ∧
   (input.is_real = 1 → ((jumpTargetWord input)[0] * (4 : ZMod p)⁻¹).val < 2 ^ 14) ∧
@@ -266,26 +266,23 @@ theorem completeness :
   · exact h_op0_pad
   · rcases h_bin with h | h <;> rw [h] <;> simp
 
+/-- These three columns supply the successor PC of the State interaction. -/
+@[expose, circuit_norm] def exposedNextPc (offset : ℕ) : Vector (Expression (ZMod p)) 3 :=
+  #v[var ⟨offset⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩]
+
 /-- Exact State-channel pair emitted by the composed CPU-state reader.  Unlike
 the straight-line chips, JAL's successor PC is the witnessed jump target in
 the first three local cells. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       var ⟨offset⟩, var ⟨offset + 1⟩, var ⟨offset + 2⟩⟩ ]
+  Readers.CPUState.stateInteractions ⟨input.state, exposedNextPc offset, 8, input.is_real⟩
 
 /-- Exact JAL Byte-channel list: CPU clock checks, jump-add limbs, link-add limbs,
 register timestamp checks, then jump alignment. Rust comparisons account for the different
 ordering of released rows while retaining the complete multiset. -/
 @[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let linkGate := input.is_real - input.adapter.op_a_0
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -333,7 +330,7 @@ consumed by semantic grounding. -/
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 4 + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -356,8 +353,7 @@ theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 /-- The JAL chip row as a `GeneralFormalCircuit`: the data-dependent jump/link semantics, composing the
 two witnessed `AddOperation` gadgets and the J-type reader; output is the native `Columns` row. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs Columns :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate alignment byte-pull `Requirements` is discharged by
-  -- the inline `is_real` boolean gate in `main`; the residual buses are the readers'/add-ops'.
+  -- The boolean gate in main discharges the disabled alignment pull locally.
   { name := "sp1.native.jal", main, elaborated,
     channelsWithRequirements := [stateChannel.toRaw, memoryChannel.toRaw],
     Assumptions := Assumptions, Spec := Spec,
@@ -368,10 +364,6 @@ two witnessed `AddOperation` gadgets and the J-type reader; output is the native
         Readers.RegisterWrite.circuit,
         ← IsBool.iff_mul_sub_one, IsBool]
       tauto,
-    -- W11: expose the State-bus `[pulledIf is_real cur, pushedIf is_real next]` pair as chip-owned
-    -- interactions (the Clean `VmTables` re-base that motivated the shape was investigated and deferred
-    -- — roadmap W11). Unlike straight-line ALU chips, `next_pc` is the **witnessed** jump target
-    -- `add_value[0..2]` (cells `offset+0..2`) the chip feeds the composed `CPUState`.
     exposedChannels := fun input offset =>
       expose stateChannel (exposedStateInteractions input offset) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
@@ -403,10 +395,7 @@ two witnessed `AddOperation` gadgets and the J-type reader; output is the native
           Operations.interactionsWith_nil, List.nil_append]
         simp only [Operations.interactionsWith_subcircuit, FormalAssertion.toSubcircuit_interactions,
           Gadgets.Equality.main, circuit_norm, List.filter_nil, List.nil_append]
-        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false, List.append_nil]
-        simp [Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
-          Readers.CPUState.nextMsg]
-        exact ⟨rfl, rfl⟩
+        simp only [Channels.byteChannel_eq_stateChannel_false, ite_false]
       · -- Memory branch: compositional — the J-type reader keeps its op_a pull and `RegisterWrite`
         -- its write push via the reader-local `_subcircuit` lemmas; every other child is nil.
         simp only [main, Circuit.operations, Circuit.bind_def, Circuit.pure_def,

@@ -76,7 +76,8 @@ theorem ordinary_origin (witness : EnsembleWitness (base image source target fin
   obtain ⟨cells, physical, rfl⟩ := List.mem_map.mp mapped
   exact ⟨id, rfl, physical⟩
 
-attribute [local instance] Soundness.cleanBalanceDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 private theorem raw_pull {xs : List (TypedInteraction (memoryChannel (p := SP1Prime)))} {prior : MemoryMsg SP1Field}
     (pulled : prior ∈ consumedMessages xs) :

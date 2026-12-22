@@ -75,18 +75,13 @@ theorem eval_inputs {F : Type} [FiniteField F]
          memory_access := Eval.eval env input.memory_access } : Inputs F) := by
   rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
-/-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
 /-- Compose the four column blocks as Clean sub-circuits and assemble the extracted `Columns`.
 `CPUState` advances pc by 4 / clk by 8; `AddressOperation` computes `rs1 + imm` (offset bits `0` — LD is
 8-byte aligned); `MemoryAccess` is a read (`new_value = prev_value`) at the 48-bit address; `ITypeReader`
 writes the loaded word `memory_access.prev_value` to `op_a` (opcode `35 = LD`). The `op_a != x0` gate and
 the `is_real` binary gate are imposed directly. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
   let address := AddressOperation.alignedValue
@@ -95,13 +90,13 @@ the `is_real` binary gate are imposed directly. -/
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.memory_access.prev_value, input.is_real⟩
   -- SC Phase 2pre: `ITypeReader` is now a `GeneralFormalCircuit`, composed via the GFC `CoeFun`.
   let _ ← Readers.ITypeReader.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, 35,
       input.memory_access.prev_value[0], input.memory_access.prev_value[1],
       input.memory_access.prev_value[2], input.memory_access.prev_value[3]⟩
@@ -109,7 +104,7 @@ the `is_real` binary gate are imposed directly. -/
   -- the memory read, so `isU64 prev_value` discharges its requirement. The loaded word (no extension for LD)
   -- is the full read value `memory_access.prev_value`.
   assertion Readers.RegisterWrite.circuit
-    ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    ⟨input.state.clk_high, input.state.clkLow + 4,
      input.adapter.op_a, input.memory_access.prev_value, input.is_real⟩
   input.adapter.op_a_0 === 0
   assertZero (input.is_real * (input.is_real - 1))
@@ -152,7 +147,7 @@ the `MemoryAccess` timestamp monotonicity, the `ITypeReader` adapter facts (whic
       ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
       cols.address_operation ∧
   Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
+    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
       (AddressOperation.alignedValue
         ⟨input.op_b_val, input.op_c_imm, 0, 0, 0, input.is_real⟩
         cols.address_operation)[0],
@@ -164,7 +159,7 @@ the `MemoryAccess` timestamp monotonicity, the `ITypeReader` adapter facts (whic
         cols.address_operation)[2],
       input.memory_access.prev_value, input.is_real⟩ ∧
   Readers.ITypeReader.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
       input.state.pc, 35,
       input.memory_access.prev_value[0], input.memory_access.prev_value[1],
       input.memory_access.prev_value[2], input.memory_access.prev_value[3]⟩ ∧

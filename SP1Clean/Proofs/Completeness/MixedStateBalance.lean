@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Proofs.Completeness.MixedStateCuts
 public import SP1Clean.Proofs.Completeness.ProgramOperandEncoding
-public import SP1Clean.Soundness.SystemStateRows
+public import SP1Clean.Soundness.TypedState
 public import SP1Clean.FormalModel.ShardHeader
 import ToClean.Air.MessageFilter
 

@@ -17,6 +17,7 @@ of the three ECALL references retain their separate chronology and multiplicitie
 public section
 
 namespace SP1Clean.Export.MixedPhysicalMemory
+open Clean.Air.Flat (typedTableInteractionsWith)
 open Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory OrdinaryMemoryTransfers MixedMemoryHistory
 

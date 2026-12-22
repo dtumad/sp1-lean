@@ -4,6 +4,8 @@ import SP1Clean.Soundness.FinishedChannels
 public import SP1Clean.Soundness.TimeExtraction
 public import SP1Clean.Soundness.TypedState
 public import SP1Clean.Native.Readers.MemoryAccess
+import ToClean.Gadgets.Equality
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Row-local clock facts from the actual chip interactions
 
@@ -361,14 +363,14 @@ theorem Readers.MemoryAccess.timestampFacts_of_constraintsAndByteGuarantees
   simp only [Readers.MemoryAccess.main, Circuit.operations, Circuit.bind_def,
     assertion, assertZero, HasAssertEq.assert_eq,
     Expression.assertEquals, Channel.pullIf, Channel.pushIf, Operations.localLength,
-    operationsConstraintsHold_append] at constraints
+    Operations.constraintsHold_append] at constraints
   obtain ⟨_, compareConstraints, highConstraints, gapConstraints, _⟩ := constraints
   have compareEq :=
-    equality_of_singleton_constraintsHold env _ _ _ compareConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ compareConstraints
   have highEq :=
-    equality_of_singleton_constraintsHold env _ _ _ highConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ highConstraints
   have gapEq :=
-    equality_of_singleton_constraintsHold env _ _ _ gapConstraints
+    Gadgets.Equality.eq_of_constraintsHold env _ _ _ gapConstraints
   have bounds := Readers.MemoryAccess.diffBounds_of_byteGuarantees input offset env guarantees real
   dsimp only at compareEq highEq gapEq
   simp only [Expression.eval, eval_sub, real, one_mul] at compareEq highEq gapEq

@@ -91,7 +91,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
   simp only [circuit_norm] at h_addr_spec
   have h_it := h_itype ⟨h_bin, h_bin, h_clk⟩
   -- the alignment gates, in value form.
-  simp only [isReal, opcodeVal]
+  simp only [opcodeVal]
   refine ⟨⟨h_addr_spec,
       h_mem ⟨h_bin, fun _ => h_pv_isu64,
         h_clk⟩, h_it,
@@ -130,19 +130,19 @@ equations + the `op_a_0` forcing facts + the reader/CPUState/MemoryAccess `Spec`
     isReal input * (input.adapter.op_a_0 - 1) = 0 ∧
     (isReal input - 1) * input.adapter.op_a_0 = 0 ∧
     Readers.CPUState.Spec
-      ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, isReal input⟩ ∧
+      (Readers.CPUState.sequential input.state (isReal input)) ∧
     Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, clkLow input.state, 0, 0, 0,
+      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
         input.memory_access.prev_value, isReal input⟩ ∧
     Readers.ITypeReaderImmutable.Spec
-      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
         input.state.pc, opcodeVal input⟩
 
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by
   circuit_proof_start
   simp only [Inputs.op_b_val, Inputs.op_c_imm] at h_assumptions ⊢
-  simp only [isReal, opcodeVal] at h_assumptions
+  simp only [opcodeVal] at h_assumptions
   have ha := h_assumptions.1
   have hp1 := h_assumptions.2
   have hb := hp1.1
@@ -233,43 +233,36 @@ selector sum.  Keeping this list beside `circuit` makes Clean's exposure interfa
 structural source consumed by semantic grounding. -/
 @[expose] def exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (memoryChannel (p := p))) :=
-  [ memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+  [ memoryChannel.pulledIf (isReal input)
       ⟨input.memory_access.access_timestamp.prev_high,
        input.memory_access.access_timestamp.prev_low,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
          (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 1,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 1,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
          (2 : Expression (ZMod p)) * input.offset_bit[1] - input.offset_bit[0],
        var { index := offset + 1 }, var { index := offset + 2 },
        input.memory_access.prev_value⟩,
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩,
-    memoryChannel.pushedIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 3,
+    memoryChannel.pushedIf (isReal input)
+      ⟨input.state.clk_high, input.state.clkLow + 3,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The exact RAM-access pull occupies its declared slot in LoadX0's exposed Memory list. -/
 theorem ramPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.memory_access.access_timestamp.prev_high,
        input.memory_access.access_timestamp.prev_low,
        var { index := offset } - (4 : Expression (ZMod p)) * input.offset_bit[2] -
@@ -283,8 +276,7 @@ omit [Fact (2 ^ 17 < p)] in
 /-- The exact source-A (`x0` read) pull occupies its declared slot in LoadX0's exposed Memory
 list. -/
 theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩ ∈
       exposedMemoryInteractions input offset := by
@@ -293,8 +285,7 @@ theorem opAPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
 omit [Fact (2 ^ 17 < p)] in
 /-- The exact source-B pull occupies its declared slot in LoadX0's exposed Memory list. -/
 theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
-    memoryChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-        + input.is_lw + input.is_lwu + input.is_ld)
+    memoryChannel.pulledIf (isReal input)
       ⟨input.state.clk_high, input.adapter.op_b_memory.access_timestamp.prev_low,
        input.adapter.op_b, 0, 0, input.adapter.op_b_memory.prev_value⟩ ∈
       exposedMemoryInteractions input offset := by
@@ -331,21 +322,14 @@ theorem opBPull_mem_exposedMemoryInteractions (input : Var Inputs (ZMod p)) (off
     -- enabled flag is the **derived** umbrella selector sum (SP1's `is_real`, all seven load opcodes).
     exposedChannels := fun input offset =>
       expose stateChannel
-        [ stateChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-              + input.is_lw + input.is_lwu + input.is_ld)
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-             input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-          stateChannel.pushedIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-              + input.is_lw + input.is_lwu + input.is_ld)
-            ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-             input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ] ++
+        (Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state
+          (isReal input))) ++
       expose memoryChannel (exposedMemoryInteractions input offset) ++
       -- The Program-bus instruction fetch (descended from the composed `ITypeReaderImmutable`,
       -- gate = the umbrella load-selector sum, opcode = the matching weighted flag sum), consumed
       -- by `Soundness/TypedProgram.lean`.
       expose programChannel
-        [ programChannel.pulledIf (input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-              + input.is_lw + input.is_lwu + input.is_ld)
+        [ programChannel.pulledIf (isReal input)
             ⟨input.state.pc[0], input.state.pc[1], input.state.pc[2],
              29 * input.is_lb + 32 * input.is_lbu + 30 * input.is_lh + 33 * input.is_lhu +
                31 * input.is_lw + 34 * input.is_lwu + 35 * input.is_ld,
@@ -415,7 +399,7 @@ theorem lookups_empty :
 /-- Upstream Clean creates one row per active State request using the shared hint layout. -/
 @[expose] def generation : Air.Flat.WitnessGeneration.Generation (ZMod p) Inputs :=
   Native.Witgen.stateDemand (circuit (p := p)).name (fun input : Inputs (Clean.FExpr (ZMod p)) => input.state)
-    (fun input => input.is_lb + input.is_lbu + input.is_lh + input.is_lhu + input.is_lw + input.is_lwu + input.is_ld)
+    (fun input => isReal input)
 
 /-- The LoadX0 chip as a flat-AIR component: one circuit, checked independently on each row.
 

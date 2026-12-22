@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Soundness.TypedMemoryBalance
 import SP1Clean.Soundness.SyscallGrounding
-import SP1ToMathlib.ListFilterMap
+import ToClean.Air.PairedInteractions
 import SP1Clean.Soundness.TypedSelectors
 
 /-! # System rows as exact Memory access pairs
@@ -39,14 +39,17 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 omit [Fact (2 ^ 24 < p)] in
 private theorem memoryPairInteractions_active (gate : ZMod p)
     (binary : gate = 0 ∨ gate = 1) (pairs : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :
-    producedMessages (memoryPairInteractions gate pairs) = (if gate = 1 then pairs.map Prod.snd else []) ∧
-    consumedMessages (memoryPairInteractions gate pairs) = (if gate = 1 then pairs.map Prod.fst else []) := by
-  rw [memoryPairInteractions, producedMessages_flatMap, consumedMessages_flatMap]
-  rcases binary with rfl | rfl <;>
-    simp [producedMessages, consumedMessages, TypedInteraction.pulledIfValue,
-      TypedInteraction.pushedIfValue, TypedInteraction.mult, TypedInteraction.message,
-      Channel.pulledIfValue, Channel.pushedIfValue, ProvableType.fromElements_toElements,
-      ← List.map_eq_flatMap]
+    PairProjection (memoryPairInteractions gate pairs) (if gate = 1 then pairs else []) := by
+  have projected := PairProjection.flatMap pairs (fun edge =>
+    [TypedInteraction.pulledIfValue memoryChannel gate edge.1,
+     TypedInteraction.pushedIfValue memoryChannel gate edge.2])
+    (fun edge => if gate = 1 then [edge] else [])
+    (fun edge _ => PairProjection.gated memoryChannel gate binary edge.1 edge.2)
+  by_cases active : gate = 1
+  · simpa [memoryPairInteractions, active, ← List.map_eq_flatMap] using projected
+  · have empty : pairs.flatMap (fun _ => []) = ([] : List (MemoryMsg (ZMod p) × MemoryMsg (ZMod p))) :=
+      List.flatMap_eq_nil_iff.mpr fun _ _ => rfl
+    simpa [memoryPairInteractions, active, empty] using projected
 
 omit [Fact (2 ^ 24 < p)] in
 private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
@@ -60,22 +63,12 @@ private theorem activeSystemRows_projection {α : Type} (table : Table (ZMod p))
         (activeSystemRows table decode gate).flatMap (fun row => (pairs row).map Prod.snd) ∧
     consumedMessages (typedTableInteractionsWith table memoryChannel) =
         (activeSystemRows table decode gate).flatMap (fun row => (pairs row).map Prod.fst) := by
-  rw [ledger, producedMessages_flatMap, consumedMessages_flatMap]
-  have pushes : ∀ physical ∈ table.table,
-      producedMessages (memoryPairInteractions (gate (decode physical)) (pairs (decode physical))) =
-        if gate (decode physical) = 1 then (pairs (decode physical)).map Prod.snd else [] :=
-    fun physical member => (memoryPairInteractions_active _ (binary physical member) _).1
-  have pulls : ∀ physical ∈ table.table,
-      consumedMessages (memoryPairInteractions (gate (decode physical)) (pairs (decode physical))) =
-        if gate (decode physical) = 1 then (pairs (decode physical)).map Prod.fst else [] :=
-    fun physical member => (memoryPairInteractions_active _ (binary physical member) _).2
-  constructor
-  · rw [List.flatMap_congr pushes]
-    simp only [activeSystemRows, List.flatMap_filter, List.flatMap_map,
-      decide_eq_true_eq]
-  · rw [List.flatMap_congr pulls]
-    simp only [activeSystemRows, List.flatMap_filter, List.flatMap_map,
-      decide_eq_true_eq]
+  rw [ledger]
+  have projected := PairProjection.rows table.table (gate ∘ decode)
+    (fun row => memoryPairInteractions (gate (decode row)) (pairs (decode row))) (pairs ∘ decode)
+    (fun row member => memoryPairInteractions_active _ (binary row member) _)
+  simpa only [activeSystemRows, List.filter_map, List.flatMap_map, Function.comp_def, List.map_flatMap]
+    using And.intro projected.produced projected.consumed
 
 /-- A register refresh changes the timestamp while retaining location and value. -/
 @[expose] def MemoryBumpChip.memoryPairs (row : MemoryBumpChip.Inputs (ZMod p)) :

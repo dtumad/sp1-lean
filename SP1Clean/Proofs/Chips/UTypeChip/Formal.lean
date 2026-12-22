@@ -224,21 +224,14 @@ theorem completeness :
 /-- Exact State-channel pair emitted by the composed CPU-state reader. -/
 @[expose] def exposedStateInteractions (input : Var Inputs (ZMod p)) :
     List (ChannelInteraction (stateChannel (p := p))) :=
-  [ stateChannel.pulledIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536,
-       input.state.pc[0], input.state.pc[1], input.state.pc[2]⟩,
-    stateChannel.pushedIf input.is_real
-      ⟨input.state.clk_high,
-       input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 8,
-       input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]⟩ ]
+  Readers.CPUState.stateInteractions (Readers.CPUState.sequential input.state input.is_real)
 
 /-- Exact Byte-channel list emitted by UType: two CPU clock checks, four add-result limb checks, and
 the J-type reader's two destination-register timestamp checks. The add rows are gated by
 `is_real - op_a_0`, exactly as in the pinned Rust AIR. -/
 @[expose] def exposedByteInteractions (input : Var Inputs (ZMod p)) (offset : ℕ) :
     List (ChannelInteraction (byteChannel (p := p))) :=
-  let clkLow := input.state.clk_0_16 + input.state.clk_16_24 * 65536
+  let clkLow := input.state.clkLow
   let addGate := input.is_real - input.adapter.op_a_0
   [ byteChannel.pulledIf input.is_real
       ⟨6, (input.state.clk_0_16 - 1) * (8 : ZMod p)⁻¹,
@@ -274,7 +267,7 @@ beside `circuit` makes Clean's exposure interface the single structural source c
       ⟨input.state.clk_high, input.adapter.op_a_memory.access_timestamp.prev_low,
        input.adapter.op_a, 0, 0, input.adapter.op_a_memory.prev_value⟩,
     memoryChannel.pushedIf input.is_real
-      ⟨input.state.clk_high, input.state.clk_0_16 + input.state.clk_16_24 * 65536 + 4,
+      ⟨input.state.clk_high, input.state.clkLow + 4,
        input.adapter.op_a, 0, 0, Vector.mapRange 4 fun i => var { index := offset + 3 + i }⟩ ]
 
 omit [Fact (2 ^ 17 < p)] in
@@ -396,9 +389,6 @@ composing the witnessed `AddOperation` gadget and the J-type reader; output is t
           Operations.interactionsWith_assert, Operations.interactionsWith_nil, List.nil_append]
         simp only [Operations.interactionsWith_subcircuit, FormalAssertion.toSubcircuit_interactions,
           Gadgets.Equality.main, circuit_norm, List.filter_nil, List.nil_append]
-        simp [Readers.CPUState.stateInteractions, Readers.CPUState.currentMsg,
-          Readers.CPUState.nextMsg]
-        exact ⟨rfl, rfl⟩
       · -- Memory branch: compositional — the J-type reader keeps its op_a pull and `RegisterWrite`
         -- its write push via the reader-local `_subcircuit` lemmas; every other child is nil.
         simp only [main, Circuit.operations, Circuit.bind_def, Circuit.pure_def,

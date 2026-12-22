@@ -40,10 +40,6 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-/-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
 /-- The umbrella `is_real` selector (a single column for `AluX0`, vs `LoadX0`'s seven-flag sum). -/
 @[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p := input.is_real
 
@@ -64,14 +60,13 @@ provable_struct_eval_lemmas Columns
 `is_real` binary gate and the two `op_a_0` forcing gates (`op_a = x0` on real rows). The opcode fed to the
 reader is the committed `opcode` column. Assembles the native `Columns` row. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, input.is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state input.is_real)
   byteChannel.pullIf input.is_real (⟨4, 1, input.opcode, 29⟩ : ByteRow (Expression (ZMod p)))
   -- `ALUTypeReaderImmutable` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC
   -- `CoeFun` (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ALUTypeReaderImmutable.circuit
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536, input.state.pc, input.opcode⟩
+      input.state.clkLow, input.state.pc, input.opcode⟩
   assertZero (input.is_real * (input.is_real - 1))
   input.is_real * (input.adapter.op_a_0 - 1) === 0
   (input.is_real - 1) * input.adapter.op_a_0 === 0
@@ -112,7 +107,7 @@ two `op_a_0` forcing gates (which pin `op_a = x0` on real rows). The CPUState ad
 `LoadX0`, not surfaced in the contract (the Sail bridge derives the `pc + 4` step itself). -/
 @[expose] def Spec (input : Inputs (ZMod p)) (_cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
   Readers.ALUTypeReaderImmutable.Spec
-    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
       input.state.pc, opcodeVal input⟩ ∧
   (isReal input = 0 ∨ isReal input = 1) ∧
   isReal input * (input.adapter.op_a_0 - 1) = 0 ∧

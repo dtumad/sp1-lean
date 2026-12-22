@@ -100,12 +100,8 @@ theorem eval_inputs {F : Type} [FiniteField F]
   rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 
-/-- The recombined low clock `clk_0_16 + clk_16_24 · 2^16` (matching SP1's `clk_low`). -/
-@[expose, reducible] def clkLow (state : Circuits.Types.CPUState (ZMod p)) : ZMod p :=
-  state.clk_0_16 + state.clk_16_24 * 65536
-
 /-- The umbrella `is_real` selector — the sum of the seven mutually-exclusive opcode flags. -/
-@[expose, reducible] def isReal (input : Inputs (ZMod p)) : ZMod p :=
+@[expose, reducible, circuit_norm] def isReal {F : Type} [Add F] (input : Inputs F) : F :=
   input.is_lb + input.is_lbu + input.is_lh + input.is_lhu + input.is_lw + input.is_lwu + input.is_ld
 
 /-- The weighted opcode value fed to the reader's Program bus. -/
@@ -120,12 +116,10 @@ offset bits); `MemoryAccess` is a read (`new_value = prev_value`) at the 48-bit 
 the `is_real` binary, the three per-width alignment gates, and the two `op_a_0` forcing gates are imposed
 directly. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
-  let is_real := input.is_lb + input.is_lbu + input.is_lh + input.is_lhu
-    + input.is_lw + input.is_lwu + input.is_ld
+  let is_real := isReal input
   let opcode := 29 * input.is_lb + 32 * input.is_lbu + 30 * input.is_lh + 33 * input.is_lhu
     + 31 * input.is_lw + 34 * input.is_lwu + 35 * input.is_ld
-  let _ ← Readers.CPUState.circuit
-    ⟨input.state, #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]], 8, is_real⟩
+  let _ ← Readers.CPUState.circuit (Readers.CPUState.sequential input.state is_real)
   let addr_op ← AddressOperation.circuit
     ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
       input.offset_bit[2], is_real⟩
@@ -137,14 +131,14 @@ directly. -/
   -- (`subcircuitWithAssertion`), discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.MemoryAccess.circuit
     ⟨input.memory_access, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       address[0], address[1], address[2],
       input.memory_access.prev_value, is_real⟩
   -- `ITypeReaderImmutable` is now a `GeneralFormalCircuit` (SC Phase 2pre) — composed via the GFC `CoeFun`,
   -- discarding its `unit` output. Its `Spec` (Contracts) is unchanged.
   let _ ← Readers.ITypeReaderImmutable.circuit
     ⟨input.adapter, is_real, is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, opcode⟩
   input.is_lb * (input.is_lb - 1) === 0
   input.is_lbu * (input.is_lbu - 1) === 0
@@ -205,7 +199,7 @@ reads + the `op_a_0` read-zeroing — the loaded word is discarded), the seven s
       input.offset_bit[2], isReal input⟩
     cols.address_operation ∧
   Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, clkLow input.state,
+    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
       (AddressOperation.alignedValue
         ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
           input.offset_bit[2], isReal input⟩
@@ -220,7 +214,7 @@ reads + the `op_a_0` read-zeroing — the loaded word is discarded), the seven s
         cols.address_operation)[2],
       input.memory_access.prev_value, isReal input⟩ ∧
   Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, clkLow input.state,
+    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
       input.state.pc, opcodeVal input⟩ ∧
   (input.is_lb = 0 ∨ input.is_lb = 1) ∧ (input.is_lbu = 0 ∨ input.is_lbu = 1) ∧
   (input.is_lh = 0 ∨ input.is_lh = 1) ∧ (input.is_lhu = 0 ∨ input.is_lhu = 1) ∧

@@ -121,14 +121,10 @@ structure Inputs (F : Type) where
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
-/-- Semantic contract: the four `op_a_0` zeroing gates
-(`op_a_0 * wv_i = 0`, the `rd = x0 ⇒ write 0` rule) and the `op_a_0` binary fact — genuine local
-`assertZero` constraints, derived in soundness from the imposed gates — plus, per operand, the composed
-`RegisterAccessCols` byte bounds (`is_real`-gated, access clocks `clk_low + 4/3/2`), derived from the byte
-bus. The register **index** bounds stay non-local (received facts; trace level). The **operand `isU64`**
-(W11 memory flip) is now *derived* here, on real rows, from the three memory **read-prior pulls**' guarantees
-(`MemoryMsg.isU64`): the consuming chip reads `op_b`/`op_c`'s `isU64` straight out of this `Spec` instead of
-assuming it; the `op_a` (old `rd`) one round-trips the pull/push discharge in completeness. -/
+/-- The local gates force a zero write for x0 and a binary zero selector.
+Register accesses carry byte bounds at clock offsets 4, 3 and 2. A trusted
+Program fetch bounds the destination and PC. On real rows the three Memory
+reads supply bounded prior words and clock limbs. -/
 def Spec (input : Inputs (ZMod p)) : Prop :=
   (input.cols.op_a_0 * input.wv0 = 0 ∧ input.cols.op_a_0 * input.wv1 = 0 ∧
       input.cols.op_a_0 * input.wv2 = 0 ∧ input.cols.op_a_0 * input.wv3 = 0) ∧
@@ -136,15 +132,11 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_c_memory, input.is_real, input.clk_low + 2⟩ ∧
-    -- (W11 flip) the decode bounds **derived** from the program bus's `ProgramMsg.RowSpec` pull guarantee
-    -- (destination index `< 32`, pc limbs `< 2^16`, on real `is_trusted` rows) — no longer trace-level.
+    -- The Program channel bounds the destination index and PC limbs on trusted rows.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) operand `isU64` derived from the three memory read-prior pulls (real rows),
-    -- and — G1 — each pulled prior record's 24-bit access-clock bound (`Channels.MemoryMsg.ClkBound`,
-    -- the other half of the memory channel's `Guarantees`). The clock bounds are what let the timed
-    -- grounding engine read `RegisterAccessTimestamp.Spec`'s field-level difference decomposition as a
-    -- genuine ℕ-level `prev_clk < access_clk` (`Soundness/TimeExtraction.lean`).
+    -- Each Memory read establishes the prior word and both 24-bit clock bounds. The latter let
+    -- TimeExtraction lift field differences to strict natural clock order.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       Word.isU64 input.cols.op_b_memory.prev_value ∧ Word.isU64 input.cols.op_c_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
@@ -202,15 +194,11 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_c_memory, input.is_real - input.cols.imm_c, input.clk_low + 2⟩ ∧
-    -- (W11 flip) decode bounds derived from the program-bus `ProgramMsg.RowSpec` pull.
+    -- The Program fetch supplies these decode bounds.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) op_a/op_b operand `isU64` derived from the two `is_real`-gated memory read-prior
-    -- pulls, and op_c's from the `is_real - imm_c`-gated read-prior pull (no register read for an immediate).
-    -- G1: each pulled prior record also carries its 24-bit access-clock bound
-    -- (`Channels.MemoryMsg.ClkBound`, the clock half of the memory channel's `Guarantees`) — the fact the
-    -- timed grounding engine needs to read `RegisterAccessTimestamp.Spec`'s field-level difference
-    -- decomposition as a genuine ℕ-level `prev_clk < access_clk` (`Soundness/TimeExtraction.lean`).
+    -- Memory supplies the prior words and 24-bit clock bounds. Operand C reads a register only when
+    -- is_real - imm_c is active.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       Word.isU64 input.cols.op_b_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
@@ -268,12 +256,11 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_c_memory, input.is_real - input.cols.imm_c, input.clk_low + 2⟩ ∧
-    -- (W11 flip) decode bounds derived from the program-bus `ProgramMsg.RowSpec` pull.
+    -- The Program fetch supplies these decode bounds.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) op_a/op_b operand `isU64` derived from the two `is_real`-gated memory read-prior
-    -- pulls, and op_c's from the `is_real - imm_c`-gated read-prior pull (no register read for an immediate).
-    -- G1: plus each pulled prior record's 24-bit access-clock bound (`Channels.MemoryMsg.ClkBound`).
+    -- Memory supplies the prior words and 24-bit clock bounds. Operand C reads a register only when
+    -- is_real - imm_c is active.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       Word.isU64 input.cols.op_b_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
@@ -329,11 +316,10 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     (input.is_trusted = 1 → input.cols.op_a_0 = 0 ∨ input.cols.op_a_0 = 1) ∧
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩ ∧
-    -- (W11 flip) decode bounds derived from the program-bus `ProgramMsg.RowSpec` pull.
+    -- The Program fetch supplies these decode bounds.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) op_a/op_b operand `isU64` derived from the two memory read-prior pulls (real rows),
-    -- plus — G1 — each pulled prior record's 24-bit access-clock bound (`Channels.MemoryMsg.ClkBound`).
+    -- Both Memory reads bound the prior words and their clock limbs on active rows.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       Word.isU64 input.cols.op_b_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
@@ -388,11 +374,10 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     (input.is_trusted = 1 → input.cols.op_a_0 = 0 ∨ input.cols.op_a_0 = 1) ∧
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
     RegisterAccessCols.Spec ⟨input.cols.op_b_memory, input.is_real, input.clk_low + 3⟩ ∧
-    -- (W11 flip) decode bounds derived from the program-bus `ProgramMsg.RowSpec` pull.
+    -- The Program fetch supplies these decode bounds.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) op_a/op_b operand `isU64` derived from the two memory read-prior pulls (real rows),
-    -- plus — G1 — each pulled prior record's 24-bit access-clock bound (`Channels.MemoryMsg.ClkBound`).
+    -- Both Memory reads bound the prior words and their clock limbs on active rows.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       Word.isU64 input.cols.op_b_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
@@ -446,11 +431,10 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
       input.cols.op_a_0 * input.wv2 = 0 ∧ input.cols.op_a_0 * input.wv3 = 0) ∧
     (input.is_trusted = 1 → input.cols.op_a_0 = 0 ∨ input.cols.op_a_0 = 1) ∧
     RegisterAccessCols.Spec ⟨input.cols.op_a_memory, input.is_real, input.clk_low + 4⟩ ∧
-    -- (W11 flip) decode bounds derived from the program-bus `ProgramMsg.RowSpec` pull.
+    -- The Program fetch supplies these decode bounds.
     (input.is_trusted = 1 → input.cols.op_a.val < 32 ∧
       input.pc[0].val < 2 ^ 16 ∧ input.pc[1].val < 2 ^ 16 ∧ input.pc[2].val < 2 ^ 16) ∧
-    -- (W11 memory flip) op_a operand `isU64` derived from the memory read-prior pull (real rows), plus
-    -- — G1 — the pulled prior record's 24-bit access-clock bound (`Channels.MemoryMsg.ClkBound`).
+    -- The Memory read bounds the prior word and its clock limbs on active rows.
     (input.is_real = 1 → Word.isU64 input.cols.op_a_memory.prev_value ∧
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24)
 
@@ -499,10 +483,23 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
   input.is_real = 1 →
     ((input.cols.clk_0_16 - 1) * (8 : ZMod p)⁻¹).val < 2 ^ 13 ∧ input.cols.clk_16_24.val < 2 ^ 8
 
-/-- The State-bus **pull** message a CPUState block emits: the current `(clk, pc)` (clk recombined from
-the two byte limbs). Defined on the contract surface so the row circuit and global grounding engine
-reference the identical structural key. -/
-def stateMsgOf (cols : Circuits.Types.CPUState (ZMod p)) : SP1Clean.Channels.StateMsg (ZMod p) :=
-  ⟨cols.clk_high, cols.clk_0_16 + cols.clk_16_24 * 65536, cols.pc[0], cols.pc[1], cols.pc[2]⟩
+/-- Ordinary instructions advance the PC by four and the clock by eight.
+The enable expression can be a sum of selectors. -/
+@[circuit_norm] def sequential {F : Type} [Add F] [OfNat F 4] [OfNat F 8]
+    (cols : Circuits.Types.CPUState F) (enabled : F) : Inputs F :=
+  ⟨cols, #v[cols.pc[0] + 4, cols.pc[1], cols.pc[2]], 8, enabled⟩
+
+variable {R : Type} [Add R] [Mul R] [OfNat R 65536]
+
+/-- The State pull recombines the two low clock limbs. The circuit uses this
+same message over expressions and the decoder uses it over field values. -/
+@[circuit_norm] def stateMsgOf (cols : Circuits.Types.CPUState R) : Channels.StateMsg R :=
+  ⟨cols.clk_high, cols.clkLow, cols.pc[0], cols.pc[1], cols.pc[2]⟩
+
+/-- The State push uses the supplied successor PC and increments the low clock.
+The separate StateBump table handles normalization at limb boundaries. -/
+@[circuit_norm] def nextStateMsgOf (cols : Circuits.Types.CPUState R) (pc : Vector R 3)
+    (inc : R) : Channels.StateMsg R :=
+  ⟨cols.clk_high, (stateMsgOf cols).clk_low + inc, pc[0], pc[1], pc[2]⟩
 
 end SP1Clean.Readers.CPUState

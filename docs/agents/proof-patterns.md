@@ -101,8 +101,24 @@ which rows happen to have nonzero multiplicity.
 When reading a physical table, use its [registered slot](../../SP1Clean/Soundness/SystemTables.lean).
 For a channel absent from an ensemble, [`EnsembleWitness.tables_silent`](../../ToClean/Air/VerifierChannel.lean)
 and `Ensemble.verifier_silent` cover the two parts of the ledger. For a channel in use,
-the [typed message projections](../../SP1Clean/Soundness/TypedInteractions.lean)
-handle an individual push or pull at the head of a list. Keep the gate and sign explicit.
+the [typed message projections](../../ToClean/Air/TypedInteractions.lean) recover its messages.
+Erasing the channel evidence gives Clean's original interactions in order. To use
+`TypedInteraction.balanced_iff`, first prove that every count is zero or one.
+For a table with larger counts, keep the weighted balance equation.
+
+When a row pulls one message and pushes another under the same binary gate, apply
+[`PairProjection.gated`](../../ToClean/Air/PairedInteractions.lean). This gives the two active
+lists and the binary-count proof together. Use `append` to combine parts of a row and
+`rows` for a table. A [system Memory row](../../SP1Clean/Soundness/SystemMemoryRows.lean)
+can contribute several edges. For [State](../../SP1Clean/Soundness/TypedState.lean),
+the verifier pulls the final state and pushes the initial state. Put that edge first
+and use `endpointBalanced` to cancel it. The resulting equality of multisets still
+needs the clock and grounding arguments to recover a path.
+
+For ordinary instructions, `stateWiring` identifies the incoming State message, gate
+and successor of each registered chip. Use [`Readers.CPUState.sequential`](../../SP1Clean/FormalModel/Contracts/Readers.lean)
+for straight-line execution. Jumps and branches expose their own successor columns.
+Prove the wiring at arbitrary offsets before specializing it to an allocated table row.
 
 Source/target snapshot membership, ordered access chains and host observations are separate
 boundaries. Memory balance alone does not authenticate a snapshot, establish an execution order,

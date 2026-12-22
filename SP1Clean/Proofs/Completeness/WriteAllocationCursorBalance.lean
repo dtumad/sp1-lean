@@ -5,6 +5,7 @@ public import SP1Clean.Proofs.Completeness.WriteAllocationCursorTables
 public import SP1Clean.Proofs.Completeness.WriteAllocationStoredWords
 public import SP1ToMathlib.RankedGrounding
 import ToClean.Air.GuardedLedger
+import ToClean.Air.WalkLedger
 
 /-! # Closing allocation cursor channels over the constructed physical tables
 
@@ -56,20 +57,8 @@ private theorem one_batch (r : Open SP1Field) (steps : List (Step SP1Field)) (ms
     (walk : Multiset.Walk.IsWalk (fun n : Step SP1Field => (n.before,n.after)) r.first r.last steps) :
     balanceOf (openCursors (r,1)) msg + balanceOf (steps.flatMap (fun n => stepCursors (n,1))) msg = 0 := by
   let edge := fun n : Step SP1Field => (n.before,n.after)
-  have ends := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge walk
-  have paired : (r.first :: steps.map Step.after).Perm (r.last :: steps.map Step.before) := by
-    simpa only [Multiset.RankedGrounding.EndpointBalanced,Multiset.map_coe,Multiset.cons_coe,Multiset.coe_eq_coe,edge] using ends
-  have balance := (cursorChannel.transitionLedger_balanced_iff r.first r.last steps edge).mpr paired
-  have unit : ∀ i ∈ cursorChannel.transitionLedger r.first r.last steps edge, IsBool i.mult := by
-    intro i member
-    have perm := (cursorChannel.transitionLedger_perm r.first r.last steps edge).mem_iff.mp member
-    rcases List.mem_append.mp perm with put | get
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp put
-      exact Or.inr rfl
-    · obtain ⟨_,_,rfl⟩ := List.mem_map.mp get
-      exact Or.inr rfl
   rw [← balanceOf_append]
-  exact balance.logUp_of_isBool unit msg
+  exact Multiset.Walk.transition_logUp cursorChannel edge walk msg
 
 /-- The actual call and node tables close their shared cursor at every payload. All batches
 share one independently padded table of each kind; equal cursors may occur repeatedly. -/

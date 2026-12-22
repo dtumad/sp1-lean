@@ -3,6 +3,7 @@ module
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.AddwChip.Bridge
 import SP1Clean.Soundness.TypedMemory
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Addw — circuit-grounding contracts
 
@@ -107,7 +108,7 @@ theorem AddwChip.rowViewOpCBinding_of_constraints (env : Environment (ZMod p))
   let readerInput := AddwChip.aluTypeReaderInput input offset
   have mainConstraints : ((AddwChip.main input).operations offset).ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     ((AddwChip.main input).operations offset) Readers.ALUTypeReader.circuit readerInput
     (offset + 3) (AddwChip.aluTypeReader_mem input offset) mainConstraints
   have inputEq : Eval.eval env input =

@@ -2,8 +2,9 @@ module
 
 public import SP1Clean.Proofs.Chips.HostRamAccessChip.Formal
 public import SP1Clean.Soundness.TypedTime
-import SP1Clean.Soundness.TypedInteractions
+import ToClean.Air.TypedInteractions
 public import SP1Clean.Soundness.TouchChains
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Host RAM touches before value grounding
 
@@ -33,7 +34,7 @@ private theorem byte_children (ops : Operations (ZMod p)) (env : Environment (ZM
       child.2.Assumptions env → child.2.Spec env := by
   intro child member channels assumptions
   apply (child.2.soundness env assumptions
-    (constraintsHoldFlat_subcircuit_of_mem env ops child.2 member constraints) ?_).1
+    (Operations.constraintsHoldFlat_subcircuit_of_mem env ops child.2 member constraints) ?_).1
   rw [FlatOperation.guarantees_iff_forall_mem]
   have allowed := (lawful child member).1 env
   rw [FlatOperation.inChannelsOrGuarantees_iff_forall_mem] at allowed
@@ -125,7 +126,7 @@ private theorem timestamp_facts (input : Var Inputs (ZMod p)) (offset : ℕ)
   have retained : ⟨offset + 201, Readers.MemoryAccess.circuit.toSubcircuit (offset + 201) input.reader⟩ ∈
       ((HostRamAccessChip.main input).operations offset).subcircuits := by
     simp only [HostRamAccessChip.main, circuit_norm, Operations.subcircuits]
-  have checked := constraintsHold_generalSubcircuit_of_mem env _ Readers.MemoryAccess.circuit
+  have checked := Operations.constraintsHold_generalSubcircuit_of_mem env _ Readers.MemoryAccess.circuit
     input.reader (offset + 201) retained constraints
   have guarantees := channelGuarantees_subcircuit_of_mem byteChannel.toRaw env _ _ retained bytes
   have facts := Readers.MemoryAccess.timestampFacts_of_constraintsAndByteGuarantees input.reader

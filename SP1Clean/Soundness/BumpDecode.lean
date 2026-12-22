@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Soundness.SystemTables
-public import SP1Clean.Soundness.TypedInteractions
+public import ToClean.Air.TypedInteractions
 public import SP1Clean.Soundness.FinishedChannels
 public import SP1Clean.Soundness.StateCanon
 

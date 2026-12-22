@@ -60,8 +60,8 @@ private theorem isolate_terminal {α β γ : Type*} (high : γ → Bool)
       (balanced.trans ((List.perm_append_singleton (finish row).1 _).cons last))).cons_inv
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
-/-- Use the finite-field equality used by the canonical physical ledger. -/
-local instance observationFieldDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State (ZMod p)}
 

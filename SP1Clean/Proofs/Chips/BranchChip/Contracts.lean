@@ -58,7 +58,7 @@ in three limbs. Complete output ranges are supplied for the three real-row byte 
       is_real := input.is_real } ∧
   Readers.ITypeReaderImmutable.Spec
     ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high,
-      input.state.clk_0_16 + input.state.clk_16_24 * 65536,
+      input.state.clkLow,
       input.state.pc, 0⟩ ∧
   (input.is_real = 1 → br = 1 → (branchTargetWord input)[3] = 0) ∧
   (input.is_real = 1 → br = 0 → (fallThroughWord input)[3] = 0) ∧

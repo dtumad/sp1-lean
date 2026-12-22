@@ -22,8 +22,8 @@ open Circuit Air.Flat Channels Semantics HostHintReadLocal HostQueueCallProjecti
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 variable {extra : List (Component (ZMod p))} [GroundingResources extra]
 
-/-- Use Clean's field equality when projecting the original physical balance. -/
-local instance cleanBalanceDecidableEq : DecidableEq (ZMod p) := FiniteField.instDecidableEq
+-- Use Clean’s field equality for the active-message filters.
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- Select the complete exit word from a HALT call. -/
 @[expose] def receipt? (message : HostCallChip.Message (ZMod p)) : Option (Word (ZMod p)) :=

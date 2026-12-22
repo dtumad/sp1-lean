@@ -6,6 +6,7 @@ public import SP1Clean.Soundness.StateCanon
 import SP1Clean.Soundness.GoodnessFilter
 import SP1Clean.Proofs.Chips.SyscallInstrsChip.Ledger
 import SP1Clean.Soundness.TypedSelectors
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # CPUState clock contracts for the supported instruction chips
 
@@ -646,7 +647,7 @@ theorem syscallInstrsRow_pcArm_spec_of_component
   have hhalt := SyscallInstrsChip.haltSelectorBinary_of_shallow input
     (size SyscallInstrsChip.Inputs) env shallow
   obtain ⟨cReal, cHalt, cNext, cPc⟩ := syscallPcVar_eval (p := p) env
-  have armConstraints := constraintsHold_assertionSubcircuit_of_mem env
+  have armConstraints := Operations.constraintsHold_assertionSubcircuit_of_mem env
     ((SyscallInstrsChip.circuit.main input).operations (size SyscallInstrsChip.Inputs))
     SyscallInstrsChip.PcArm.circuit (syscallPcVar (p := p)) (size SyscallInstrsChip.Inputs)
     syscall_pcArm_mem_subcircuits opsConstraints

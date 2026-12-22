@@ -14,7 +14,8 @@ namespace SP1Clean
 
 /-- Discharge the register, address and range contracts of the all-zero inactive memory row. -/
 scoped macro (name := memoryPadding) "memory_padding" : tactic => `(tactic| (
-  simp [SP1Clean.Readers.CPUState.Spec, SP1Clean.Readers.MemoryAccess.Spec,
+  simp [SP1Clean.Readers.CPUState.Spec, SP1Clean.Readers.CPUState.sequential,
+    SP1Clean.Readers.MemoryAccess.Spec,
     SP1Clean.Readers.ITypeReader.Spec, SP1Clean.Readers.ITypeReaderImmutable.Spec,
     SP1Clean.Readers.RegisterAccessCols.Spec, SP1Clean.Readers.RegisterAccessTimestamp.Spec,
     SP1Clean.TraceGen.zeroITypeReaderCols, SP1Clean.TraceGen.zeroAccessCols,

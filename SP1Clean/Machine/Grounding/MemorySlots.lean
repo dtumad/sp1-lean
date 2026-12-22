@@ -7,6 +7,7 @@ import ToClean.Gadgets.Equality
 public import SP1Clean.Soundness.Grounding.MemoryCell
 public import SP1Clean.Soundness.Grounding.ITypeChips
 import SP1Clean.Soundness.TypedTimeContracts
+import ToClean.Circuit.SubcircuitProjection
 
 /-! # Memory slots and the retained RAM contracts
 
@@ -445,7 +446,7 @@ theorem ramAccessTimestampFacts_of_contract {Input Output : TypeMap}
   let env := Environment.fromArray physical data
   have rowConstraints : component.rowOperations.ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have readerConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have readerConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     component.rowOperations Readers.MemoryAccess.circuit readerInput readerOffset
     readerMem rowConstraints
   have rowGuarantees : component.rowOperations.ChannelGuarantees byteChannel.toRaw env :=
@@ -612,7 +613,7 @@ theorem ramAccessIsRam_of_addressContract {Input Output : TypeMap}
   let env := Environment.fromArray physical data
   have rowConstraints : component.rowOperations.ConstraintsHold env :=
     (Component.constraintsHold_iff env).mp constraints
-  have addressConstraints := constraintsHold_generalSubcircuit_of_mem env
+  have addressConstraints := Operations.constraintsHold_generalSubcircuit_of_mem env
     component.rowOperations AddressOperation.circuit addressInput addressOffset
     addressMem rowConstraints
   have inputEq : Eval.eval env (varFromOffset Input 0) = component.rowInput env :=
