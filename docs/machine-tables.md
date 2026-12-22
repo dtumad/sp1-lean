@@ -37,6 +37,20 @@ the natural state strictly increase on each edge. The [ranked walk theorem](../S
 then recovers a path that uses every occurrence exactly once. Physical order may differ
 from execution order.
 
+For the counter, [`Channel.transitionLedger`](../ToClean/Air/UnitBalance.lean)
+lists one pull and one push per step. SP1 starts with the actual Clean interactions.
+A [typed view](../ToClean/Air/TypedInteractions.lean) recovers each message while
+retaining its direction and count. Erasing the view preserves repeated occurrences
+and padding in order. [`PairProjection`](../ToClean/Air/PairedInteractions.lean)
+pairs the active pulls and pushes, even when a single
+[Memory row](../SP1Clean/Soundness/SystemMemoryRows.lean) contributes several pairs.
+
+Both proofs use `Channel.balanced_iff_of_activeMessages`. With counts in {0, 1},
+balance means the two lists of active messages agree up to permutation. The State
+boundary contributes a final pull and an initial push. Cancelling that pair gives
+the endpoint equation used by the walk proof. A lookup with larger multiplicities
+still needs the weighted balance equation.
+
 [EnsembleCompiler](../ToClean/Air/CompleteEnsemble.lean) takes data. Its soundness field
 checks both the supplied execution and the witness it returned. Completeness requires
 success on every semantic execution in the stated domain. A compiler implementation
