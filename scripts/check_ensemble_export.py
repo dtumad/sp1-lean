@@ -395,14 +395,19 @@ def compare_rust(out, env, group="all", configuration="all"):
     if configuration != "all":
         configurations = {configuration: configurations[configuration]}
     out.mkdir(parents=True, exist_ok=True)
+    # Large generated expressions are expensive for LLVM to optimize. Keep release
+    # dependencies intact and use the same comparison profile for every family.
+    options = [
+        "--config", "profile.release.package.sp1-clean-comparison.opt-level=0",
+        "--config", "profile.release.package.sp1-clean-comparison.debug-assertions=false",
+    ]
+    # The unoptimized DIV/REM constraint evaluator needs more than the default
+    # test-thread stack. Honor an explicit stack setting from the caller.
+    env = {"RUST_MIN_STACK": str(8 * 1024 * 1024), **env}
     for name, features in configurations.items():
         logs = []
         for group_name, expected in groups.items():
             group_features = features + ",assembly-export" if group_name.startswith("assembly_") else features
-            options = [] if group_name == "components" else [
-                "--config", "profile.release.package.sp1-clean-comparison.opt-level=0",
-                "--config", "profile.release.package.sp1-clean-comparison.debug-assertions=false",
-            ]
             tests = [argument for test in expected for argument in ["--test", test]]
             log = timed_run(["cargo", "test", "--locked", "--release", "--manifest-path",
                             "rust/sp1-comparison/Cargo.toml", "--no-default-features",

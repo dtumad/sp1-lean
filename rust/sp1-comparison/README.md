@@ -57,6 +57,13 @@ before Rust consumes either. Source contents, pins, the compiled driver and gene
 are hashed at each hand-off. Local runs preserve identical `compile-inputs/` files so Cargo can
 reuse them; a lock prevents overlapping runs from replacing those inputs.
 
+Cargo compiles the comparison crate at optimization level zero for every export family.
+The generated DIV/REM expressions are large enough that optimizing the harness can
+dominate compilation. The pinned dependencies keep their release settings. The runner
+defaults Rust thread stacks to 8 MiB for the generated evaluator. It respects an explicit
+`RUST_MIN_STACK` setting. On a shared machine set `CARGO_BUILD_JOBS=1` and use the
+[bounded wrapper](../../docs/contributing.md#choose-a-validation-run).
+
 CI uses the same `prepare`, `generate`, `verify` and `rust` stages. Two generation jobs share the
 compiled driver. Each Cargo configuration runs the component tests and three assembly batches
 in parallel. Each batch reuses the shared generated library across three fixture families.

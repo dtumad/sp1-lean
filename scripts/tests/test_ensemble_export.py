@@ -236,6 +236,24 @@ class RustCompletionTests(unittest.TestCase):
                 f"test result: ok. {count} passed; 0 failed; 0 ignored; "
                 "0 measured; 0 filtered out; finished in 0.01s\n")
 
+    def test_codegen_profile_is_local_to_the_comparison_crate(self):
+        def compare(command, log, env):
+            self.assertEqual(command[:4], ["cargo", "test", "--locked", "--release"])
+            self.assertEqual([command[i + 1] for i, arg in enumerate(command) if arg == "--config"], [
+                "profile.release.package.sp1-clean-comparison.opt-level=0",
+                "profile.release.package.sp1-clean-comparison.debug-assertions=false",
+            ])
+            self.assertEqual(env["RUST_MIN_STACK"], requested or str(8 * 1024 * 1024))
+            targets = [command[i + 1] for i, arg in enumerate(command) if arg == "--test"]
+            return "".join(self.binary(name, exports.RUST_TESTS[name]) for name in targets)
+
+        with tempfile.TemporaryDirectory() as out, patch.object(exports, "check_cargo_targets"), \
+                patch.object(exports, "timed_run", side_effect=compare):
+            for requested in (None, "16777216"):
+                env = {"RUST_MIN_STACK": requested} if requested else {}
+                exports.compare_rust(Path(out), env)
+                self.assertEqual(env, {"RUST_MIN_STACK": requested} if requested else {})
+
     def test_requires_each_named_binary_not_just_matching_total_counts(self):
         log = self.binary("first", 3) + self.binary("second", 3)
         self.assertEqual(check_rust_log(log, {"first": 3, "second": 3}),
