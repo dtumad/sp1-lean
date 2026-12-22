@@ -125,7 +125,7 @@ class Changes(unittest.TestCase):
                             ("scripts/check_backend_gadgets.py", ["gadgets", "ark"]),
                             ("scripts/examples/Add.lean", ["examples"]),
                             ("scripts/ensembleExportFixture.lean", ["export", "rust"]),
-                            ("scripts/exportBootHint.lean", ["fixtures", "ark"])]:
+                            ("scripts/exportBootFixtures.lean", ["fixtures", "ark"])]:
             self.assertEqual(validation.classify({path}, []), validation.scope("lean", "full", *lanes))
 
     def test_events(self):

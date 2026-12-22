@@ -216,6 +216,11 @@ root = "scripts.backendGadgets"
 name = "sp1Checks"
 root = "scripts.sp1Checks"
 
+# Compile the three boot-to-Circom fixtures in a single executable.
+[[lean_exe]]
+name = "bootFixtures"
+root = "scripts.exportBootFixtures"
+
 # Compile the complete export driver once; both deterministic generations call this
 # executable instead of evaluating large witness instances in Lean's interpreter.
 [[lean_exe]]

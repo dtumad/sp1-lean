@@ -20,7 +20,7 @@ ROOTS = {
               "SP1CleanTest/Integration/StockExecutionChain.lean"],
     "export": ["scripts/ensembleExportFixture.lean"],
     "gadgets": ["scripts/backendGadgets.lean"],
-    "fixtures": [f"scripts/exportBoot{name}.lean" for name in ("Branch", "Join", "Hint")],
+    "fixtures": ["scripts/exportBootFixtures.lean"],
     "examples": [f"scripts/examples/{name}.lean" for name in ("Add", "Branch", "LoadByte")],
     "ark": ["backends/arklib/BootR1CS.lean", "backends/arklib/BootTables.lean",
             "backends/arklib/CleanArkLibTest.lean"],
