@@ -51,6 +51,25 @@ theorem eventDeclarations_valid (w : EnsembleWitness (withEventCounter ctx)) (ch
   let resources := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
   exact ⟨ok, commitments.project_fit (resources.project_fit room), commitments.project_balance (resources.project_balance paid)⟩
 
+/-- Removing the two public checks and the declaration suffix preserves the
+physical rows of each observer table. -/
+theorem projectObserver_rows (w : EnsembleWitness (assembly ctx)) (i : Fin (observer ctx).tables.length)
+    (room : i.val < w.tables.length) :
+    ((projectObserver (declarationsOf w)).tables[i.val]'(by
+      rw [← EnsembleWitness.same_length]
+      exact i.isLt)).table =
+    (w.tables[i.val]'room).table := by
+  let commitments := CommitmentBoundary.checker (p := SP1Prime) ctx.commitments
+  let resources := ResourceBoundary.checker (p := SP1Prime) ctx.limits ctx.source ctx.target
+  have same : (declarationsOf w).tables = w.tables :=
+    (commitments.project_tables (ens := withDeclarations ctx) (resources.project w)).trans
+      (resources.project_tables (ens := commitments.install (withDeclarations ctx)) w)
+  have inside : i.val < (declarationsOf w).tables.length := by
+    rw [← EnsembleWitness.same_length]
+    exact i.isLt.trans_le (declarationLayout ctx).prefix_length
+  exact ((declarationLayout ctx).rows (declarationsOf w) i).trans
+    (congrArg Table.table (getElem_congr_coll (i := i.val) (w := inside) same))
+
 /-- Every core table preceding the host-specific HALT suffix recovers its real row arrays
 through declaration, observer, receipt and supervisor projection. -/
 theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 58)
@@ -70,8 +89,8 @@ theorem core_rows_before_halt (w : EnsembleWitness (assembly ctx)) (i : Fin 58)
   have c := (appended ctx.image ctx.source ctx.target final).rows (observed obs) ⟨i.val,by
     rw [← (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).length]
     exact before i.val i.isLt⟩
-  have d := (declarationLayout ctx).rows (declarationsOf w) ⟨i.val,by
-    rw [observer_length]; omega⟩
+  have d := projectObserver_rows w ⟨i.val,by
+    rw [observer_length]; omega⟩ shifted
   exact a.trans (b.trans (c.trans d))
 
 /-- The core Program provider and native endpoint ROM contain identical arrays. -/

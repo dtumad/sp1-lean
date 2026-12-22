@@ -48,7 +48,7 @@ theorem observer_slot_arrays (w : EnsembleWitness (assembly ctx)) (k : Fin 19) :
   have idx : dis.index.val = 98 + k.val := slot_index ctx.image ctx.source ctx.target final k
   have obsSize := observer_length ctx
   have iObs : 98 + k.val < (observer ctx).tables.length := by omega
-  have a := (declarationLayout ctx).rows (declarationsOf w) ⟨98+k.val,iObs⟩
+  have a := projectObserver_rows w ⟨98+k.val,iObs⟩ (by rw [← w.same_length, table_count]; omega)
   have inside : dis.index.val < (observed (projectObserver (declarationsOf w))).tables.length := by
     rw [← EnsembleWitness.same_length]
     exact dis.index.isLt

@@ -71,9 +71,8 @@ theorem supervisor_cells (w : EnsembleWitness (withCumulativeResources ctx)) (i 
   have a := (WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).rows src ⟨i.val,before⟩
   have b := (WriteObservationAssembly.appended ctx.image ctx.source ctx.target final).rows (observed obs)
     ⟨i.val,(WriteSourceRegistry.sameRows ctx.image ctx.source ctx.target final).length ▸ before⟩
-  have d := (declarationLayout ctx).rows (declarationsOf native) ⟨i.val,by
-    have size : (observer ctx).tables.length = 117 := WriteObservationAssembly.table_count ctx.image ctx.source ctx.target _
-    omega⟩
+  have d := projectObserver_rows native ⟨i.val, by rw [observer_length]; omega⟩
+    (show i.val < native.tables.length by rw [← native.same_length, NativeShard.table_count]; omega)
   have e := retained_rows ctx w i.val later (by omega)
     (by rw [← EnsembleWitness.same_length, NativeShard.table_count]; omega)
     (by rw [← EnsembleWitness.same_length, SpatialReads.table_count]; omega)
