@@ -95,7 +95,7 @@ The defaults `lake build` and `lake test` need only the pinned Lean dependencies
 indices. Keep external fixture readers under `SP1CleanTest/Integration`. SP1Core and the full
 SP1Clean proof tree also require the fingerprinted Sail model. New modules
 must be indexed by SP1Clean.lean and, if core, SP1Clean/Core.lean. Root coverage and import
-boundaries are checked by scripts/check_root_index.sh and scripts/check_layering.sh.
+boundaries are checked by python3 scripts/check_modules.py.
 Use the same package options locally and in CI. Passing means no errors, warnings or stray info
 messages. Do not add linter debt; documented site-specific exceptions must have a concrete reason.
 The existing scripts/nolints.json and package opt-outs are a burn-down list, not a precedent.

@@ -119,7 +119,7 @@ rev = "ea7cf9f69d015d8320ea538f1cf4b10eedadea46"
 # `ToClean` imports Clean and may import SP1ToMathlib and PolyFun. Neither may import `SP1Clean` — that is what keeps them genuinely
 # contributable and makes the terminal step of an accepted upstream PR a plain deletion plus a
 # repoint of the importers. Root indices `SP1ToMathlib.lean`/`ToClean.lean` are
-# hand-maintained (this project has no `mk_all`) and gated by `scripts/check_root_index.sh`.
+# hand-maintained (this project has no `mk_all`) and gated by `scripts/check_modules.py`.
 # Both are module-system libraries, each file in its upstream's header idiom (`module` /
 # `public import` / `public section` for Mathlib-bound theorem files, `@[expose] public section`
 # for PolyFun- and Clean-bound definitions, `public meta section` for tactic/simproc files), so
@@ -172,7 +172,7 @@ name = "SP1Lean"
 name = "SP1LeanTest"
 
 # The core: the root index `SP1Clean/Core.lean` imports every hand-written module of strata 0–6 of
-# `scripts/layering.txt`; `scripts/check_layering.sh` fails if the index and the stratum map
+# `scripts/layering.txt`; `scripts/check_modules.py` fails if the index and the stratum map
 # disagree. `lake build SP1Core` is the core build. Declared before the umbrella, which therefore
 # owns every `SP1Clean.*` module including this index — the configuration is the same either way.
 [[lean_lib]]

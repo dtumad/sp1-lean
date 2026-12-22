@@ -29,7 +29,7 @@ ROOTS = {
 # commonly includes its root import and a reviewed contract update in the same diff.
 AUDIT_INPUTS = {
     "docs/snapshots/capstone-contract.json", "scripts/capstoneContract.lean",
-    "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_layering.sh",
+    "scripts/check_capstone_contract.py", "scripts/nolints.json", "scripts/check_modules.py",
     "scripts/layering.txt", "scripts/layering_allowlist.txt",
     "scripts/update_nolints.sh", "scripts/check_nolints.py",
     "scripts/tests/test_check_nolints.py", "scripts/tests/test_capstone_contract.py",

@@ -804,8 +804,6 @@ public import SP1Clean.Soundness.RowView
 
 /-! # The core index
 
-Root of the `SP1Core` library: every hand-written module of strata 0–6 of `scripts/layering.txt`
-(`Math`, `Model`, `FormalModel`, `Circuits/Types`, `Native`, `Proofs/Operations`, `Proofs/CircuitProofStart`,
-`Proofs/Chips`, `Soundness/RowView`). `lake build SP1Core` builds this module's import closure, and
-`scripts/check_layering.sh` fails if this list and the stratum map disagree. Wire every new core
-module here and into `SP1Clean.lean`. -/
+This index contains the handwritten SP1 modules in strata 0–6 of scripts/layering.txt.
+The umbrella already imports this module. Add each core module here once, then run
+`python3 scripts/check_modules.py` to check both indices against the stratum map. -/
