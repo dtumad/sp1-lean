@@ -4,7 +4,6 @@ Authors: Devon Tuma
 module
 
 public import SP1Clean.Math.Word
-import SP1Clean.Math.Gate
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
@@ -19,6 +18,19 @@ splitting a limb, and the high bits select the output window.
 public section
 
 namespace SP1Clean.ShiftBounds
+
+/-- Appending a single high bit doubles the available range.
+Reducing modulo the original radix recovers the low part. -/
+lemma appendBit {p radix : ℕ} {low bit : ZMod p}
+    (small : low.val < radix) (binary : bit = 0 ∨ bit = 1) (room : 2 * radix ≤ p) :
+    (low + bit * radix).val < 2 * radix ∧ (low + bit * radix).val % radix = low.val := by
+  rcases binary with rfl | rfl
+  · rw [zero_mul, add_zero, Nat.mod_eq_of_lt small]
+    exact ⟨by omega, rfl⟩
+  · have fits : (radix : ZMod p).val = radix := ZMod.val_natCast_of_lt (by omega)
+    rw [one_mul, ZMod.val_add_of_lt (by rw [fits]; omega), fits,
+      Nat.add_mod_right, Nat.mod_eq_of_lt small]
+    exact ⟨by omega, rfl⟩
 
 variable {p : ℕ} [Fact p.Prime]
 
@@ -126,13 +138,11 @@ lemma countModuli {x low b4 b5 : ZMod p}
     (bounded : ((x - (low + b4 * 16 + b5 * 32)) * (64 : ZMod p)⁻¹).val < 1024) :
     x.val % 64 = (low + b4 * 16 + b5 * 32).val ∧ x.val % 32 = (low + b4 * 16).val := by
   have hp : 2 ^ 17 < p := Fact.out
-  have h4 := bool_val_le bit4
-  have h5 := bool_val_le bit5
-  have five : (low + b4 * 16).val = low.val + b4.val * 16 := by
-    simpa using ZMod.val_natCast_of_lt (show low.val + b4.val * 16 < p by omega)
-  have six : (low + b4 * 16 + b5 * 32).val = low.val + b4.val * 16 + b5.val * 32 := by
-    simpa using ZMod.val_natCast_of_lt (show low.val + b4.val * 16 + b5.val * 32 < p by omega)
-  have full := is_mod_64 (by rw [six]; omega) bounded
+  have five := (appendBit small bit4 (by omega)).1
+  push_cast at five
+  obtain ⟨six, lower⟩ := appendBit (radix := 32) five bit5 (by omega)
+  push_cast at six lower
+  have full := is_mod_64 six bounded
   exact ⟨full, by omega⟩
 
 end SP1Clean.ShiftBounds
