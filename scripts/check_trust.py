@@ -175,7 +175,7 @@ def scan(scope: str, policy: dict, policy_path: Path, report_dir: Path) -> int:
         roots, modules = scope_modules(scope)
         scanner = scanner_path(scope)
         if scope == "main":
-            command(["scripts/check_root_index.sh"])
+            command([sys.executable, "scripts/check_modules.py", "--roots-only"])
         with tempfile.TemporaryDirectory(prefix=f"{scope}-", dir=report_dir) as temporary:
             raw = Path(temporary) / "scanner.json"
             args = ["lake", "env", "lean", "--run", str(scanner)]

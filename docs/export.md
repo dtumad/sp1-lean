@@ -372,7 +372,7 @@ one- and two-instruction paths at identical public inputs. Inserting or dropping
 changing the join clock or PC, and changing the supplied public inputs all fail. The
 fixture checks these instruction equations and their State channel. The [130-table relation](../backends/arklib/BootTables.lean)
 uses a separate public installation and checks all native channels.
-[Join generator](../scripts/exportBootJoin.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
+[Join generator](../scripts/exportBootFixtures.lean) · [ArkLib cases](../export/boot-join-r1cs/cases.json)
 
 The HINT_READ fixture exposes the three limbs of the final RAM destination. The private
 assignment contains the bounded FIFO, the syscall header and the physical final-word row.
@@ -478,14 +478,22 @@ only the header. Its private completions are exactly the native accepted slot as
 with that header. This uses the exact channel checker and its lookup-free setup conditions.
 [Typed setup and witness](../backends/arklib/CleanArkLib/Assertion.lean) · [Direct Spartan theorems](../backends/arklib/CleanArkLib/AssertionSpartan.lean) · [Physical ensemble language](../backends/arklib/CleanArkLib/SlotSpartan.lean)
 
-After building the full root library, reproduce the branch fixture with
-`lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs` and
-`diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs`.
-For the join fixture run `lake env lean --run scripts/exportBootJoin.lean .lake/boot-join-r1cs` and
-`diff -qr export/boot-join-r1cs .lake/boot-join-r1cs`.
-The HINT_READ fixture uses `lake env lean --run scripts/exportBootHint.lean .lake/boot-hint-r1cs`
-and `diff -qr export/boot-hint-r1cs .lake/boot-hint-r1cs`.
-[BEQ fixture generator](../scripts/exportBootBranch.lean) · [Join fixture generator](../scripts/exportBootJoin.lean) · [HINT_READ generator](../scripts/exportBootHint.lean)
+The [compiled fixture generator](../scripts/exportBootFixtures.lean) writes BEQ,
+the optional ADDI at the join and HINT_READ into three sibling directories. After
+[preparing Sail](contributing.md), compare every generated file with the checked-in
+fixtures from the repository root.
+
+~~~sh
+(
+set -e
+python3 scripts/run_bounded.py build bootFixtures
+fixtures=$(mktemp -d)
+python3 scripts/run_bounded.py --expect "Exported branch, join and HINT_READ fixtures" run .lake/build/bin/bootFixtures "$fixtures"
+for name in boot-branch-r1cs boot-join-r1cs boot-hint-r1cs; do
+  diff -qr "export/$name" "$fixtures/$name"
+done
+)
+~~~
 
 With the pinned Node checker installed, run:
 

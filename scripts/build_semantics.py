@@ -1,13 +1,12 @@
 #!/usr/bin/env python3
 """build_semantics.py — join the build's cost to its claims.
 
-Reads the import graph of the four source trees (`SP1Clean/`, `ToClean/`, `SP1ToMathlib/`,
-`SP1CleanTest/`) plus the generated `LeanRV64D/` model, classifies every module by
-stratum (`scripts/layering.txt`, longest prefix — the same rule as `scripts/check_layering.sh`) and
-by semantic layer (L1 ISA semantics, L2 native gadgets/chips, L3 native machine,
-L5 tests, G generated model), joins per-module seconds from a Lake build log (`Built <module> (<t>)`
-lines) and optionally the per-module category split of a `scripts/profile_compile.sh` sweep, and
-computes the transitive import closure of each headline declaration's module.
+Reads the production and test modules, the generated Sail model and the three ArkLib libraries
+of the main package. Uses the import reader and stratum map of scripts/check_modules.py. Reports
+L1 ISA semantics, L2 native gadgets/chips, L3 native machine, L4 ArkLib, L5 tests and G generated
+model, joins per-module seconds from a Lake build log (Built <module> (<t>) lines) and an
+optional per-module category split of a scripts/profile_compile.sh sweep. The source import
+closures measure build dependencies. Use scripts/proof_closure.py for proof dependencies.
 
 Outputs (under --out): `modules.tsv` (one row per module: layer, stratum, seconds, lines, one
 membership column per headline), `layers.md` (layer x stratum cost), `claims.md` (per headline:
@@ -31,124 +30,82 @@ Usage:
 import argparse
 import collections
 import csv
-import fnmatch
+from pathlib import Path
 import json
 import os
 import re
 import sys
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-TREES = ["SP1Clean", "ToClean", "SP1ToMathlib", "SP1CleanTest", "LeanRV64D"]
-IMPORT_RE = re.compile(r"^(?:public\s+)?(?:meta\s+)?import\s+(?:all\s+)?([A-Za-z0-9_.«»]+)")
+from check_modules import INDICES, TREES, classify, dependencies, load_strata, module
+
+ROOT = Path(__file__).resolve().parents[1]
+ARK = "backends/arklib/"
+SAIL = ".lake/generated/sail/"
 BUILT_RE = re.compile(r"Built (\S+) \((\d+(?:\.\d+)?)(ms|s)\)")
 
-# ---- semantic layers (path prefix -> layer; first match wins, most specific first) --------------
-LAYERS = [
-    # L1 ISA semantics: the Sail model, its wrappers, the execution model, decode, bridges.
-    ("LeanRV64D/", "G"),
-    ("LeanRV64D.lean", "G"),
-    ("SP1Clean/Semantics/Sail/", "L1"),
-    ("SP1Clean/Semantics/ISA/", "L1"),
-    ("SP1Clean/Semantics/Memory/", "L1"),
-    ("SP1Clean/Semantics/Execution/", "L1"),
-    ("SP1Clean/Semantics/Transition/", "L1"),
-    ("SP1Clean/Semantics/Host/", "L1"),
-    ("SP1Clean/Semantics/Resources/", "L1"),
-    ("SP1Clean/Proofs/Sail/", "L1"),
-    ("SP1Clean/Alignment/Chips/*/Bridge.lean", "L1"),
-    # L3 native machine: the engine, the assemblies, the capstones, the per-chip machine contracts.
-    ("SP1Clean/Soundness/", "L3"),
-    ("SP1Clean/Proofs/Completeness/", "L3"),
-    ("SP1Clean/Alignment/", "L3"),
-    ("SP1Clean/FormalModel/Shard", "L3"),
-    ("SP1Clean/FormalModel/Trace", "L3"),
-    # L5 tests.
-    ("SP1CleanTest/", "L5"),
-    ("SP1CleanTest.lean", "L5"),
-    # L2 everything else hand-written: math, buses, contracts, gadgets, chips, upstream-destined.
-    ("SP1Clean/", "L2"),
-    ("SP1Clean.lean", "L2"),
-    ("ToClean/", "L2"), ("ToClean.lean", "L2"),
-    ("SP1ToMathlib/", "L2"), ("SP1ToMathlib.lean", "L2"),
-]
-
-# ---- headline declarations (module, label, status) ----------------------------------------------
-HEADLINES = [
-    ("SP1Clean.FormalModel.Shard", "Shard.Executes/Admissible (capstone vocabulary)", "unfilled"),
-    ("SP1Clean.Soundness.Shard.Contract", "Shard.SoundnessTarget / CompilerTarget / statement_iff (capstone)", "unfilled"),
-    ("SP1Clean.Soundness.HostHintReadFinalSnapshot", "HostHintReadCPU.source_execution_with_memory (frontier)", "closed, not capstone"),
-    ("SP1Clean.Soundness.Shard.Trace", "Shard.sail_trace (exported-circuit Sail trace)", "closed, not capstone"),
-]
+# Group profiles by responsibility. Only the hand-written production libraries are
+# governed by layering.txt. Give the other targets their own report strata.
+HEADLINES = {
+    "SP1Clean.Semantics": "Execution semantics",
+    "SP1Clean.Circuits": "Instruction circuits",
+    "SP1Clean.Machine": "Machine assembly",
+    "SP1Clean.Export": "Native verification and lowering",
+    "SP1Clean.FormalModel.Shard": "Shard execution vocabulary",
+    "SP1Clean.Soundness.Shard.Contract": "Shard realization contract",
+    "SP1Clean.Soundness.HostHintReadFinalSnapshot": "Host read and final memory",
+    "SP1Clean.Soundness.Shard.Trace": "Sail trace",
+    "SP1Clean.Export.ElfBoot": "Bounded ELF compilation",
+    "BootTables": "Public boot table relation",
+    "BootR1CS": "Residual single-matrix check",
+}
 
 
 def classify_layer(path):
-    for prefix, layer in LAYERS:
-        if "*" in prefix:
-            if fnmatch.fnmatch(path, prefix):
-                return layer
-        elif path.startswith(prefix):
-            return layer
-    return "?"
-
-
-def load_strata():
-    strata = []
-    with open(os.path.join(ROOT, "scripts", "layering.txt"), encoding="utf-8") as f:
-        for raw in f:
-            line = raw.split("#", 1)[0].strip()
-            if not line:
-                continue
-            level, pillar, prefix = line.split()
-            strata.append((prefix, int(level), pillar))
-    strata.sort(key=lambda e: -len(e[0]))
-    return strata
+    if path.startswith(SAIL):
+        return "G"
+    if path.startswith(ARK):
+        return "L4"
+    if path.startswith("SP1CleanTest"):
+        return "L5"
+    if (path.startswith(("SP1Clean/Semantics", "SP1Clean/Proofs/Sail/")) or
+            (path.startswith("SP1Clean/Alignment/Chips/") and path.endswith("/Bridge.lean"))):
+        return "L1"
+    if path.startswith(("SP1Clean/Soundness/", "SP1Clean/Proofs/Completeness/", "SP1Clean/Alignment/",
+                        "SP1Clean/FormalModel/Shard", "SP1Clean/FormalModel/Trace",
+                        "SP1Clean/Machine", "SP1Clean/Export")):
+        return "L3"
+    return "L2"
 
 
 def classify_stratum(path, strata):
-    for prefix, level, pillar in strata:
-        if "*" in prefix:
-            if fnmatch.fnmatch(path, prefix):
-                return level
-        elif path.startswith(prefix):
-            return level
-    if path.startswith("LeanRV64D"):
+    if path.startswith(SAIL):
         return -1
+    if path.startswith(ARK):
+        return 10
     if path.startswith("SP1CleanTest"):
         return 12
-    if path in ("SP1Clean.lean", "SP1Clean/Core.lean", "ToClean.lean", "SP1ToMathlib.lean"):
-        return 99  # root indices: not a layer, imported by nothing
-    return None
+    if path in INDICES:
+        return 99
+    return classify(path, strata)[0]
+
+
+def module_name(path):
+    return module(path.removeprefix(ARK).removeprefix(SAIL))
 
 
 def read_graph():
-    """module -> (path, imports, lines)."""
+    """Read the import graph from the source directories used by the main Lake package."""
     graph = {}
-    for tree in TREES:
-        source_root = os.path.join(ROOT, ".lake/generated/sail") if tree == "LeanRV64D" else ROOT
-        root_file = os.path.join(source_root, tree + ".lean")
-        paths = []
-        if os.path.exists(root_file):
-            paths.append(tree + ".lean")
-        for dp, _, fs in os.walk(os.path.join(source_root, tree)):
-            for fn in fs:
-                if fn.endswith(".lean"):
-                    paths.append(os.path.relpath(os.path.join(dp, fn), source_root))
-        for path in paths:
-            mod = path[:-5].replace("/", ".")
-            imports, lines, in_header = [], 0, True
-            with open(os.path.join(source_root, path), encoding="utf-8", errors="replace") as f:
-                for line in f:
-                    lines += 1
-                    if not in_header:
-                        continue
-                    s = line.strip()
-                    m = IMPORT_RE.match(s)
-                    if m:
-                        imports.append(m.group(1))
-                    elif s and not s.startswith(("--", "/-", "module", "prelude")) and not s.endswith("-/"):
-                        # first non-import, non-comment line ends the header
-                        in_header = False
-            graph[mod] = (path, imports, lines)
+    for base, trees in [("", (*TREES, "SP1CleanTest")), (SAIL, ("LeanRV64D",)),
+                        (ARK, ("CleanArkLib", "BootR1CS", "BootTables"))]:
+        for tree in trees:
+            directory = ROOT / base / tree
+            paths = [directory.with_suffix(".lean"), *sorted(directory.rglob("*.lean"))]
+            for file in paths:
+                if file.is_file():
+                    path = file.relative_to(ROOT).as_posix()
+                    body = file.read_text()
+                    graph[module_name(path)] = (path, dependencies(path, body), len(body.splitlines()))
     return graph
 
 
@@ -161,17 +118,6 @@ def closure(graph, start):
         seen.add(m)
         stack.extend(graph[m][1])
     return seen
-
-
-def read_lake_log(path):
-    secs = {}
-    with open(path, encoding="utf-8", errors="replace") as f:
-        for line in f:
-            m = BUILT_RE.search(line)
-            if m:
-                v = float(m.group(2))
-                secs[m.group(1)] = v / 1000 if m.group(3) == "ms" else v
-    return secs
 
 
 TS_RE = re.compile(r"^\ufeff?(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?Z\s")
@@ -283,14 +229,14 @@ def write_critical_path(args, imports, secs, events):
     P = args.processors
     total = sum(secs.values())
     cp, path = critical_path(imports, secs)
-    bound = max(cp, total / P) if P else cp
+    bound = max(cp, total / P)
     with open(os.path.join(args.out, "critical_path.md"), "w") as f:
         f.write(f"Source log: `{args.lake_log}` — {len(secs)} built modules, {fmt(total)} s summed.\n\n")
         f.write(f"| Critical path | Σ / {P} | {P}-processor bound `max(CP, Σ/P)` | CP share of bound |\n|---:|---:|---:|---:|\n")
         f.write(f"| {fmt(cp)} s ({cp/60:.1f} min) | {fmt(total/P)} s ({total/P/60:.1f} min) | {fmt(bound)} s ({bound/60:.1f} min) | {100*cp/max(bound,1e-9):.0f} % |\n\n")
-        f.write("The build is *critical-path-bound* when CP > Σ/P (shortening the path helps) and *throughput-bound* "
-                "otherwise (only CPU-seconds help). Modules outside the import graph (dependencies such as Clean) "
-                "count in Σ but not in the path.\n\n")
+        f.write("The sum covers all timed targets in the log. The graph supplies edges only for project sources. "
+                "Other timed targets contribute their own durations. A cached module can break a path, "
+                "so the bound applies only to the recorded work.\n\n")
         f.write(f"Path ({len(path)} modules, root → leaf):\n\n")
         for m in path:
             f.write(f"- `{m}` {secs[m]:.0f} s\n")
@@ -313,7 +259,7 @@ def read_touched(path, graph_modules):
             if not item:
                 continue
             if item.endswith(".lean"):
-                item = item[:-5].replace("/", ".")
+                item = module_name(item)
             if item in graph_modules:
                 touched.add(item)
     return touched
@@ -369,6 +315,8 @@ def main():
     ap.add_argument("--compare", help="a second (head) Lake log: write compare.md against --lake-log (the base) and stop")
     ap.add_argument("--touched", help="with --compare: file of touched module names or repo paths, one per line")
     args = ap.parse_args()
+    if args.processors <= 0:
+        ap.error("--processors must be positive")
     os.makedirs(args.out, exist_ok=True)
 
     graph = read_graph()
@@ -380,6 +328,8 @@ def main():
     events = read_lake_log_events(args.lake_log)
     secs = {m: s for m, (s, _) in events.items()}
     cats = read_profile_dir(args.profile_dir) if args.profile_dir else {}
+    if not any(secs.get(m, 0) > 0 for m in graph):
+        ap.error("no timed project modules in the log, check for a fully cached build")
     write_critical_path(args, imports, secs, events)
 
     info = {}
@@ -394,8 +344,8 @@ def main():
         print("FAIL: modules without a layer/stratum:", unassigned[:10], file=sys.stderr)
         sys.exit(1)
 
-    closures = {h: closure(graph, h) for h, _, _ in HEADLINES if h in graph}
-    missing = [h for h, _, _ in HEADLINES if h not in graph]
+    closures = {h: closure(graph, h) for h in HEADLINES if h in graph}
+    missing = [h for h in HEADLINES if h not in graph]
     if missing:
         print("note: headline modules not found:", missing, file=sys.stderr)
 
@@ -413,7 +363,7 @@ def main():
     # layers.md
     total = sum(i["seconds"] for i in info.values())
     layer_names = {"L1": "L1 ISA semantics", "L2": "L2 native gadgets/chips", "L3": "L3 native machine",
-                   "L4": "L4 SP1 alignment", "L5": "L5 tests", "G": "G generated Sail model"}
+                   "L4": "L4 ArkLib", "L5": "L5 tests", "G": "G generated Sail model"}
     by_layer = collections.defaultdict(lambda: [0, 0.0, 0])
     by_layer_stratum = collections.defaultdict(lambda: [0, 0.0])
     for i in info.values():
@@ -445,8 +395,8 @@ def main():
 
     # claims.md
     with open(os.path.join(args.out, "claims.md"), "w") as f:
-        f.write("| Headline (module) | Status | Closure | Seconds | By layer (modules / s) |\n|---|---|---:|---:|---|\n")
-        for h, label, status in HEADLINES:
+        f.write("| Headline (module) | Imported modules including root | Seconds | By layer (modules / s) |\n|---|---:|---:|---|\n")
+        for h, label in HEADLINES.items():
             if h not in closures:
                 continue
             cl = closures[h]
@@ -455,7 +405,7 @@ def main():
             for m in cl:
                 per[info[m]["layer"]][0] += 1; per[info[m]["layer"]][1] += info[m]["seconds"]
             per_s = ", ".join(f"{l} {n}/{fmt(v)}" for l, (n, v) in sorted(per.items()))
-            f.write(f"| {label} (`{h}`) | {status} | {len(cl)} | {fmt(s)} | {per_s} |\n")
+            f.write(f"| {label} (`{h}`) | {len(cl)} | {fmt(s)} | {per_s} |\n")
 
     # unreached.md
     reached = set().union(*closures.values()) if closures else set()

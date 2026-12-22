@@ -6,7 +6,7 @@
 # Full validation runs all stages. The two CI jobs split them at the build boundary.
 
 set -uo pipefail
-cd "$(dirname "$0")/.."
+cd "$(dirname "$0")/.." || exit 1
 fail=0
 
 if [ "$#" -gt 1 ]; then
@@ -83,13 +83,9 @@ if [ "$compiled" -eq 0 ]; then
   python3 scripts/check_trust.py --validate-policy-only || fail=1
 fi
 
-echo "== A1 root-index completeness (gate) =="
+echo "== A1 module coverage and import boundaries (gate) =="
 python3 scripts/check_lean_default.py || fail=1
-if scripts/check_root_index.sh; then
-  :
-else
-  echo "FAIL: SP1Clean.lean is out of sync with the modules on disk (see above)"; fail=1
-fi
+python3 scripts/check_modules.py || fail=1
 
 echo
 echo "== A1 maintained documentation (gate) =="
@@ -97,14 +93,6 @@ if python3 scripts/check_current_docs.py; then
   :
 else
   echo "FAIL: maintained documentation or module docstrings drifted (see above)"; fail=1
-fi
-
-echo
-echo "== A1 layering contract (gate) =="
-if scripts/check_layering.sh; then
-  :
-else
-  echo "FAIL: the layering contract is violated (see above)"; fail=1
 fi
 
 echo

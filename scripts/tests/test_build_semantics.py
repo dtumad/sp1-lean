@@ -1,17 +1,41 @@
 """Regressions for the build-log analysis in scripts/build_semantics.py (critical path, timeline,
 timestamped log parsing, touched-module lists)."""
 
-import importlib.util
 from pathlib import Path
+import sys
 import tempfile
 import unittest
+from unittest.mock import patch
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+import build_semantics as bsem
 
 
-SPEC = importlib.util.spec_from_file_location(
-    "build_semantics", Path(__file__).resolve().parents[1] / "build_semantics.py"
-)
-bsem = importlib.util.module_from_spec(SPEC)
-SPEC.loader.exec_module(bsem)
+class SourceTests(unittest.TestCase):
+    def test_public_roots_include_comments_and_arklib_sources(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            sources = {
+                "SP1Clean/Export.lean": "/-\nAuthors: test\n-/\nmodule\npublic /- gap -/ import SP1Clean.Math.Word\n",
+                "SP1Clean/Math/Word.lean": "module\n",
+                "backends/arklib/BootTables.lean": "module\npublic import BootTables.Controls\n",
+                "backends/arklib/BootTables/Controls.lean": "module\n/- import Wrong -/\nimport SP1Clean.Export\n",
+                ".lake/generated/sail/LeanRV64D.lean": "module\n",
+            }
+            for name, source in sources.items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(source)
+            with patch.object(bsem, "ROOT", root):
+                graph = bsem.read_graph()
+            self.assertEqual(graph["SP1Clean.Export"][1:], (["SP1Clean.Math.Word"], 5))
+            self.assertEqual(bsem.closure(graph, "BootTables"),
+                             {"BootTables", "BootTables.Controls", "SP1Clean.Export", "SP1Clean.Math.Word"})
+            self.assertEqual(bsem.classify_layer(graph["BootTables.Controls"][0]), "L4")
+            self.assertEqual(bsem.classify_layer(graph["LeanRV64D"][0]), "G")
+            self.assertEqual(bsem.classify_layer(graph["SP1Clean.Export"][0]), "L3")
+            touched = root / "changed.txt"
+            touched.write_text("backends/arklib/BootTables.lean\n.lake/generated/sail/LeanRV64D.lean\n")
+            self.assertEqual(bsem.read_touched(touched, graph), {"BootTables", "LeanRV64D"})
 
 
 class CriticalPathTests(unittest.TestCase):

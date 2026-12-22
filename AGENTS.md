@@ -83,7 +83,7 @@ Read the pinned Clean documentation before nontrivial proof work:
 ```sh
 python3 scripts/prepare_sail.py
 lake env git -C .lake/packages/VCVio submodule update --init --depth 1
-python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks
+python3 scripts/run_bounded.py build SP1Core ToClean SP1ToMathlib SP1CoreTest SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks bootFixtures
 python3 scripts/run_bounded.py run lake lint -- --no-build
 python3 scripts/run_bounded.py run scripts/run_audit.sh
 python3 scripts/run_bounded.py run python3 scripts/check_examples.py --no-build
@@ -95,7 +95,7 @@ The defaults `lake build` and `lake test` need only the pinned Lean dependencies
 indices. Keep external fixture readers under `SP1CleanTest/Integration`. SP1Core and the full
 SP1Clean proof tree also require the fingerprinted Sail model. New modules
 must be indexed by SP1Clean.lean and, if core, SP1Clean/Core.lean. Root coverage and import
-boundaries are checked by scripts/check_root_index.sh and scripts/check_layering.sh.
+boundaries are checked by python3 scripts/check_modules.py.
 Use the same package options locally and in CI. Passing means no errors, warnings or stray info
 messages. Do not add linter debt; documented site-specific exceptions must have a concrete reason.
 The existing scripts/nolints.json and package opt-outs are a burn-down list, not a precedent.

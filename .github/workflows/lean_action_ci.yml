@@ -134,6 +134,7 @@ jobs:
       CLEAN_BUILD: ${{ github.event_name == 'schedule' || inputs.clean_build || inputs.release }}
       FULL_BUILD: ${{ fromJSON(needs.guards.outputs.plan).full }}
       DO_EXPORT: ${{ fromJSON(needs.guards.outputs.plan).export }}
+      DO_FIXTURES: ${{ fromJSON(needs.guards.outputs.plan).fixtures }}
       DO_GADGETS: ${{ fromJSON(needs.guards.outputs.plan).gadgets }}
       RELEASE: ${{ fromJSON(needs.guards.outputs.plan).release }}
       # Three concurrent `lean` processes (each `-j2` from the lakefile): the 2026-09-21 matrix on
@@ -248,6 +249,7 @@ jobs:
           targets="SP1Lean SP1LeanTest SP1Core ToClean SP1ToMathlib SP1CoreTest"
           if [ "$FULL_BUILD" = "true" ]; then targets="$targets SP1Clean BootTables BootR1CS CleanArkLib.CommittedCounter CleanArkLib.CommittedSlots CleanArkLib.Memory SP1CleanTest sp1Checks"; fi
           if [ "$DO_EXPORT" = "true" ]; then targets="$targets ensembleExport"; fi
+          if [ "$DO_FIXTURES" = "true" ]; then targets="$targets bootFixtures"; fi
           if [ "$DO_GADGETS" = "true" ]; then targets="$targets backendGadgets"; fi
           # shellcheck disable=SC2086
           timeout 5h lake --no-cache build --wfail --iofail $targets 2>&1 | tee .lake/ci/build.log
@@ -307,14 +309,15 @@ jobs:
           if-no-files-found: error
       - name: Regenerate the KoalaBear fixtures from native boot traces
         id: fixtures
-        if: fromJSON(needs.guards.outputs.plan).fixtures
+        if: env.DO_FIXTURES == 'true'
         run: |
-          lake env lean --run scripts/exportBootBranch.lean .lake/boot-branch-r1cs
-          diff -qr export/boot-branch-r1cs .lake/boot-branch-r1cs
-          lake env lean --run scripts/exportBootJoin.lean .lake/boot-join-r1cs
-          diff -qr export/boot-join-r1cs .lake/boot-join-r1cs
-          lake env lean --run scripts/exportBootHint.lean .lake/boot-hint-r1cs
-          diff -qr export/boot-hint-r1cs .lake/boot-hint-r1cs
+          fixtures=$(mktemp -d)
+          output=$(.lake/build/bin/bootFixtures "$fixtures")
+          echo "$output"
+          test "$output" = "Exported branch, join and HINT_READ fixtures"
+          for name in boot-branch-r1cs boot-join-r1cs boot-hint-r1cs; do
+            diff -qr "export/$name" "$fixtures/$name"
+          done
       - name: Library examples and adversarial witnesses
         if: fromJSON(needs.guards.outputs.plan).examples
         id: examples

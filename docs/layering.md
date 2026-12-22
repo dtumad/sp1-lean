@@ -1,15 +1,18 @@
 # Import boundaries
 
 [`scripts/layering.txt`](../scripts/layering.txt) assigns modules to ordered strata.
-[`scripts/check_layering.sh`](../scripts/check_layering.sh) enforces the map in CI and the
-release audit. Responsibilities and the migration direction are in [architecture](architecture.md).
+[`scripts/check_modules.py`](../scripts/check_modules.py) enforces the map in CI and the
+release audit. Run it with `python3 scripts/check_modules.py`. It reads the Lean header with the
+[same parser](../scripts/ci/validation.py) used for CI selection and the independent default roots.
+Nested comments and multiline imports are supported. An unreadable import stops the check.
+Responsibilities and the migration direction are in [architecture](architecture.md).
 
 ## Enforced rules
 
 1. A module imports from its own stratum or a lower one. Every project module must have a
    mapping; the longest matching path/glob wins.
 2. Pillar namespaces agree with their mapped responsibility, subject to the named exceptions.
-3. `SP1Clean/Core.lean` indexes all handwritten modules in strata 0–6. The separate root-index
+3. `SP1Clean/Core.lean` indexes all handwritten modules in strata 0–6. The root-index
    check verifies complete library coverage and rejects dangling or duplicate imports.
 4. Native core modules cannot reintroduce the retired reverse-extraction dependency.
    Semantic commit contracts and shared column types are native-owned; Rust comparison fixtures
