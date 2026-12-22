@@ -358,8 +358,8 @@ Each check uses its own public vector and complete witness. The driver requires 
 decision per pair, including a changed public vector paired with the original accepted witness.
 [The single-pair command](../backends/arklib/CheckR1CS.lean) still exits with status 1 on rejection.
 
-The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 510 constraints
-use 512 signals. The ten public inputs encode the interpreter's source and target clocks
+The KoalaBear branch fixture compiles an active BEQ from the boot guest. Its 270 constraints
+use 303 signals. The ten public inputs encode the interpreter's source and target clocks
 and PCs. The 45 physical BEQ inputs are private. Hints 1 and 2 give different private rows
 under the same public fall-through transition, while hint 0 takes the branch. All three
 produce byte-identical R1CS and WASM. ArkLib rejects altered selectors, source clocks and
@@ -367,7 +367,7 @@ target PCs, including an unchanged taken row paired with the actual fall-through
 
 The join fixture compiles an active BEQ and an optional ADDI before executing the guest.
 It exposes the source clock and PC plus the join PC, eight fields in total. The join clock,
-ADDI occupancy and both physical rows are private. One 1,064-constraint circuit admits the
+ADDI occupancy and both physical rows are private. One 597-constraint circuit admits the
 one- and two-instruction paths at identical public inputs. Inserting or dropping the ADDI,
 changing the join clock or PC, and changing the supplied public inputs all fail. The
 fixture checks these instruction equations and their State channel. The [130-table relation](../backends/arklib/BootTables.lean)
@@ -377,7 +377,7 @@ uses a separate public installation and checks all native channels.
 The HINT_READ fixture exposes the three limbs of the final RAM destination. The private
 assignment contains the bounded FIFO, the syscall header and the physical final-word row.
 Both rows must be active. They agree on the final cursor and word, and the source lookups
-read the original node and word ports from those rows. One 2,698-constraint circuit with
+read the original node and word ports from those rows. One 1,682-constraint circuit with
 two node slots and eight bytes per buffer covers different writes to the same address, a public prefix with
 an unread suffix, an empty buffer and the final zero word after eight bytes. Swapping an
 empty buffer with a single zero byte preserves the padded RAM word and fails the node
@@ -441,8 +441,8 @@ verifier's circuit header and compares its contents with an independent public v
 ArkLib's Spartan polynomial IOP consumes those same coefficient lists. Its honest
 prover succeeds with probability one on a checked assignment. If **every** private
 completion of the verifier's public input fails the sparse equations, the probability of
-success of an arbitrary prover is bounded by Spartan's error. For the BEQ fixture, 510
-rows and the 10-public/501-private signal split give padded row and column logarithms
+success of an arbitrary prover is bounded by Spartan's error. For the BEQ fixture, 270
+rows and the 10-public/292-private signal split give padded row and column logarithms
 9 and 10. The bound is 57 / 2,130,706,433. This is an interactive oracle-model result.
 Spartan's attachment sends the padded witness table. A zero-knowledge compiler and
 cryptographic oracle commitments remain open for this backend.

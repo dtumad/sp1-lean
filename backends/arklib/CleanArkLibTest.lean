@@ -71,10 +71,10 @@ example :
   · rintro ⟨bound, valid⟩
     exact (spartanStatement_iff _ _ bound _).mp valid
 
-/-- The genuine BEQ fixture has 510 equations, 10 nonconstant public signals, and
-501 remaining signal assignments. Spartan pads the row and column dimensions separately. -/
+/-- The genuine BEQ fixture has 270 equations, 10 nonconstant public signals, and
+292 remaining signal assignments. Spartan pads the row and column dimensions separately. -/
 example :
-    let pp := Spartan.PublicParams.forSize (size 510 10 501)
+    let pp := Spartan.PublicParams.forSize (size 270 10 292)
     pp.ℓ_m = 9 ∧ pp.ℓ_n = 10 ∧ 4 * pp.ℓ_m + 2 * pp.ℓ_n + 1 = 57 := by decide
 
 section
