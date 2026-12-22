@@ -478,10 +478,16 @@ only the header. Its private completions are exactly the native accepted slot as
 with that header. This uses the exact channel checker and its lookup-free setup conditions.
 [Typed setup and witness](../backends/arklib/CleanArkLib/Assertion.lean) · [Direct Spartan theorems](../backends/arklib/CleanArkLib/AssertionSpartan.lean) · [Physical ensemble language](../backends/arklib/CleanArkLib/SlotSpartan.lean)
 
-The [compiled fixture generator](../scripts/exportBootFixtures.lean) writes BEQ,
-the optional ADDI at the join and HINT_READ into three sibling directories. After
-[preparing Sail](contributing.md), compare every generated file with the checked-in
-fixtures from the repository root.
+### Reproducing the boot fixtures
+
+The [compiled generator](../scripts/exportBootFixtures.lean) writes BEQ, the optional
+ADDI at the join and HINT_READ into three sibling directories. For each circuit it
+checks that the public input names form a prefix. Clean prepares a single layout with
+the remaining inputs marked private. Both the constraint compiler and the WASM
+witness generator use this layout.
+
+After [preparing Sail and the native dependencies](contributing.md#full-validation),
+compare every generated file with the checked-in fixtures from the repository root.
 
 ~~~sh
 (
