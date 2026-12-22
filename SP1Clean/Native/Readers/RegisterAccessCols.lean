@@ -12,34 +12,16 @@ public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
-/-! # Native register-access reader — one operand's columns as composed Clean `FormalAssertion`s
+/-! # Register value and access timestamp
 
-The per-operand register-access block that `Readers/RTypeReader.lean` composes **three times** (rs1
-read / rs2 read / rd write). Factoring it out is the idiomatic fix for the `circuit_proof_start`
-blow-up: witnessing all 22 adapter columns inline forces soundness/completeness `circuit_norm` to
-normalize the whole nested struct in one shot (minutes, then a `whnf` timeout even at 4M heartbeats).
-Composing small sub-circuits instead lets `circuit_norm` treat each as a black box — exactly how
-`Clean/Gadgets/Keccak/KeccakRound.lean` proves a 1288-column state with plain `circuit_proof_start`.
+The adapter receives both the previous word and its timestamp in chip-owned
+columns. This `FormalAssertion` applies `RegisterAccessTimestamp.circuit` to
+the nested timestamp block. Keeping the witnessed block in the enclosing chip
+avoids expanding a fresh nested witness in every adapter proof.
 
-The block is SP1's nested `RegisterAccessCols` (`Circuits/Types/RegisterAccess.lean`): a `prev_value : Word`
-plus an `access_timestamp : RegisterAccessTimestamp` of `{prev_low, diff_low_limb}`. The **nesting** is
-what defeated a single inline witness, so we mirror the nesting with **two composed sub-circuits**:
-
-- `Readers.RegisterAccessTimestamp.circuit` (`Readers/RegisterAccessTimestamp.lean`) — the genuinely
-  tiny (2-column) inner block that carries SP1's two byte-bus timestamp checks
-  (`crates/core/machine/src/air/memory.rs`) as **inline `ByteTable` lookups** (SP1's `send_byte` into
-  the preprocessed `ByteChip`), both gated by `is_real`.
-- `RegisterAccessCols.circuit` (here) — a **zero-witness input-taker**: the chip threads the
-  `prev_value` + nested timestamp block in as the `cols` input, and this reader composes the
-  timestamp sub-circuit on it. No nested struct literal is ever witnessed here, so
-  `circuit_norm` stays cheap.
-
-`clk_target` is the operand's access clock (`clk_low + 4/3/2` for op_a/op_b/op_c) — a cross-block
-input, like `RTypeReader`'s `clk_low`. The composing chip's witness closure computes the timestamp
-columns from it (`prev_low := clk_target - 1`, `diff := 0`, so the scaled numerator is `0`), which
-is what makes completeness hold for every `clk_target`. The `.memory` interactions themselves receive
-their cross-row meaning from timed typed-memory grounding, so these
-sub-circuits emit no lookup for them. -/
+The adapter's Memory pull supplies the word bound. The timestamp assertion
+checks only the two parts of the clock difference.
+-/
 
 public section
 
@@ -103,9 +85,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 /-- The outer register-access reader as a Clean `FormalAssertion`: takes the chip-owned `cols` block plus
 `is_real`/`clk_target`, composes the timestamp sub-assertion, with `Spec` the propagated byte bounds. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
-  -- `byteChannel` dropped (W11 Phase 0c): the composed `RegisterAccessTimestamp` sub-assertion now
-  -- discharges its own off-gate byte-pull `Requirements` (inline `is_real` gate), so it contributes no
-  -- `byteChannel` requirement here; only its `byteChannel` *guarantee* still propagates up.
+  -- The timestamp assertion discharges the Byte requirements internally.
   { main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     soundness := soundness, completeness := completeness,

@@ -11,26 +11,18 @@ public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
-/-! # Native `CPUState` reader — SP1's `CPUState::eval` as a Clean `FormalAssertion`
+/-! # State messages and clock bounds
 
-Faithful to SP1's `CPUState::eval(builder, cols, next_pc, clk_increment, is_real)`
-(`crates/core/machine/src/adapter/state.rs`): the **composing chip owns and witnesses the `cols` block**
-(clk limbs + `pc`) and passes it in, along with the `next_pc` it transitions to (for a straight-line ALU
-chip, `[pc[0] + PC_INC, pc[1], pc[2]]` formed from the chip's own `cols.pc`; SP1 `add.rs:eval`) and the
-clock increment `clk_inc` (`CLK_INC = 8`). The reader **witnesses nothing** — it is a `FormalAssertion`
-that, given those inputs, imposes exactly SP1's per-row checks/interactions:
+The enclosing chip supplies its clock and PC columns, the successor PC and the
+increment to `CPUState::eval` (`crates/core/machine/src/adapter/state.rs`).
+This `GeneralFormalCircuit` allocates no witness columns. On an active row it
+pulls the current State and pushes the successor. The two Byte pulls check the
+scaled low limb and the next eight bits of the clock. Their guarantees provide
+the bounds in `Spec` for soundness. Completeness takes those bounds as input.
 
-- two clock byte-range checks via the **byte bus** (`send_byte(Range/U8Range, …)`), as `byteChannel`
-  gated receives — a 13-bit `Range` pull `⟨6, (clk_0_16-1)·8⁻¹, 13, 0⟩` and a `U8Range` pull
-  `⟨3, 0, clk_16_24, 0⟩` (the byte in the `b` slot, matching SP1's `send_byte(U8Range, 0, clk_16_24, 0)`
-  from `slice_range_check_u8(&[clk_16_24, 0])`, `state.rs`); and
-- the two **State** bus interactions: `receive_state(clk, pc)` (`emit (-is_real)`) and
-  `send_state(clk + clk_inc, next_pc)` (`emit (is_real)`).
-
-The `Spec` is the two clock byte bounds (`is_real`-gated): **soundness derives them from the byte-bus pull `Guarantees`**, and
-**completeness consumes them** to discharge the pulls. The composing chip witnesses `cols` with a
-padding-safe clock (`clk_0_16 = 1`, `clk_16_24 = 0`), establishing the bounds. Cross-row execution is
-derived from the typed State interactions by the ranked grounding layer. -/
+Ordinary instructions use `sequential`. A jump or branch can choose another
+successor. The StateBump table handles carry across the low clock boundary.
+-/
 
 public section
 
@@ -86,7 +78,7 @@ theorem eval_clk1 {F : Type} [FiniteField F]
 
 /-- The `cols` block is an **input** (the composing chip witnesses it), so `main` witnesses nothing and
 imposes the two `is_real`-gated clock byte checks (`byteChannel` gated receives, mult `-is_real`, **raw**
-value — `toRaw` (gated post-#398), padding owes nothing) plus the two State-bus interactions — `receive` the
+value — `toRaw`, padding owes nothing) plus the two State-bus interactions — `receive` the
 current `(clk, cols.pc)` with `-is_real`, `send` the next `(clk + clk_inc, next_pc)` with `+is_real`. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
@@ -133,6 +125,7 @@ local contract is again purely structural.  Execution truth is derived globally.
 /-- Soundness spec: the two clock bounds (Contract `Spec`, unchanged), data-ignored. -/
 @[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
 
+/-- To construct a valid row, the prover supplies both the selector condition and the clock bounds. -/
 @[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
     (_ : ProverHint (ZMod p)) : Prop :=
   Assumptions input ∧ Spec input

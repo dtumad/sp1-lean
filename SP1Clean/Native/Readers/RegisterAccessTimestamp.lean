@@ -11,37 +11,16 @@ public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 public import Clean.Gadgets.Boolean
 
-/-! # Native `RegisterAccessTimestamp` reader — one operand's timestamp columns as a Clean `FormalCircuit`
+/-! # Timestamp bounds for one register access
 
-The genuinely-tiny (2-column) inner block of SP1's `RegisterAccessCols`
-(`Circuits/Types/RegisterAccess.lean`): `{prev_low, diff_low_limb}`. Its own file (one circuit per file, like
-`Readers/CPUState.lean`).
+The chip supplies `prev_low` and `diff_low_limb`. The target clock is the low
+instruction clock plus the offset of this operand. For an active access the two
+Byte pulls check the 16-bit low difference and the 8-bit high difference derived
+from `clk_target - prev_low - 1`. See `crates/core/machine/src/air/memory.rs`.
 
-SP1's `eval_register_access_*` emits, per operand, two byte-bus timestamp checks
-(`crates/core/machine/src/air/memory.rs`), modelled here as **`byteChannel.pull`s**
-(`Circuits/Channels/Channels.lean`, the faithful Clean `Channel` for SP1's `send_byte` into the preprocessed
-`ByteChip`), both gated by `is_real`:
-
-- a 16-bit `Range` check on `diff_low_limb`, and
-- a `U8Range` (`< 256`) check on the scaled high part
-  `(clk_target - prev_low - 1 - diff_low_limb) * 65536⁻¹`.
-
-Each is a `byteChannel.pullIf` (multiplicity `-is_real`, **raw** value — post-#398 a receive owes no
-`Requirements`): on a real row it hands soundness the channel's `Guarantees = ByteRowSpec` of the
-message (the in-circuit byte-op correctness), which the proof projects through
-`byteRowSpec_range`/`byteRowSpec_u8range_pair`; on padding (`mult = 0`) it owes and receives nothing.
-The guarantee is backed at the ensemble/balance level by the landed Byte/Range providers
-(`Proofs/Chips/ByteChip/`) and the native provider recount. The current bus/grounding boundary is
-documented in `docs/architecture.md` under "Structural buses and semantic grounding".
-
-`clk_target` is the operand's access clock (`clk_low + 4/3/2` for op_a/op_b/op_c) — a cross-block
-input. The chip-witnessed columns are computed from it (`prev_low := clk_target - 1`, `diff := 0`, so the
-scaled numerator is `0`), which makes completeness hold for every `clk_target`. The `.memory`
-interactions receive their global meaning from timed typed-memory grounding, so this
-sub-circuit emits no lookup for them. `Readers/RegisterAccessCols.lean` wraps this with `prev_value`
-and `RTypeReader` composes that 3× — factoring the register-access columns into sub-circuits is the
-idiomatic fix for the inline-22-column `circuit_proof_start` cost (each sub-circuit is a `circuit_norm`
-black box, à la `Clean/Gadgets/Keccak/KeccakRound.lean`). -/
+The `FormalAssertion` proves these field bounds. Establishing the order of
+successive accesses also requires the clock bounds and the Memory ledger.
+-/
 
 public section
 
@@ -57,7 +36,7 @@ variable {p : ℕ} [Fact p.Prime]
 /-- The `cols` block (`prev_low`, `diff_low_limb`) is an **input** (the composing chip witnesses it);
 `main` witnesses nothing and imposes the two `is_real`-gated byte checks over `input.cols.*`: a 16-bit
 `Range` on `diff_low_limb` and a `U8Range` (`< 256`) on the scaled high part `(clk_target - prev_low - 1 -
-diff) * 65536⁻¹`. Each is a `byteChannel.pullIf` (mult `-is_real`, **raw** value — `toRaw` (gated post-#398)),
+diff) * 65536⁻¹`. Each is a `byteChannel.pullIf` (mult `-is_real`, **raw** value — `toRaw`),
 handing soundness the `ByteRowSpec` guarantee on real rows; on padding (`mult = 0`) it owes nothing. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   let cols := input.cols
@@ -100,10 +79,10 @@ variable [Fact (2 ^ 17 < p)]
 
 theorem soundness : FormalAssertion.Soundness (ZMod p) main Assumptions Spec := by
   -- `Spec` = the two byte bounds (`is_real`-gated), derived from the gated-receive guarantees (which fire
-  -- at `mult = -1`, i.e. `is_real = 1`); post-#398 a receive owes no padding requirement at all.
+  -- at `mult = -1`, i.e. `is_real = 1`); a receive owes no padding requirement at all.
   circuit_proof_start
   simp only [circuit_norm, byteChannel] at h_holds ⊢
-  -- The two trailing conjuncts are the byte pulls' own `Requirements` (post-`cedc171b`): each fires only
+  -- The two trailing conjuncts are the byte pulls' own `Requirements`: each fires only
   -- at an off-gate multiplicity (`-is_real ∉ {0,-1}`), impossible under the binary `Assumptions` — vacuous.
   refine ⟨fun hr1 => ?_, h_assumptions⟩
   exact ⟨(byteRowSpec_u16 _).mp (by rw [Nat.cast_ofNat]; exact h_holds.2.1 hr1),
@@ -125,10 +104,7 @@ theorem completeness : FormalAssertion.Completeness (ZMod p) main Assumptions Sp
 /-- The inner timestamp reader as a Clean `FormalAssertion`: takes the chip-owned `cols` block plus
 `is_real`/`clk_target`, imposes the two `is_real`-gated byte checks, with `Spec` the two byte bounds. -/
 @[expose] def circuit : FormalAssertion (ZMod p) Inputs :=
-  -- `byteChannel` dropped (W11 Phase 0c): the off-gate byte-pull `Requirements` are now discharged by the
-  -- inline `is_real` boolean gate in `main`, so `channelsWithRequirements` is empty (this leaf reader emits
-  -- only on `byteChannel`; Byte soundness is recovered globally from the plain `sp1Ensemble`
-  -- balance against its complete provider family).
+  -- The local selector check discharges the off-gate Byte requirements.
   { main, elaborated,
     Assumptions := Assumptions, Spec := Spec,
     soundness := soundness, completeness := completeness,

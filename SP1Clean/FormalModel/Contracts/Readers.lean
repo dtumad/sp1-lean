@@ -52,12 +52,13 @@ end SP1Clean.Readers
 namespace SP1Clean.Readers.RegisterAccessTimestamp
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs: the **chip-owned** timestamp column block `cols`, the row selector `is_real`,
-and the operand's access clock `clk_target` (`clk_low + 4/3/2`). As a `FormalAssertion` the block is an
-*input* (the composing chip witnesses it), so the two byte checks are over `cols.*`. -/
+/-- The chip supplies the timestamp witness and the clock of the operand access. -/
 structure Inputs (F : Type) where
+  /-- Witness for the difference from the previous access time. -/
   cols : Circuits.Types.RegisterAccessTimestamp F
+  /-- Enables the timestamp range checks on an active row. -/
   is_real : F
+  /-- Low clock limb plus the operand offset, 4 for `op_a`, 3 for `op_b` or 2 for `op_c`. -/
   clk_target : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
@@ -77,9 +78,9 @@ namespace SP1Clean.Readers.RegisterAccessCols
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs: the **chip-owned** register-access block `cols` (a `prev_value : Word` plus the
-nested `access_timestamp`), the row selector `is_real`, and the operand's access clock `clk_target`. -/
+/-- The register value and timestamp belong to the same operand access. -/
 structure Inputs (F : Type) where
+  /-- Previous register word and the witness for its access time. -/
   cols : Circuits.Types.RegisterAccessCols F
   is_real : F
   clk_target : F
@@ -99,24 +100,29 @@ namespace SP1Clean.Readers.RTypeReader
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs. Field order is fixed (the composing chip builds this positionally):
-`is_real` (row selector), `is_trusted` (the instruction-fetch gate, `= is_real` on the Add chip),
-`clk_high`/`clk_low` (the clock limbs, for the Memory bus), `pc` (the 3-limb program counter) and
-`opcode` (both for the Program bus), and the four `op_a_write_value` limbs `wv*` (the ALU result, for the
-`op_a_0` zeroing gates + the `op_a` write interaction). Everything else (the register indices,
-prev-values, and access timestamps) is **witnessed** (the scalars) or **sub-circuit output** (the
-register-access blocks). -/
+/-- Arguments for an R-type operation with two source registers and a destination write. -/
 structure Inputs (F : Type) where
+  /-- Register indices, zero selector and access witnesses supplied by the chip. -/
   cols : Circuits.Types.RTypeReader F
+  /-- Active-row selector for the register adapter. -/
   is_real : F
+  /-- Enables the instruction fetch on the Program channel. -/
   is_trusted : F
+  /-- High limb of the instruction clock used for register accesses. -/
   clk_high : F
+  /-- Low clock limb before adding the operand-specific offset. -/
   clk_low : F
+  /-- Three limbs of the instruction address sent to the Program channel. -/
   pc : fields 3 F
+  /-- Instruction code matched by the Program lookup. -/
   opcode : F
+  /-- Least significant 16 bits of the destination word. -/
   wv0 : F
+  /-- Bits 16 through 31 of the destination word. -/
   wv1 : F
+  /-- Bits 32 through 47 of the destination word. -/
   wv2 : F
+  /-- Most significant 16 bits of the destination word. -/
   wv3 : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
@@ -157,10 +163,9 @@ namespace SP1Clean.Readers.ALUTypeReader
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs for the *ALU-type* register adapter (op_c may be an **immediate**). Same shape
-as `RTypeReader.Inputs` but `cols : Circuits.Types.ALUTypeReader` (whose `op_c` is a `Word` and which carries
-the `imm_c` flag). Field order is fixed (the composing chip builds it positionally). -/
+/-- Arguments for an ALU write. Operand `op_c` can be a register or an immediate. -/
 structure Inputs (F : Type) where
+  /-- Register access witnesses, `op_c` word and immediate selector. -/
   cols : Circuits.Types.ALUTypeReader F
   is_real : F
   is_trusted : F
@@ -206,7 +211,7 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     (input.is_real - input.cols.imm_c = 1 → Word.isU64 input.cols.op_c_memory.prev_value ∧
       input.cols.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
 
-/-- The Program-bus fetch message this reader pulls (SC Phase 2a) — the ALU form: op_b a register index
+/-- The Program-bus fetch message this reader pulls — the ALU form: op_b a register index
 (`#v[reg, 0, 0, 0]`), op_c a full `Word` (register or immediate), `imm_c` a decoded flag. Defeq to the
 `eval` of the reader `main`'s pull message. -/
 def progMsgOf (input : Inputs (ZMod p)) : SP1Clean.Channels.ProgramMsg (ZMod p) :=
@@ -220,10 +225,7 @@ namespace SP1Clean.Readers.ALUTypeReaderImmutable
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs for the *immutable ALU-type* register adapter — op_a is a source **read**
-(written 0 to `x0`, the result discarded), not a destination write, so there is **no** `wv*` write value.
-Reuses the `Circuits.Types.ALUTypeReader` column struct (op_c a `Word`, the `imm_c` flag). Mirrors SP1's
-`ALUTypeReader::eval_op_a_immutable` (used by `AluX0Chip`). -/
+/-- The `x0` adapter reads `op_a` and discards the ALU result. Operand `op_c` can be an immediate. -/
 structure Inputs (F : Type) where
   cols : Circuits.Types.ALUTypeReader F
   is_real : F
@@ -268,7 +270,7 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
     (input.is_real - input.cols.imm_c = 1 → Word.isU64 input.cols.op_c_memory.prev_value ∧
       input.cols.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
 
-/-- The Program-bus fetch message this reader pulls (SC Phase 2a) — the immutable-ALU form (same fetch as
+/-- The Program-bus fetch message this reader pulls — the immutable-ALU form (same fetch as
 `ALUTypeReader`; op_a is a discarded source read). Defeq to the `eval` of the reader `main`'s pull. -/
 def progMsgOf (input : Inputs (ZMod p)) : SP1Clean.Channels.ProgramMsg (ZMod p) :=
   ⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -281,12 +283,9 @@ namespace SP1Clean.Readers.ITypeReader
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs for the *I-type* register adapter (op_c is an **immediate** `op_c_imm`, not a
-register read). Same shape as `RTypeReader.Inputs` but `cols : Circuits.Types.ITypeReader` (which has
-`op_a`/`op_b` register reads and `op_c_imm : Word`), and op_a is the destination **write** (`wv*` is the
-written value, e.g. the loaded word for a Load). Only two register accesses (op_a write, op_b read).
-Field order is fixed (the composing chip builds it positionally). -/
+/-- The adapter reads `op_b` and writes `op_a`. Operand `op_c` is an immediate. -/
 structure Inputs (F : Type) where
+  /-- Register access witnesses and immediate operand. -/
   cols : Circuits.Types.ITypeReader F
   is_real : F
   is_trusted : F
@@ -334,7 +333,7 @@ theorem opA0_binary_of_spec (input : Inputs (ZMod p)) (spec : Spec input)
     input.cols.op_a_0 = 0 ∨ input.cols.op_a_0 = 1 :=
   spec.2.1 trusted
 
-/-- The Program-bus fetch message this reader pulls (SC Phase 2a) — the I-type form: op_b a register index
+/-- The Program-bus fetch message this reader pulls — the I-type form: op_b a register index
 (`#v[reg, 0, 0, 0]`), op_c the immediate `op_c_imm` (a `Word`), `imm_c = 1`. Defeq to the `eval` of the
 reader `main`'s pull message. -/
 def progMsgOf (input : Inputs (ZMod p)) : SP1Clean.Channels.ProgramMsg (ZMod p) :=
@@ -348,9 +347,7 @@ namespace SP1Clean.Readers.ITypeReaderImmutable
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs for the *immutable I-type* register adapter — op_a is a source **read**
-(e.g. rs2 for a Store), not a write, so there is **no** `wv*` write value. Reuses the
-`Circuits.Types.ITypeReader` column struct. Two register reads (op_a, op_b); op_c is the immediate. -/
+/-- Both `op_a` and `op_b` are sources, as in a store. Operand `op_c` is an immediate. -/
 structure Inputs (F : Type) where
   cols : Circuits.Types.ITypeReader F
   is_real : F
@@ -383,7 +380,7 @@ def Spec (input : Inputs (ZMod p)) : Prop :=
       input.cols.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
       input.cols.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24)
 
-/-- The Program-bus fetch message this reader pulls (SC Phase 2a) — the immutable-I-type form (same fetch
+/-- The Program-bus fetch message this reader pulls — the immutable-I-type form (same fetch
 as `ITypeReader`; op_a is a source read, e.g. a Store's rs2). Defeq to the `eval` of the reader `main`'s
 pull message. -/
 def progMsgOf (input : Inputs (ZMod p)) : SP1Clean.Channels.ProgramMsg (ZMod p) :=
@@ -397,11 +394,9 @@ namespace SP1Clean.Readers.JTypeReader
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- The cross-block inputs for the *J-type* register adapter (used by JAL / AUIPC): a destination write
-`op_a` (= rd) plus **two immediates** `op_b_imm`/`op_c_imm` (no second register read). `cols :
-Circuits.Types.JTypeReader`. Only **one** register access (op_a write at `clk_low + 4`); `wv*` is the written
-value (e.g. the return address `pc + 4`). Field order is fixed (the composing chip builds it positionally). -/
+/-- JAL and AUIPC write `op_a` and supply both source operands as immediates. -/
 structure Inputs (F : Type) where
+  /-- Destination access witness and both immediate operands. -/
   cols : Circuits.Types.JTypeReader F
   is_real : F
   is_trusted : F
@@ -446,7 +441,7 @@ theorem opA0_binary_of_spec (input : Inputs (ZMod p)) (spec : Spec input)
     input.cols.op_a_0 = 0 ∨ input.cols.op_a_0 = 1 :=
   spec.2.1 trusted
 
-/-- The Program-bus fetch message this reader pulls (SC Phase 2a) — the J/U form: both operands are
+/-- The Program-bus fetch message this reader pulls — the J/U form: both operands are
 immediates (`op_b_imm`/`op_c_imm`, `Word`s), `imm_b = imm_c = 1`. Defeq to the `eval` of the reader
 `main`'s pull message. -/
 def progMsgOf (input : Inputs (ZMod p)) : SP1Clean.Channels.ProgramMsg (ZMod p) :=
@@ -460,17 +455,15 @@ namespace SP1Clean.Readers.CPUState
 
 variable {p : ℕ} [Fact p.Prime]
 
-/-- The cross-block inputs, **mirroring SP1's `CPUState::eval(cols, next_pc, clk_increment, is_real)`**
-(`crates/core/machine/src/adapter/state.rs`): the committed CPUState column block `cols` (clk limbs +
-`pc`, owned by the composing chip), the `next_pc` the row transitions to (a full 3-limb expression — for a
-straight-line ALU chip the chip passes `[pc[0] + 4, pc[1], pc[2]]`, for a branch a dedicated `next_pc`
-column block), the clock increment `clk_inc` (SP1's `CLK_INC = 8`), and the row selector `is_real`.
-Faithful to the Rust: `next_pc`/`clk_inc` are genuine inputs (not baked-in literals), and the chip — which
-owns `cols` — forms `next_pc` from its own `cols.pc`. -/
+/-- The enclosing chip chooses the successor PC and clock increment for this transition. -/
 structure Inputs (F : Type) where
+  /-- Current PC and clock limbs witnessed by the chip. -/
   cols : Circuits.Types.CPUState F
+  /-- Three PC limbs to send to the successor, including any branch or jump target. -/
   next_pc : fields 3 F
+  /-- Increment added to the low clock limb in the outgoing State message. -/
   clk_inc : F
+  /-- Enables the clock bounds and both State messages. -/
   is_real : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
@@ -503,3 +496,44 @@ The separate StateBump table handles normalization at limb boundaries. -/
   ⟨cols.clk_high, (stateMsgOf cols).clk_low + inc, pc[0], pc[1], pc[2]⟩
 
 end SP1Clean.Readers.CPUState
+
+namespace SP1Clean.Readers
+
+-- The adapters use the same operand offsets, fetch selectors and word representation.
+attribute [inherit_doc RegisterAccessTimestamp.Inputs.is_real]
+  RegisterAccessCols.Inputs.is_real
+attribute [inherit_doc RegisterAccessTimestamp.Inputs.clk_target]
+  RegisterAccessCols.Inputs.clk_target
+attribute [inherit_doc RTypeReader.Inputs.is_real]
+  ALUTypeReader.Inputs.is_real ALUTypeReaderImmutable.Inputs.is_real ITypeReader.Inputs.is_real
+  ITypeReaderImmutable.Inputs.is_real JTypeReader.Inputs.is_real
+attribute [inherit_doc RTypeReader.Inputs.is_trusted]
+  ALUTypeReader.Inputs.is_trusted ALUTypeReaderImmutable.Inputs.is_trusted
+  ITypeReader.Inputs.is_trusted ITypeReaderImmutable.Inputs.is_trusted
+  JTypeReader.Inputs.is_trusted
+attribute [inherit_doc RTypeReader.Inputs.clk_high]
+  ALUTypeReader.Inputs.clk_high ALUTypeReaderImmutable.Inputs.clk_high ITypeReader.Inputs.clk_high
+  ITypeReaderImmutable.Inputs.clk_high JTypeReader.Inputs.clk_high
+attribute [inherit_doc RTypeReader.Inputs.clk_low]
+  ALUTypeReader.Inputs.clk_low ALUTypeReaderImmutable.Inputs.clk_low ITypeReader.Inputs.clk_low
+  ITypeReaderImmutable.Inputs.clk_low JTypeReader.Inputs.clk_low
+attribute [inherit_doc RTypeReader.Inputs.pc]
+  ALUTypeReader.Inputs.pc ALUTypeReaderImmutable.Inputs.pc ITypeReader.Inputs.pc
+  ITypeReaderImmutable.Inputs.pc JTypeReader.Inputs.pc
+attribute [inherit_doc RTypeReader.Inputs.opcode]
+  ALUTypeReader.Inputs.opcode ALUTypeReaderImmutable.Inputs.opcode ITypeReader.Inputs.opcode
+  ITypeReaderImmutable.Inputs.opcode JTypeReader.Inputs.opcode
+attribute [inherit_doc RTypeReader.Inputs.wv0]
+  ALUTypeReader.Inputs.wv0 ITypeReader.Inputs.wv0 JTypeReader.Inputs.wv0
+attribute [inherit_doc RTypeReader.Inputs.wv1]
+  ALUTypeReader.Inputs.wv1 ITypeReader.Inputs.wv1 JTypeReader.Inputs.wv1
+attribute [inherit_doc RTypeReader.Inputs.wv2]
+  ALUTypeReader.Inputs.wv2 ITypeReader.Inputs.wv2 JTypeReader.Inputs.wv2
+attribute [inherit_doc RTypeReader.Inputs.wv3]
+  ALUTypeReader.Inputs.wv3 ITypeReader.Inputs.wv3 JTypeReader.Inputs.wv3
+attribute [inherit_doc ALUTypeReader.Inputs.cols]
+  ALUTypeReaderImmutable.Inputs.cols
+attribute [inherit_doc ITypeReader.Inputs.cols]
+  ITypeReaderImmutable.Inputs.cols
+
+end SP1Clean.Readers

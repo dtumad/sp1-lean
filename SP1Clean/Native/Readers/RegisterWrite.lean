@@ -8,14 +8,12 @@ public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 import Clean.Utils.Tactics.ProvableStructDeriving
 
-/-! # Native register-write assertion
+/-! # Publish the destination register
 
-The chip obtains operand bounds from readers, proves result bounds through its operation, then
-supplies those bounds to this write assertion. Separating the write avoids a circular reader
-assumption about a result that has not yet been computed.
-
-The Memory message is `⟨clk_high, clk_low, op_a, 0, 0, value⟩` with multiplicity `is_real`.
-The chip passes its write-access clock (`recombined_clk + 4`) as `clk_low`.
+The enclosing chip uses `RegisterWrite` after proving the result is a bounded
+word. It supplies the low clock limb with offset 4 already added. The assertion
+pushes `⟨clk_high, clk_low, op_a, 0, 0, value⟩` with multiplicity `is_real`.
+The register reader has already pulled the previous word.
 -/
 
 public section
@@ -31,20 +29,23 @@ variable {p : ℕ} [Fact p.Prime]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-- The cross-block inputs: the write access timestamp (`clk_high`, `clk_low` = the recombined clock `+ 4`),
-the destination register index `op_a`, the written `value : Word` (the ALU result / loaded word), and the row
-selector `is_real`. -/
+/-- Publish the destination word at its register write time. -/
 structure Inputs (F : Type) where
+  /-- High clock limb for the destination write. -/
   clk_high : F
+  /-- Low clock limb with the destination offset of four already added. -/
   clk_low : F
+  /-- Index of the destination register. -/
   op_a : F
+  /-- Word written to the destination register. -/
   value : Word F
+  /-- Enables the write on the Memory channel. -/
   is_real : F
 deriving ProvableStruct
 provable_struct_eval_lemmas Inputs
 
 /-- Emit the single op_a (`rd`) write Memory interaction: `pushIf is_real` of the new value at the current
-write timestamp (`+is_real`, the W11-flipped polarity). -/
+write timestamp (`+is_real`). -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) Unit := do
   memoryChannel.pushIf input.is_real
     (⟨input.clk_high, input.clk_low, input.op_a, 0, 0, input.value⟩ : MemoryMsg (Expression (ZMod p)))
@@ -62,7 +63,7 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 result range-check (an ALU result) or the loaded-word read pull. -/
 @[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_real = 1 → Word.isU64 input.value) ∧
-    -- G1: the write access clock is 24-bit — the memory channel's `MemoryMsg.ClkBound` requirement.
+    -- The write access clock is 24-bit — the memory channel's `MemoryMsg.ClkBound` requirement.
     -- This is the one reader whose `Inputs.clk_low` arrives **already shifted** to its effect slot (the
     -- composing chip passes its recombined clock `+ 4`), so it names the *shifted* half of the discipline,
     -- `Readers.ClkDisciplineAt`, rather than `Readers.ClkDiscipline`. The chip produces it from its own

@@ -13,14 +13,13 @@ public import Clean.Gadgets.Equality
 import Clean.Utils.Tactics.ProvableStructDeriving
 public import Clean.Gadgets.Boolean
 
-/-! # Native `ITypeReaderImmutable` reader — the store-adapter per-row checks as a Clean `GeneralFormalCircuit`
+/-! # Two register sources for a store
 
-The register adapter for **stores** (and any I-type op where `op_a` is a source read): `op_a` = rs2 read,
-`op_b` = rs1 read, `op_c_imm` = immediate. Reuses the `Circuits.Types.ITypeReader` column struct. SP1's
-`ITypeReaderImmutable::eval` (`crates/core/machine/src/adapter/register/i_type.rs`) has op_a as a **read**: the receive carries `prev_value`, the
-`op_a_0` zeroing gates pin the *read* value of `x0` to `0` (`op_a_0 * prev_value_i = 0`), and there is
-no `wv*` write value. As upstream, `op_a_0` booleanity comes from the Program row rather than a
-standalone reader assertion. -/
+A store takes its value from `op_a` and its base address from `op_b`.
+Both accesses pull the prior word and push it back unchanged at a new time.
+The immediate belongs to the Program lookup. This adapter handles only the
+registers. `MemoryAccess` handles the write to the computed address.
+-/
 
 public section
 
@@ -41,11 +40,8 @@ supplies `op_a_0` booleanity on trusted rows. -/
   let cols := input.cols
   assertion RegisterAccessCols.circuit ⟨cols.op_a_memory, input.is_real, input.clk_low + 4⟩
   assertion RegisterAccessCols.circuit ⟨cols.op_b_memory, input.is_real, input.clk_low + 3⟩
-  -- W11 polarity flip: the Program-bus instruction fetch is now a **`pullIf`** (the ROM provider pushes &
-  -- proves `ProgramMsg.RowSpec`; this reader pulls & *derives* it — the decode bounds flow into the `Spec`).
-  -- Local shallow `is_trusted` boolean gate so the pull's off-gate `Requirements` are vacuous, letting
-  -- `programChannel` drop from `channelsWithRequirements`. op_a is a source **read** (rs2), op_b the rs1
-  -- register index; the operand-`c` slots carry the immediate word `op_c_imm` with `imm_c = 1`.
+  -- A binary fetch selector discharges the off-gate requirement. On trusted rows
+  -- the Program guarantee supplies the decode bounds in `Spec`.
   assertZero (input.is_trusted * (input.is_trusted - 1))
   programChannel.pullIf input.is_trusted
     (⟨input.pc[0], input.pc[1], input.pc[2], input.opcode,
@@ -55,10 +51,7 @@ supplies `op_a_0` booleanity on trusted rows. -/
   cols.op_a_0 * cols.op_a_memory.prev_value[1] === 0
   cols.op_a_0 * cols.op_a_memory.prev_value[2] === 0
   cols.op_a_0 * cols.op_a_memory.prev_value[3] === 0
-  -- **W11 polarity flip:** the *read-prior* is now a `pullIf` (the chip *derives* `MemoryMsg.isU64` of the
-  -- operand `prev_value`) and the *read-back* a `pushIf` (op_a/op_b are both **reads**, so every push is a
-  -- read-back of the same `prev_value` — its `isU64` is discharged directly from the matching read-prior pull).
-  -- op_a (rs2 read): pull prior value at prev timestamp, push the unchanged prior value at `clk_low + 4`.
+  -- Each active read returns the same word at a later timestamp.
   memoryChannel.pullIf input.is_real
     (⟨input.clk_high, cols.op_a_memory.access_timestamp.prev_low, cols.op_a, 0, 0,
       cols.op_a_memory.prev_value⟩ : MemoryMsg (Expression (ZMod p)))
@@ -87,12 +80,11 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
 
-/-- `is_real`/`is_trusted` binary — the precondition for the `is_real`-gated byte receives (threaded into
-the two composed `RegisterAccessCols`) + the program-pull `is_trusted` gate. Discharged by the chip's
-binary gates. The decode bounds are NOT assumed — they are **derived** into the `Spec` (W11 flip). -/
+/-- The enclosing chip proves both selectors binary and bounds the clock for each
+register read-back. The Program pull supplies the decode bounds on trusted rows. -/
 @[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
   (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_trusted = 0 ∨ input.is_trusted = 1) ∧
-    -- G1: the two read-back **push** access clocks (op_a at `clk_low + 4`, op_b at `clk_low + 3`) are
+    -- The two read-back **push** access clocks (op_a at `clk_low + 4`, op_b at `clk_low + 3`) are
     -- 24-bit — the memory channel's `MemoryMsg.ClkBound` requirement. Not provable here: `clk_low` is a
     -- raw cross-block input, and the bound lives in the composing chip's `CPUState` block. Assumed as the
     -- named `Readers.ClkDiscipline` (uniform across the readers); soundness picks the two slots below.
@@ -118,7 +110,7 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main AssumptionsD Sp
   circuit_proof_start
   -- `h_holds`: the 2 `RegisterAccessCols` subs, the inline `is_trusted` gate `h_trust`, the **program
   -- pull's guarantee** `h_prog` (including `op_a_0` booleanity), the read-zeroing gates, then the two **memory pull
-  -- guarantees** `h_mem_a`/`h_mem_b` — now PAIRS: `MemoryMsg.isU64` of op_a/op_b's `prev_value` and — G1 —
+  -- guarantees** `h_mem_a`/`h_mem_b`, which give `MemoryMsg.isU64` of op_a/op_b's `prev_value` and
   -- `MemoryMsg.ClkBound` of each prior record's `prev_low` access clock.
   simp only [circuit_norm, AssumptionsD, SpecD, memoryChannel, MemoryMsg.isU64, MemoryMsg.ClkBound,
     programChannel] at h_holds h_assumptions ⊢
@@ -157,7 +149,7 @@ theorem completeness :
   obtain ⟨hreal, htrust, -⟩ := h_assumptions
   -- `h_spec` supplies the read-zeroing gates `z*`, the Program-derived conditional `op_a_0` binary
   -- `hbin`, the two `RegisterAccessCols`
-  -- sub-`Spec`s, the gated decode bounds `hdec`, and (W11 memory) the op_a/op_b `isU64` `hisu` — discharging
+  -- sub-`Spec`s, the gated decode bounds `hdec`, and the op_a/op_b `isU64` `hisu` — discharging
   -- the program **pull** and the two memory **pulls** (the pushes do NOT appear in completeness goals).
   obtain ⟨⟨z0, z1, z2, z3⟩, hbin, hrac_a, hrac_b, hdec, hisu⟩ := h_spec
   -- `hbin`/`htrust` carry `{record}.field` projections (the `ProverAssumptionsD`/Contracts `Spec`
@@ -181,8 +173,8 @@ theorem completeness :
 `RegisterAccessCols` per operand (both reads), imposes the read-zeroing gates, and emits the
 Program/Memory buses. `op_a_0` booleanity is obtained from the Program guarantee on trusted rows. -/
 @[expose] def circuit : GeneralFormalCircuit (ZMod p) Inputs unit :=
-  -- `byteChannel` dropped (W11 Phase 0c); `programChannel` dropped (W11 flip — now pulled, its off-gate
-  -- requirement vacuous via the inline `is_trusted` gate). Only the Memory bus's requirements remain.
+  -- The timestamp checks and the binary fetch gate discharge the Byte and
+  -- Program requirements. The enclosing chip handles Memory.
   { main, elaborated,
     Assumptions := AssumptionsD, Spec := SpecD,
     ProverAssumptions := ProverAssumptionsD, ProverSpec := fun _ _ _ => True,
