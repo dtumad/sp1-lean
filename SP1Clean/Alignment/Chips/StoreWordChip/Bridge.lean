@@ -19,8 +19,6 @@ emulation: write `nextPC = pc + 4` and the four little-endian bytes of `rs2[31:0
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.StoreWordSail
 

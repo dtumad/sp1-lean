@@ -9,11 +9,9 @@ public import SP1Clean.Proofs.Chips.WritePacket.Formal
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
-open Circuit Machine Semantics FormalModel.Shard
+open Machine Semantics FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

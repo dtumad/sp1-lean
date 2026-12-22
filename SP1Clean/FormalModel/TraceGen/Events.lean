@@ -62,8 +62,6 @@ so that it does not have to import the Sail-dependent semantics substrate. -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 /--

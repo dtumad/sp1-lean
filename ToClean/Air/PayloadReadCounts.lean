@@ -13,8 +13,6 @@ per-payload count funds every read at its genuine row, retaining original unread
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ReaderCounts
 open Circuit WitnessGeneration
 variable {F : Type} [FiniteField F] {Row : TypeMap} [ProvableType Row]

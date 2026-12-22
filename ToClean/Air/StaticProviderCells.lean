@@ -12,8 +12,6 @@ masked array with those inputs, including duplicate and padding rows.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Air.Flat Circuit
 

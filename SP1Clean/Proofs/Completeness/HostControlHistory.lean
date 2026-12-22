@@ -13,11 +13,9 @@ including zero-valued exits and already-stopped empty segments.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.ControlHandlers
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard
+open Semantics Machine FormalModel.Shard
 
 /-- Select the original HALT table or the shared constrained ENTER/VERIFY table. -/
 inductive Bucket where

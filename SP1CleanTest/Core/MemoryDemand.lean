@@ -12,11 +12,9 @@ public import Clean.Air.WitnessGeneration
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.MemoryDemand
 
-open SP1Clean Air.Flat.WitnessGeneration
+open SP1Clean Clean.Air.Flat.WitnessGeneration
 
 @[expose] def first : MemoryFinalizeChip.Inputs SP1Field :=
   ⟨3, 17, 12288, 0, 4096, #v[1, 2, 3, 4], 1⟩

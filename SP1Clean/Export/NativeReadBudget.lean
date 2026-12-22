@@ -10,10 +10,8 @@ installed Program counter therefore admit the identical raw ensemble at every re
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Soundness FixedProgramProvider
+open Clean.Air.Flat Semantics Soundness FixedProgramProvider
 
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 

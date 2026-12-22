@@ -13,10 +13,8 @@ only additional executable guard is that the four dynamic heights fit UInt64.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat BoundaryPayload
+open Clean.Air.Flat BoundaryPayload
 variable (ctx : InstalledAssembly.Context)
 
 /-- One contribution for every active native receiver, with its original clock and both unsigned amounts. -/
@@ -48,7 +46,7 @@ theorem scheduled_receipts (w : EnsembleWitness (prior ctx)) :
 end SP1Clean.Export.NativeShard.SpatialReads.Payload
 
 namespace SP1Clean.TraceGen.SparseTape
-open Air.Flat Semantics Machine Export NativeShard SpatialReads
+open Clean.Air.Flat Semantics Machine Export NativeShard SpatialReads
 
 /-- Generate the complete 130-table native shard from just the public context and proposed execution labels. -/
 @[expose] def compileBoundary? (ctx : InstalledAssembly.Context) (events : List ExecutionEvent) :

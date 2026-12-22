@@ -10,8 +10,6 @@ corollary lets callers account for channel-free arithmetic without expanding its
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.FormalCircuitBase
 open Circuit
 

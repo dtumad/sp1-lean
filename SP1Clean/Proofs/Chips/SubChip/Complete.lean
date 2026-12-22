@@ -13,8 +13,6 @@ The circuit computes the subtraction from those committed inputs.
 
 public section
 
-open Clean
-
 namespace SP1Clean.SubChip
 
 open SP1Clean.TraceGen

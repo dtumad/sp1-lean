@@ -14,10 +14,8 @@ incoming CPU clock; a refresh always preserves its word.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess
 open NativeShard.SpatialReads.Payload (ramBefore)
 

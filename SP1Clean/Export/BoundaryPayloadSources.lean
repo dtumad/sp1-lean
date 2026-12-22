@@ -14,10 +14,8 @@ Each replacement preserves the same physical data and the entire old ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Soundness Semantics BoundaryPayload
+open Clean.Air.Flat Soundness Semantics BoundaryPayload
 
 /-- The native verifier already authenticating both live queue peaks. -/
 abbrev prior := HintPeaks.assembly

@@ -11,8 +11,6 @@ Reader, clock, and binary-selector obligations belong to the circuit contracts.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.ShiftRightChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

@@ -14,11 +14,9 @@ the slot, result and 32-bit operand bounds, including the field bound for deferr
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.CommitBanks
 
-open Circuit Air.Flat Machine Semantics FormalModel.Shard HostCommitChip
+open Machine Semantics FormalModel.Shard HostCommitChip
 
 /-- The canonical ECALL message before projecting a call into one of the sixteen bank lanes. -/
 @[expose] def message (call : CoreSyscallEvent) : HostCallChip.Message SP1Field :=

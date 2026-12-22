@@ -85,8 +85,6 @@ compiled code, which is why they live in the test library. -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.ExportableTests
 
 open SP1Clean

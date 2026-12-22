@@ -13,11 +13,9 @@ Together these two endpoint budgets pay for all fixed rows and power-of-two padd
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.InstalledAssembly
 
-open Circuit Air.Flat Semantics Machine FormalModel.Shard WriteEffects
+open Semantics Machine FormalModel.Shard WriteEffects
 
 /-- The installed transcript source reserves one fixed-stream occurrence for every padded row. -/
 theorem fixedProviderPreset_stream_height (ctx : Context) {events : List ExecutionEvent}

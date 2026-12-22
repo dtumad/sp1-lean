@@ -14,10 +14,8 @@ rounded to the native demand height.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootExecution
-open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
+open Clean.Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen
 open NativeShard NativeShard.SpatialReads WriteProbe.SparseBoundary
 
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly

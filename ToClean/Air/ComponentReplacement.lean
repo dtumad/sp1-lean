@@ -16,8 +16,6 @@ do not construct witnesses or supply another extraction path.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

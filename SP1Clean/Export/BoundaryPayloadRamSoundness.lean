@@ -8,10 +8,8 @@ import SP1Clean.Export.SpatialExecutionEndpoint
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
+open Clean.Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 

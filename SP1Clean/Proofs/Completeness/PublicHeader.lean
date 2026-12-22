@@ -11,10 +11,8 @@ public import SP1Clean.Soundness.SP1Ensemble
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
-open Semantics Machine Circuit Soundness FormalModel.Shard
+open Semantics Machine Soundness FormalModel.Shard
 
 /-- The generated header satisfies the state verifier's prover assumptions and the literal
 assertions of all four public boundary checkers in the supplied prover environment. -/

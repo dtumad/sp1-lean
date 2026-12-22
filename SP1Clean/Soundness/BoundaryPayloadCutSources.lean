@@ -12,10 +12,8 @@ list at every cut of an accepting history.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit Multiset.RankedGrounding
+open Multiset.RankedGrounding
 
 /-- Observe the signed byte total of a prefix only when its retirement has occurred. -/
 @[expose] def Prefix.beforeCut (cut : ℕ) (r : Prefix SP1Field) : ℤ :=

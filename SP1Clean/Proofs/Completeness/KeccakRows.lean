@@ -17,8 +17,6 @@ loads and the existing eight inline calls use.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.SparseTape.Supervisor
 open Semantics Machine ExecutionSnapshot Native.Keccak
 

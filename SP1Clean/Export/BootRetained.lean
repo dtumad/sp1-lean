@@ -12,10 +12,8 @@ are omitted. The result identifies complete components at every other index.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootExecution.Retained
-open Circuit Air.Flat Semantics FormalModel Machine Soundness NativeShard
+open Clean.Air.Flat Semantics FormalModel Machine Soundness NativeShard
 
 /-- Positions handled separately by the provider and terminal installations. -/
 @[expose] def replaced : List Nat := [86, 87, 94, 95, 96, 97, 105, 108, 109, 110, 112, 123, 129]

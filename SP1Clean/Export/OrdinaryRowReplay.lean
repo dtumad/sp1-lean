@@ -13,11 +13,9 @@ successor then constrains every register and RAM word the constructed table post
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 
 private theorem pc_lt (id : InstructionChipId) (e : id.Event) (valid : id.Valid e) :

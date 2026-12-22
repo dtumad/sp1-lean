@@ -12,8 +12,6 @@ host state, and no guest-memory write. Neither premise is a channel payload guar
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostHintLengthChip
 
 open SP1Clean.Semantics

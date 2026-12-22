@@ -11,10 +11,8 @@ fresh relative to every prior component and verifier interaction in the registry
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics HintNodeOccupancy HostResources
+open Clean.Air.Flat Semantics HintNodeOccupancy HostResources
 
 variable (ctx : InstalledAssembly.Context)
 

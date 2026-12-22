@@ -8,10 +8,8 @@ import SP1Clean.Soundness.LocalCoreRowBalance
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 /-- A push in an actual CPU row changes its location only in that location's effect slot. -/

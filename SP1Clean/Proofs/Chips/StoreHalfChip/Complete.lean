@@ -14,8 +14,6 @@ SH replaces one of four 16-bit limbs. Address bits 1 and 2 select the limb.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime]

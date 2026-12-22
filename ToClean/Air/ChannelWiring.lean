@@ -12,8 +12,6 @@ selection and message widths depend only on the installed operations.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ChannelWiring
 open Circuit RowConstraints
 

@@ -11,10 +11,8 @@ import SP1CleanTest.Alignment.Core.LocalAssertion
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.BootTerminals
-open Circuit Gadgets SP1Clean SP1Clean.Export
+open Gadgets SP1Clean SP1Clean.Export
 
 -- Empty and exactly aligned buffers both contribute an extra word.
 private def tape := ByteChunks.pack (p := SP1Prime) 14 [[], [1,2,3,4,5,6,7,8], [0,9]]

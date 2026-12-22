@@ -16,8 +16,6 @@ contract once the local check determines the ordered list.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.PackedRows
 open Circuit Gadgets
 

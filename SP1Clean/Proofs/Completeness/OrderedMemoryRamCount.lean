@@ -10,11 +10,9 @@ can add x12 to the register side only, regardless of the size of its observed bu
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.SparseBoundary
 
-open Air.Flat Circuit Semantics TraceGen
+open Semantics TraceGen
 
 /-- The physical RAM terminals are in one-to-one correspondence with the distinct
 originally accessed RAM cells, independently of the WRITE length-register request. -/

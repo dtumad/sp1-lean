@@ -15,11 +15,7 @@ limb-uniqueness of `isU64` words (`Word.eq_of_toBitVec64_eq`). -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

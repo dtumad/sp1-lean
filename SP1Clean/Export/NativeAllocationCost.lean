@@ -15,10 +15,8 @@ to allocator walks identifies this semantic sum with the actual sealed frontier.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Machine Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding HostHintReadCPU
   HostHintReadLocal WriteSourceRegistry WriteEffects WriteAllocation
 
 attribute [local instance 2000] FiniteField.instDecidableEq

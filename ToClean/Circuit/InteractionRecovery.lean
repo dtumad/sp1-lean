@@ -19,8 +19,6 @@ the absence and exposure results for the formal circuit and assertion constructo
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.InteractionRecovery
 
 open Circuit Operations

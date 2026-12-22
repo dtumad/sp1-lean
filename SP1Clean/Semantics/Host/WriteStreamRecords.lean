@@ -15,8 +15,6 @@ records. All data comes from the two host snapshots.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 open Semantics
 

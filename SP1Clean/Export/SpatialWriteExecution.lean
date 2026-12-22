@@ -12,10 +12,8 @@ serves the Sail x12 and RAM reads and the host interpreter performs its released
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteObservationAssembly
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 

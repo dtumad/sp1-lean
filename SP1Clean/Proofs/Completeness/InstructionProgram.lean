@@ -14,12 +14,10 @@ and immediate fields use the same four formats as the grounded instruction views
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.InstructionProgram
 
 open SP1Clean.Semantics
-open Circuit Channels Soundness
+open Channels Soundness
 
 /-- The three projections of a packed instruction used by its Program read. -/
 structure Fields where

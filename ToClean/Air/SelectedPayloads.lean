@@ -14,8 +14,6 @@ a permutation of the selected payloads, including any repetitions.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.PackedRows
 
 variable {F : Type} [FiniteField F] {Msg : TypeMap} [ProvableType Msg]

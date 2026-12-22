@@ -10,8 +10,6 @@ each occurrence and its symbolic multiplicity, including zero and repeated messa
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Circuit.Receipt
 
 variable {F : Type} [FiniteField F]

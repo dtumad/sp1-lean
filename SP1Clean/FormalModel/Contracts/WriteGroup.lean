@@ -15,8 +15,6 @@ by their own exact positional keys.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 
 /-- Select one of eight lane values using its fixed one-hot mask. -/

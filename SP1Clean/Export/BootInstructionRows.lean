@@ -12,10 +12,8 @@ before the prover supplies its physical rows.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootInstructionRows
-open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
+open Clean.Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
 
 /-- The installed instruction, including the RAM publication on memory families. -/

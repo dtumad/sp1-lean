@@ -10,10 +10,8 @@ partial or empty padded word is checked against the same decoded byte list as ev
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteAllocation.Words
-open Circuit Semantics Semantics.HintQueue
+open Semantics Semantics.HintQueue
 
 private def lanes (r : Row SP1Field) := r.payload.bytes.map (fun byte => BitVec.ofNat 8 byte.val)
 

@@ -11,8 +11,6 @@ in the physical ledger and contribute zero to the proved balance.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Circuit Air.Flat
 

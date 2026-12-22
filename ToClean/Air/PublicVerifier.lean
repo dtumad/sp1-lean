@@ -20,8 +20,6 @@ an equivalent public-assertion interface.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

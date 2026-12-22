@@ -15,8 +15,6 @@ and arbitrary field weights.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.LogUpCircuit.Fingerprint
 open Finset MvPolynomial
 

@@ -12,10 +12,8 @@ import ToClean.Air.EnsembleCheck
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.BootHintWords
-open Circuit Air.Flat Gadgets SP1Clean SP1Clean.Semantics.HintQueue SP1Clean.Export
+open Clean.Air.Flat Gadgets SP1Clean SP1Clean.Semantics.HintQueue SP1Clean.Export
 open BootWordOrder BootWordKey
 
 def bytes : List (BitVec 8) := [1, 2, 3, 4, 5, 6, 7, 8]

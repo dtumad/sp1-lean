@@ -14,8 +14,6 @@ therefore requires at least eight or sixteen public bytes respectively, at any h
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.HintWriteBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine FormalModel.Shard
 open SP1Clean.Export LeanRV64D

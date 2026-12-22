@@ -14,8 +14,6 @@ Delete this addition when Clean supplies this interface.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]

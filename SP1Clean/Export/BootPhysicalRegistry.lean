@@ -11,10 +11,8 @@ retains responsibility for all other tables and every channel ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootExecution
-open Circuit Air.Flat Semantics FormalModel Machine NativeShard.SpatialReads
+open Clean.Air.Flat Semantics FormalModel Machine NativeShard.SpatialReads
 
 /-- Delegate installed local predicates to one bounded Clean registry. Every other
 selected table and every original occurrence still goes through the same native checker. -/

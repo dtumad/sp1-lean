@@ -28,8 +28,6 @@ Two axes:
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
 /-- The active-row scalar content of one register-access timestamp contract.  This is the minimal

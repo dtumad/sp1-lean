@@ -13,8 +13,6 @@ the free columns to be unique.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.TableSlots
 
 variable {F A : Type} [FiniteField F] {width m : Nat}

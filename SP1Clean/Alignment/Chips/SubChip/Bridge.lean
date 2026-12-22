@@ -15,8 +15,6 @@ given the chip's semantic fact `a_val = op_b - op_c` and the register/PC reads.
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.SubSail
 

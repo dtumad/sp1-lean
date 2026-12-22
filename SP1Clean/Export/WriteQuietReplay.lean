@@ -13,10 +13,8 @@ the original frontier and therefore its complete history at each such key are em
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteProbe WriteSourceRegistry
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
     {w : EnsembleWitness (assembly image source target final)} {paths : MemoryPaths}

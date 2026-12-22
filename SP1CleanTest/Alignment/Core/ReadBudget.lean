@@ -21,8 +21,6 @@ public import SP1Clean.Soundness.Shard.Contract
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.ReadBudget
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard SP1Clean.Export SP1Clean.Soundness

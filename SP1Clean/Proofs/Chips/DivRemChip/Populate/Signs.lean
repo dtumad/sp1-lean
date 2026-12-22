@@ -26,11 +26,7 @@ The flag hypotheses are taken in the class-trichotomy form `FlagClasses` (signed
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

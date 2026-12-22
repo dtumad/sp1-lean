@@ -11,8 +11,6 @@ physical site for the independent verifier count check.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Channel
 variable {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
 

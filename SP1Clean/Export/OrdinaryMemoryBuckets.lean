@@ -13,10 +13,8 @@ Each physical row is identified at its actual cut of the mixed execution. Reorde
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 
 /-- Select the genuine CPU instruction accesses contributed by the physical ordinary chips. -/

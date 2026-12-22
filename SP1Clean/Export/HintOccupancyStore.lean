@@ -13,10 +13,8 @@ readers. The contiguous allocation frontier supplies coverage of every fresh roo
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HintNodeOccupancy
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness HintNodeOccupancy
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem occupancy_stored (w : EnsembleWitness (native image source target)) (ok : w.Constraints)

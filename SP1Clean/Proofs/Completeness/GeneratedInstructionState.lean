@@ -8,10 +8,8 @@ public import SP1Clean.Soundness.TypedState
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.GeneratedInstructionView
-open Circuit Air.Flat Channels Soundness Machine Semantics
+open Clean.Air.Flat Channels Soundness Machine Semantics
 
 private theorem canonical_pull (clock pc : ℕ) (view : Trace.RowView SP1Field)
     (same : view.state = cpuStateCols clock pc) :

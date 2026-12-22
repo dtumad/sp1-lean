@@ -13,10 +13,8 @@ the two receiver tables, the contribution groups and the retirement updates.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Air.Flat.WitnessGeneration
+open Clean.Air.Flat.WitnessGeneration
 
 /-- Exact physical site reservations for the six fresh channels follow from the
 original supervisor's paid work. All zero-gated interactions are counted. -/

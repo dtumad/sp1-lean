@@ -12,7 +12,6 @@ multiplicities. Only the port counts and the message type are fixed by setup.
 -/
 
 @[expose] public section
-open Clean
 
 namespace Clean.Air.Flat.PortBalance
 open Circuit

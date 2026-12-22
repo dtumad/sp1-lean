@@ -12,8 +12,6 @@ requested multiplicity. The original activity selector gates the count on every 
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Circuit.CountedReceipt
 
 open Air.Flat

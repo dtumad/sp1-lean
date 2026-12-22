@@ -10,8 +10,6 @@ lifts the result to the same fetched word in every configured Sail state.
 
 @[expose] public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.Semantics
 

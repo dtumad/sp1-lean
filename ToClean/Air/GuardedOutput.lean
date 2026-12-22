@@ -13,8 +13,6 @@ even on padding. Arbitrary inactive AIR rows retain their ordinary guarded seman
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Component
 open Circuit
 variable {F : Type} [FiniteField F]

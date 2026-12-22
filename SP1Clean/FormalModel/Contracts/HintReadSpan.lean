@@ -11,8 +11,6 @@ endpoints a complete word consumer must connect; it does not assert ledger cover
 
 public section
 
-open Clean
-
 namespace SP1Clean.HintReadSpan
 
 structure Inputs (F : Type) where

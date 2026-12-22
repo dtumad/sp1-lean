@@ -7,11 +7,9 @@ public import SP1Clean.FormalModel.Contracts.FinalRegisterValue
 
 public section
 
-open Clean
-
 namespace SP1Clean.FinalRegisterCheck
 
-open Circuit Semantics Channels
+open Semantics Channels
 
 /-- Register checks need only the full record and its Boolean coverage selector. -/
 abbrev Inputs := FinalMemoryChange.Inputs

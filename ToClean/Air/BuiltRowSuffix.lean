@@ -12,8 +12,6 @@ in the wider physical environment.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.ProverEnvironment
 variable {F : Type} [FiniteField F]
 

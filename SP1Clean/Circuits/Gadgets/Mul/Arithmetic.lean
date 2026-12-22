@@ -17,11 +17,7 @@ contracts; circuit constraints, byte-channel implementation and witness generati
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.MulOperation
-
-open Circuit
 
 -- The multiply column arithmetic needs a wider field than the rest of the project: a product
 -- column `colSum k` (≤ 16 byte×byte terms ≈ 2^20) plus the outgoing `carry k * 256` term reaches

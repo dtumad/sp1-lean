@@ -10,10 +10,8 @@ import SP1Clean.Soundness.HostHintReadExit
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.HostFinalMemory
-open Circuit Air.Flat Channels Semantics Machine
+open Clean.Air.Flat Channels Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

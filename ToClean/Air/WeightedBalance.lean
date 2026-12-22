@@ -13,8 +13,6 @@ The natural equality uses the length of the complete physical ledger to exclude 
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.LogUpBalanced
 
 variable {F : Type} [FiniteField F]

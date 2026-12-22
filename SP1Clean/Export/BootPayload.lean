@@ -14,10 +14,8 @@ Together they force the two measurements carried by the terminal row.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootPayload
-open Circuit Semantics Machine FormalModel BootExecution BootRamSupport BoundaryPayload
+open Semantics Machine FormalModel BootExecution BootRamSupport BoundaryPayload
 /-- The same two measurements occur at the tips of the retirement path. -/
 abbrev Measurements := ProvablePair (fields 3) (fields 3)
 

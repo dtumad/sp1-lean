@@ -37,8 +37,6 @@ three `registerAccessCols_spec_op{A,B,C}` corollaries package that bridge at the
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

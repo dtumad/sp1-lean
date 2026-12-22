@@ -11,11 +11,9 @@ back; the constrained trace observes ENTER's zero return and branches over it. E
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.EnterAssembly
 
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.TraceGen
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness SP1Clean.TraceGen
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 

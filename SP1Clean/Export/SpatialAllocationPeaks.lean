@@ -13,10 +13,8 @@ sum, including when a later read removes the largest queue before the final cut.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard
 
 /-- For the execution recovered from an accepting allocation-bounded verifier, the
 full release contract is equivalent to the two computable live-queue ceilings and

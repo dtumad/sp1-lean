@@ -11,8 +11,6 @@ The comparison columns are internal completeness data. The semantic boundary is 
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundedWord
 
 structure Inputs (F : Type) where

@@ -12,8 +12,6 @@ division without field aliases. The three partial quotients are computed constru
 
 public section
 
-open Clean
-
 namespace SP1Clean.AddressDiv8
 
 structure Inputs (F : Type) where

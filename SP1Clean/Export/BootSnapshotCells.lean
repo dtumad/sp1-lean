@@ -14,10 +14,8 @@ fixed here. The original component still checks their four channel sites.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootSnapshotCells
-open Air.Flat Circuit Gadgets Semantics HostHintSnapshot BootSnapshotOrder BootSnapshotBank
+open Clean.Air.Flat Gadgets Semantics HostHintSnapshot BootSnapshotOrder BootSnapshotBank
 variable {m n width : Nat}
 
 /-- The same gate multiplies every field of the physical shape. -/

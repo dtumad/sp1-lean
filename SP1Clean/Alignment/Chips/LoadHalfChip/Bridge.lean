@@ -19,8 +19,6 @@ emulation (write `nextPC = pc + 4` and the extended half into `rd`), via
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.LoadHalfSail
 

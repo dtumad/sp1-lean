@@ -14,11 +14,9 @@ installed inventory and native reference format. Rust independently executes the
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.MixedAssemblyExport
 
-open Lean Circuit SP1Clean SP1Clean.Export.InstalledAssembly InstalledAssembly InstalledAssemblyReference
+open Lean SP1Clean SP1Clean.Export.InstalledAssembly InstalledAssembly InstalledAssemblyReference
 
 /-- Independently located finite cuts and host programs, with complete boundary observations. -/
 @[expose] def instances : List (String × Except String (Context × List Seed × SP1PublicIO SP1Field)) :=

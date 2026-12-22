@@ -9,10 +9,8 @@ public import SP1CleanTest.Core.SparseTape
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Core.SparseOriginalSupervisor
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1CleanTest.Core.SparseTape
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export SP1CleanTest.Core.SparseTape
 
 def physical? (events : List Machine.ExecutionEvent) : Option (Nat × Bool × Bool) := do
   let target ← source.replayNative? policy image.program events

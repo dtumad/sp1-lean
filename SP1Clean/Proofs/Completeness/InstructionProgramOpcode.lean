@@ -11,12 +11,10 @@ canonical native opcode route.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.InstructionProgram
 
 open SP1Clean.Semantics
-open Circuit Air.Flat Soundness Channels InstalledInstructionTables
+open Clean.Air.Flat Soundness Channels InstalledInstructionTables
 
 /-- Opcode represented by the literal input columns of each native instruction chip. -/
 @[expose] def inputOpcode : (id : InstructionChipId) → (installedInstruction id).Input SP1Field → SP1Field

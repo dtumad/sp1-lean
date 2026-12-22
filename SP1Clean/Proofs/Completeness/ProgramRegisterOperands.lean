@@ -11,10 +11,8 @@ signed or zero-extended C operand from the decoded instruction itself.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.InstructionEvent
-open Circuit Channels LeanRV64D Semantics
+open Channels LeanRV64D Semantics
 
 private def operands (pc : BitVec 64) (opcode : SP1Field) (rd rs1 : regidx) (c : Word SP1Field) (immediate : SP1Field) : ProgramMsg SP1Field :=
   let p := ProgramTable.pcLimbs pc

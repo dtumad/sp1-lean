@@ -18,8 +18,6 @@ row's `align8` residue unchanged. -/
 
 public section
 
-open Clean
-
 open LeanRV64D
 
 namespace SP1Clean.Soundness

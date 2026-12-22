@@ -17,8 +17,6 @@ each row adds exactly the specified interaction while preserving the original co
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Circuit.Receipt
 
 open Air.Flat

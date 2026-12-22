@@ -14,8 +14,6 @@ of native tables into it checks exactly the local equations on those tables.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.TableRegistry
 open Circuit ProvableStruct
 variable {F α : Type} [FiniteField F] (component : α → Component F) (capacity : α → Nat)

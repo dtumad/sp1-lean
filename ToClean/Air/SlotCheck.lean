@@ -11,8 +11,6 @@ slots, so a gap in a prefix cannot be hidden by compacting its rows.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 

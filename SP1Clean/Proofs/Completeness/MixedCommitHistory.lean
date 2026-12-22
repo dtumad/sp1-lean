@@ -12,11 +12,9 @@ carries the preceding bank timestamp, including across repeated writes to the sa
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.CommitBanks
 
-open Circuit Air.Flat Machine Semantics Soundness FormalModel.Shard HostCommitChip
+open Machine Semantics Soundness FormalModel.Shard HostCommitChip
 
 /-- A single chronological commitment update, before choosing its physical bank-lane table. -/
 abbrev Entry := Fin 8 × Inputs SP1Field

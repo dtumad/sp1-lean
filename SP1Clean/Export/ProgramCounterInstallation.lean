@@ -14,10 +14,8 @@ witness-generation modes are all carried into the installation.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.ProgramCounterInstallation
-open Circuit Air.Flat Semantics FixedProgramProvider
+open Clean.Air.Flat Semantics FixedProgramProvider
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)] [Fact (2 < p)]
   {P : TypeMap} [ProvableType P]

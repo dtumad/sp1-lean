@@ -13,8 +13,6 @@ height vector and the original channel ledgers.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 variable {F : Type} [FiniteField F]
 

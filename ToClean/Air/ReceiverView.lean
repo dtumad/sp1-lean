@@ -13,8 +13,6 @@ uniqueness to any registered table. These are pure additions for `Clean/Air/Flat
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

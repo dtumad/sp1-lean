@@ -13,8 +13,6 @@ with its assigned multiplicity. It exposes the full ledger of the resulting tabl
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 

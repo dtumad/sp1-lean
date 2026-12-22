@@ -12,8 +12,6 @@ including cancellation, repetitions and unused rows.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Circuit Air.Flat
 

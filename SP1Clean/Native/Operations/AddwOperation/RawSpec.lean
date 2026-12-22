@@ -13,8 +13,6 @@ Two-limb carry-bool + range form `RawSpec`; `addwSemantics_of_carries` (forward)
 
 public section
 
-open Clean
-
 namespace SP1Clean.AddwOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

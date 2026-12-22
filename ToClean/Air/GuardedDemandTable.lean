@@ -12,8 +12,6 @@ and build the table using its own consistent private-input columns.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 open Circuit
 

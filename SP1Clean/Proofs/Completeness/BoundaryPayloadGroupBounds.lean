@@ -12,10 +12,7 @@ clock, even when the order of receipts inside the group is arbitrary.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- Unpadded removals issued by a list of real physical receipts. -/
 @[expose] def removed (xs : List Receipt) : ℕ := (xs.map (fun c => Address.toNat c.consumed)).sum

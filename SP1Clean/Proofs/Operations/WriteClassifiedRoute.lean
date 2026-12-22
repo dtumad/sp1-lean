@@ -10,8 +10,6 @@ import Mathlib.Tactic.IntervalCases
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 open Semantics
 

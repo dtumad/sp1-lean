@@ -12,10 +12,8 @@ and the incoming sparse snapshot. Every table is built with its real Clean gener
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.SparseTape
-open Circuit Air.Flat Semantics Machine FormalModel.Shard
+open Semantics Machine FormalModel.Shard
 open Export.WriteMixedSourceTables
 
 /-- Retain the order of all three physical projections, with the exact padded word

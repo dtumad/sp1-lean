@@ -18,8 +18,6 @@ so a same-value write cannot disappear from the permission obligation.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
 open Semantics LeanRV64D

@@ -9,9 +9,7 @@ public import Clean.Circuit.WitnessExport
 
 public section
 
-open Clean
-
-open Air.Flat.CounterExample
+open Clean.Air.Flat.CounterExample
 
 /-- info: exportable ✓ (0 witness cells) -/
 #guard_msgs in

@@ -7,10 +7,8 @@ public import SP1Clean.Export.WriteObservationBuild
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Soundness
+open Clean.Air.Flat Semantics Soundness
 variable {ctx : InstalledAssembly.Context}
 
 /-- The actual 117-table observer underneath the fixed declaration source. -/

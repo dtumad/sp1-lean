@@ -13,11 +13,9 @@ The last such successor is the semantic nextPC, including when host calls follow
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.OrdinaryObservation
 
-open Circuit Air.Flat Channels NativeCore Semantics Machine
+open Clean.Air.Flat Channels NativeCore Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

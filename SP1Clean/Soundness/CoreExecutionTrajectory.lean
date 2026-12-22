@@ -15,11 +15,9 @@ These identities do not assume that replay succeeds.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.NativeCore
 
-open Circuit Air.Flat Channels Semantics TimedGrounding
+open Channels Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
   {facts : ExecutionRow p → RowFacts p} {inventory : List (ExecutionRow p)}

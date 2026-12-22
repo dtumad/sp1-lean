@@ -14,8 +14,6 @@ Neither contract imposes a restriction on unused guest arguments.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostHaltChip
 
 structure Inputs (F : Type) where

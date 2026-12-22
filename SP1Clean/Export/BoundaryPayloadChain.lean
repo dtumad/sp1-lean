@@ -12,10 +12,8 @@ banks fixed. It imposes no single-shard capacity on the concatenated execution.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement LinkedShards)
 
 /-- Raw 130-table acceptance linked through both complete endpoints of every local statement. -/

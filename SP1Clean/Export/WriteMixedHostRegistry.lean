@@ -12,11 +12,9 @@ These references are disjoint from all read-back publishers and keep their nativ
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteMixedHostTables
 
-open Circuit Air.Flat Semantics Soundness FormalModel.Shard
+open Clean.Air.Flat Semantics Soundness FormalModel.Shard
 open WriteSourceRegistry
 
 /-- Host protocol tables built from the semantic execution before deriving global data. -/

@@ -13,11 +13,9 @@ guarantees and semantic commitment bindings are separate obligations.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
-open Circuit Air.Flat
+open Clean.Air.Flat
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

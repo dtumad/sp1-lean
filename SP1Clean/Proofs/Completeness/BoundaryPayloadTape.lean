@@ -11,10 +11,7 @@ clock plus one. The two full boundary payloads agree when the list is empty.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- A valid ordered group tape begins at a complete cut and ends at the public final amount. -/
 @[expose] def TapeValid (limit rank initial final : ℕ) : List RetirementGroup → Prop

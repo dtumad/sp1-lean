@@ -28,8 +28,6 @@ lets the native compiler derive physical capacity from the existing execution li
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 open SP1Clean.Channels

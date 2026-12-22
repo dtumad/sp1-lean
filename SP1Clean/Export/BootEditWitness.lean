@@ -17,10 +17,8 @@ vector is unchanged. Both public sizes are known before the run.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootExecution
-open Air.Flat Semantics Machine FormalModel BootClaim
+open Clean.Air.Flat Semantics Machine FormalModel BootClaim
 open NativeShard.SpatialReads.Payload
 
 attribute [local irreducible] assembly

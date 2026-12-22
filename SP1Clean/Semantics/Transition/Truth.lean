@@ -23,8 +23,6 @@ truth and engine-supplied current operand truths, the pushed state and written v
 
 @[expose] public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.Semantics
 

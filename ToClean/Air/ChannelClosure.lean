@@ -15,8 +15,6 @@ they use no application-specific messages or tables.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Circuit.Operations
 
 variable {F : Type} [FiniteField F]

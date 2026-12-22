@@ -31,11 +31,8 @@ single access representation.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
-open Circuit
 open SP1Clean.Semantics
 open SP1Clean.LookupAccessList
 

@@ -12,10 +12,8 @@ each arithmetic block. Its slots refer to the same tables used by the native led
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTableRows
-open Circuit Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
+open Clean.Air.Flat Semantics FormalModel Machine BootExecution NativeShard.SpatialReads
 
 /-- A registered instruction, Byte/Range provider or refresh and host control table. -/
 inductive Family where

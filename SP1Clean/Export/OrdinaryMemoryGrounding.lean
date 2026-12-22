@@ -13,11 +13,9 @@ its access plan therefore supply the incoming register and byte-addressed RAM co
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 
 /-- Encoding a legal tagged register or aligned RAM cell as a Memory message decodes back

@@ -12,8 +12,6 @@ physical cells. Witness columns and multiplicities keep their native meaning.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.FixedCellConstraints
 open WitnessGeneration
 

@@ -36,11 +36,9 @@ comparison fixture, not an executable SP1 ensemble or a proof of global balance.
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.InstructionExport
 
-open Air.Flat SP1Clean
+open Clean.Air.Flat SP1Clean
 
 open ComponentExport
 

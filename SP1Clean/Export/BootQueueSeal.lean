@@ -16,10 +16,8 @@ including nodes that have since been consumed.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootQueueSeal
-open Circuit Gadgets Semantics Semantics.HintQueue Machine FormalModel BootExecution
+open Gadgets Semantics Semantics.HintQueue Machine FormalModel BootExecution
 open HostHintQueue HostHintSnapshot BootQueueCounts
 
 /-- Three small counters and their potentially larger allocation ceiling. -/

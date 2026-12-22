@@ -13,11 +13,9 @@ untraced word observations.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostRamReadChip
 
-open Circuit Channels Semantics
+open Channels Semantics
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

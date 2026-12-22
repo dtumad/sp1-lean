@@ -11,10 +11,8 @@ buckets independently and leaves empty buckets at height zero.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.EventBuckets
-open Circuit Air.Flat Semantics Machine Soundness FormalModel.Shard
+open Clean.Air.Flat Semantics Machine Soundness FormalModel.Shard
 
 private theorem occurs_once (row : RoutedEvent) (ids : List InstructionChipId) :
     (ids.map fun id => (row.forId? id).toList.length).sum = ids.count row.id := by

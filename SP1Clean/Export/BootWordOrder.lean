@@ -14,8 +14,6 @@ adjacent keys suffices to recover the physical list from a permutation.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Export.BootWordOrder
 open Semantics Semantics.HintQueue Gadgets
 

@@ -14,8 +14,6 @@ semantic specifications. These are pure additions intended for `Clean/Air/FlatCo
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

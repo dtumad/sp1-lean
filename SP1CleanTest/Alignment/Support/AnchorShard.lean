@@ -36,14 +36,11 @@ The legacy program-data codec below is a fixture input, not the canonical ensemb
 
 public section
 
-open Clean
-
 open LeanRV64D
 open LeanRV64D.Functions
 
 namespace SP1Clean.Audit.AnchorShard
 
-open Air.Flat Circuit
 open SP1Clean SP1Clean.TraceGenTests
 open SP1Clean.Soundness SP1Clean.Semantics SP1Clean.TraceGen
 open SP1Clean.Channels (stateChannel byteChannel programChannel memoryChannel exitChannel)

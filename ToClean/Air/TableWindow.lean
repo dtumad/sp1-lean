@@ -20,8 +20,6 @@ to its representation of witnesses or its evaluation of channels.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

@@ -12,8 +12,6 @@ supply a private direct block or consume a fixed returned block at all occupied 
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteAllocation.Words
 open Semantics Semantics.HintQueue WriteEffects
 

@@ -12,10 +12,7 @@ amounts at the paid source heights bounds both 48-bit accumulators.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 private theorem word_count_limb (w : Word SP1Field) :
     let a : fields 3 SP1Field := #v[(WordCount.count w.toBitVec64 : SP1Field),0,0]

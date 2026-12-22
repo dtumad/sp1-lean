@@ -10,10 +10,7 @@ whole-cut payloads exclude the temporary prefixes created while summing the grou
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- Data to construct every private prefix row and the terminal retirement row. -/
 structure RetirementGroup where

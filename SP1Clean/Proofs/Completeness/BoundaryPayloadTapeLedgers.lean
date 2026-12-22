@@ -11,10 +11,7 @@ is paid by that group's last occurrence.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 private theorem opening (g : RetirementGroup) (rank : ℕ) : (g.retirement rank).start = Prefix.encode (Address.ofNat g.clock) 0 0 0 := by
   simp only [RetirementGroup.retirement,Retirement.encode,Retirement.start,Prefix.encode,Address.ofNat_zero]

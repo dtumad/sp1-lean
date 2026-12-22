@@ -13,10 +13,8 @@ than the field modulus.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootRamCharge
-open Circuit Semantics BootRamLanes BootRamSupport
+open Semantics BootRamLanes BootRamSupport
 
 variable {n : Nat}
 

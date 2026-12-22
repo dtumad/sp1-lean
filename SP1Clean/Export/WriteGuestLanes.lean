@@ -8,10 +8,8 @@ public import SP1Clean.Soundness.WritePlacementCoverage
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- One byte equals an extraction at its actual guest address and incoming clock from a

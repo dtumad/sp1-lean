@@ -13,10 +13,8 @@ entire outgoing Sail snapshot, clock and host state on that same CPU walk.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads
-open Circuit Air.Flat Semantics Soundness WriteObservationAssembly
+open Clean.Air.Flat Semantics Soundness WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 

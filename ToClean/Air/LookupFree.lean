@@ -15,8 +15,6 @@ The intended upstream home is `Clean/Air/FlatComponent.lean`.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

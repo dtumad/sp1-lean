@@ -12,8 +12,6 @@ The result concerns incoming Sail operands, including stores that leave memory u
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
 open Semantics LeanRV64D

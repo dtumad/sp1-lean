@@ -18,11 +18,9 @@ by a private offset.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootBlockRows
 
-open Air.Flat.PackedRows Gadgets Semantics FormalModel BootExecution WriteEffects
+open Clean.Air.Flat.PackedRows Gadgets Semantics FormalModel BootExecution WriteEffects
 
 private abbrev Block := StreamBlock SP1Field
 private abbrev Rows := List (SP1Field × Block)

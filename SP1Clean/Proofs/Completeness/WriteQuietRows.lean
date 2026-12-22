@@ -11,11 +11,9 @@ guest memory that remains untouched throughout the shard.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.QuietOpening
 
-open Circuit Semantics Machine TraceGen FormalModel.Shard
+open Semantics Machine TraceGen FormalModel.Shard
 
 variable {p : ℕ} [Fact p.Prime]
 

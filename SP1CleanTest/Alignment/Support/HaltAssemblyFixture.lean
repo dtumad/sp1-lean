@@ -10,10 +10,8 @@ supplies the sole Exit receipt; the legacy continuing-padding component has no r
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.HaltAssembly
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 

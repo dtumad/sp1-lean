@@ -9,10 +9,8 @@ public import SP1Clean.Export.BootChangeZero
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.BootChangeZero
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export.BootChangeZero
+open SP1Clean SP1Clean.Semantics SP1Clean.FinalMemoryChange SP1Clean.Export.BootChangeZero
 
 def checked {n : Nat} (words : Opening n SP1Field) : Bool :=
   checkLocal (circuit n) words

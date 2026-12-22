@@ -21,8 +21,6 @@ resolves exactly as before — this is a pure relocation. The channel *definitio
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

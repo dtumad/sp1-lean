@@ -14,11 +14,9 @@ call. The boundary finalizers index only genuine Memory keys and the optional x1
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteMixedSourceTables
 
-open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
+open Clean.Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
 open WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
 /-- Per-family physical occurrence ceilings after padding each original publisher. -/

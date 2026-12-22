@@ -12,8 +12,6 @@ and the final-word flag unchanged.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Export.BootWordKey
 open Semantics Semantics.HintQueue BootWordOrder
 

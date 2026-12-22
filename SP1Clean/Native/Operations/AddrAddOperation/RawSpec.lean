@@ -17,8 +17,6 @@ side condition supplies in the backward direction. The hand-maintained native ci
 
 public section
 
-open Clean
-
 namespace SP1Clean.AddrAddOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

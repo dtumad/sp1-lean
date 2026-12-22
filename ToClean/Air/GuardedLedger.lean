@@ -13,8 +13,6 @@ LogUp sum their zero multiplicities leave just the chronologically populated uni
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 
 open Circuit

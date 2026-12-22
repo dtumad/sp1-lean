@@ -8,8 +8,6 @@ import SP1CleanTest.Alignment.Core.LargeRamIdentity
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.FixedRamCapacity
 open SP1Clean SP1Clean.Semantics SP1Clean.FormalModel.Shard SP1Clean.Export.InstalledAssembly
 

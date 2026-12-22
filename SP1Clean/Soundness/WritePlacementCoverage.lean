@@ -8,8 +8,6 @@ public import SP1Clean.Math.SP1Field
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 
 /-- Integer movements of the two cursors as derived from a genuine plan, aligned

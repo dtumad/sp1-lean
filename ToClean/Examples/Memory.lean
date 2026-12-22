@@ -22,8 +22,6 @@ also admits a single fixed-capacity verifier with vacant slots.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.MemoryExample
 
 open Circuit PFunctor PFunctor.DynSystem

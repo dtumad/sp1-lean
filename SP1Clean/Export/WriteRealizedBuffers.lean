@@ -7,10 +7,8 @@ public import SP1Clean.Export.WriteObservedStreams
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- The standard host interpreter's register and byte readers, at one clock of a

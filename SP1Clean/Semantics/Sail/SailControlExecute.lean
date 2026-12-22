@@ -11,10 +11,8 @@ these same lemmas, while semantic fixtures and frame proofs can use them without
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Advance
-open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
+open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.TryStepReduction SP1Clean.SailMem
 
 /-- **The JAL execute stage reaches `Retire_Success`.** `execute (.JAL …)` reads the staged `nextPC` (the

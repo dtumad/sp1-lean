@@ -12,8 +12,6 @@ Move this helper into Clean's expression API when upstream accepts it.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Expression
 
 variable {F : Type} [Field F]

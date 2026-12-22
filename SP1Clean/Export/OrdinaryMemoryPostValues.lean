@@ -16,10 +16,8 @@ the words to the header permutation preserves duplicates and yields the full led
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory
 
 private theorem complete_perm {α β : Type} {f : α → β} {xs ys : List α} (keys : (xs.map f).Perm (ys.map f))

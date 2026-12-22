@@ -18,8 +18,6 @@ This table is not yet wired into the released machine theorem.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Semantics
 
 open SP1Clean.Semantics SP1Clean.ProgramChip SP1Clean.Channels

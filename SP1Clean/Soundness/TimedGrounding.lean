@@ -62,8 +62,6 @@ Current scope, kept explicit rather than hidden behind a full-machine name:
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.TimedGrounding
 
 open Sail LeanRV64D LeanRV64D.Functions

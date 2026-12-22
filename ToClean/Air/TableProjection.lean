@@ -11,8 +11,6 @@ occupancy bit, so a channel client can disable the weight of every vacant row.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.TableSlots
 open Circuit
 

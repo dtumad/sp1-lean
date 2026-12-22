@@ -7,10 +7,8 @@ public import SP1Clean.Export.WriteAllocationCalls
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteAllocation WriteEffects WriteSourceRegistry
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 

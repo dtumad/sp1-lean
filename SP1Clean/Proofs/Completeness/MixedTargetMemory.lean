@@ -15,11 +15,9 @@ supply the original target register or eight-byte RAM checker at the actual boun
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Channels
+open Semantics Soundness Machine FormalModel.Shard Channels
 open WriteProbe.SparseBoundary
 
 private theorem sparse_word (snapshot : MemorySnapshot) (tape : List MemoryHistoryAccess) (keys : List ℕ)

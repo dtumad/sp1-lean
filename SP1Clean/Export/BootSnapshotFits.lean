@@ -16,11 +16,9 @@ on these values belong to the component and its channels.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootSnapshotFits
 
-open Air.Flat Circuit Semantics HostHintSnapshot
+open Clean.Air.Flat Semantics HostHintSnapshot
 
 private theorem prefix_eq (r : Array SP1Field) {n : Nat} (width : r.size = n) :
     (rowPrefix n r).toArray = r := by

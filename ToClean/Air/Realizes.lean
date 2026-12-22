@@ -20,8 +20,6 @@ need only the existential claim can use `Realizes.toCompleteEnsemble`.
 
 public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Air.Flat PFunctor PFunctor.DynSystem

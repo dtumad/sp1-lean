@@ -12,9 +12,7 @@ interactions. Unique registered channel names justify the executable selection.
 
 @[expose] public section
 
-open Clean
-
-open Circuit Air.Flat
+open Clean.Air.Flat
 
 namespace Clean.Air.Flat.Ensemble
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]

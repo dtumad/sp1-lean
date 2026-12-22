@@ -11,10 +11,8 @@ component and its physical index.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteSourceRegistry
-open Circuit Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
+open Clean.Air.Flat Semantics Soundness Machine WriteProbe.AccessInventory
 
 /-- Prove a property of a physical position by its registered compiler family. -/
 theorem supervisorCases {image : ProgramImage} {source target : ExecutionSnapshot} {finish : HostHintQueue.State SP1Field}

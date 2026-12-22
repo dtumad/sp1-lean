@@ -28,8 +28,6 @@ the RV64 signature `f rs2_val rs1_val`. `advance` is the five-way flag-dispatche
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.MulSail
 

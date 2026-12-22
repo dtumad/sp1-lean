@@ -13,11 +13,9 @@ without contributing a change.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.MixedTargetMemory
 
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard Channels
+open Semantics Soundness Machine FormalModel.Shard Channels
 open WriteProbe.SparseBoundary
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {events : List ExecutionEvent}

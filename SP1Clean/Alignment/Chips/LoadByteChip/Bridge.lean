@@ -19,8 +19,6 @@ extend to `#v[selected_byte + 65280·msb, 65535·msb, 65535·msb, 65535·msb]` �
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.LoadByteSail
 

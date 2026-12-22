@@ -12,10 +12,8 @@ The WRITE dispatch supplies the released descriptor and the original x12 length.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics WriteEffects BoundaryPayload
+open Semantics WriteEffects BoundaryPayload
 
 /-- The padding in the HINT_READ span implies that the complete guest length fits
 in the three limbs exported by the physical publisher. -/

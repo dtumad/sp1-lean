@@ -12,10 +12,8 @@ the public header and every physical height fixed.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HostResources
-open Circuit Air.Flat Semantics Machine
+open Clean.Air.Flat Semantics Machine
 
 variable (ctx : InstalledAssembly.Context)
 

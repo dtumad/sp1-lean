@@ -11,8 +11,6 @@ reader obligations. Comparison witnesses and circuit proofs stay outside this bo
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

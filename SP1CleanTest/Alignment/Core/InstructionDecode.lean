@@ -14,11 +14,9 @@ proof library; these regressions also witness the official hint-extension priori
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.InstructionDecode
 
-open Circuit LeanRV64D SP1Clean.Semantics SP1Clean.Channels
+open LeanRV64D SP1Clean.Semantics SP1Clean.Channels
 open SP1Clean (runSail SP1Field)
 
 /-- One literal encoding per supported SP1 discriminant, in discriminant order. -/

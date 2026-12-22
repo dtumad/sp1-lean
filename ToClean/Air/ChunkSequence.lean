@@ -12,8 +12,6 @@ payload projection, without comparing or decoding field elements.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ChunkRows
 open Gadgets.ByteChunks PackedRows
 

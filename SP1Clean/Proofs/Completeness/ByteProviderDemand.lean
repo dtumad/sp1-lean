@@ -12,10 +12,8 @@ bucket, giving a field-independent physical height bound.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.ByteProviderDemand
-open LookupAccessList Air.Flat.WitnessGeneration
+open LookupAccessList Clean.Air.Flat.WitnessGeneration
 
 /-- Six byte operations followed by the seventeen installed preprocessing widths. -/
 abbrev Id := ByteProviderId ⊕ RangeChip.Width

@@ -12,10 +12,8 @@ suffix. All three use the same complete immutable node identities.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics HintNodeOccupancy
+open Clean.Air.Flat Semantics HintNodeOccupancy
 
 variable (ctx : InstalledAssembly.Context)
 

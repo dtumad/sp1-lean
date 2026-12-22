@@ -19,10 +19,8 @@ complete admitted execution at its actual intermediate and final cuts.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Soundness BoundaryPayload NativeCore WriteObservationAssembly HostHintReadCPU
+open Clean.Air.Flat Semantics Soundness BoundaryPayload NativeCore WriteObservationAssembly HostHintReadCPU
 open Machine FormalModel.Shard
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly

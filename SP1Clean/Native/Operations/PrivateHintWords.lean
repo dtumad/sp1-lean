@@ -12,10 +12,8 @@ A mandatory padding word exists even for empty and aligned inputs.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostHintQueue.PrivateSource
-open Circuit Gadgets Semantics Semantics.HintQueue
+open Gadgets Semantics Semantics.HintQueue
 variable {nodes bytes : Nat}
 
 /-- For index `j > 0`, the preceding word must have eight actual bytes. -/

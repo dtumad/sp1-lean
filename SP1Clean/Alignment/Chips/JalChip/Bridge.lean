@@ -14,8 +14,6 @@ jump/link semantic facts and 4-byte alignment. `JalChip.kind.view` threads a **d
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.JalSail
 

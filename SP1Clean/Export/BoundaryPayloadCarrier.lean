@@ -11,10 +11,8 @@ ones recovered by the memory and host resource proofs.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU
+open Clean.Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
   {w : EnsembleWitness (assembly image source target final)}
 

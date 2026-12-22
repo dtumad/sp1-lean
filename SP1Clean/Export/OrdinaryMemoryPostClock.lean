@@ -14,10 +14,8 @@ schedule locates the current record on each port, including repeated references 
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory WriteProbe.OrdinarySources
 
 private theorem current_header (v : Trace.RowView SP1Field) (base pc : ℕ) (phase : activeClockPhase base)

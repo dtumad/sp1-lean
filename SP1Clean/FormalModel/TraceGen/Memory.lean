@@ -27,8 +27,6 @@ clock bound at all. -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

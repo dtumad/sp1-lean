@@ -12,10 +12,8 @@ native obligations refer to the very same fields decoded from the ArkLib witness
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTableRelease
-open Circuit FormalModel Machine BootExecution BootTableRows CleanArkLib
+open FormalModel Machine BootExecution BootTableRows CleanArkLib
 local instance : DecidableEq (ZMod SP1Prime) := fun a b => FiniteField.instDecidableEq a b
 
 /-- The public claim fixes one arithmetic setup for the readers, providers and all 56 instruction, control and lookup-provider families. -/

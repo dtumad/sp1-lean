@@ -14,11 +14,9 @@ from the original ECALL row, including the true result of the write to x5.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
-open Circuit Channels Semantics Soundness Machine FormalModel.Shard
+open Channels Semantics Soundness Machine FormalModel.Shard
 
 private theorem regLimbs (index : BitVec 5) :
     index.toNat % 2 ^ 16 = index.toNat ∧ index.toNat / 2 ^ 16 % 2 ^ 16 = 0 ∧

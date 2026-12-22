@@ -18,8 +18,6 @@ logical left shift) vs `spec_sllw` (`ropw.SLLW`, the low-32 left shift sign-exte
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.ShiftLeftSail
 

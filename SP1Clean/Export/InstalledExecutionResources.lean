@@ -13,8 +13,6 @@ guest RAM and Sail output as well as the host payload.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.InstalledAssembly
 open Semantics
 

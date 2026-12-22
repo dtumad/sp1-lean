@@ -12,11 +12,7 @@ cells are boolean on u16 limbs. -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

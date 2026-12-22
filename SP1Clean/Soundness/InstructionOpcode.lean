@@ -10,8 +10,6 @@ Program ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
 open Semantics LeanRV64D

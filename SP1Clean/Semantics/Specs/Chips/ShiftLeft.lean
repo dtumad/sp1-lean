@@ -12,8 +12,6 @@ trace-level contracts; they are not restated in this result specification.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.ShiftLeftChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

@@ -14,10 +14,8 @@ joined to the retiring CPU clock and the same native memory and host replay.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Machine Semantics Semantics.HintQueue Soundness BoundaryPayload WriteEffects
+open Clean.Air.Flat Machine Semantics Semantics.HintQueue Soundness BoundaryPayload WriteEffects
   WriteObservationAssembly HostHintReadCPU
 variable (ctx : InstalledAssembly.Context)
 

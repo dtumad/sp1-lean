@@ -13,10 +13,8 @@ before that clock. The result is bounded even when no receipt occurs at the cuto
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit Multiset.RankedGrounding
+open Multiset.RankedGrounding
 
 /-- The two private cut messages emitted by the original physical retirement row. -/
 @[expose] def Retirement.edge (r : Retirement SP1Field) : Cut SP1Field × Cut SP1Field :=

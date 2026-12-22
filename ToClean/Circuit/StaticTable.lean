@@ -14,8 +14,6 @@ executable index search. Its defining predicate is independent of prover data.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 
 variable {F : Type} {Row : TypeMap} [ProvableType Row] [DecidableEq (Row F)]

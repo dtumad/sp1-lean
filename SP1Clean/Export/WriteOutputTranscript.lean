@@ -6,10 +6,8 @@ public import SP1Clean.Export.WriteObservedStreams
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem split_stream {R C B : Type} (stream : List B) (position width : R → Nat)

@@ -78,8 +78,6 @@ bounds at the concrete prime — confined to this test library per the project r
 
 public section
 
-open Clean
-
 namespace SP1Clean.NonVacuityTests
 
 open SP1Clean

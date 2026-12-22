@@ -11,8 +11,6 @@ actual AIR interpreter; it is not a proof certificate or a full execution-equiva
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Examples.AddEnsemble
 
 open Lean SP1Clean

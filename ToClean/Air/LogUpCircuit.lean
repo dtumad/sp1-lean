@@ -14,8 +14,6 @@ message class. Zero-weight slots may carry arbitrary messages.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.LogUpCircuit
 open Circuit
 

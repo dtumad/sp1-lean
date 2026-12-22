@@ -13,10 +13,8 @@ fetch total occupies the additional row in slot 118.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Soundness FixedProgramProvider WriteObservationAssembly
+open Clean.Air.Flat Semantics Soundness FixedProgramProvider WriteObservationAssembly
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)

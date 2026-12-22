@@ -12,8 +12,6 @@ is stated over ordinary byte indices, including the exact last lane of a partial
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 open Semantics
 

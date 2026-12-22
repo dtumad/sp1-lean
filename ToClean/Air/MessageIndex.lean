@@ -12,8 +12,6 @@ first-match index constructor. The linear expression is a correctness path, not 
 
 @[expose] public section
 
-open Clean
-
 namespace Clean
 
 variable {F : Type}

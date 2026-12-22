@@ -10,10 +10,8 @@ public import SP1Clean.Export.WriteHookCallBuffers
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 

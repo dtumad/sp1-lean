@@ -12,10 +12,8 @@ requests a round at the same call clock. Private rows are checked by the compone
 
 public section
 
-open Clean
-
 namespace SP1Clean.Native.Keccak
-open Circuit Air.Flat WitnessGeneration
+open Clean.Air.Flat WitnessGeneration
 
 variable {p : ℕ} [Fact p.Prime] [large : Fact (2 ^ 24 < p)]
 local instance : Fact (2 ^ 16 < p) := ⟨by have := large.out; omega⟩

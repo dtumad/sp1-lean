@@ -13,11 +13,9 @@ assemblies derive these inputs from their own physical ledgers.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.NativeCore
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

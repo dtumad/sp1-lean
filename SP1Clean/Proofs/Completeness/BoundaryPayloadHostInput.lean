@@ -11,10 +11,8 @@ and produced values are the exact semantic host change of the actual route.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit Semantics WriteEffects
+open Semantics WriteEffects
 
 /-- Recover the shared clock chunks from the original three 16-bit WRITE limbs. -/
 @[expose] def hostClockParts (a : fields 3 SP1Field) : ClockParts SP1Field :=

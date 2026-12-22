@@ -6,10 +6,8 @@ public import SP1Clean.Export.WriteGuestLanes
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 
 private theorem key_injective : Function.Injective StreamKey.coordinates := by

@@ -13,11 +13,9 @@ identified by the compiler therefore receives its exact multiplicity on one orig
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.SparseBoundary
 
-open Circuit Air.Flat Semantics Soundness TraceGen
+open Semantics Soundness TraceGen
 
 /-- The active edges in physical table order, including the sole terminal. -/
 @[expose] def sourceEdges {F : Type} (previous : ℕ) (rows : List (Terminal F)) : List (ℕ × ℕ) :=

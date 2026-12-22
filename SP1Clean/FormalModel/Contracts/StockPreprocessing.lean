@@ -14,11 +14,9 @@ determined before any execution or shard witness exists.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.FormalModel.StockPreprocessing
 
-open Semantics StockBasefold Circuit
+open Semantics StockBasefold
 
 /-- Physical Program rows before the released block padding. -/
 def programRows (image : ProgramImage) : Array (Vector F 16) :=

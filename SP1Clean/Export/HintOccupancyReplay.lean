@@ -12,10 +12,8 @@ the original paired event tape.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HostHintReadCPU WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness Machine FormalModel.Shard HostHintReadCPU WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 
 theorem NativeRealizedExecution.live_peaks {valid : image.Valid} {c : GroundingCarrier (cpuBoundary w)} {ds : List (Dispatch SP1Field)}

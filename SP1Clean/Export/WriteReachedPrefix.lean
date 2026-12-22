@@ -7,10 +7,8 @@ public import SP1Clean.Export.WriteCpuDispatch
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}
 variable {w : EnsembleWitness (assembly image source target final)}
 

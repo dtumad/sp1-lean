@@ -13,8 +13,6 @@ A public interval shorter than sixteen ticks admits only an empty tape or one or
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.InstalledAssembly
 
 open Semantics Machine FormalModel.Shard

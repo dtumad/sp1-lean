@@ -15,8 +15,6 @@ counting lemmas. No existing Clean declaration is changed.
 
 @[expose] public section
 
-open Clean
-
 /-- Removing disabled interactions preserves exactly the abstract balance facts.
 Count bounds belong to the chosen verifier balance check, before this projection. -/
 theorem Clean.BalancedInteractions.filter_nonzero_iff {F : Type} [FiniteField F]

@@ -16,10 +16,8 @@ of the three ECALL references retain their separate chronology and multiplicitie
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.MixedPhysicalMemory
-open Circuit Air.Flat Channels Semantics Soundness Machine TraceGen FormalModel.Shard
+open Channels Semantics Soundness Machine TraceGen FormalModel.Shard
 open WriteProbe.AccessInventory OrdinaryMemoryTransfers MixedMemoryHistory
 
 /-- The original instruction and refresh sources, grouped in the order of the mixed stream partition. -/

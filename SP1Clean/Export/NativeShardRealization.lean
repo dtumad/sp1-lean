@@ -14,10 +14,8 @@ the explicit compiler meet at the release encoding and installed shard preset.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Machine FormalModel.Shard
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] assembly HintPeaks.assembly HostResources.assembly SpatialReads.assembly NativeShard.assembly
 

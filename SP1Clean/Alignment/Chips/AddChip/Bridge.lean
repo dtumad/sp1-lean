@@ -15,8 +15,6 @@ rows in the heterogeneous trace and soundness capstone. -/
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.AddSail
 

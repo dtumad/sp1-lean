@@ -13,10 +13,8 @@ The first registry key encodes the independently advertised read-byte ceiling.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteObservationAssembly CumulativeBudget
 local instance : Fact (2 < SP1Prime) := ⟨by decide⟩
 
 variable (ctx : InstalledAssembly.Context)

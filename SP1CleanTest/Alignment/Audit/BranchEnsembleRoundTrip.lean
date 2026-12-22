@@ -14,13 +14,11 @@ providers, fixed lookup meanings, complete target Memory and every registered ch
 
 public section
 
-open Clean
-
 namespace SP1Clean.Audit.BranchEnsemble
 
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
-open Circuit Air.Flat SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Semantics
 open LeanRV64D LeanRV64D.Functions
 
 /-- Every concrete input seed has a valid physical slot and exact input length. -/

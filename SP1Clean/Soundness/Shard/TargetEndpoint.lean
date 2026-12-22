@@ -19,11 +19,9 @@ profile. The complete shard target asks for literal equality of the realized sta
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.Shard
 
-open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard
+open Channels Machine Semantics FormalModel.Shard
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

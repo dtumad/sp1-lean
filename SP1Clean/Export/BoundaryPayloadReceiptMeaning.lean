@@ -14,10 +14,8 @@ The host calculation inspects the actual classified emission and unpadded length
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Semantics BoundaryPayload WriteEffects
+open Semantics BoundaryPayload WriteEffects
 
 private theorem count_word (w : BitVec 64) :
     Address.toNat (#v[(WordCount.count w : SP1Field),0,0] : fields 3 SP1Field) = TraceGen.MemoryHistoryAccess.liveOctets w := by

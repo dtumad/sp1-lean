@@ -13,7 +13,6 @@ table and construct the same row for an admissible total.
 -/
 
 @[expose] public section
-open Clean
 
 namespace Clean.Air.Flat.WeightedCounter
 open Circuit WitnessGeneration

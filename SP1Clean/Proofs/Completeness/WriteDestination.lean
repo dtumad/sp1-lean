@@ -14,8 +14,6 @@ a direct hint instead names the next private allocation and starts its own byte 
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 
 open Semantics Machine FormalModel.Shard TraceGen Soundness

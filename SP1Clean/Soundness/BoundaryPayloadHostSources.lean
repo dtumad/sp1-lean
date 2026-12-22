@@ -14,10 +14,8 @@ route, three checked x12 limbs, and the canonical clock of the WRITE packet.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload.HostSources
-open Circuit Air.Flat CumulativeBudget WriteEffects
+open Clean.Circuit Clean.Air.Flat CumulativeBudget WriteEffects
 
 /-- The existing two source families already fund their cumulative work independently. -/
 inductive Family where | hintRead | write

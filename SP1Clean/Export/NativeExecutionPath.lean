@@ -13,10 +13,8 @@ separately from equality of the complete outgoing snapshot.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore TimedGrounding
   HostHintReadCPU HostHintReadLocal WriteSourceRegistry HostHintQueue WriteEffects WriteAllocation
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}

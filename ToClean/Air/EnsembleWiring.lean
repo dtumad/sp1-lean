@@ -12,8 +12,6 @@ ledger with Clean's native ensemble witness.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.EnsembleWiring
 open Circuit
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]

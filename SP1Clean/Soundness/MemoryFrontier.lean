@@ -18,11 +18,9 @@ The initial provider's value and clock contract establish the walk's `LiveOK` in
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness
 
-open Air.Flat Circuit
+open Clean.Air.Flat
 open SP1Clean.Channels
 open SP1Clean.Semantics
 open SP1Clean.Soundness.TimedGrounding

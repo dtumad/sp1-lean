@@ -19,8 +19,6 @@ register/PC reads and alignment / fits / non-reserved-address facts. -/
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.StoreSail
 

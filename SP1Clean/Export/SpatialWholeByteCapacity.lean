@@ -11,10 +11,8 @@ original client ranges cover the rest of the demand used to regenerate the provi
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads
-open Circuit Air.Flat
+open Clean.Air.Flat
 
 /-- Count every request outside the provider bank, including disabled sites, by physical range. -/
 theorem reader_sites_le (ctx : InstalledAssembly.Context) (w : EnsembleWitness (withCumulativeResources ctx)) :

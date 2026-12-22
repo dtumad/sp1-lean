@@ -11,10 +11,7 @@ event's successor rank. Only the completed event carries a public peak test.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- The canonical retirement row with its two authenticated whole-cut payloads. -/
 @[expose] def Retirement.encode (clock count previous before after consumed produced : ℕ) : Retirement SP1Field :=

@@ -12,8 +12,6 @@ execution are not additional premises. Trap outcomes cannot masquerade as normal
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.BranchSail
 open LeanRV64D
 
@@ -30,7 +28,7 @@ def branchCond (op : bop) (x y : BitVec 64) : Prop :=
 end SP1Clean.BranchSail
 
 namespace SP1Clean.Advance
-open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
+open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- A control-flow successor register contains the selected four-byte-aligned address. -/

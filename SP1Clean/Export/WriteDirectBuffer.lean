@@ -8,10 +8,8 @@ import Mathlib.Tactic.IntervalCases
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem stored_group_lane (w : EnsembleWitness (native image source target)) (ok : w.Constraints)

@@ -7,8 +7,6 @@ public import SP1CleanTest.Integration.StockCommitmentChain
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Integration.StockExecutionChain
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.Export
 open SP1CleanTest.Integration.StockCommitmentChain (fixture banks)

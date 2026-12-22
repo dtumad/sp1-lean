@@ -13,8 +13,6 @@ for every message and multiplicity. Only the prefix scan is challenge-dependent.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ChannelWiring
 open Circuit LogUpCircuit
 

@@ -12,8 +12,6 @@ The verifier operations and all blocks share one assignment.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 

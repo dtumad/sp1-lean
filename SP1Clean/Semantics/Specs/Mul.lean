@@ -12,8 +12,6 @@ completeness remains in `Circuits/Gadgets/Mul/Arithmetic`, below the bundled gad
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.MulOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

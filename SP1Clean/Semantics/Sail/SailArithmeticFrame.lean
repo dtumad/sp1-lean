@@ -13,10 +13,8 @@ Memory and control-flow instruction families require separate semantic proofs.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Advance
-open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D LeanRV64D.Functions
+open SP1Clean Sail Sail.ArchSem LeanRV64D LeanRV64D.Functions
 open SP1Clean.Semantics SP1Clean.TryStepReduction
 
 /-- Arithmetic constructors whose execute stage writes at most one GPR. This is a proof

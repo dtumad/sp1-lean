@@ -20,8 +20,6 @@ Move this adapter upstream when Clean supplies equivalent circuit-to-verifier co
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

@@ -13,10 +13,8 @@ scan result. Empty and exactly aligned buffers include a final padded word.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootQueueCounts
-open Air.Flat Gadgets Semantics Semantics.HintQueue
+open Clean.Air.Flat Gadgets Semantics Semantics.HintQueue
 
 variable {n : Nat}
 

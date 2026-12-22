@@ -16,8 +16,6 @@ This addition belongs beside Clean's flat ensemble channel-closure rules.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Circuit

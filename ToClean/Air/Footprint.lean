@@ -17,8 +17,6 @@ physical heights and static widths, including verifier traffic and zero multipli
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

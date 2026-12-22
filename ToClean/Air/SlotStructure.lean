@@ -11,8 +11,6 @@ The multiplicity and witness columns remain private.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open Circuit WitnessGeneration
 

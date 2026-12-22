@@ -12,8 +12,6 @@ These additions belong beside `Channel.pushedValue` in `Clean/Circuit/Channel.le
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Channel
 
 variable {F : Type} [FiniteField F] {Message : TypeMap} [ProvableType Message]

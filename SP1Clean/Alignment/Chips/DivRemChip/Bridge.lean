@@ -27,8 +27,6 @@ the RV64 signature `f rs2_val rs1_val`. `advance` is the eight-way flag-dispatch
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.DivRemSail
 

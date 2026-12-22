@@ -41,11 +41,7 @@ by `Shapes.populateMisc_0/1` (`rfl`-lemmas), so no `alu_event_defs` is added her
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

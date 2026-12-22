@@ -9,10 +9,8 @@ import SP1Clean.Export.WriteHookCallBuffers
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
+open Clean.Air.Flat Semantics Soundness WriteEffects WriteSourceRegistry
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private theorem stream_of_route (route : WriteRoute) (streams : WriteStreams) (ordinal length : Nat)

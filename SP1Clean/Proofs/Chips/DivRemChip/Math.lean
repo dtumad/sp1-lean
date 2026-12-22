@@ -19,8 +19,6 @@ all-ones `∧ remainder = b`, from `is_c_0`). The signed and word variants follo
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
 
 variable {p : ℕ} [NeZero p]

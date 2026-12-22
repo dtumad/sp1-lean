@@ -11,8 +11,6 @@ state channel itself carries no semantic binding.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostHintQueue
 
 open Semantics Semantics.HintQueue

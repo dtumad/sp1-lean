@@ -12,8 +12,6 @@ The owner is a routing identity; a separate chronological allocation assigns per
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects
 open Semantics Machine FormalModel.Shard TraceGen Soundness
 open TraceGen.WriteObservations Semantics

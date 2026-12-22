@@ -18,8 +18,6 @@ the dependent fields at construction sites.
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.Soundness
 

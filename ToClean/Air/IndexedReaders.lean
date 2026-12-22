@@ -13,8 +13,6 @@ rows in query order.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ReaderCounts
 variable {α : Type} [BEq α] [Hashable α] {n : Nat}
 

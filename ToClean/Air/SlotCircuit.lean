@@ -12,8 +12,6 @@ channel. The result is a regular `FormalAssertion` usable by arithmetic backends
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open Circuit
 

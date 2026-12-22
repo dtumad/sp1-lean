@@ -13,10 +13,8 @@ resource measure concerns the peak complete snapshot size.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard
 
 /-- On the execution recovered from arbitrary raw acceptance, the only remaining resource
 obligation for the full release statement is the public peak complete-boundary size. -/

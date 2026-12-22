@@ -13,8 +13,6 @@ the columns do we add the eight counts and apply the sparse patch identity.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootRamTotals
 open Semantics FinalMemoryChange TraceGen.MemoryHistoryAccess BootRamLanes BootRamSupport
 

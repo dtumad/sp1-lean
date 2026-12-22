@@ -13,10 +13,8 @@ same CPU clock. The supported execution frame preserves the Sail output componen
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Soundness NativeCore WriteObservationAssembly HostHintReadCPU
+open Clean.Air.Flat Semantics Soundness NativeCore WriteObservationAssembly HostHintReadCPU
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly

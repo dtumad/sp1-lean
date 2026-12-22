@@ -11,11 +11,9 @@ operand. Their exact order differs only by the final A write on writing-register
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.OrdinaryMemory
 
-open Circuit Air.Flat Channels Semantics Soundness WriteProbe.OrdinarySources
+open Channels Semantics Soundness WriteProbe.OrdinarySources
 
 /-- The full clock and address fields of a physical Memory occurrence. -/
 abbrev Header := (SP1Field × SP1Field) × (SP1Field × SP1Field × SP1Field)

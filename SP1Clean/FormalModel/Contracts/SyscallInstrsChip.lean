@@ -46,8 +46,6 @@ Every other identifier is a *generic* syscall, dispatched over the syscall bus. 
 
 public section
 
-open Clean
-
 namespace SP1Clean.SyscallInstrsChip
 
 open SP1Clean.Circuits.Types

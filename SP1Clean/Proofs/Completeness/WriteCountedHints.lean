@@ -14,10 +14,8 @@ rows at the same key fail before preparing the lookup trie.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.Counted
-open Circuit Air.Flat Air.Flat.WitnessGeneration
+open Clean.Air.Flat Clean.Air.Flat.WitnessGeneration
 
 private def prepareDistinct {n : ℕ} (entries : List (List UInt64 × Vector SP1Field n)) :
     Except String (Witgen.HintIndex.Prepared (fields n) SP1Field) := do

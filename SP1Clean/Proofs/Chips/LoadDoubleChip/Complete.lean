@@ -14,8 +14,6 @@ and the shared state, register and memory columns determine the input row.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

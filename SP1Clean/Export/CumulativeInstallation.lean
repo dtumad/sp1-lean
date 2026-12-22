@@ -12,10 +12,8 @@ tables. The base public verifier and all earlier registry entries are preserved.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.CumulativeInstallation
-open Circuit Air.Flat CumulativeBudget WriteEffects
+open Clean.Air.Flat CumulativeBudget WriteEffects
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)] {P : TypeMap} [ProvableType P]
   (base : Ensemble (ZMod p) P) (slot : TableSlot base.tables dispatchComponent)
 

@@ -19,8 +19,6 @@ need a separate check for first occurrence before wiring eligibility.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.PackedRows
 open Circuit Gadgets
 

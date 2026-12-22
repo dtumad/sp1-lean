@@ -16,8 +16,6 @@ is `wX_bits rd (rX_bits rs1 + signExtend imm)`, closed by `simp` with the auto
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.AddiSail
 

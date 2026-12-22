@@ -13,10 +13,8 @@ rows share the existing installed verifier's channel counts.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.InstalledAssembly
-open Circuit Air.Flat TraceGen Semantics Machine Soundness FormalModel.Shard
+open Clean.Air.Flat TraceGen Semantics Machine Soundness FormalModel.Shard
 
 /-- Physical rows added at the 25 distinct installed ordinary instruction slots. -/
 @[expose] def ordinaryHeights (rows : List RoutedEvent) (table : Component SP1Field) : ℕ :=

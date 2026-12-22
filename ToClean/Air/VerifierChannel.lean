@@ -15,8 +15,6 @@ a distinct name.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

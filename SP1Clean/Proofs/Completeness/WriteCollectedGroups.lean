@@ -15,10 +15,8 @@ physical group, even when the descriptor is ignored or the occupied byte window 
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects.Witness
-open Circuit Air.Flat Semantics Machine FormalModel.Shard TraceGen WriteAllocation
+open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
 
 private def selectedOwner (route : WriteRoute) (dispatch : Dispatch SP1Field) : fields 3 SP1Field :=
   match route with

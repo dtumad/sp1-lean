@@ -13,8 +13,6 @@ Memory interaction. The same location can be sampled repeatedly at the same or d
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.WriteObservationHistory
 
 open Semantics TimedGrounding

@@ -13,10 +13,8 @@ three PC limbs at any evaluation of the committed trace.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.GeneratedInstructionView
-open Circuit Air.Flat Channels Soundness Machine Semantics
+open Clean.Air.Flat Channels Soundness Machine Semantics
 
 private abbrev targetLimbs (n : ℕ) : Vector SP1Field 3 :=
   #v[(Word.ofNat n)[0],(Word.ofNat n)[1],(Word.ofNat n)[2]]

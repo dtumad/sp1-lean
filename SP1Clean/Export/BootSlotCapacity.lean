@@ -19,10 +19,8 @@ channel occurrences at simultaneous maximum occupancy.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootExecution
-open Circuit Air.Flat Semantics Machine FormalModel SlotCapacity
+open Clean.Air.Flat Semantics Machine FormalModel SlotCapacity
 attribute [local irreducible] NativeShard.SpatialReads.Payload.assembly
 
 private def registry : List Rule :=

@@ -15,10 +15,8 @@ actual lookup multiplicities.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HintNodeOccupancy
-open Air.Flat Circuit Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
+open Clean.Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard TraceGen WriteEffects.Witness
 
 /-- Represented roots have the exact canonical values in the shared array. -/
 theorem storedTotals_at {store : Store} (well : WellFormed store) {i : ℕ} {queue : List Bytes}

@@ -11,8 +11,6 @@ raw statement in both directions with the same public input, physical rows and h
 
 public section
 
-open Clean
-
 namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {PublicIO ProverInput : TypeMap}

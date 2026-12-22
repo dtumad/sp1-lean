@@ -22,8 +22,6 @@ written word `#v[selected_word[0], selected_word[1], 65535·msb, 65535·msb]`. -
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.LoadWordSail
 

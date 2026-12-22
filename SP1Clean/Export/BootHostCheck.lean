@@ -15,8 +15,6 @@ on the public replies supplies the cost of pending replies and recorded requests
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootHostCheck
 
 open Gadgets Semantics Machine FormalModel BootClaim BootExecution BootHostBudget

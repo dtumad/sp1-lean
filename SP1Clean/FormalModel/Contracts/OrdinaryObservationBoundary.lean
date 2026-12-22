@@ -21,11 +21,9 @@ terminal checks it against its own last observation.
 
 public section
 
-open Clean
-
 namespace SP1Clean.OrdinaryObservation
 
-open Circuit Semantics
+open Semantics
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime]

@@ -19,8 +19,6 @@ emulation: write `nextPC = pc + 4` and the low byte of `rs2` into `mem[addr]`, v
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.StoreByteSail
 

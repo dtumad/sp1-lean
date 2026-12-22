@@ -13,10 +13,8 @@ preserving all cells of the RAM publishers.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly
+open Clean.Air.Flat Semantics Soundness BoundaryPayload WriteObservationAssembly
 
 variable (ctx : InstalledAssembly.Context)
 

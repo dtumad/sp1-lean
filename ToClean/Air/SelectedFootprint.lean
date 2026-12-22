@@ -14,8 +14,6 @@ including when two positions contain tables with identical data.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.EnsembleWitness
 open Circuit
 variable {F : Type} [FiniteField F] {PublicIO : TypeMap} [ProvableType PublicIO] {ens : Ensemble F PublicIO}

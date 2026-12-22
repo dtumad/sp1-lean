@@ -11,8 +11,6 @@ observed aligned word determine the receiver inputs, including reads shared by d
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteEffects.Witness
 open Semantics Machine FormalModel.Shard TraceGen WriteAllocation
 

@@ -17,8 +17,6 @@ concatenation determines both ordinals of the native snapshot row.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Export.BootSnapshotOrder
 
 open Semantics Semantics.HintQueue HostHintSnapshot Gadgets

@@ -12,8 +12,6 @@ cells. Its intended upstream home is `Clean/Air/FlatEnsemble.lean`.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.TableSlot
 open Circuit
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]

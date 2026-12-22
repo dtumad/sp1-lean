@@ -11,8 +11,6 @@ A shared challenge has enough coordinates for every registered channel.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 

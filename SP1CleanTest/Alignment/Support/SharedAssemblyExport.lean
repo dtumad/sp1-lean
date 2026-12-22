@@ -11,8 +11,6 @@ library owns a module only when at least two distinct assemblies need it.
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.SharedAssemblyExport
 
 open Lean

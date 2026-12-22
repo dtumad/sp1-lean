@@ -12,11 +12,9 @@ word table, and register refresh table. Each case retains the exact published re
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteSourceRegistry
 
-open Circuit Air.Flat Channels Soundness Machine Semantics TraceGen FormalModel.Shard
+open Channels Soundness Machine Semantics TraceGen FormalModel.Shard
 open WriteProbe WriteProbe.AccessInventory
 
 /-- A positive physical predecessor of the chosen source: its actual originating input and bucket,

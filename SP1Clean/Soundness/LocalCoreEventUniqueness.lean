@@ -11,11 +11,9 @@ from this inventory by the physical decoder, not by an additional execution prem
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.LocalCore
 
-open Circuit Air.Flat Channels Semantics NativeCore
+open Clean.Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

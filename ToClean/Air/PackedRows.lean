@@ -13,8 +13,6 @@ payloads. This extends the unit balance lemmas in `Clean.Air.Balance`.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.PackedRows
 open Circuit
 

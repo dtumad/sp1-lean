@@ -16,11 +16,9 @@ fixes, so the same four tables serve every source and target.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.OrdinaryObservation
 
-open Circuit Air.Flat Channels
+open Clean.Air.Flat Channels
 open SP1Clean.OrdinaryObservation (RowInput Mode terminal terminalGeneration terminalName guardedCircuit)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

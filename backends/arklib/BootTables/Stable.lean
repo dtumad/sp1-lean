@@ -18,10 +18,8 @@ agree. The three terminals have separate endpoint projections.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.Stable
-open Circuit Air.Flat Gadgets Semantics FormalModel Soundness Machine BootExecution
+open Clean.Air.Flat Gadgets Semantics FormalModel Soundness Machine BootExecution
 open NativeShard.SpatialReads.Payload
 open CleanArkLib.TableSystem.Wiring
 

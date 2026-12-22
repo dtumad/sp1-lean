@@ -12,8 +12,6 @@ plus one so that its initial sentinel can precede the zero register.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.QuietRange
 
 open Semantics

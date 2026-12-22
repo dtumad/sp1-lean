@@ -11,11 +11,9 @@ exhausted queue three times. The three registered handler tables each need one p
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.HintProgram
 
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly HostProgram
 open SP1Clean.Export.InstalledAssembly
 

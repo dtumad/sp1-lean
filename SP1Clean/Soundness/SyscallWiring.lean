@@ -15,8 +15,6 @@ rather than from the walk's output. The operand bounds read currency only throug
 
 public section
 
-open Clean
-
 open LeanRV64D
 
 namespace SP1Clean.Soundness
@@ -24,8 +22,6 @@ namespace SP1Clean.Soundness
 open SP1Clean.Machine
 open SP1Clean.Semantics
 open SP1Clean.Channels (StateMsg MemoryMsg memoryChannel byteChannel programChannel)
-open Air.Flat
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

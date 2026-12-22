@@ -12,11 +12,9 @@ all legacy HALT pushes carry original register words.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.LocalCore
 
-open Circuit Air.Flat Channels Semantics NativeCore
+open Clean.Air.Flat Channels Semantics NativeCore
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)] {image : ProgramImage} {source : ExecutionSnapshot}
 

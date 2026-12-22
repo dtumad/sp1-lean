@@ -12,10 +12,8 @@ word consumers. All scheduling and padding use Clean's built-in machinery.
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.HintReadAssembly
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
 

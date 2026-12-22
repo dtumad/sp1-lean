@@ -9,10 +9,8 @@ import SP1Clean.Proofs.Chips.WritePacket.Physical
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 
 private theorem cpu_call {c : GroundingCarrier (cpuBoundary w)} {i : Fin c.ordered.length}

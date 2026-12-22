@@ -22,8 +22,6 @@ adapter columns. `advance` is the four-way flag-dispatched transition. -/
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.ShiftRightSail
 

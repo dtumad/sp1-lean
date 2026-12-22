@@ -14,10 +14,8 @@ usage of the entire trace is measured on the same realized execution.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Machine Soundness HostHintReadCPU NativeCore FormalModel.Shard WriteObservationAssembly
+open Clean.Air.Flat Semantics Machine Soundness HostHintReadCPU NativeCore FormalModel.Shard WriteObservationAssembly
 variable {ctx : InstalledAssembly.Context} {header : SP1PublicIO SP1Field} {events : List ExecutionEvent}
 
 /-- Public header binding, complete endpoint execution, and the release/resource facts

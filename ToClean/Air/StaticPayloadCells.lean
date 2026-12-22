@@ -11,8 +11,6 @@ the exact original array, including duplicate and padding entries.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Circuit Air.Flat
 

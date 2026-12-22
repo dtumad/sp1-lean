@@ -7,10 +7,8 @@ import SP1Clean.Export.WriteCpuVersions
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Raw acceptance determines one persistent store, an exhaustive CPU carrier and the

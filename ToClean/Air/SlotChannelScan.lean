@@ -13,8 +13,6 @@ balance polynomial vanishes exactly when the native witness balances this channe
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open LogUpCircuit
 

@@ -16,11 +16,9 @@ from their Memory projection, and range tests precede field conversion.
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Core.SailBoundary
 
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics LeanRV64D
+open SP1Clean SP1Clean.Semantics LeanRV64D
 
 private def image := SP1CleanTest.Core.LocalCore.Fixture.image
 def source := SP1CleanTest.Core.LocalCore.Fixture.source

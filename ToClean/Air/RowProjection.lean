@@ -12,8 +12,6 @@ layout transport beside `Component.FixedRowsMatch`.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

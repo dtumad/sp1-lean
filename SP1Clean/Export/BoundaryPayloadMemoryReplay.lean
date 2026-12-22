@@ -13,10 +13,8 @@ the actual Memory location identifies their sum with the reached Sail state's su
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
+open Clean.Air.Flat Channels Semantics Soundness NativeCore HostHintReadCPU Machine
 open TraceGen.MemoryHistoryAccess
 variable {p : ℕ} [NeZero p]
 

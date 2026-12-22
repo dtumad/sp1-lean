@@ -16,10 +16,8 @@ ordered native inventory without transmitting the original address limbs.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootWordCheck
-open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey
+open Clean.Air.Flat Gadgets Semantics Semantics.HintQueue BootWordOrder BootWordKey
 
 variable {m : Nat}
 

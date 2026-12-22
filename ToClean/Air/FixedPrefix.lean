@@ -14,8 +14,6 @@ in both directions for arbitrary suffixes, including private cells and multiplic
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 
 variable {F : Type} [FiniteField F]

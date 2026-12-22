@@ -11,10 +11,8 @@ The physical count is unchanged by row permutations, padding and zero-buffer hoo
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Soundness WriteAllocation WriteEffects
+open Clean.Air.Flat Semantics Soundness WriteAllocation WriteEffects
 
 attribute [local instance 2000] FiniteField.instDecidableEq
 variable {image : ProgramImage} {source target : ExecutionSnapshot}

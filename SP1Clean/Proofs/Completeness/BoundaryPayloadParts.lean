@@ -12,10 +12,7 @@ are needed to prove that every intermediate representation fits.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- A canonical partial sum at an arbitrary cut within a single retirement. -/
 @[expose] def Prefix.encode (clock : fields 3 SP1Field) (n consumed produced : ℕ) : Prefix SP1Field :=

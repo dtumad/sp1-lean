@@ -16,8 +16,6 @@ interaction for each demand. Only the final projection to field balance needs a 
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration.Tally
 
 section Direction

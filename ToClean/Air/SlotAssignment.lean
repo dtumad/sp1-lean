@@ -11,8 +11,6 @@ encoded, including occupied padding rows and entirely empty tables.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.SlotEnsemble
 open Circuit EnsembleWiring
 

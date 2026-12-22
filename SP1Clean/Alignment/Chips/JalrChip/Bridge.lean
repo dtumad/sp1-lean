@@ -17,8 +17,6 @@ LSB-clearing. Key non-obvious moves: `update_elp_state` is a no-op (`update_elp_
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.JalrSail
 

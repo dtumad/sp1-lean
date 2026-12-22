@@ -12,8 +12,6 @@ Rust column structs.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Circuits.Types
 
 /-- Circuit columns for `AddressOperation`. -/

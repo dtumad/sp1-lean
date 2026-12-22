@@ -18,11 +18,9 @@ complete sixteen-row provider. Agreement does not imply that any slot was actual
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.CommitmentBoundary
 
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics
 
 def statement : CommitmentStatement :=
   ⟨Vector.replicate 8 0x89abcdef,

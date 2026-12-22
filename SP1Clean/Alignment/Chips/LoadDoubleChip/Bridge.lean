@@ -29,8 +29,6 @@ memory bytes as direct hypotheses (in the full system these come from the reader
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.LoadSail
 

@@ -11,8 +11,6 @@ constraints. Channel filtering and count bounds can then use the same physical l
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Table
 open Circuit
 variable {F : Type} [FiniteField F]

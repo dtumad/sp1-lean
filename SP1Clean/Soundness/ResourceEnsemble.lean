@@ -18,10 +18,8 @@ remain A5. This intermediate assembly does not instantiate the full Shard soundn
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.ResourceEnsemble
-open Circuit Air.Flat Semantics Machine
+open Clean.Air.Flat Semantics Machine
 
 variable {p : ℕ} [Fact p.Prime]
 

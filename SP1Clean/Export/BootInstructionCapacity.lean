@@ -13,10 +13,8 @@ so the release statement's event limit bounds every family before private input 
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootInstructionRows
-open Circuit Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution
+open Clean.Air.Flat Semantics Machine FormalModel FormalModel.Shard TraceGen BootExecution
 open NativeShard NativeShard.SpatialReads
 attribute [local irreducible] Payload.assembly HintPeaks.assembly SpatialReads.assembly OrderedGaps.assembly
 

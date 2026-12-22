@@ -9,10 +9,8 @@ import SP1Clean.Semantics.Memory.ChangeCapacity
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootChangeCheck
-open Circuit Air.Flat Semantics Machine FormalModel FinalMemoryChange BootExecution
+open Semantics Machine FormalModel FinalMemoryChange BootExecution
 
 /-- A successful compiler run determines the original endpoint and the
 complete release execution without any additional provider assumptions. -/

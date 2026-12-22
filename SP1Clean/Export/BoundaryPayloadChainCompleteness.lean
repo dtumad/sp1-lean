@@ -14,10 +14,8 @@ so each complete boundary may have a distinct finite representation.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement)
 
 /-- Compile one exact event tape and retain the actual generated public input and ordered table heights. -/

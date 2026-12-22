@@ -14,8 +14,6 @@ SD writes the entire eight-byte cell from the immutable `rs2` read.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

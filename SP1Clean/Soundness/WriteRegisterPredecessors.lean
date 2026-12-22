@@ -22,11 +22,9 @@ RAM transfer, which stays in their full original ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.OrdinarySources
 
-open Circuit Air.Flat Soundness Channels
+open Clean.Air.Flat Soundness Channels
 
 /-- The register messages present on an active physical instruction, in original A/B/C order. -/
 @[expose] def registerPriors (view : Trace.RowView SP1Field) : List (MemoryMsg SP1Field) :=

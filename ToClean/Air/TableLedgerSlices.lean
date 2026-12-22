@@ -13,8 +13,6 @@ each table's evaluated list so that a caller can select arbitrary physical windo
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 open Circuit
 

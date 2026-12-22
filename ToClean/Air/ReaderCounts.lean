@@ -14,8 +14,6 @@ of requests, and rows that serve no requests remain in the ledger at multiplicit
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ReaderCounts
 
 /-- Ordered, occurrence-preserving source attribution. Applying it to two identical queries

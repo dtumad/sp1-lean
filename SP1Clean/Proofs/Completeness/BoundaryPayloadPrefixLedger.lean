@@ -11,10 +11,7 @@ the exact summary consumed by the retirement.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- The final summary of a group whose first incoming prefix need not be zero. -/
 @[expose] def assembled (clock : fields 3 SP1Field) (n spent made : ℕ) (cs : List (Contribution SP1Field)) : Prefix SP1Field :=

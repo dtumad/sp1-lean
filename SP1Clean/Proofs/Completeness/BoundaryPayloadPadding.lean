@@ -11,10 +11,7 @@ empty demand. Zero gates carry neither a receipt nor a retirement transition.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit Air.Flat
 
 private def idleClock : ClockParts SP1Field := ⟨0,0,0,0⟩
 

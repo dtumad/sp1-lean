@@ -13,10 +13,8 @@ be computed after this pass without changing any recorded host input.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.SparseTape
-open Circuit Air.Flat Semantics Machine FormalModel.Shard Export
+open Semantics Machine FormalModel.Shard Export
 open WriteAllocation WriteEffects
 
 /-- The complete HINT and WRITE projections of the same retirements as the Memory publishers. -/

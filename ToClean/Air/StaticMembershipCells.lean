@@ -13,8 +13,6 @@ even at ineligible duplicates and padding. This belongs beside StaticTable.compo
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Air.Flat Circuit
 

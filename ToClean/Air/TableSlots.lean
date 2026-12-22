@@ -14,8 +14,6 @@ slot any physical cell values are permitted and every signed weight is zero.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.TableSlots
 open Circuit
 

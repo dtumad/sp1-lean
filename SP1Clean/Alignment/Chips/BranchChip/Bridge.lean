@@ -19,8 +19,6 @@ conjunction. The whole chain is axiom-clean. -/
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.BranchSail
 

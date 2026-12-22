@@ -11,10 +11,8 @@ new words. The two physical handler variants partition the actual stream occurre
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.MixedMemoryHistory
-open Circuit Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
+open Clean.Air.Flat Semantics Machine FormalModel.Shard Channels Soundness
 
 private theorem packed_value (v : Word SP1Field) (bound : Word.isU64 v) :
     Word.ofNat (p := SP1Prime) v.toBitVec64.toNat = v := by

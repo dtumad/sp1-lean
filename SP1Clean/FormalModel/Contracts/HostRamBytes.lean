@@ -12,11 +12,7 @@ Memory ledger; the byte decoder neither changes its address nor emits another Me
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostRamBytes
-
-open Circuit
 
 structure Inputs (F : Type) where
   read : HostRamReadChip.Message F

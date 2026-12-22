@@ -12,8 +12,6 @@ original registry boundary, and lookup-free checked constraints survive the rebi
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Ensemble.AppendedTables
 
 open Circuit

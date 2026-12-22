@@ -12,8 +12,6 @@ when rows are reordered or charge zero. The argument applies separately at each 
 
 public section
 
-open Clean
-
 namespace SP1Clean.CumulativeBudget
 variable {p : ℕ} [Fact p.Prime] [Fact (2^17 < p)]
 

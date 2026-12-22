@@ -14,13 +14,11 @@ Labels describe claims to be checked by stateful replay; decoding a result does 
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.NativeCore
 
 universe u
 
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics TimedGrounding
+open SP1Clean.Channels SP1Clean.Semantics TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

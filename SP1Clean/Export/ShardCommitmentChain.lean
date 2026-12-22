@@ -14,8 +14,6 @@ of each named public record; this projection concerns the execution selector and
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine FormalModel.Shard
 open InstalledAssembly (Context LocalStatement)

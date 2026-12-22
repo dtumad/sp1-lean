@@ -7,10 +7,8 @@ public import SP1Clean.Export.NativeExecutionEndpoint
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU NativeCore
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness HostHintReadCPU NativeCore
   FormalModel.Shard WriteObservationAssembly
 variable {ctx : InstalledAssembly.Context}
 

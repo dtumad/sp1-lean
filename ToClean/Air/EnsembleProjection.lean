@@ -19,8 +19,6 @@ capability is physical projection with these layout and data obligations, beside
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Operations
 
 variable {F : Type} [FiniteField F]

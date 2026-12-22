@@ -11,10 +11,8 @@ additional work a physical event-count protocol must authenticate.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard
-open Air.Flat Semantics Machine FormalModel.Shard
+open Clean.Air.Flat Semantics Machine FormalModel.Shard
 
 private theorem endpoint_events (s : ExecutionSnapshot) (limits : ResourceLimits) (events : ℕ) :
     s.resources.Fits {limits with events} ↔ s.resources.Fits limits := by

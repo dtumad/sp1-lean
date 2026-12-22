@@ -13,8 +13,6 @@ entire input and all tables in order.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 variable {F : Type} [FiniteField F]
 

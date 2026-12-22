@@ -14,10 +14,8 @@ natural public allocation ceiling using the existing cumulative terminal.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation HostHintQueue
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteAllocation HostHintQueue
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 

@@ -12,8 +12,6 @@ zero-read rows, and proves signed balance against the original list of full requ
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 
 open Circuit Air.Flat

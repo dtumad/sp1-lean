@@ -11,11 +11,9 @@ each span and word contributes both ends of its cursor edge, including on disabl
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WritePacketReadCapacity
 
-open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGeneration
+open Clean.Air.Flat Semantics Machine TraceGen FormalModel.Shard WitnessGeneration
 
 /-- Funding an arbitrary physical ordering of the genuine packet reads pays all three
 protocols. The exact counts include both sides and every zero-weight occurrence. -/

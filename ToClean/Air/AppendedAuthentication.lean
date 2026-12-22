@@ -12,8 +12,6 @@ names identify the selected source table without an extra witness or a validity 
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Circuit

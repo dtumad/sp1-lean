@@ -18,8 +18,6 @@ The output is parametric in the fields the consumer needs.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.ChunkRows
 open Gadgets.ByteChunks PackedRows
 

@@ -9,10 +9,8 @@ import SP1Clean.Export.WriteReplayWindows
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
+open Clean.Air.Flat Channels Semantics Soundness NativeCore TimedGrounding HostHintReadCPU
 open TraceGen.MemoryHistoryAccess (heldAt ofRecords)
 open WriteObservationHistory (effectPush? carry wordAt)
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {final : HostHintQueue.State SP1Field}

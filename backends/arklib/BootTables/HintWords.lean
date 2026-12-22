@@ -12,10 +12,8 @@ local polynomial equations of the native Clean assertions.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.HintWords
-open Air.Flat Circuit Gadgets Semantics Semantics.HintQueue Machine FormalModel Soundness BootExecution
+open Clean.Air.Flat Gadgets Semantics Semantics.HintQueue Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq

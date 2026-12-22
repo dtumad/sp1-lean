@@ -16,10 +16,8 @@ require a variable shift.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.HintNodes
-open Air.Flat Circuit Gadgets Semantics Machine FormalModel Soundness BootExecution
+open Clean.Air.Flat Gadgets Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload SlotEnsemble CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq

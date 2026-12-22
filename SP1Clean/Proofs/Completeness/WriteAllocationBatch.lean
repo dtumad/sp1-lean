@@ -15,8 +15,6 @@ the buffers returned by its supplied reply.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteAllocation
 open Semantics HintQueue
 

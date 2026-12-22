@@ -10,8 +10,6 @@ circuit definitions and proofs.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.BitwiseOperation
 
 /-- Local columns for the bytewise bitwise gadget: eight witnessed result bytes. -/

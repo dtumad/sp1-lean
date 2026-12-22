@@ -12,8 +12,6 @@ rows. Assigned request indices can only name eligible copies.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.StaticTable
 open Circuit Air.Flat Air.Flat.WitnessGeneration
 

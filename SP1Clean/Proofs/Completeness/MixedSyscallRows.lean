@@ -14,11 +14,9 @@ the executed architectural event. The incoming register frontier is determined b
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
-open Circuit Machine Semantics FormalModel.Shard
+open Machine Semantics FormalModel.Shard
 
 /-- The active instruction component for an actual ECALL, including WRITE. The receiver for
 host effects is a separate component of the installed assembly. -/

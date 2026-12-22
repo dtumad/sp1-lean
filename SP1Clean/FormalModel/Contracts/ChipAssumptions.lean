@@ -26,11 +26,7 @@ two structural reasons (also recorded in `docs/architecture.md` § deliberate la
 
 public section
 
-open Clean
-
 namespace SP1Clean.AddChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -74,8 +70,6 @@ end SP1Clean.AddChip
 
 namespace SP1Clean.AddiChip
 
-open Circuit
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- Only the **immediate** `op_c` is assumed 64-bit (it is decoded, not on the memory bus); the register
@@ -113,8 +107,6 @@ op_b read `clk_low + 3`; no op_c access — it is the immediate). -/
 end SP1Clean.AddiChip
 
 namespace SP1Clean.AddwChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
@@ -172,8 +164,6 @@ end SP1Clean.AddwChip
 
 namespace SP1Clean.SubChip
 
-open Circuit
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- No soundness-side assumption (Option B memory flip): operand `isU64`s are derived in soundness from the
@@ -212,8 +202,6 @@ end SP1Clean.SubChip
 
 namespace SP1Clean.SubwChip
 
-open Circuit
-
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- No soundness-side assumption (Option B memory flip): operand `isU64`s are derived in soundness from the
@@ -251,8 +239,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 end SP1Clean.SubwChip
 
 namespace SP1Clean.UTypeChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 

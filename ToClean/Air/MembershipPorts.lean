@@ -11,7 +11,6 @@ those values at a public capacity retains the tagged ledger and all signed weigh
 -/
 
 @[expose] public section
-open Clean
 
 namespace Clean.StaticTable
 open Circuit Air.Flat

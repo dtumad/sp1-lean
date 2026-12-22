@@ -17,8 +17,6 @@ State balance and a strict rank recover every physical transition occurrence.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.CounterExample
 
 open Air.Flat Circuit PFunctor PFunctor.DynSystem

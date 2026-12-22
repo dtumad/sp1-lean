@@ -13,8 +13,6 @@ for any positive number of matches, including duplicates in small characteristic
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.FiniteLookup
 open Circuit
 

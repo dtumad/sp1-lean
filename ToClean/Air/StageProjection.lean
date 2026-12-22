@@ -20,9 +20,6 @@ Remove this extension when Clean supplies this composition of layout changes.
 
 @[expose] public section
 
-open Clean
-open Circuit
-
 namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]

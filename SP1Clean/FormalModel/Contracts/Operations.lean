@@ -17,8 +17,6 @@ Structural evidence stays with the operation implementations and proofs.
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.AddrAddOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

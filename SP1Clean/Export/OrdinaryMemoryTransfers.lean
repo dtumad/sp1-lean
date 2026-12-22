@@ -12,11 +12,9 @@ each compressed previous timestamp from the scheduler's window refresh.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.OrdinaryMemoryTransfers
 
-open Circuit Air.Flat Channels Semantics Soundness TraceGen FormalModel.Shard
+open Clean.Air.Flat Channels Semantics Soundness TraceGen FormalModel.Shard
 open TraceGen.OrdinaryMemory Semantics Machine
 
 private theorem previous_window {program : GuestProgram} {located : LocatedTransition} {view : SP1TransitionView}

@@ -14,8 +14,6 @@ A projection says nothing about traffic outside the block or the verifier itself
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Circuit

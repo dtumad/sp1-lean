@@ -12,10 +12,8 @@ supplied snapshots, including all guest memory, output streams, queues and commi
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU HostHintReadLocal
   WriteSourceRegistry WriteEffects WriteAllocation
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}

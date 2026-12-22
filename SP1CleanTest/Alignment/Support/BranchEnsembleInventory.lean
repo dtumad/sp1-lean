@@ -6,13 +6,11 @@ public import SP1CleanTest.Alignment.Support.BranchEnsembleFixture
 
 public section
 
-open Clean
-
 namespace SP1Clean.Audit.BranchEnsemble
 
 open SP1CleanTest.Alignment.InstalledAssembly
 open SP1Clean.Export.InstalledAssembly
-open Circuit Air.Flat SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Semantics
 
 /-- Check actual physical rows and every registered channel, including their capacity bound. -/
 @[expose] def checkPhysical (target : ExecutionSnapshot) (input : SP1PublicIO SP1Field) (seeds : List Seed)

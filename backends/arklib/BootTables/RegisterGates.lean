@@ -14,10 +14,8 @@ counts, remain in the seven physical fields read by the channel ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.RegisterGates
-open Circuit Gadgets Semantics FinalMemoryChange CleanArkLib.TableSystem
+open Gadgets Semantics FinalMemoryChange CleanArkLib.TableSystem
 
 private theorem read_local (n : Nat) : Gates.LocalAssertion (AssocRead.check (F := SP1Field) ReadKey 4 n) := by
   refine Gates.LocalAssertion.of_channels _ rfl ?_

@@ -11,8 +11,6 @@ upstream witness constructor.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.EnsembleWitness
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public] {ens : Ensemble F Public}
 

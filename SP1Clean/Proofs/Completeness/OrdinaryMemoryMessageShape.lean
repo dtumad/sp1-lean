@@ -21,10 +21,8 @@ in its physical position at the end on writing rows and first on read-back rows.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.OrdinaryMemory
-open Circuit Air.Flat Channels Semantics Soundness
+open Clean.Air.Flat Channels Semantics Soundness
 open WriteProbe.OrdinarySources
 
 /-- These physical instruction shapes republish their prior A register as a read. -/

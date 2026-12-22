@@ -15,10 +15,8 @@ The physical row and interaction references come from Lean's data-only shard com
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.BoundaryPayloadExport
-open Lean Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export
+open Lean SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export
 open SP1Clean.Export.NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image events)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)

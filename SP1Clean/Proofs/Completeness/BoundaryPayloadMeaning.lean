@@ -15,10 +15,8 @@ consumed and produced amounts as the complete Sail/host retirement.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit Semantics WriteEffects TraceGen
+open Semantics WriteEffects TraceGen
 
 /-- Physical octet tests count exactly the eight lanes of the original Memory-bus word. -/
 theorem WordCount.semantic (word : BitVec 64) : WordCount.count word = MemoryHistoryAccess.liveOctets word := by

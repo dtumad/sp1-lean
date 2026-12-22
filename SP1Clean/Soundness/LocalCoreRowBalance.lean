@@ -19,12 +19,10 @@ semantic-boundary assumption.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.LocalCore
 
 open SP1Clean.Soundness.NativeCore (ExecutionRow RowMemoryPermutation rowAggregates_of_permutation rowTouches refresh_free_of_balance)
-open Circuit Air.Flat SP1Clean.Channels SP1Clean.Semantics
+open Clean.Air.Flat SP1Clean.Channels SP1Clean.Semantics
 open TimedGrounding
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]

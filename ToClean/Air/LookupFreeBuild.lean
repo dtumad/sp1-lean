@@ -12,8 +12,6 @@ only row cells. This list-level rule belongs beside the upstream ensemble constr
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.EnsembleWitness
 
 variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]

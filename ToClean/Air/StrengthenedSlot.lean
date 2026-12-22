@@ -13,7 +13,6 @@ heights and ordered ledgers. This addition belongs beside Clean's physical prefi
 -/
 
 @[expose] public section
-open Clean
 
 namespace Clean.Air.Flat
 open Circuit

@@ -11,11 +11,9 @@ compiler. The final Byte provider installation preserves the charge on those sam
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads
 
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard WriteObservationAssembly
 
 /-- A release execution in the installed preset produces a checked 123-table witness
 whose two transfer tables charge its actual guest-write usage. -/

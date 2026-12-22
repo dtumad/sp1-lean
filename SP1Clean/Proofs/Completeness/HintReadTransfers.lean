@@ -19,8 +19,6 @@ timestamp comes from the incoming Memory frontier, and the displaced word comes 
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.HintReadTransfers
 
 open Semantics Machine FormalModel.Shard HintQueue

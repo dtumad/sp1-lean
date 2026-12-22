@@ -13,10 +13,8 @@ The surrounding ensemble still checks all interactions on the same cells.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.Ram
-open Air.Flat Circuit Semantics Machine FormalModel Soundness BootExecution
+open Clean.Air.Flat Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload FinalMemoryChange SlotEnsemble
 open CleanArkLib.TableSystem
 attribute [local irreducible] assembly

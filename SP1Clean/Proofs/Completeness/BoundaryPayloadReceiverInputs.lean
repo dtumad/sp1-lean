@@ -12,10 +12,8 @@ retains the original two clock limbs and charges its eight-byte length prefix.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit WriteEffects Semantics
+open WriteEffects Semantics
 
 /-- The concrete receipt proved by the two RAM population circuits. -/
 @[expose] def Ram.measured (r : Ram SP1Field) : Contribution SP1Field :=

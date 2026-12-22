@@ -12,8 +12,6 @@ contract retains the upstream instruction-row laws and adds this native restrict
 
 public section
 
-open Clean
-
 namespace SP1Clean.SyscallCodeGuard
 
 structure Inputs (F : Type) where

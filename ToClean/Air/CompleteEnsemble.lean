@@ -18,8 +18,6 @@ These interfaces do not claim that an arbitrary Lean compiler can be exported to
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

@@ -10,10 +10,8 @@ import SP1CleanTest.Alignment.Core.SparseQueueRows
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Core.SparseCommitmentRows
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.TraceGen SP1Clean.Export LeanRV64D
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.TraceGen SP1Clean.Export LeanRV64D
 
 private def statement : CommitmentStatement :=
   ⟨Vector.replicate 8 0x12345678,Vector.replicate 8 160,true,true⟩

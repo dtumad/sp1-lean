@@ -8,10 +8,8 @@ public import SP1Clean.Soundness.WriteStreamPrefixes
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 /-- Physical WRITE occurrences and their host observations, including empty input and

@@ -12,11 +12,9 @@ for RAM is bounded by the original CPU, register refresh and HINT_READ event str
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.SparseBoundary
 
-open Air.Flat Circuit Semantics TraceGen FormalModel.Shard Machine
+open Clean.Air.Flat Semantics TraceGen FormalModel.Shard Machine
 
 private theorem selected_length_le {rows : List (Terminal SP1Field)} (ram : Bool)
     (ordered : rows.Pairwise (fun a b => a.key < b.key)) (allowed : Finset ℕ)

@@ -13,11 +13,9 @@ are counted from their actual physical clients.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.OrderedGaps
 
-open Circuit Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
+open Clean.Air.Flat TraceGen Semantics Soundness Machine FormalModel.Shard
 open WriteProbe WriteProbe.SparseBoundary
 
 variable (ctx : InstalledAssembly.Context) {events : List ExecutionEvent}

@@ -16,8 +16,6 @@ relate their constraints and interaction values at a common evaluation environme
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Table
 
 variable {F : Type} [FiniteField F]

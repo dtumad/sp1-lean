@@ -13,11 +13,7 @@ nonwrapping address circuit.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootHintSpans
-
-open Circuit
 
 /-- The data length and the two exclusive offsets on a single node. -/
 structure Span (F : Type) where

@@ -16,8 +16,6 @@ full finite target; lowering the tick or byte ceiling rejects this same semantic
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Core.ShardResources
 open SP1Clean SP1Clean.Semantics SP1Clean.Machine LeanRV64D
 open FormalModel.Shard

@@ -12,11 +12,9 @@ and the original packet clock in each complete message.
 
 public section
 
-open Clean
-
 namespace SP1Clean.WriteProbe.QuietOpening
 
-open Circuit Air.Flat Semantics Machine TraceGen FormalModel.Shard
+open Semantics Machine TraceGen FormalModel.Shard
 
 /-- Every emitted quiet read corresponds to a physical word in its original packet, with
 the same key, clock and four value limbs. The permutation accounts for repeated receipts. -/

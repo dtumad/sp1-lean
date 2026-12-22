@@ -15,8 +15,6 @@ The congruence theorem records that decoding depends on committed cells, not pro
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Component
 
 open Circuit

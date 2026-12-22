@@ -7,10 +7,8 @@ import SP1Clean.Export.WriteOutputTranscript
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
+open Clean.Air.Flat Semantics Semantics.HintQueue Soundness WriteEffects
 variable {image : ProgramImage} {source target : ExecutionSnapshot}
 
 private def gather {R : Type} (selected : R → Bool) (read : R → Option Bytes) : List R → Option Bytes

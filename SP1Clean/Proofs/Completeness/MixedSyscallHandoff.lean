@@ -7,10 +7,8 @@ public import SP1Clean.Proofs.Chips.HostControlPopulate
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
-open Circuit Machine Semantics
+open Machine Semantics
 
 variable {p : Nat} [Fact p.Prime] [Fact (2^25 < p)]
 

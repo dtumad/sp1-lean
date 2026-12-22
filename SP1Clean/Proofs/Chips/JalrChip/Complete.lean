@@ -14,8 +14,6 @@ after clearing that bit, as required by JALR.
 
 public section
 
-open Clean
-
 namespace SP1Clean.JalrChip
 
 open SP1Clean.TraceGen

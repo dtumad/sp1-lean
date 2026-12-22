@@ -18,10 +18,8 @@ at each intermediate retirement, belong to that same event tape.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Soundness Machine FormalModel.Shard NativeCore WriteObservationAssembly HostHintReadCPU
+open Clean.Air.Flat Semantics Soundness Machine FormalModel.Shard NativeCore WriteObservationAssembly HostHintReadCPU
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing

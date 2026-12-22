@@ -12,7 +12,6 @@ the replacement needed by Clean's ensemble witness when the other rows are retai
 -/
 
 @[expose] public section
-open Clean
 
 namespace Clean.StaticTable
 open Circuit Air.Flat

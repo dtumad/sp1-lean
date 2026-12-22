@@ -12,8 +12,6 @@ final numerator is the only value tested for zero.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.LogUpCircuit.Fingerprint
 open Circuit
 

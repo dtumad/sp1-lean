@@ -17,8 +17,6 @@ the corresponding facts for untyped submissions.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.RowConstraints
 open Circuit
 variable {F : Type} [FiniteField F] [DecidableEq F]

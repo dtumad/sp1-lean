@@ -12,8 +12,6 @@ This accounts for address occurrences before the Global curve contributions are 
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
 open Semantics Machine TraceGen FormalModel.Shard FormalModel.StockMemoryLedger
 open InstalledAssembly (Context)

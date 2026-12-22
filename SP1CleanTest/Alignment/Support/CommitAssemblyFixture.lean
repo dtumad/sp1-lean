@@ -11,10 +11,8 @@ independently of the mutable banks. This does not establish general compiler com
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.CommitAssembly
-open Circuit SP1Clean SP1Clean.Semantics SP1Clean.Soundness
+open SP1Clean SP1Clean.Semantics SP1Clean.Soundness
 open SP1CleanTest.Alignment.InstalledAssembly HostProgram
 open SP1Clean.Export.InstalledAssembly
 

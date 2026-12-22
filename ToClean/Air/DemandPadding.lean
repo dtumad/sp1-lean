@@ -12,8 +12,6 @@ unless each disabled row selects the empty list.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 
 /-- Physical height of a demand-generated table with this many active rows. -/

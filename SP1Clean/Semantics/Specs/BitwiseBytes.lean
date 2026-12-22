@@ -11,8 +11,6 @@ columns free. The contract has no circuit, channel or witness-generation depende
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.BitwiseOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

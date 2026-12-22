@@ -18,8 +18,6 @@ upstream beside ensemble checking; it has no serialization or witness-generation
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Circuit

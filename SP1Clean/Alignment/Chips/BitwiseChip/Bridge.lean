@@ -15,8 +15,6 @@ maps `.AND/.OR/.XOR → &&&/|||/^^^`. Six `bitwise_chip_reaches_sail_*` end-to-e
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.BitwiseSail
 

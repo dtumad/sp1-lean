@@ -14,8 +14,6 @@ per-location boundary construction selects the first and final records.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.MixedMemoryHistory
 
 open Semantics Machine FormalModel.Shard

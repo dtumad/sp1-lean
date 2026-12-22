@@ -16,11 +16,7 @@ no `env`, no `Expression` — so the completeness proof can `rw` these into cons
 
 public section
 
-open Clean
-
 namespace SP1Clean.DivRemChip
-
-open Circuit
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 

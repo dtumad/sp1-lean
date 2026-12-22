@@ -12,10 +12,8 @@ physical rows, and inspects the actual receipt emitted by the fourth row.
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Core.InstalledDivRemPadding
-open SP1Clean SP1Clean.TraceGen SP1Clean.Soundness Circuit Air.Flat WitnessGeneration
+open SP1Clean SP1Clean.TraceGen SP1Clean.Soundness Clean.Air.Flat WitnessGeneration
 
 private def event (n : Nat) : RTypeEvent where
   clk := 9 + 8 * n

@@ -8,10 +8,8 @@ import SP1ToMathlib.ListCountPositions
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
+open Clean.Air.Flat Channels Semantics Semantics.HintQueue Soundness NativeCore HostHintReadCPU WriteEffects
 attribute [local irreducible] WriteSourceRegistry.withSources preprocessing assembly SnapshotMemoryEnsemble.inventory
   OrderedMemoryEnsemble.Inventory.views HostLocalCore.tables LocalCore.tables
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}

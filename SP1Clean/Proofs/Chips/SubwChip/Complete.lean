@@ -14,8 +14,6 @@ destination register.
 
 public section
 
-open Clean
-
 namespace SP1Clean.SubwChip
 
 open SP1Clean.TraceGen

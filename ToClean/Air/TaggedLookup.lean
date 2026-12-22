@@ -12,8 +12,6 @@ authenticate a batch of publications on their nonzero field multiplicities.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.FiniteLookup
 open Circuit
 

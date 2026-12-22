@@ -10,8 +10,6 @@ range and give both directions of the rounding criterion for capacity proofs.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WitnessGeneration
 
 private theorem aux_power (target fuel degree : Nat) :

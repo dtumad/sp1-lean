@@ -14,8 +14,6 @@ their actual weights into Clean's tally, so a preallocated row counts weighted u
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.WeightedCounter
 open Circuit WitnessGeneration
 

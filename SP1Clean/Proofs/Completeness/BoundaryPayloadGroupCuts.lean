@@ -11,10 +11,7 @@ CPU cut. This remains true across the larger retirement intervals of host calls.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- All physical work at an incoming retirement is complete at its next canonical cut. -/
 theorem receipt_cut_succ (xs : List Receipt) {steps : ℕ} {start : ℕ → ℕ} (strict : StrictMono start)

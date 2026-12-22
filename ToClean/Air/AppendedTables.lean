@@ -14,8 +14,6 @@ The suffix's full ordered interaction list remains explicit.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat.Ensemble
 
 variable {F : Type} [FiniteField F] {Public : TypeMap} [ProvableType Public]

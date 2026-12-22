@@ -10,10 +10,8 @@ verifier. Its private block opens the physical table, including zero-count paddi
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootByteRows
-open Circuit Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
+open Clean.Air.Flat Semantics FormalModel Soundness Machine BootExecution NativeShard.SpatialReads
 open BoundaryPayload
 
 /-- The original paid provider in physical order, starting at position 32. -/

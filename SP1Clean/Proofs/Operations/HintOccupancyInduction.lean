@@ -12,8 +12,6 @@ and the child will never be read.
 
 public section
 
-open Clean
-
 namespace SP1Clean.HintNodeOccupancy
 open Semantics Semantics.HintQueue
 

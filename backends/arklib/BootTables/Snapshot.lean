@@ -13,10 +13,8 @@ native component still enforces its count equation and its channel ledger.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.BootTables.Snapshot
-open Air.Flat Circuit Gadgets Semantics Machine FormalModel Soundness BootExecution
+open Gadgets Semantics Machine FormalModel Soundness BootExecution
 open NativeShard.SpatialReads.Payload CleanArkLib.TableSystem
 attribute [local irreducible] assembly
 attribute [local instance 2000] FiniteField.instDecidableEq

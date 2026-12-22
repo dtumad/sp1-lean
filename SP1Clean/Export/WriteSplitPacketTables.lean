@@ -13,11 +13,9 @@ channel ledgers keep the exact padded occurrence counts, including every disable
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteMixedSourceTables
 
-open Circuit Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
+open Clean.Air.Flat Semantics Machine TraceGen Soundness FormalModel.Shard WitnessGeneration
 open WriteBuffer WriteProbe WriteProbe.AccessInventory WriteProbe.SparseBoundary
 
 /-- A released mixed execution constructs the two suppliers, the joint probe and all three packet

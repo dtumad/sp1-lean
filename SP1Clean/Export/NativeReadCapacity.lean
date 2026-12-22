@@ -12,10 +12,8 @@ This derives the representation width from the physical verifier even at arbitra
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Machine Semantics Soundness WriteSourceRegistry WriteEffects WriteAllocation
+open Clean.Air.Flat Channels Machine Semantics Soundness WriteSourceRegistry WriteEffects WriteAllocation
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}
 attribute [local irreducible] withSources preprocessing assembly SnapshotMemoryEnsemble.inventory OrderedMemoryEnsemble.Inventory.views

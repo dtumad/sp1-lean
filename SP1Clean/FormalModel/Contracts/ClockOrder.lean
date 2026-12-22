@@ -11,8 +11,6 @@ without exposing the equality selector or subtraction used to constrain it.
 
 public section
 
-open Clean
-
 namespace SP1Clean.ClockOrder
 
 structure Inputs (F : Type) where

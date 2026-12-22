@@ -12,10 +12,8 @@ The checker reads the ECALL array at its original position in the supplied
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Machine Semantics BoundaryPayload
+open Clean.Air.Flat Machine Semantics BoundaryPayload
 variable (ctx : InstalledAssembly.Context)
 
 /-- The raw 130-table checker uses the finite empty lookup inventory. -/

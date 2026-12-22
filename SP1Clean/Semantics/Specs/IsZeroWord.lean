@@ -12,8 +12,6 @@ The contract includes padding behavior and the shared auxiliary columns used by 
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.IsZeroWordOperation
 
 /-- Inputs for the native word-zero test. -/

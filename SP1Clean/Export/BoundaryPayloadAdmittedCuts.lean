@@ -14,10 +14,8 @@ snapshot whose payload is determined by the thirteen physical publishers.
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.Payload
-open Circuit Air.Flat Semantics Machine Soundness NativeCore WriteObservationAssembly HostHintReadCPU FormalModel.Shard
+open Clean.Air.Flat Semantics Machine Soundness NativeCore WriteObservationAssembly HostHintReadCPU FormalModel.Shard
 variable (ctx : InstalledAssembly.Context)
 attribute [local irreducible] HostResources.assembly SpatialReads.assembly NativeShard.assembly
   WriteSourceRegistry.base WriteSourceRegistry.withSources WriteObservationAssembly.preprocessing

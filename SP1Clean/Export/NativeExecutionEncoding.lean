@@ -8,10 +8,8 @@ public import SP1Clean.Soundness.InstructionReleaseLinks
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.WriteObservationAssembly
-open Circuit Air.Flat Channels Semantics Machine Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal
+open Clean.Air.Flat Channels Semantics Machine Soundness NativeCore TimedGrounding HostHintReadCPU HostHintReadLocal
   WriteSourceRegistry
 
 variable {image : ProgramImage} {source target : ExecutionSnapshot} {w : EnsembleWitness (native image source target)}

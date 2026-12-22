@@ -22,8 +22,6 @@ contract live in the sibling `Defs`/`Formal` modules. -/
 
 public section
 
-open Clean
-
 namespace SP1Clean.SubOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]

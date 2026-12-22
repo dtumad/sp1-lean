@@ -12,10 +12,8 @@ public verifier and all physical rows for Byte, the event count and both shared 
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.Core.SparseSpatialCells
-open Circuit Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.TraceGen SP1Clean.Export
 open NativeShard.SpatialReads
 open SP1CleanTest.Alignment.Core.SparseQueueRows (image)
 open SP1CleanTest.Alignment.Core.SparseObservedRows (source)

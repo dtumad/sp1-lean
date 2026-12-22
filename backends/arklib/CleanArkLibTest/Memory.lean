@@ -5,11 +5,9 @@ meta import CleanArkLib.Memory
 
 /-! # Executable private memory traces at a single public installation -/
 
-open Clean
-
 namespace CleanArkLibTest.MemoryCases
 
-open Air.Flat.MemoryExample CleanArkLib.Memory
+open Clean.Air.Flat.MemoryExample CleanArkLib.Memory
 
 private def leftWrite : Access := ⟨false, true, 7⟩
 private def leftRead : Access := ⟨false, false, 7⟩

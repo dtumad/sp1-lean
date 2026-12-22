@@ -7,11 +7,9 @@ public import SP1Clean.FormalModel.Contracts.FinalRamValue
 
 public section
 
-open Clean
-
 namespace SP1Clean.FinalRamCheck
 
-open Circuit Semantics
+open Semantics
 
 /-- The existing complete target read and its coverage selector. -/
 structure Inputs (F : Type) where

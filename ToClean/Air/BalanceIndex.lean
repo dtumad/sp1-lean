@@ -13,8 +13,6 @@ count independent of cancellation. It belongs beside Clean's balance predicate.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 variable {F : Type} [FiniteField F]

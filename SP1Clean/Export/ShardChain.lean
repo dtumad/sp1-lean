@@ -11,8 +11,6 @@ one immutable commitment statement authenticates declarations throughout the run
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.InstalledAssembly
 
 open Semantics Machine FormalModel.Shard

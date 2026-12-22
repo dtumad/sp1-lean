@@ -14,8 +14,6 @@ Address bits 1 and 2 select one of four 16-bit limbs in the memory cell.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
 
 variable {p : ℕ}

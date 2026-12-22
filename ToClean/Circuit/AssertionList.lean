@@ -12,8 +12,6 @@ specification, channel requirements and local witness computation.
 
 @[expose] public section
 
-open Clean
-
 namespace Clean.FormalAssertion
 open Circuit
 

@@ -14,11 +14,9 @@ binding and complete RAM execution follow from the enclosing source, cursor, and
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostHintReadChip
 
-open Circuit Semantics
+open Semantics
 
 structure Inputs (F : Type) where
   call : HostCallChip.Message F

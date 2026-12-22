@@ -13,10 +13,8 @@ occupancy components. The two height and encoding checks use the actual inputs.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.SparseTape
-open Circuit Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard Soundness
+open Clean.Air.Flat Semantics Semantics.HintQueue Machine FormalModel.Shard Soundness
 open Export NativeShard SpatialReads WriteEffects.Witness HintNodeOccupancy WitnessGeneration
 
 /-- Chronological WRITE entries with precisely the fresh-node readers from the same sparse run. -/

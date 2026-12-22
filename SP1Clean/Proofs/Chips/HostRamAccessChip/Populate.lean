@@ -12,11 +12,9 @@ address, a canonical event clock, and strict time order; no timestamp-column equ
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostRamAccessChip
 
-open Circuit Channels
+open Channels
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]
 

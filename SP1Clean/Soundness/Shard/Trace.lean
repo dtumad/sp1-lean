@@ -35,11 +35,9 @@ WRITE, VERIFY and the full resource-bounded compiler remain part of `SoundnessTa
 
 public section
 
-open Clean
-
 namespace SP1Clean.Soundness.Shard
 
-open Circuit Air.Flat Channels Machine Semantics FormalModel.Shard
+open Clean.Air.Flat Channels Machine Semantics FormalModel.Shard
 open LeanRV64D (Register)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 25 < p)]

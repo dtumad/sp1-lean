@@ -12,10 +12,8 @@ operand packing. The resulting fetch agrees with the verifier-fixed ROM at the s
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen
-open Circuit Semantics Machine LeanRV64D
+open Semantics Machine LeanRV64D
 
 private theorem event_program {id : InstructionChipId} {decoded : instruction} {stamped : List StampedTouch}
     {clock opcode : ℕ} {pc : BitVec 64} {e : id.Event} {row : ProgramChip.ProgramRow SP1Field}

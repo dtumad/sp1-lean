@@ -11,10 +11,8 @@ onto the allocation ensemble supplies the ECALL rows for checking the exact exec
 
 public section
 
-open Clean
-
 namespace SP1Clean.Export.NativeShard.SpatialReads.HintPeaks
-open Circuit Air.Flat Semantics Machine
+open Clean.Air.Flat Semantics Machine
 variable (ctx : InstalledAssembly.Context)
 
 attribute [local irreducible] HostResources.withAllocationLimit assembly

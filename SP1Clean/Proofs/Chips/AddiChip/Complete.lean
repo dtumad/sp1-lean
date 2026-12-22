@@ -14,8 +14,6 @@ apply to the immediate and to the register words.
 
 public section
 
-open Clean
-
 namespace SP1Clean.AddiChip
 
 open SP1Clean.TraceGen

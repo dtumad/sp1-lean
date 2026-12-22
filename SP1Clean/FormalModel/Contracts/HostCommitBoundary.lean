@@ -12,11 +12,9 @@ public final values without exposing the last commitment timestamp as a public f
 
 public section
 
-open Clean
-
 namespace SP1Clean.HostCommitBoundary
 
-open Circuit HostCommitChip
+open HostCommitChip
 
 variable {p : ℕ} [Fact p.Prime]
 

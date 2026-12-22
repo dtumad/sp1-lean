@@ -13,8 +13,6 @@ and the original public header when Clean derives the canonical prover data agai
 
 public section
 
-open Clean
-
 namespace Clean.Air.Flat
 
 open Circuit

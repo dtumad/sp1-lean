@@ -13,10 +13,7 @@ of its removals and additions before updating the complete boundary size.
 
 public section
 
-open Clean
-
 namespace SP1Clean.BoundaryPayload
-open Circuit
 
 /-- A physical payload occurrence carried by the native compiler. -/
 abbrev Receipt := Contribution SP1Field

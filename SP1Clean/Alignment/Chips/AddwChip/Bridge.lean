@@ -14,8 +14,6 @@ given the chip's semantic fact `a_val = sext32→64 (op_b + op_c)` and the regis
 
 public section
 
-open Clean
-
 open LeanRV64D
 namespace SP1Clean.AddwSail
 

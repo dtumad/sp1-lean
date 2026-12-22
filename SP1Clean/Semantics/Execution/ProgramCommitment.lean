@@ -23,8 +23,6 @@ its representability predicate `Encodable` remains part of the semantic program 
 
 @[expose] public section
 
-open Clean
-
 namespace SP1Clean.Commit
 
 open SP1Clean.Semantics

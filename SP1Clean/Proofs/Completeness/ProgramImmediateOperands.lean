@@ -11,10 +11,8 @@ select their A and B registers in the order specified by the ROM projection.
 
 public section
 
-open Clean
-
 namespace SP1Clean.TraceGen.InstructionEvent
-open Circuit Semantics LeanRV64D InstructionProgram
+open Semantics LeanRV64D InstructionProgram
 
 attribute [local simp] packed_pc packed_register packed_zero Word.ofNat_toNat
   Fields.message InstructionProgram.itype InstructionProgram.jtype ProgramTable.message

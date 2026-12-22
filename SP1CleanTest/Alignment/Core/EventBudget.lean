@@ -9,10 +9,8 @@ public import SP1Clean.Soundness.Shard.Contract
 
 public section
 
-open Clean
-
 namespace SP1CleanTest.Alignment.EventBudget
-open Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
+open Clean.Air.Flat SP1Clean SP1Clean.Semantics SP1Clean.Machine SP1Clean.FormalModel.Shard
 open SP1Clean.Export SP1Clean.Soundness
 
 /-- For the concrete HINT_READ, a complete compiler at one event and raw soundness at zero
