@@ -136,17 +136,6 @@ theorem MulChip.selectorOneHot_of_shallowConstraints
     ((MulChip.component (p := p)).rowInput env)
     (MulChip.physicalCols env)
 
-/-- Small-literal disequality against the `ECALL` discriminant `50`, via `ZMod.val` injectivity. -/
-private theorem mulOpcodeLiteral_ne_ecall {k : ℕ} (hk : k < 2 ^ 17) (hne : k ≠ 50) :
-    ((k : ℕ) : ZMod p) ≠ (50 : ZMod p) := by
-  intro h
-  have hp := Fact.out (p := 2 ^ 17 < p)
-  apply hne
-  have hval := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega),
-    show (50 : ZMod p) = ((50 : ℕ) : ZMod p) from by norm_cast,
-    ZMod.val_natCast_of_lt (show (50 : ℕ) < p by omega)] at hval
-
 /-- A real physical MUL row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem MulChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
@@ -176,14 +165,14 @@ theorem MulChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
   rcases oneHot with ⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3, h4, h5⟩ |
     ⟨h1, h2, h3, h4, h5⟩ | ⟨h1, h2, h3, h4, h5⟩
   · rw [h1, h2, h3, h4, h5]
-    simpa using mulOpcodeLiteral_ne_ecall (k := 11) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 11 (by decide)
   · rw [h1, h2, h3, h4, h5]
-    simpa using mulOpcodeLiteral_ne_ecall (k := 12) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 12 (by decide)
   · rw [h1, h2, h3, h4, h5]
-    simpa using mulOpcodeLiteral_ne_ecall (k := 13) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 13 (by decide)
   · rw [h1, h2, h3, h4, h5]
-    simpa using mulOpcodeLiteral_ne_ecall (k := 14) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 14 (by decide)
   · rw [h1, h2, h3, h4, h5]
-    simpa using mulOpcodeLiteral_ne_ecall (k := 24) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 24 (by decide)
 
 end SP1Clean.Soundness

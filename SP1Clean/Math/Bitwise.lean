@@ -24,10 +24,8 @@ variable {p : ℕ}
 
 /-! ## `256` as a field constant (`ZMod p`, `Fact (2 ^ 17 < p)`) -/
 
-@[simp] lemma val_256_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (256 : ZMod p).val = 256 := by
-  have : (131072 : ℕ) < p := by have := Fact.out (p := 2 ^ 17 < p); omega
-  exact ZMod.val_natCast_of_lt (show (256 : ℕ) < p by omega)
+@[simp] lemma val_256_zmod_p [Fact (2 ^ 17 < p)] : (256 : ZMod p).val = 256 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 256) (by decide))
 
 lemma val_256_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (256 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_256_zmod_p]

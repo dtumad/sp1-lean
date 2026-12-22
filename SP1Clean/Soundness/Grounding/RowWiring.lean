@@ -263,12 +263,6 @@ theorem viewClockBounds_of_cpuStateContract {Input Output : TypeMap}
 
 /-! ### The canonical R-type Memory message shapes -/
 
-omit [Fact (2 ^ 17 < p)] in
-/-- `(3 : ZMod p)` decodes as the natural number 3 (the op_b read-back effect slot). -/
-lemma val_3_zmod_p : (3 : ZMod p).val = 3 := by
-  have : (2 ^ 25 : ℕ) < p := Fact.out
-  exact ZMod.val_natCast_of_lt (show (3 : ℕ) < p by omega)
-
 omit [Fact p.Prime] [Fact (2 ^ 25 < p)] in
 /-- The read-prior pull message an R-type register slot consumes. -/
 @[expose] def rtypePriorMessage (view : Trace.RowView (ZMod p)) (index : ZMod p)

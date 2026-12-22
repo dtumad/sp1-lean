@@ -144,74 +144,65 @@ lemma ofNat64_clear_lsb_and {M b : ℕ} (hb : b ≤ 1) (hM : M % 2 = 0) :
 
 /-! ## Field constants (`ZMod p`, `Fact (2 ^ 17 < p)`) -/
 
-@[simp] lemma val_65536_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (65536 : ZMod p).val = 65536 :=
-  ZMod.val_natCast_of_lt (show (65536 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+/-- Natural numbers below the limb bound have distinct field representatives. -/
+theorem natCast_inj_of_limb_bound [Fact (2 ^ 17 < p)] {a b : ℕ}
+    (ha : a < 2 ^ 17) (hb : b < 2 ^ 17) (h : (a : ZMod p) = (b : ZMod p)) : a = b :=
+  ((ZMod.natCast_eq_natCast_iff a b p).mp h).eq_of_lt_of_lt
+    (lt_of_limb_bound ha.le) (lt_of_limb_bound hb.le)
+
+@[simp] lemma val_65536_zmod_p [Fact (2 ^ 17 < p)] : (65536 : ZMod p).val = 65536 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 65536) (by decide))
 
 lemma val_65536_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (65536 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_65536_zmod_p]
 
-@[simp] lemma val_2_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (2 : ZMod p).val = 2 :=
-  ZMod.val_natCast_of_lt (show (2 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_2_zmod_p [Fact (2 ^ 17 < p)] : (2 : ZMod p).val = 2 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 2) (by decide))
 
-@[simp] lemma val_3_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (3 : ZMod p).val = 3 :=
-  ZMod.val_natCast_of_lt (show (3 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_3_zmod_p [Fact (2 ^ 17 < p)] : (3 : ZMod p).val = 3 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 3) (by decide))
 
-@[simp] lemma val_4_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (4 : ZMod p).val = 4 :=
-  ZMod.val_natCast_of_lt (show (4 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_4_zmod_p [Fact (2 ^ 17 < p)] : (4 : ZMod p).val = 4 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 4) (by decide))
 
 lemma val_4_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (4 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_4_zmod_p]
 
-@[simp] lemma val_5_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (5 : ZMod p).val = 5 :=
-  ZMod.val_natCast_of_lt (show (5 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_5_zmod_p [Fact (2 ^ 17 < p)] : (5 : ZMod p).val = 5 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 5) (by decide))
 
-@[simp] lemma val_6_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (6 : ZMod p).val = 6 :=
-  ZMod.val_natCast_of_lt (show (6 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_6_zmod_p [Fact (2 ^ 17 < p)] : (6 : ZMod p).val = 6 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 6) (by decide))
 
-@[simp] lemma val_8_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (8 : ZMod p).val = 8 :=
-  ZMod.val_natCast_of_lt (show (8 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_8_zmod_p [Fact (2 ^ 17 < p)] : (8 : ZMod p).val = 8 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 8) (by decide))
 
 lemma val_8_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (8 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_8_zmod_p]
 
-@[simp] lemma val_13_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (13 : ZMod p).val = 13 :=
-  ZMod.val_natCast_of_lt (show (13 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_13_zmod_p [Fact (2 ^ 17 < p)] : (13 : ZMod p).val = 13 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 13) (by decide))
 
-@[simp] lemma val_14_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (14 : ZMod p).val = 14 :=
-  ZMod.val_natCast_of_lt (show (14 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_14_zmod_p [Fact (2 ^ 17 < p)] : (14 : ZMod p).val = 14 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 14) (by decide))
 
-@[simp] lemma val_16_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (16 : ZMod p).val = 16 :=
-  ZMod.val_natCast_of_lt (show (16 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_16_zmod_p [Fact (2 ^ 17 < p)] : (16 : ZMod p).val = 16 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 16) (by decide))
 
-@[simp] lemma val_29_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (29 : ZMod p).val = 29 :=
-  ZMod.val_natCast_of_lt (show (29 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_29_zmod_p [Fact (2 ^ 17 < p)] : (29 : ZMod p).val = 29 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 29) (by decide))
 
-@[simp] lemma val_32_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (32 : ZMod p).val = 32 :=
-  ZMod.val_natCast_of_lt (show (32 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_32_zmod_p [Fact (2 ^ 17 < p)] : (32 : ZMod p).val = 32 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 32) (by decide))
 
-@[simp] lemma val_64_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (64 : ZMod p).val = 64 :=
-  ZMod.val_natCast_of_lt (show (64 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_64_zmod_p [Fact (2 ^ 17 < p)] : (64 : ZMod p).val = 64 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 64) (by decide))
 
-@[simp] lemma val_255_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (255 : ZMod p).val = 255 :=
-  ZMod.val_natCast_of_lt (show (255 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_255_zmod_p [Fact (2 ^ 17 < p)] : (255 : ZMod p).val = 255 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 255) (by decide))
 
-@[simp] lemma val_32768_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (32768 : ZMod p).val = 32768 :=
-  ZMod.val_natCast_of_lt (show (32768 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_32768_zmod_p [Fact (2 ^ 17 < p)] : (32768 : ZMod p).val = 32768 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 32768) (by decide))
 
 /-- The `÷4` alignment check `(x · 4⁻¹).val < 2^14` pins `x = (x · 4⁻¹) · 4` exactly in `ℕ`: since
 `(x · 4⁻¹).val · 4 < 2^16 < p` there is no wrap, so `x.val = (x · 4⁻¹).val · 4`. The shared core of the
@@ -238,13 +229,11 @@ lemma val_lt_65536_of_mul_inv_four_lt [Fact p.Prime] [Fact (2 ^ 17 < p)] {x : ZM
   omega
 
 /-- `0xFF00`, the high-byte sign-extension fill the load chips write into limb 0. -/
-@[simp] lemma val_65280_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (65280 : ZMod p).val = 65280 :=
-  ZMod.val_natCast_of_lt (show (65280 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_65280_zmod_p [Fact (2 ^ 17 < p)] : (65280 : ZMod p).val = 65280 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 65280) (by decide))
 
-@[simp] lemma val_65535_zmod_p [NeZero p] [Fact (2 ^ 17 < p)] :
-    (65535 : ZMod p).val = 65535 :=
-  ZMod.val_natCast_of_lt (show (65535 : ℕ) < p by have := Fact.out (p := 2 ^ 17 < p); omega)
+@[simp] lemma val_65535_zmod_p [Fact (2 ^ 17 < p)] : (65535 : ZMod p).val = 65535 :=
+  ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 65535) (by decide))
 
 lemma val_65535_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (65535 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_65535_zmod_p]

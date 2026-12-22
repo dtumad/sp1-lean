@@ -282,17 +282,6 @@ theorem isAuipcBinary_of_mainConstraints (input : Var Inputs (ZMod p)) (offset :
 @[expose] noncomputable def physicalView (env : Environment (ZMod p)) : Trace.RowView (ZMod p) :=
   rowView ((UTypeChip.component (p := p)).rowInput env) (physicalCols env)
 
-/-- Small-literal disequality against the `ECALL` discriminant `50`, via `ZMod.val` injectivity. -/
-private theorem utypeOpcodeLiteral_ne_ecall {k : ℕ} (hk : k < 2 ^ 17) (hne : k ≠ 50) :
-    ((k : ℕ) : ZMod p) ≠ (50 : ZMod p) := by
-  intro h
-  have hp := Fact.out (p := 2 ^ 17 < p)
-  apply hne
-  have hval := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega),
-    show (50 : ZMod p) = ((50 : ℕ) : ZMod p) from by norm_cast,
-    ZMod.val_natCast_of_lt (show (50 : ℕ) < p by omega)] at hval
-
 /-- A real physical U-type row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
@@ -316,8 +305,8 @@ theorem physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
   rw [viewOpcode, eval_isAuipc env input]
   rcases binary with h0 | h1
   · rw [h0]
-    simpa using utypeOpcodeLiteral_ne_ecall (k := 49) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 49 (by decide)
   · rw [h1]
-    simpa using utypeOpcodeLiteral_ne_ecall (k := 48) (by norm_num) (by norm_num)
+    simpa using ProgramAccess.opcode_ne_ecall_of_lt (p := p) 48 (by decide)
 
 end SP1Clean.UTypeChip

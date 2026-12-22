@@ -194,13 +194,6 @@ private theorem LoadX0Chip.isLdBinaryConstraint_mem
     Operations.constraints_toFlat, Gadgets.Equality.circuit] using
     Gadgets.Equality.sub_mem_constraints (input.is_ld * (input.is_ld - 1)) 0 _
 
-/-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
-private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)
-    (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hv := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-
 /-- A real physical LoadX0 row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem LoadX0Chip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
@@ -284,11 +277,11 @@ theorem LoadX0Chip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     exact h
   rw [hea, heb, hec, hed, hee, hef, heg] at realSum
   have habSum : a + b + c + d + e + f + g = 1 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast realSum)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast realSum)
   intro hEq
   rw [opcodeEq, hea, heb, hec, hed, hee, hef, heg] at hEq
   have hcontra : 29 * a + 32 * b + 30 * c + 33 * d + 31 * e + 34 * f + 35 * g = 50 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hEq)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hEq)
   omega
 
 end PhysicalOpcode

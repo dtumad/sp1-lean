@@ -78,13 +78,6 @@ private theorem flagNatValue {x : ZMod p} (hx : x = 0 ∨ x = 1) :
   · exact ⟨0, Nat.zero_le 1, by norm_num⟩
   · exact ⟨1, le_rfl, by norm_num⟩
 
-/-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
-private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)
-    (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hv := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-
 /-- A real physical LoadWord row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). -/
 theorem LoadWordChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
@@ -126,11 +119,11 @@ theorem LoadWordChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
     exact h
   rw [hea, heb] at realSum
   have habSum : a + b = 1 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast realSum)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast realSum)
   intro hEq
   rw [opcodeEq, hea, heb] at hEq
   have hcontra : a * 31 + b * 34 = 50 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hEq)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hEq)
   omega
 
 end SP1Clean.Soundness

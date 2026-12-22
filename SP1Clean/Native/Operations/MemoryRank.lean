@@ -32,12 +32,10 @@ private theorem canonical {key next : fields 3 (ZMod p)} (bounded : Address.Boun
     rw [high]
     refine ⟨Word.isU64_of_cases ?_ ?_ ?_ ?_,?_⟩ <;> simp [extend,AddressSuccessor.onePast,Word.toNat_def,last,ZMod.val_one]
   · have small := step.bounded.mpr (by omega)
-    have hp : 2^17 < p := Fact.out
     have ordinary : next[2] ≠ 65536 := by
       intro eq
       have digit : next[2].val < 65536 := small 2
-      have maxVal : (65536 : ZMod p).val = 65536 := ZMod.val_natCast_of_lt (show (65536 : ℕ) < p by omega)
-      have value := (congrArg ZMod.val eq).trans maxVal
+      have value := (congrArg ZMod.val eq).trans val_65536_zmod_p
       omega
     have zero : carry = 0 := by simpa [sub_eq_zero,ordinary] using test
     rw [zero]

@@ -244,4 +244,10 @@ structure ProgramAccess (F : Type) where
     op_a_0 := pa.op_a_0
     imm_c := pa.imm_c }
 
+/-- A literal opcode below the ECALL discriminant stays distinct when encoded on Program. -/
+theorem ProgramAccess.opcode_ne_ecall_of_lt [Fact (2 ^ 17 < p)]
+    (opcode : ℕ) (h : opcode < 50) : (opcode : ZMod p) ≠ 50 :=
+  fun eq => h.ne (natCast_inj_of_limb_bound (p := p) (b := 50)
+    (lt_trans h (by decide)) (by decide) eq)
+
 end SP1Clean.Soundness

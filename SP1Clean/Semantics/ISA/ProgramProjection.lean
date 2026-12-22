@@ -504,16 +504,12 @@ theorem instrToProgramRow_itype (pc : Vector (ZMod p) 3) (imm : BitVec 12) (rs1 
 /-- Every SP1 opcode discriminant is `< 53` — so it casts injectively into `ZMod p` (`2^17 < p`). -/
 theorem opcode_toNat_lt (o : Opcode) : o.toNat < 53 := by cases o <;> decide
 
-/-- **Opcode cast reflection (generic).** In `ZMod p` (`2^17 < p`), two opcode discriminants
-equal as field elements are equal in `ℕ` — the injectivity of `Nat.cast` on the opcode range (`<
-53`) the whole decode-inversion family rides. -/
+/-- The opcode range fits within the limb bound, so equality on Program reflects
+equality of the numeric discriminants. -/
 theorem opcodeCast_inj {o o' : Opcode} (h : (o.toNat : ZMod p) = (o'.toNat : ZMod p)) :
-    o.toNat = o'.toNat := by
-  have hp : (2:ℕ) ^ 17 < p := Fact.out
-  have h1 := opcode_toNat_lt o
-  have h1' := opcode_toNat_lt o'
-  have h2 := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at h2
+    o.toNat = o'.toNat :=
+  natCast_inj_of_limb_bound ((opcode_toNat_lt o).trans (by decide))
+    ((opcode_toNat_lt o').trans (by decide)) h
 
 /-- `ECALL` is the unique opcode with its discriminant (`50`). -/
 theorem opcode_eq_ecall_of_toNat (a : Opcode) (h : a.toNat = Opcode.ECALL.toNat) :

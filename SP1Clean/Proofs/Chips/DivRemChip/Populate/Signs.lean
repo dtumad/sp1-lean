@@ -32,13 +32,6 @@ variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
-/-! ## Small field constants -/
-
-/-- `32768 = 2^15` casts cleanly (the cast is below `p`). -/
-lemma val_32768_zmod_p : ((32768 : ZMod p)).val = 32768 := by
-  have hp := Fact.out (p := 2 ^ 24 < p)
-  exact ZMod.val_natCast_of_lt (show (32768 : ℕ) < p by omega)
-
 /-! ## `BitVec.sdiv`/`srem` case-definition facts
 
 The wrap case `intMin / -1` and the truncated-remainder sign, width-generic. The `srem` sign facts

@@ -185,13 +185,6 @@ private theorem flagNatValue {x : ZMod p} (hx : x = 0 ∨ x = 1) :
   · exact ⟨0, Nat.zero_le 1, by norm_num⟩
   · exact ⟨1, le_rfl, by norm_num⟩
 
-/-- `Nat.cast` into `ZMod p` is injective below `2 ^ 17 < p`. -/
-private theorem natCastSmall_inj {a b : ℕ} (ha : a < 2 ^ 17) (hb : b < 2 ^ 17)
-    (h : (a : ZMod p) = (b : ZMod p)) : a = b := by
-  have hp : (2 : ℕ) ^ 17 < p := Fact.out
-  have hv := congrArg ZMod.val h
-  rwa [ZMod.val_natCast_of_lt (by omega), ZMod.val_natCast_of_lt (by omega)] at hv
-
 /-- A real physical Branch row's Program-bus opcode is never the `ECALL` discriminant `50`
 (the committed-fragment re-base's per-chip strengthening fact). Stated over the folded `main`
 assertion system — the component-level hypothesis converts to this one through
@@ -245,11 +238,11 @@ theorem BranchChip.physicalViewOpcode_ne_ecall (env : Environment (ZMod p))
             (size BranchChip.Inputs)))
   rw [hea, heb, hec, hed, hee, hef] at hsum
   have habSum : a + b + c + d + e + f = 1 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hsum)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hsum)
   intro hEq
   rw [opcodeEq, hea, heb, hec, hed, hee, hef] at hEq
   have hcontra : a * 40 + b * 41 + c * 42 + d * 43 + e * 44 + f * 45 = 50 :=
-    natCastSmall_inj (by omega) (by omega) (by exact_mod_cast hEq)
+    natCast_inj_of_limb_bound (p := p) (by omega) (by omega) (by exact_mod_cast hEq)
   omega
 
 end SP1Clean.Soundness
