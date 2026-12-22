@@ -77,9 +77,11 @@ private def externalLayer (v : State) : State :=
 private def full (v c : State) : State :=
   externalLayer (v.zipWith (fun x k => cube (add x k)) c)
 
+-- A local let here is inlined into the loop, computing the same inverse for each lane.
+private def scale : K := (2^32)⁻¹
+
 private def step (v : State) (c : K) : State :=
   let v := v.set 0 (cube (add v[0] c))
-  let scale : K := (2^32)⁻¹
   let sum := v.foldl add 0
   v.zipWith (fun x d => mul (add sum (mul d x)) scale) parameters.internalDiagVectors
 
