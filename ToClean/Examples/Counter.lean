@@ -355,12 +355,8 @@ theorem trace_of_statement {input : fieldPair F} {hs : List ℕ}
   change BalancedInteractions (witness.interactionsWith state.toRaw) at stateBalance
   rw [witness_ledger witness table tables component] at stateBalance
   have permutation := (state.transitionLedger_balanced_iff _ _ _ _).mp stateBalance
-  have endpointBalance : Multiset.RankedGrounding.EndpointBalanced (table.table : Multiset (Array F))
-      (fun row => ((decodeRow row).1.val, (decodeRow row).2.val))
-      witness.publicInput.1.val witness.publicInput.2.val := by
-    have projected := permutation.map ZMod.val
-    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, List.map_cons,
-      List.map_map, Function.comp_def, Multiset.cons_coe] using Multiset.coe_eq_coe.mpr projected
+  have fieldBalance := (Multiset.RankedGrounding.endpointBalanced_coe_iff table.table decodeRow _ _).mpr permutation
+  have endpointBalance := Multiset.RankedGrounding.EndpointBalanced.map _ _ _ _ fieldBalance ZMod.val
   obtain ⟨path, walk, exhaustive⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
     (table.table : Multiset (Array F))
     (fun row => ((decodeRow row).1.val, (decodeRow row).2.val)) id
@@ -474,8 +470,7 @@ private theorem consecutiveRows_valid (input : fieldPair F) (count : ℕ)
     have walk := consecutiveRows_walk input.1.val count
     rw [← length, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val] at walk
     have endpoints := Multiset.RankedGrounding.endpointBalanced_of_isWalk (fun row : fieldPair F => row) walk
-    exact Multiset.coe_eq_coe.mp (by
-      simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe, id_eq] using endpoints)
+    exact (Multiset.RankedGrounding.endpointBalanced_coe_iff _ _ _ _).mp endpoints
   have fits : witness.InteractionsFit Balance.logUp := by
     intro channel member
     change channel ∈ [state.toRaw] ++ [boundaryChecks.channel baseEnsemble] at member

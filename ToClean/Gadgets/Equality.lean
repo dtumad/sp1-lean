@@ -33,6 +33,14 @@ theorem sub_mem_assertion_constraints {F : Type} [FiniteField F] (x y : Expressi
     Operations.constraints_nil, List.append_nil, FormalAssertion.toSubcircuit_constraints,
     circuit] using sub_mem_constraints x y offset
 
+/-- Recover a scalar equality from the exact constraints of the assertion. -/
+theorem eq_of_constraintsHold {F : Type} [FiniteField F] (env : Environment F)
+    (left right : Expression F) (offset : ℕ)
+    (holds : ((left === right).operations offset).ConstraintsHold env) :
+    env left = env right := by
+  have difference := holds.1 _ (sub_mem_assertion_constraints left right offset)
+  simpa only [eval_sub, sub_eq_zero] using difference
+
 variable {F : Type} [FiniteField F] {M : TypeMap} [ProvableType M]
 
 section

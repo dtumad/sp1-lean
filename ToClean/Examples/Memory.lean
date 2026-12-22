@@ -355,10 +355,7 @@ theorem recover {input : Header F} {w : EnsembleWitness ensemble} (valid : w.Val
     (EnsembleWitness.interactionsFit_of_heights fit) balances state.toRaw (List.mem_singleton_self _)
   change BalancedInteractions (w.interactionsWith state.toRaw) at bal
   rw [ledger, Channel.transitionLedger_balanced_iff] at bal
-  have endpoints : Multiset.RankedGrounding.EndpointBalanced (decoded w : Multiset (Row F)) edge
-      (0, w.publicInput.1) w.publicInput.2 := by
-    simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe]
-      using Multiset.coe_eq_coe.mpr bal
+  have endpoints := (Multiset.RankedGrounding.endpointBalanced_coe_iff (decoded w) edge _ _).mpr bal
   obtain ⟨path, walk, all⟩ := Multiset.RankedGrounding.exists_exhaustiveTrail_of_endpointBalanced
     (decoded w : Multiset (Row F)) edge (fun s => s.1.val) _ _ endpoints (by
       intro row member
@@ -454,13 +451,8 @@ theorem valid_of_perm {input : Header F} {events : List Access} {w : EnsembleWit
     · rw [Channel.transitionLedger_balanced_iff]
       have endpoints := Multiset.RankedGrounding.endpointBalanced_of_isWalk edge walk
       rw [← Multiset.coe_eq_coe.mpr perm] at endpoints
-      exact Multiset.coe_eq_coe.mp (by
-        simpa only [Multiset.RankedGrounding.EndpointBalanced, Multiset.map_coe, Multiset.cons_coe]
-          using endpoints)
-    · intro interaction occurs
-      simp only [Channel.transitionLedger, List.mem_append, List.mem_cons,
-        List.not_mem_nil, or_false, List.mem_flatMap] at occurs
-      rcases occurs with (rfl | rfl) | ⟨row, _, rfl | rfl⟩ <;> exact Or.inr rfl
+      exact (Multiset.RankedGrounding.endpointBalanced_coe_iff _ _ _ _).mp endpoints
+    · exact fun i member => Or.inr (state.transitionLedger_mult _ _ _ _ i member)
 
 /-- Validate private events against both public endpoints before constructing rows. -/
 def compile (input : Header F) (events : List Access) : Option (EnsembleWitness ensemble) :=

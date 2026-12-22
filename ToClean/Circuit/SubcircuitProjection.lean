@@ -79,6 +79,80 @@ theorem mem_subcircuits_bind_right
 
 end Clean.Circuit
 
+namespace Clean.Operations
+
+/-- Full nested constraint satisfaction distributes over operation concatenation. This is the
+`Operations.ConstraintsHold` counterpart of Clean's flat-list `constraintsHold_append`. -/
+theorem constraintsHold_append (env : Environment F)
+    (left right : Operations F) :
+    (left ++ right).ConstraintsHold env ↔
+      left.ConstraintsHold env ∧ right.ConstraintsHold env := by
+  simp only [Operations.ConstraintsHold, Operations.constraints_append,
+    Operations.lookups_append, List.forall_mem_append]
+  tauto
+
+/-- Full parent constraints restrict to the flattened constraints of any retained subcircuit.
+The parent may contain additional assertions, lookups and witnesses. -/
+theorem constraintsHoldFlat_subcircuit_of_mem (env : Environment F)
+    (ops : Operations F) {n : ℕ} (sub : Subcircuit F n)
+    (subMem : ⟨n, sub⟩ ∈ ops.subcircuits) (constraints : ops.ConstraintsHold env) :
+    FlatOperation.ConstraintsHoldFlat env sub.ops.toFlat := by
+  rw [FlatOperation.constraintsHoldFlat_iff_forall_mem]
+  have allConstraints := Operations.forall_constraints_iff.mp constraints.1
+  have allLookups := Operations.forall_lookups_iff.mp constraints.2
+  exact ⟨allConstraints.2 _ subMem, allLookups.2 _ subMem⟩
+
+/-- Parent constraints restrict to the `main` operation list of any retained
+`GeneralFormalCircuit` boundary.  This is the folded constraint analogue of
+`channelGuarantees_subcircuit_of_mem`; callers need not unfold the completed subcircuit record. -/
+theorem constraintsHold_generalSubcircuit_of_mem {Input Output : TypeMap}
+    [ProvableType Input] [ProvableType Output]
+    (env : Environment F) (ops : Operations F)
+    (circuit : GeneralFormalCircuit F Input Output)
+    (input : Var Input F) (offset : ℕ)
+    (subMem : ⟨offset, circuit.toSubcircuit offset input⟩ ∈ ops.subcircuits)
+    (constraints : ops.ConstraintsHold env) :
+    ((circuit.main input).operations offset).ConstraintsHold env := by
+  have nested := constraintsHoldFlat_subcircuit_of_mem env ops
+    (circuit.toSubcircuit offset input) subMem constraints
+  rwa [GeneralFormalCircuit.toSubcircuit, GeneralFormalCircuit.toWithHint,
+    GeneralFormalCircuit.WithHint.toSubcircuit, Operations.toNested_toFlat,
+    Circuit.constraintsHold_toFlat_iff] at nested
+
+/-- Parent constraints restrict to the `main` operation list of any retained `FormalCircuit`
+boundary. This is the witnessed-output companion to
+`constraintsHold_generalSubcircuit_of_mem`. -/
+theorem constraintsHold_formalSubcircuit_of_mem {Input Output : TypeMap}
+    [ProvableType Input] [ProvableType Output]
+    (env : Environment F) (ops : Operations F)
+    (circuit : FormalCircuit F Input Output)
+    (input : Var Input F) (offset : ℕ)
+    (subMem : ⟨offset, circuit.toSubcircuit offset input⟩ ∈ ops.subcircuits)
+    (constraints : ops.ConstraintsHold env) :
+    ((circuit.main input).operations offset).ConstraintsHold env := by
+  have nested := constraintsHoldFlat_subcircuit_of_mem env ops
+    (circuit.toSubcircuit offset input) subMem constraints
+  rwa [FormalCircuit.toSubcircuit, Operations.toNested_toFlat,
+    Circuit.constraintsHold_toFlat_iff] at nested
+
+/-- Parent constraints restrict to the `main` operation list of any retained
+`FormalAssertion` boundary. This is the assertion-only companion to
+`constraintsHold_generalSubcircuit_of_mem`. -/
+theorem constraintsHold_assertionSubcircuit_of_mem {Input : TypeMap}
+    [ProvableType Input]
+    (env : Environment F) (ops : Operations F)
+    (circuit : FormalAssertion F Input)
+    (input : Var Input F) (offset : ℕ)
+    (subMem : ⟨offset, circuit.toSubcircuit offset input⟩ ∈ ops.subcircuits)
+    (constraints : ops.ConstraintsHold env) :
+    ((circuit.main input).operations offset).ConstraintsHold env := by
+  have nested := constraintsHoldFlat_subcircuit_of_mem env ops
+    (circuit.toSubcircuit offset input) subMem constraints
+  rwa [FormalAssertion.toSubcircuit, Operations.toNested_toFlat,
+    Circuit.constraintsHold_toFlat_iff] at nested
+
+end Clean.Operations
+
 /-- Exposing two lists of channels requires the exact interaction list for each exposure. -/
 theorem Clean.Operations.exposedChannelsLawful_append (ops : Operations F) (xs ys : List (ExposedChannel F)) :
     ops.ExposedChannelsLawful (xs ++ ys) ↔ ops.ExposedChannelsLawful xs ∧ ops.ExposedChannelsLawful ys := by

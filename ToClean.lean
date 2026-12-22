@@ -138,6 +138,8 @@ public import ToClean.Air.LookupFreeBuild
 public import ToClean.Air.TableEvaluation
 public import ToClean.Air.TableReadback
 public import ToClean.Air.UnitBalance
+public import ToClean.Air.TypedInteractions
+public import ToClean.Air.PairedInteractions
 public import ToClean.Air.TransitionView
 public import ToClean.Air.ReceiverView
 public import ToClean.Air.MessageFilter
