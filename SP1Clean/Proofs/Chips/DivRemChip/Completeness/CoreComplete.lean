@@ -325,77 +325,15 @@ theorem evaluatedOwnAssertsHold (env : ProverEnvironment (ZMod p))
     (h : ∀ e ∈ ownAsserts colsV,
       Expression.eval env.toEnvironment e = 0) :
     DivRemCore.OwnAssertsHold (Eval.eval env colsV) := by
-  have hEval := (eval_divRemCols env colsV).symm
-  apply DivRemCore.ownAssertsHold_of_forall env.toEnvironment h
-  case pDiv => simpa only [CircuitType.eval_expr] using congrArg (·.is_div) hEval
-  case pDivu => simpa only [CircuitType.eval_expr] using congrArg (·.is_divu) hEval
-  case pRem => simpa only [CircuitType.eval_expr] using congrArg (·.is_rem) hEval
-  case pRemu => simpa only [CircuitType.eval_expr] using congrArg (·.is_remu) hEval
-  case pDivw => simpa only [CircuitType.eval_expr] using congrArg (·.is_divw) hEval
-  case pRemw => simpa only [CircuitType.eval_expr] using congrArg (·.is_remw) hEval
-  case pDivuw => simpa only [CircuitType.eval_expr] using congrArg (·.is_divuw) hEval
-  case pRemuw => simpa only [CircuitType.eval_expr] using congrArg (·.is_remuw) hEval
-  case pIr => simpa only [CircuitType.eval_expr] using congrArg (·.is_real) hEval
-  case pIrnw => simpa only [CircuitType.eval_expr] using congrArg (·.is_real_not_word) hEval
-  case pOv => simpa only [CircuitType.eval_expr] using congrArg (·.is_overflow) hEval
-  case pBn => simpa only [CircuitType.eval_expr] using congrArg (·.b_neg) hEval
-  case pBnno => simpa only [CircuitType.eval_expr] using congrArg (·.b_neg_not_overflow) hEval
-  case pBnnno => simpa only [CircuitType.eval_expr] using congrArg (·.b_not_neg_not_overflow) hEval
-  case pRn => simpa only [CircuitType.eval_expr] using congrArg (·.rem_neg) hEval
-  case pCn => simpa only [CircuitType.eval_expr] using congrArg (·.c_neg) hEval
-  case pAce => simpa only [CircuitType.eval_expr] using congrArg (·.abs_c_alu_event) hEval
-  case pAre => simpa only [CircuitType.eval_expr] using congrArg (·.abs_rem_alu_event) hEval
-  case pRcm =>
-    simpa only [CircuitType.eval_expr] using congrArg (·.remainder_check_multiplicity) hEval
-  case pBm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.b_msb).symm.trans (congrArg (·.b_msb.msb) hEval)
-  case pRm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.rem_msb).symm.trans
-      (congrArg (·.rem_msb.msb) hEval)
-  case pCm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.c_msb).symm.trans (congrArg (·.c_msb.msb) hEval)
-  case pQm =>
-    exact (evalU16MSB_msb env.toEnvironment colsV.quot_msb).symm.trans
-      (congrArg (·.quot_msb.msb) hEval)
-  case pOvb =>
-    exact (evalIsEqualWord_result env.toEnvironment colsV.is_overflow_b).symm.trans
-      (congrArg (·.is_overflow_b.is_diff_zero.result) hEval)
-  case pOvc =>
-    exact (evalIsEqualWord_result env.toEnvironment colsV.is_overflow_c).symm.trans
-      (congrArg (·.is_overflow_c.is_diff_zero.result) hEval)
-  case pIsc0 =>
-    exact (evalIsZeroWord_result env.toEnvironment colsV.is_c_0).symm.trans
-      (congrArg (·.is_c_0.result) hEval)
-  case pLtb =>
-    exact (evalLtUnsigned_bit env.toEnvironment colsV.remainder_lt_operation).symm.trans
-      (congrArg (·.remainder_lt_operation.u16_compare_operation.bit) hEval)
-  case pOpa0 =>
-    exact (evalRType_opA0 env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_a_0) hEval)
-  case vBpv =>
-    exact (evalRType_opBPrev env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_b_memory.prev_value) hEval)
-  case vCpv =>
-    exact (evalRType_opCPrev env.toEnvironment colsV.adapter).symm.trans
-      (congrArg (·.adapter.op_c_memory.prev_value) hEval)
-  case vA => exact congrArg (·.a) hEval
-  case vB => exact congrArg (·.b) hEval
-  case vC => exact congrArg (·.c) hEval
-  case vQ => exact congrArg (·.quotient) hEval
-  case vQC => exact congrArg (·.quotient_comp) hEval
-  case vR => exact congrArg (·.remainder) hEval
-  case vRC => exact congrArg (·.remainder_comp) hEval
-  case vAR => exact congrArg (·.abs_remainder) hEval
-  case vAC => exact congrArg (·.abs_c) hEval
-  case vMax => exact congrArg (·.max_abs_c_or_1) hEval
-  case vCnegV =>
-    exact (evalAdd_value env.toEnvironment colsV.c_neg_operation).symm.trans
-      (congrArg (·.c_neg_operation.value) hEval)
-  case vRnegV =>
-    exact (evalAdd_value env.toEnvironment colsV.rem_neg_operation).symm.trans
-      (congrArg (·.rem_neg_operation.value) hEval)
-  case vCtq => exact congrArg (·.c_times_quotient) hEval
-  case vCarry => exact congrArg (·.carry) hEval
+  refine (DivRemCore.ownAssertsHold_iff ?_).mpr h
+  rw [eval_divRemCols]
+  apply DivRemCore.ownAsserts_map_eval
+  all_goals
+    first
+    | rfl
+    | simp only [CircuitType.eval_expr, evalU16MSB_msb, evalIsEqualWord_result,
+        evalIsZeroWord_result, evalLtUnsigned_bit, evalAdd_value, evalRType_opA0,
+        evalRType_opBPrev, evalRType_opCPrev]
 
 /-- Honest populate pins imply the folded own-assert contract directly.  Keeping the raw
 `∀ e ∈ ownAsserts ...` proposition internal is essential: substituting the 246-column

@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.LtChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.Lt
 public import SP1Clean.Soundness.ChipRow
 public import SP1Clean.Proofs.Sail.Advance
 

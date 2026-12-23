@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.LoadWordChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadWordChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadWord — physical routing contract -/

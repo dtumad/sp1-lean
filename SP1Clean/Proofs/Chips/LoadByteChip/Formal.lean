@@ -8,10 +8,7 @@ public import SP1Clean.Native.Chips.LoadByteChip.Defs
 public import Clean.Air.Circuit
 public import Clean.Gadgets.Boolean
 
-/-! # `SP1Clean.LoadByteChip` — `Assumptions` / soundness / completeness / `circuit`
-
-`Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
-in `Defs`; Sail bridge in `Bridge`.) -/
+/-! # LoadByte soundness, completeness and bundled circuit -/
 
 public section
 
@@ -23,12 +20,6 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The register/immediate operands and RAM word are genuine 64-bit values. Address validity,
-non-reservation, and offset decomposition are conclusions of the composed `AddressOperation` AIR. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    Word.isU64 input.memory_access.prev_value
 
 /-- The byte sign-extension low limb `byte + 65280·msb` is 16-bit whenever the byte is 8-bit and
 `msb` is binary. Shared by soundness and completeness, which both build the loaded word
@@ -166,50 +157,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     h_lb_bin,
     Or.inr ⟨h_bin, h_bin, h_clk⟩,
     Or.inr ⟨h_bin, h_load_isu64, h_clk.at_four⟩⟩
-
-/-- Prover-side row well-formedness: the address facts + selector binaries + `op_a_0 = 0` + the byte
-value bounds + the branch-correct signed/unsigned byte facts + the limb-selection / byte-mux
-equations + the reader `Spec`s. The non-reserved-address lower bound is real-row-gated, matching
-`AddressOperation`'s inverse gate; `LB` alone ties `msb` to the selected byte's high bit, while
-`LBU` requires `msb = 0`. -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
-    (isReal input = 1 →
-      2 ^ 16 ≤ (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48) ∧
-    input.offset_bit[0].val + 2 * input.offset_bit[1].val + 4 * input.offset_bit[2].val
-      = (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 8 ∧
-    (input.offset_bit[0] = 0 ∨ input.offset_bit[0] = 1) ∧
-    (input.offset_bit[1] = 0 ∨ input.offset_bit[1] = 1) ∧
-    (input.offset_bit[2] = 0 ∨ input.offset_bit[2] = 1) ∧
-    Word.isU64 input.memory_access.prev_value ∧
-    (input.is_lb = 0 ∨ input.is_lb = 1) ∧ (input.is_lbu = 0 ∨ input.is_lbu = 1) ∧
-    (isReal input = 0 ∨ isReal input = 1) ∧
-    input.adapter.op_a_0 = 0 ∧
-    input.selected_limb_low_byte.val < 256 ∧ (highByte input).val < 256 ∧ input.selected_byte.val < 256 ∧
-    (input.msb = 0 ∨ input.msb = 1) ∧
-    (input.is_lb = 1 → (input.msb = 1 ↔ 128 ≤ input.selected_byte.val)) ∧
-    (input.is_lbu = 1 → input.msb = 0) ∧
-    ((input.selected_limb - input.memory_access.prev_value[0])
-        * (input.offset_bit[1] - 1) * (input.offset_bit[2] - 1) = 0 ∧
-      (input.selected_limb - input.memory_access.prev_value[1])
-        * input.offset_bit[1] * (input.offset_bit[2] - 1) = 0 ∧
-      (input.selected_limb - input.memory_access.prev_value[2])
-        * (input.offset_bit[1] - 1) * input.offset_bit[2] = 0 ∧
-      (input.selected_limb - input.memory_access.prev_value[3])
-        * input.offset_bit[1] * input.offset_bit[2] = 0) ∧
-    input.selected_byte = input.offset_bit[0] * highByte input
-        + (1 - input.offset_bit[0]) * input.selected_limb_low_byte ∧
-    Readers.CPUState.Spec
-      (Readers.CPUState.sequential input.state (isReal input)) ∧
-    Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
-        input.memory_access.prev_value, isReal input⟩ ∧
-    Readers.ITypeReader.Spec
-      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
-        input.state.pc, input.is_lb * 29 + input.is_lbu * 32,
-        input.selected_byte + 65280 * input.msb, 65535 * input.msb, 65535 * input.msb,
-        65535 * input.msb⟩
 
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by

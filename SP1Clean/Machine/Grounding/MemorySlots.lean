@@ -648,13 +648,7 @@ theorem ramAccessIsRam_of_addressContract {Input Output : TypeMap}
 
 /-- The canonical cell named by the three-limb aligned RAM address. -/
 @[expose] def ramCellOfAccess (access : Trace.RamAccessView (ZMod p)) : RamCell :=
-  BitVec.ofNat 61
-    ((access.address[0].val + access.address[1].val * 2 ^ 16 +
-      access.address[2].val * 2 ^ 32) / 8)
-
-/-- Natural interpretation of SP1's canonical three-limb 48-bit address. -/
-@[expose] def address48Nat (address : Vector (ZMod p) 3) : ℕ :=
-  address[0].val + address[1].val * 2 ^ 16 + address[2].val * 2 ^ 32
+  BitVec.ofNat 61 (Address.toNat access.address / 8)
 
 /-- Natural byte offset represented by `AddressOperation`'s three boolean columns. -/
 @[expose] def addressOffset (input : AddressOperation.Inputs (ZMod p)) : ℕ :=
@@ -671,19 +665,19 @@ theorem rawAddress_eq_ramCellBase_add_offset
     (access : Trace.RamAccessView (ZMod p))
     (addressEq : access.address = AddressOperation.alignedValue input cols)
     (spec : AddressOperation.Spec input cols) :
-    address48Nat cols.addr_operation.value =
+    Address.toNat cols.addr_operation.value =
       (ramCellOfAccess access).baseAddr.toNat + addressOffset input := by
   have hp : 2 ^ 17 < p := Fact.out
   have bounds := AddressOperation.limbBounds_of_spec spec
   have offsetEq :
-      addressOffset input = address48Nat cols.addr_operation.value % 8 := by
+      addressOffset input = Address.toNat cols.addr_operation.value % 8 := by
     have h := spec.2.2.2.2.2.2.1
     rw [← spec.1] at h
-    norm_num [addressOffset, address48Nat, Nat.add_mod] at h ⊢
+    norm_num [addressOffset, Address.toNat, Nat.add_mod] at h ⊢
     omega
   have rawModLow :
-      address48Nat cols.addr_operation.value % 8 = cols.addr_operation.value[0].val % 8 := by
-    norm_num [address48Nat, Nat.add_mod]
+      Address.toNat cols.addr_operation.value % 8 = cols.addr_operation.value[0].val % 8 := by
+    norm_num [Address.toNat, Nat.add_mod]
     omega
   have offsetLe : addressOffset input ≤ cols.addr_operation.value[0].val := by
     rw [offsetEq, rawModLow]
@@ -716,8 +710,8 @@ theorem rawAddress_eq_ramCellBase_add_offset
     rw [fieldEq, ← castEq, ZMod.val_natCast_of_lt]
     omega
   have alignedNat :
-      address48Nat access.address =
-        address48Nat cols.addr_operation.value - addressOffset input := by
+      Address.toNat access.address =
+        Address.toNat cols.addr_operation.value - addressOffset input := by
     rw [addressEq]
     change (AddressOperation.alignedValue input cols)[0].val +
         cols.addr_operation.value[1].val * 2 ^ 16 +
@@ -728,22 +722,21 @@ theorem rawAddress_eq_ramCellBase_add_offset
         addressOffset input
     rw [aligned0]
     omega
-  have alignedMod : address48Nat access.address % 8 = 0 := by
+  have alignedMod : Address.toNat access.address % 8 = 0 := by
     rw [alignedNat]
     exact Nat.sub_mod_eq_zero_of_mod_eq (offsetEq.symm.trans (Nat.mod_eq_of_lt offsetLt).symm)
-  have alignedLt : address48Nat access.address < 2 ^ 48 := by
-    have rawLt : address48Nat cols.addr_operation.value < 2 ^ 48 := by
-      simp only [address48Nat]
+  have alignedLt : Address.toNat access.address < 2 ^ 48 := by
+    have rawLt : Address.toNat cols.addr_operation.value < 2 ^ 48 := by
+      simp only [Address.toNat]
       omega
     rw [alignedNat]
     omega
   have cellNat :
-      (ramCellOfAccess access).baseAddr.toNat = address48Nat access.address := by
-    have quotientLt : address48Nat access.address / 8 < 2 ^ 61 := by omega
+      (ramCellOfAccess access).baseAddr.toNat = Address.toNat access.address := by
+    have quotientLt : Address.toNat access.address / 8 < 2 ^ 61 := by omega
     rw [RamCell.baseAddr_toNat]
     unfold ramCellOfAccess
-    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by
-      simpa only [address48Nat] using quotientLt)]
+    rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt quotientLt]
     exact Nat.div_mul_cancel (Nat.dvd_of_mod_eq_zero alignedMod)
   rw [cellNat, alignedNat]
   omega
@@ -760,18 +753,8 @@ theorem effectiveAddress_eq_ramCellBase_add_offset
     (baseBound : Word.isU64 input.b) (immediateBound : Word.isU64 input.cc) :
     (AddressOperation.effectiveAddress input).toNat =
       (ramCellOfAccess access).baseAddr.toNat + addressOffset input := by
-  have valid := AddressOperation.validAddress_of_spec spec
-  calc
-    (AddressOperation.effectiveAddress input).toNat =
-        (Word.toNat input.b + Word.toNat input.cc) % 2 ^ 48 :=
-      (AddressOperation.addressMod48_eq_effectiveAddress_toNat
-        baseBound immediateBound valid).symm
-    _ = address48Nat cols.addr_operation.value := by
-      rw [← spec.1]
-      simp only [address48Nat]
-      omega
-    _ = (ramCellOfAccess access).baseAddr.toNat + addressOffset input :=
-      rawAddress_eq_ramCellBase_add_offset input cols access addressEq spec
+  exact (spec.address_toNat baseBound immediateBound).symm.trans
+    (rawAddress_eq_ramCellBase_add_offset input cols access addressEq spec)
 
 omit [Fact (2 ^ 17 < p)] [Fact (2 ^ 25 < p)] in
 theorem locOf_ramPriorMessage (access : Trace.RamAccessView (ZMod p))

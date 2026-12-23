@@ -3,12 +3,11 @@ module
 public import SP1Clean.Math.Word
 public import SP1Clean.Circuits.Channels.ByteTable
 public import SP1Clean.Circuits.Channels.Channels
-public import SP1Clean.Circuits.Types.MemoryAccess
+public import SP1Clean.FormalModel.Contracts.MemoryAccess
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 public import Clean.Gadgets.Equality
-import Clean.Utils.Tactics.ProvableStructDeriving
 public import Clean.Gadgets.Boolean
 
 /-! # One memory access at a 48-bit address
@@ -35,57 +34,6 @@ open SP1Clean.Channels (byteChannel memoryChannel MemoryMsg)
 variable {p : ℕ} [Fact p.Prime]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- A read or write advances the memory timestamp at a single address. -/
-structure Inputs (F : Type) where
-  /-- Previous word and timestamp witness supplied by the chip. -/
-  mem : Circuits.Types.MemoryAccessCols F
-  /-- High limb of the current instruction clock. -/
-  clk_high : F
-  /-- Low clock limb before the memory access adds one. -/
-  clk_low : F
-  /-- Low limb of the address computed by `AddressOperation`. -/
-  addr0 : F
-  /-- Middle limb of the memory address. -/
-  addr1 : F
-  /-- High limb of the memory address. -/
-  addr2 : F
-  /-- Word at the new timestamp. Reads preserve the previous word and writes use the store value. -/
-  new_value : (Word F)
-  /-- Enables the timestamp checks and the pair of Memory messages. -/
-  is_real : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
-/-- The previous-timestamp representative `compare_low · prev_low + (1 − compare_low) · prev_high`. -/
-@[expose, reducible] def selPrev (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) : ZMod p :=
-  ts.compare_low * ts.prev_low + (1 - ts.compare_low) * ts.prev_high
-
-/-- The current-timestamp representative `compare_low · (clk_low + 1) + (1 − compare_low) · clk_high`. -/
-@[expose, reducible] def selCur (ts : Circuits.Types.MemoryAccessTimestamp (ZMod p)) (clk_high clk_low : ZMod p) : ZMod p :=
-  ts.compare_low * (clk_low + 1) + (1 - ts.compare_low) * clk_high
-
-/-- Semantic contract (`is_real`-gated): on a real row the timestamp columns are well-formed — `compare_low`
-boolean, the high clock limbs equal when comparing the low parts, and the gap
-`selected_cur − selected_prev − 1` is the 24-bit value `diff_low + diff_high·2^16` (with the two limbs
-genuinely 16/8-bit). Together these witness `(prev_high, prev_low) < (clk_high, clk_low + 1)` (timestamp
-monotonicity), which the offline-memory trace argument consumes. -/
-@[expose] def Spec (input : Inputs (ZMod p)) : Prop :=
-  input.is_real = 1 →
-    (input.mem.access_timestamp.compare_low = 0 ∨ input.mem.access_timestamp.compare_low = 1) ∧
-    input.mem.access_timestamp.compare_low * (input.clk_high - input.mem.access_timestamp.prev_high) = 0 ∧
-    selCur input.mem.access_timestamp input.clk_high input.clk_low - selPrev input.mem.access_timestamp - 1
-      = input.mem.access_timestamp.diff_low_limb + input.mem.access_timestamp.diff_high_limb * 65536 ∧
-    input.mem.access_timestamp.diff_low_limb.val < 2 ^ 16 ∧
-    input.mem.access_timestamp.diff_high_limb.val < 2 ^ 8 ∧
-    -- The Memory pull gives `isU64` for `prev_value`
-    -- and that prior record's low access clock is 24-bit (`Channels.MemoryMsg.ClkBound`, the clock
-    -- half of the memory channel's `Guarantees`). Unlike the register readers the pulled key here is the
-    -- *previous* timestamp pair `(prev_high, prev_low)`, so the bound lands on `prev_low` directly. It is
-    -- what upgrades the field-level gap decomposition above to a genuine ℕ-level timestamp ordering
-    -- (`Soundness/TimeExtraction.lean`).
-    Word.isU64 input.mem.prev_value ∧
-    input.mem.access_timestamp.prev_low.val < 2 ^ 24
 
 /-- Impose the three `is_real`-gated timestamp asserts (`compare_low` boolean, the high-limb-equality gate,
 the diff decomposition), the two `is_real`-gated byte range checks (`diff_low < 2^16`, `diff_high < 2^8`),
@@ -127,36 +75,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs unit main := by
       = [byteChannel.toRaw, memoryChannel.toRaw] := rfl
 @[circuit_norm] lemma localLength_eq (x : Var Inputs (ZMod p)) :
     (elaborated (p := p)).localLength x = 0 := rfl
-
-/-- `is_real` is binary — the precondition for the `is_real`-gated byte receives + asserts. The `isU64
-new_value` conjunct: the value placed at the current timestamp is `U64` (a read pins it to
-the just-pulled `prev_value`; a write supplies its store value's range-check) — needed to prove the
-`new_value` **push**'s `MemoryMsg.isU64`. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) : Prop :=
-  (input.is_real = 0 ∨ input.is_real = 1) ∧ (input.is_real = 1 → Word.isU64 input.new_value) ∧
-    -- The **push** places `new_value` at the current timestamp `(clk_high, clk_low + 1)`, so the memory
-    -- channel's `MemoryMsg.ClkBound` requirement lands on `clk_low + 1` — the RAM `+1` effect slot, vs the
-    -- register readers' `+4/+3/+2` operand slots. `clk_low` is a raw cross-block input here (**unshifted**:
-    -- the `+ 1` is applied inside this circuit), so the assumption is the same named `Readers.ClkDiscipline`
-    -- every register reader takes, and soundness picks the `+ 1` slot out of it with `ClkDiscipline.at_one`.
-    ClkDiscipline input.clk_low input.is_real
-
-/-! ### `ProverData`-lifted forms
-
-The reader upgrades `FormalAssertion → GeneralFormalCircuit` (Output = `unit`) so its `Spec` can, in a
-later phase, re-export the data-relative pull guarantees. Content UNCHANGED: `AssumptionsD`/`SpecD` ignore
-the extra `ProverData`/`output`, so the soundness/completeness bodies are the old ones (modulo the
-`AssumptionsD`/`SpecD` folds and any `dsimp`/`show` reductions the record reassembly needs). -/
-
-/-- The soundness assumption, lifted to ignore `ProverData`. -/
-@[expose] def AssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Assumptions input
-
-/-- The soundness spec, lifted to ignore the `unit` output and `ProverData`. -/
-@[expose] def SpecD (input : Inputs (ZMod p)) (_ : unit (ZMod p)) (_ : ProverData (ZMod p)) : Prop := Spec input
-
-/-- The completeness assumption (an assertion assumes both `Assumptions` and `Spec`). -/
-@[expose] def ProverAssumptionsD (input : Inputs (ZMod p)) (_ : ProverData (ZMod p))
-    (_ : ProverHint (ZMod p)) : Prop := Assumptions input ∧ Spec input
 
 variable [Fact (2 ^ 17 < p)]
 

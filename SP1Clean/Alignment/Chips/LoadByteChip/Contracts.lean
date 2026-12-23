@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.LoadByteChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadByteChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadByte — physical routing contract

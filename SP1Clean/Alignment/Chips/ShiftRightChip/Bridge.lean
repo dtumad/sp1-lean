@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.ShiftRight
 public import SP1Clean.Soundness.ChipRow
 public import SP1Clean.Proofs.Sail.Advance
 import SP1ToMathlib.BitVec

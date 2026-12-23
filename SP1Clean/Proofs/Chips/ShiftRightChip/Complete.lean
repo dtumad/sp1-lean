@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.FormalModel.TraceGen.RegisterInputs
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Formal
 
 /-! # ShiftRight instruction inputs
@@ -82,39 +82,8 @@ theorem proverAssumptions_of_event {e : ALUTypeEvent} (h : e.WellFormed) (hop : 
   obtain ⟨hf0, hf1, hf2, hf3, hsum⟩ := shiftRightFlags_spec (p := p) hop
   have hreal : (e.toShiftRightInputs (p := p)).is_real = 1 := hsum
   simp only [ProverAssumptions, hreal]
-  refine ⟨?_, ?_, ?_, ?_, hf0, hf1, hf2, hf3, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  -- the `rs1` read, then the `op_c` block's committed value — a u64 in *either* row form
-  · exact Word.isU64_ofNat _
-  · exact aluTypeOpCCols_prev_value_isU64 e
-  -- the value the `op_a` write displaces
-  · exact fun _ => Word.isU64_ofNat _
-  -- the row is real
-  · exact Or.inr trivial
-  -- `rd ≠ x0`, so the `op_a_0` zeroing flag is off
-  · exact aluTypeReaderCols_op_a_0_eq_zero h.opA_ne_zero
-  -- the three `imm_c` conjuncts for the exact register/immediate split
-  · simp only [sub_self, zero_mul]
-  · rcases aluTypeReaderCols_imm_c_bool (p := p) h.immC_bool with h0 | h1
-    · exact Or.inr (by
-        rw [ALUTypeEvent.toShiftRightInputs_adapter, h0, sub_zero])
-    · exact Or.inl (by
-        rw [ALUTypeEvent.toShiftRightInputs_adapter, h1, sub_self])
-  · rw [ALUTypeEvent.toShiftRightInputs_adapter]
-    exact aluTypeReaderCols_imm_copy (p := p) h.immC_bool
-  -- the shared reader contracts: the state block, then the two unconditional register accesses
-  · exact cpuState_spec e.clk e.pc h.clk_mod _ _ _
-  · exact registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt
-  · exact registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt
-  -- the `op_c` access: an ordinary `rs2` read or the vacuous immediate block
-  · rw [ALUTypeEvent.toShiftRightInputs_adapter, aluTypeReaderCols_op_c_memory]
-    exact aluTypeOpCCols_spec h.clk_mod h.immC_bool h.prevTsC_reg
-  -- the decode bounds the Program-bus fetch carries
-  · exact fun _ => ⟨aluTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
-      (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  -- G1: the pulled prior records' 24-bit access clocks
-  · exact fun _ => ⟨registerAccessCols_prevLow_val_lt _ _ _,
-      registerAccessCols_prevLow_val_lt _ _ _⟩
-  · exact fun _ => aluTypeOpCCols_prevLow_val_lt e
+  exact ⟨Word.isU64_ofNat _, aluTypeOpCCols_prev_value_isU64 e, fun _ => Word.isU64_ofNat _,
+    Or.inr trivial, hf0, hf1, hf2, hf3, h.witnessAccess.shift (Or.inr rfl)⟩
 
 /-- **A padding row satisfies the same contract**, for any hint: all four selectors are zero,
 and the `imm_c` conjuncts hold because a zero row's
@@ -125,20 +94,8 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
   have hne : ¬((0 : ZMod p) = 1) := zero_ne_one
   have hreal : (shiftRightPaddingInputs (p := p)).is_real = 0 := by simp [shiftRightPaddingInputs]
   simp only [ProverAssumptions, hreal]
-  refine ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl trivial, Or.inl rfl, Or.inl rfl, Or.inl rfl, Or.inl rfl,
-    rfl, by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols],
-    ?_, ⟨by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols],
-      by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols],
-      by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols],
-      by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols]⟩,
-    fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne, ?_,
-    fun hr => absurd hr hne, fun hr => absurd hr hne, ?_⟩ <;>
-    · first
-        | exact Or.inl (by simp [shiftRightPaddingInputs, zeroALUTypeReaderCols])
-        | · intro hr
-            rw [show (shiftRightPaddingInputs (p := p)).adapter.imm_c = 0 from rfl,
-              sub_zero] at hr
-            exact absurd hr hne
+  exact ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl trivial, Or.inl rfl, Or.inl rfl, Or.inl rfl,
+    Or.inl rfl, (Readers.ALUTypeReader.WitnessAccess.padding rfl rfl).shift (Or.inl rfl)⟩
 
 /-- The registered event encoder and padding row satisfy the chip's prover contract. -/
 @[expose, reducible] def compiler :

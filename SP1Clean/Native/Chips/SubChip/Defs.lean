@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.Sub
 public import SP1Clean.Proofs.Operations.SubOperation.Formal
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.RTypeReader
@@ -10,7 +10,6 @@ public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
 public import SP1Clean.Native.Operations.SubOperation.Populate
 
 /-! # The native Sub chip row as a `GeneralFormalCircuit`
@@ -75,14 +74,6 @@ unfolding the full composed `main`. -/
       (⟨input.is_real, input.state, input.adapter,
         ⟨Vector.mapRange 4 fun i => var { index := offset + i }⟩⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of Sub's independent native input row. -/
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :

@@ -2,7 +2,7 @@ module
 
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Gadgets.Equality
-import SP1Clean.Semantics.Specs.Chips.ShiftLeft
+public import SP1Clean.Semantics.Specs.Chips.ShiftLeft
 public import SP1Clean.Proofs.Chips.ShiftLeftChip.Populate
 public import SP1Clean.Proofs.Operations.ShiftLeftOperation.Core
 public import SP1Clean.Circuits.Gadgets.U16MSB
@@ -39,11 +39,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- The two physical ALU reader operands are canonical 64-bit words. Lives here (not in `Formal`) so
-the per-op `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val
 
 /-! ### Folded witness prefix -/
 

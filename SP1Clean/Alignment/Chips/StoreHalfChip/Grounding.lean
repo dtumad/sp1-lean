@@ -487,7 +487,7 @@ theorem storeHalfChip_storeFacts
       write.addrNat = (ramCellOfAccess access).baseAddr.toNat + addressOffset addressInput := by
     have raw := rawAddress_eq_ramCellBase_add_offset
       addressInput cols.address_operation access addressEq (spec.1.2.2.2 realInput)
-    simpa only [write, Trace.MemWrite.addrNat, address48Nat] using raw
+    exact raw
   have priorBound : Word.isU64 input.memory_access.prev_value := (spec.2.1 realInput).2.2.2.2.2.1
   have sourceBound : Word.isU64 input.adapter.op_a_memory.prev_value :=
     ((spec.2.2.1).2.2.2.2.2 realInput).1

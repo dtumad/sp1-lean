@@ -7,10 +7,9 @@ public import SP1Clean.Native.Chips.AluX0Chip.Defs
 public import Clean.Air.Circuit
 public import Clean.Gadgets.Boolean
 
-/-! # `SP1Clean.AluX0Chip` — contract: `Assumptions` / soundness / completeness / `circuit`
+/-! # AluX0 soundness, completeness and bundled circuit
 
-Verifier-side `Assumptions` are trivial (`True`) — soundness derives `is_real` binary and the
-reader contract purely from the in-circuit gates. -/
+The circuit proves that the activity flag is binary and checks the reader contract. -/
 
 public section
 
@@ -50,11 +49,6 @@ private lemma byteRowSpec_ltu_29 {op : ZMod p} (h : op.val < 29) :
     ByteRowSpec (⟨(4 : ZMod p), 1, op, 29⟩ : ByteRow (ZMod p)) :=
   byteRowSpec_ltu_29_iff.mpr h
 
-/-- Verifier-side `Assumptions` — trivial. `AluX0` discards its result, so there are no operand
-well-formedness obligations; `is_real` binary and the reader contract are derived in soundness from the
-in-circuit gates. -/
-@[expose] def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
-
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start
@@ -78,21 +72,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
       h_bin, h_oa1, h_oa2, h_op_lt⟩,
     h_bin,
     Or.inr ⟨h_bin, h_bin, h_clk⟩⟩
-
-/-- Honest prover-side row well-formedness: `is_real` binary, the two `op_a_0` forcing gates, the
-CPUState clock bounds + the immutable-ALU-reader contract, and the dynamic opcode in ALU range
-(`opcode < 29`, the LTU byte pull's witness — the honest prover only emits real ALU opcodes). -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_ : ProverHint (ZMod p)) : Prop :=
-  (isReal input = 0 ∨ isReal input = 1) ∧
-  isReal input * (input.adapter.op_a_0 - 1) = 0 ∧
-  (isReal input - 1) * input.adapter.op_a_0 = 0 ∧
-  Readers.CPUState.Spec
-    (Readers.CPUState.sequential input.state (isReal input)) ∧
-  Readers.ALUTypeReaderImmutable.Spec
-    ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
-      input.state.pc, opcodeVal input⟩ ∧
-  (isReal input = 1 → input.opcode.val < 29)
 
 -- Runs at the plain default: the former 4000000 ceiling was ~100x over; measured floor <= 40000.
 theorem completeness :

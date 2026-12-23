@@ -5,12 +5,10 @@ public import SP1Clean.Native.Chips.BranchChip.Defs
 public import SP1Clean.Soundness.RowView
 public import Clean.Circuit.Extensions
 
-/-! # Branch chip proof assumptions
+/-! # Branch witness requirements and the physical opcode
 
-The verifier-side operand assumptions and honest-prover witness contract for the exact SP1 Branch
-row. These live separately from the circuit proof so `Formal.lean` remains a small packaging and
-channel-exposure surface.
--/
+The witness requirements refer to the target and fall-through words calculated in
+`Defs`. The physical opcode proof uses the elaborated row before packaging the circuit. -/
 
 public section
 
@@ -19,23 +17,6 @@ open Clean
 namespace SP1Clean.BranchChip
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- Operands `isU64`; `is_real` and the flag/branch bits are proven from AIR gates. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_c_imm ∧
-  Word.isU64
-    (#v[input.adapter.op_a_memory.prev_value[0],
-      input.adapter.op_a_memory.prev_value[1],
-      input.adapter.op_a_memory.prev_value[2],
-      input.adapter.op_a_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64
-    (#v[input.adapter.op_b_memory.prev_value[0],
-      input.adapter.op_b_memory.prev_value[1],
-      input.adapter.op_b_memory.prev_value[2],
-      input.adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64
-    (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] :
-      Word (ZMod p))
 
 /-- Honest witness-generation assumptions for the exact Rust-shaped Branch row.
 

@@ -30,7 +30,7 @@ Reference paths below are relative to the pinned released SP1 checkout:
   copies the `op_c` Word into `op_c_memory.prev_value` and zeroes both timestamp columns; on
   register rows it populates the access block from the read record.
 
-Flattening order matches the `ProvableStruct` derivations field-for-field (`FormalModel/Contracts/Chips.lean`
+Flattening order matches the `ProvableStruct` derivations field-for-field (`Semantics/Specs/Chips/Add.lean`
 `Inputs` = `is_real ++ state ++ adapter`; `Circuits/Types/CPUState.lean`; `Circuits/Types/RTypeReader.lean`;
 `Circuits/Types/ALUTypeReader.lean`), which in turn mirror SP1's `repr(C)` column structs. Everything is
 computable and axiom-clean. -/

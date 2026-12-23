@@ -7,10 +7,7 @@ import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.LoadHalfChip.Defs
 public import Clean.Air.Circuit
 
-/-! # `SP1Clean.LoadHalfChip` — `Assumptions` / soundness / completeness / `circuit`
-
-`Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
-in `Defs`; Sail bridge in `Bridge`.) -/
+/-! # LoadHalf soundness, completeness and bundled circuit -/
 
 public section
 
@@ -22,13 +19,6 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The register/immediate operands and RAM word are genuine 64-bit values. Address validity,
-non-reservation, two-byte alignment, and offset decomposition follow from `AddressOperation`
-together with this chip's literal zero low-offset bit. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    Word.isU64 input.memory_access.prev_value
 
 omit [Fact (2 ^ 17 < p)] in
 /-- The offset-selected half is 16-bit: the four corner gates pin it to one of the four 16-bit
@@ -142,43 +132,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     Or.inr ⟨h_bin, fun _ => h_pv_isu64, h_clk⟩,
     Or.inr ⟨h_bin, h_bin, h_clk⟩,
     Or.inr ⟨h_bin, fun _ => h_load_isu64, h_clk.at_four⟩⟩
-
-/-- Prover-side row well-formedness: the address facts + the reader/gadget `Spec`s + the selector
-binaries + `op_a_0 = 0` + the offset-selection equations + the `is_lhu·msb` zero-extension gate. -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
-    (isReal input = 1 →
-      2 ^ 16 ≤ (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48) ∧
-    (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 2 = 0 ∧
-    (input.offset_bit[0] = 0 ∨ input.offset_bit[0] = 1) ∧
-    (input.offset_bit[1] = 0 ∨ input.offset_bit[1] = 1) ∧
-    2 * input.offset_bit[0].val + 4 * input.offset_bit[1].val
-      = (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 8 ∧
-    input.memory_access.prev_value[0].val < 2 ^ 16 ∧ input.memory_access.prev_value[1].val < 2 ^ 16 ∧
-    input.memory_access.prev_value[2].val < 2 ^ 16 ∧ input.memory_access.prev_value[3].val < 2 ^ 16 ∧
-    (input.is_lh = 0 ∨ input.is_lh = 1) ∧ (input.is_lhu = 0 ∨ input.is_lhu = 1) ∧
-    (isReal input = 0 ∨ isReal input = 1) ∧
-    input.adapter.op_a_0 = 0 ∧
-    ((input.selected_half - input.memory_access.prev_value[0])
-        * (input.offset_bit[0] - 1) * (input.offset_bit[1] - 1) = 0 ∧
-      (input.selected_half - input.memory_access.prev_value[1])
-        * input.offset_bit[0] * (input.offset_bit[1] - 1) = 0 ∧
-      (input.selected_half - input.memory_access.prev_value[2])
-        * (input.offset_bit[0] - 1) * input.offset_bit[1] = 0 ∧
-      (input.selected_half - input.memory_access.prev_value[3])
-        * input.offset_bit[0] * input.offset_bit[1] = 0) ∧
-    input.is_lhu * input.msb = 0 ∧
-    U16MSBOperation.Spec ⟨input.selected_half, ⟨input.msb⟩, input.is_lh⟩ ∧
-    Readers.CPUState.Spec
-      (Readers.CPUState.sequential input.state (isReal input)) ∧
-    Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
-        input.memory_access.prev_value, isReal input⟩ ∧
-    Readers.ITypeReader.Spec
-      ⟨input.adapter, isReal input, isReal input, input.state.clk_high, input.state.clkLow,
-        input.state.pc, input.is_lh * 30 + input.is_lhu * 33,
-        input.selected_half, 65535 * input.msb, 65535 * input.msb, 65535 * input.msb⟩
 
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by

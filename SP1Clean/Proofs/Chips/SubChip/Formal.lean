@@ -5,13 +5,12 @@ public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.SubChip.Defs
-public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
 public import Clean.Air.Circuit
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.InteractionRecovery
 
-/-! # `SP1Clean.SubChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+/-! # Sub soundness, completeness and bundled circuit -/
 
 public section
 
@@ -25,7 +24,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- `Assumptions` / `ProverAssumptions` are on the audit surface in
-`FormalModel/Contracts/ChipAssumptions.lean` (same `SP1Clean.SubChip` namespace). -/
+`Semantics/Specs/Chips/Sub.lean` (same `SP1Clean.SubChip` namespace). -/
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   -- `circuit_proof_start` unfolds the inlined R-type Spec, re-normalizes

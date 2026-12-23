@@ -3,7 +3,7 @@ module
 public import SP1Clean.Semantics.Sail.SailControlFrame
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.BranchChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.Branch
 import SP1Clean.Alignment.Chips.JalChip.Bridge
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Retire

@@ -14,6 +14,24 @@ apply to the immediate and to the register words.
 
 public section
 
+namespace SP1Clean.TraceGen
+
+variable {p : ℕ}
+
+/-- The `Addi` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
+@[expose] def ITypeEvent.toAddiInputs (e : ITypeEvent) : AddiChip.Inputs (ZMod p) where
+  is_real := 1
+  state := cpuStateCols e.clk e.pc
+  adapter := iTypeReaderCols e
+
+/-- The `Addi` chip's padding row: every column zero, `is_real = 0`. -/
+@[expose] def addiPaddingInputs : AddiChip.Inputs (ZMod p) where
+  is_real := 0
+  state := zeroCPUStateCols
+  adapter := zeroITypeReaderCols
+
+end SP1Clean.TraceGen
+
 namespace SP1Clean.AddiChip
 
 open SP1Clean.TraceGen

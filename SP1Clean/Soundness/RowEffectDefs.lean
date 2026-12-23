@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Math.Address
 public import SP1Clean.Soundness.RowView
 public import SP1Clean.Semantics.Sail.GuestProgram
 public import SP1Clean.Semantics.ISA.ProgramProjection
@@ -57,7 +58,7 @@ row's committed operand columns (read-back register values) tie to the live Sail
 /-- The byte address a store's committed `MemWrite` targets — the three `AddressOperation` limbs
 recombined (`a0 + a1·2^16 + a2·2^32`). -/
 @[expose] def _root_.SP1Clean.Trace.MemWrite.addrNat (mw : Trace.MemWrite (ZMod p)) : ℕ :=
-  mw.addr[0].val + mw.addr[1].val * 2 ^ 16 + mw.addr[2].val * 2 ^ 32
+  Address.toNat mw.addr
 
 /-- Byte `a` lies in the store's written range `[addrNat, addrNat + width)`. -/
 @[expose] def _root_.SP1Clean.Trace.MemWrite.covers (mw : Trace.MemWrite (ZMod p)) (a : ℕ) : Prop :=

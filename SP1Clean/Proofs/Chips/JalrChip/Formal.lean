@@ -11,7 +11,9 @@ public import Clean.Air.Circuit
 public import Clean.Gadgets.Boolean
 import ToClean.Circuit.ComputableWitnesses
 
-/-! # `SP1Clean.JalrChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+/-! # Jalr soundness, completeness and bundled circuit
+
+The witness checks include the link address and the low bit discarded by the jump. -/
 
 public section
 
@@ -77,15 +79,6 @@ local macro "jalr_proof_start" : tactic => `(tactic| (
   try simp +instances only [circuit_norm] at h_spec
   try dsimp only [field, id_eq, CircuitType.var_of_provableType,
     CircuitType.value_of_provableType, CircuitType.proverValue_of_provableType] at *))
-
-/-- Operands are 64-bit.  The pinned Rust padding gate and the
-`is_real`/`lsb` boolean gates are represented in `main`, so none is assumed at
-the verifier boundary. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_c_imm ∧
-  Word.isU64 (#v[input.adapter.op_b_memory.prev_value[0], input.adapter.op_b_memory.prev_value[1],
-    input.adapter.op_b_memory.prev_value[2], input.adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) ∧
-  Word.isU64 (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] : Word (ZMod p))
 
 /-- Honest prover-side row well-formedness: operand `isU64`s, `is_real`/`lsb` binary, CPUState + op_a/op_b
 timestamp bounds, a 48-bit jump target and an enabled 48-bit link, and the `is_real`-gated cleared-target 4-byte

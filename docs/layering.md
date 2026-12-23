@@ -28,16 +28,19 @@ exceptions are migration work, not a requirement to preserve the current API or 
 |---|---|
 | 0 | To-Upstream additions, independent of SP1 |
 | 1 | Arithmetic and word foundations |
-| 2 | Pure semantic Specs, execution/model vocabulary and native column types |
-| 4 | Semantic contracts and row views |
+| 2 | Arithmetic specifications, execution semantics and shared native column types |
+| 4 | Semantic contracts, row views and instruction steps in Sail |
 | 5 | Readers, operation gadgets and their proofs |
 | 6 | Instruction chips, local proofs and event-to-row builders |
 | 8 | Registration, machine grounding and soundness |
 | 9 | Physical table construction, completeness assembly and the production export facade |
 
-Some directories straddle strata: chip `Bridge`/`Contracts` files depend on machine grounding.
-The map describes those dependencies
-explicitly. Directory cleanup should preserve the ordering while improving the names.
+The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) interprets a row
+satisfying the [ADD specification](../SP1Clean/Semantics/Specs/Chips/Add.lean).
+All 25 instruction bridges live at stratum 4. They can import semantic contracts
+and the Sail step lemmas. The map rules out imports of native readers, gadgets
+and circuit proofs. In the same directory `Grounding` and physical `Contracts`
+belong to stratum 8. They can use the actual circuit and its verified operations.
 
 ## Representation ownership
 

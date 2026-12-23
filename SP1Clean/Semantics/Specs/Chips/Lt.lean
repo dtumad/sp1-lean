@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Circuits.Types.LtChip
-public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.FormalModel.Contracts.RegisterInputs
 public import SP1Clean.Semantics.ISA.RV64
 
 /-! # Less-than instruction semantics
@@ -38,5 +38,20 @@ def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZM
     (cols.is_sltu = 1 →
       Word.toBitVec64 (resultWord cols)
         = RV64.sltu (Word.toBitVec64 input.op_c_val) (Word.toBitVec64 input.op_b_val)))
+
+/-- Operands are 64-bit values; `is_real`-binary is proven from the in-circuit gate (so it lives in
+`Spec`), not assumed. -/
+def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val
+
+/-- Honest operand bounds, boolean selectors/activity, the register or immediate row form,
+CPU clock bounds and prior-access timestamps. No external selector hint is needed. -/
+def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+    (_hint : ProverHint (ZMod p)) : Prop :=
+  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
+  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
+  (input.is_real = 0 ∨ input.is_real = 1) ∧
+  (input.isSlt = 0 ∨ input.isSlt = 1) ∧ (input.isSltu = 0 ∨ input.isSltu = 1) ∧
+  Readers.ALUTypeReader.WitnessAccess input.state input.adapter input.is_real
 
 end SP1Clean.LtChip

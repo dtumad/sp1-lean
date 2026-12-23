@@ -47,14 +47,12 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 -- `2 ^ 24` (subsuming `2 ^ 17`): the chip composes `MulOperation` — see `Defs`.
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
-
 -- Keep the IsEqualWord/IsZeroWord sub-op cols (the only ones `main` passes as explicit `fromElements`)
 -- FOLDED through `circuit_proof_start`'s goal simp: `eval_fromElements` rewrites `eval (fromElements w)`
 -- → `fromElements (w.map env)` (flat) BEFORE `eval_eq_eval` (`@[circuit_norm ↓ high]`) decomposes it into
 -- the intractable nested record. Selective: Mul uses a `witness` result, Add/Lt/U16MSB use struct literals,
 -- so none of them match `fromElements`. Lets the 13 `eqb/eqc/eqb2/eqc2/isc0` cols pins close fast.
 attribute [local circuit_norm ↓ 100000] ProvableType.Clean.eval_fromElements
-
 
 /-- Completeness: `main`'s honest `Populate` witnesses from explicit selector inputs satisfy every constraint under `ProverAssumptions`. -/
 theorem completeness :
@@ -67,65 +65,15 @@ theorem completeness :
   refine ⟨?_, trivial⟩
   simp +instances only [circuit_norm] at h_input
   provable_struct_simp
-  dsimp only [ProverAssumptions] at h_assumptions
-  have hbU := h_assumptions.1
-  have hcU := h_assumptions.2.1
-  have ha_prev := h_assumptions.2.2.1
-  have hbin := h_assumptions.2.2.2.1
-  have hf0 := h_assumptions.2.2.2.2.1
-  have hf1 := h_assumptions.2.2.2.2.2.1
-  have hf2 := h_assumptions.2.2.2.2.2.2.1
-  have hf3 := h_assumptions.2.2.2.2.2.2.2.1
-  have hf4 := h_assumptions.2.2.2.2.2.2.2.2.1
-  have hf5 := h_assumptions.2.2.2.2.2.2.2.2.2.1
-  have hf6 := h_assumptions.2.2.2.2.2.2.2.2.2.2.1
-  have hf7 := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.1
-  -- the one-hot sum is now an identity (derived `is_divu` slot), not an assumption
+  dsimp only [ProverAssumptions, Readers.RTypeReader.WitnessAccess] at h_assumptions
+  obtain ⟨hbU, hcU, ha_prev, hbin, hf0, hf1, hf2, hf3, hf4, hf5, hf6, hf7, hpad,
+    hop_a_0, h_cpu, hrac_a, hrac_b, hrac_c, hdec, hprevclk⟩ := h_assumptions
   have hsum := selectorFlags_sum_eq_one input_selectors
-  have hpad := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hop_a_0 := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_cpu := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hrac_a := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hrac_b := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hrac_c := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hdec := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have hprevclk := h_assumptions.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2
-  clear h_assumptions
-  have h_env_flags := h_env.1
-  have h_env_qc := h_env.2.1
-  have h_env_a := h_env.2.2.1
-  have h_env_b := h_env.2.2.2.1
-  have h_env_c := h_env.2.2.2.2.1
-  have h_env_mullo := h_env.2.2.2.2.2.1
-  have h_env_mulhi := h_env.2.2.2.2.2.2.1
-  have h_env_scal := h_env.2.2.2.2.2.2.2.1
-  have h_env_ctq := h_env.2.2.2.2.2.2.2.2.1
-  have h_env_carry := h_env.2.2.2.2.2.2.2.2.2.1
-  have h_env_ovb := h_env.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_ovc := h_env.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_isc0 := h_env.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_absc := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_absr := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_rc := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_max := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_wcneg := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_wrneg := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_misc := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_cl := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_f := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_nei := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_bit := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_rem := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_quot := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_bmsb := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_cmsb := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_remmsb := h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  have h_env_quotmsb :=
-    h_env.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.2.1
-  clear h_env
+  obtain ⟨h_env_flags, h_env_qc, h_env_a, h_env_b, h_env_c, h_env_mullo, h_env_mulhi, h_env_scal,
+    h_env_ctq, h_env_carry, h_env_ovb, h_env_ovc, h_env_isc0, h_env_absc, h_env_absr, h_env_rc,
+    h_env_max, h_env_wcneg, h_env_wrneg, h_env_misc, h_env_cl, h_env_f, h_env_nei, h_env_bit,
+    h_env_rem, h_env_quot, h_env_bmsb, h_env_cmsb, h_env_remmsb, h_env_quotmsb, _⟩ := h_env
   -- project (not destructure — `rcases` on `h_input` disturbs the bound `h_env_*` hypotheses)
-  have hpc : Eval.eval env.toEnvironment input_var_state_pc = input_state_pc := by
-    exact h_input.2.1.2.2.2
   have hbpv : Eval.eval env.toEnvironment input_var_adapter_op_b_memory_prev_value = input_adapter_op_b_memory_prev_value := by
     exact h_input.2.2.1.2.2.2.2.1.1
   have hapv : Eval.eval env.toEnvironment input_var_adapter_op_a_memory_prev_value = input_adapter_op_a_memory_prev_value := by
@@ -146,13 +94,6 @@ theorem completeness :
   have hFdef : F = selectorFlags input_selectors := congrArg selectorFlags hselectors
   have hFlags : selectorFlags (Eval.eval env.toEnvironment input_var_selectors) = F := rfl
   rw [← hFdef] at hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum
-  -- per-element eval facts for input vectors
-  have epc0 : Expression.eval env.toEnvironment input_var_state_pc[0] = input_state_pc[0] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc1 : Expression.eval env.toEnvironment input_var_state_pc[1] = input_state_pc[1] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
-  have epc2 : Expression.eval env.toEnvironment input_var_state_pc[2] = input_state_pc[2] := by
-    rw [ProvableType.Clean.getElem_eval_fields, hpc]
   have hz : ∀ w : ZMod p, input_adapter_op_a_0 * w = 0 := fun w => by rw [hop_a_0, zero_mul]
   -- one-hot machinery
   have he2sum := (flagSums_bool hf0 hf1 hf2 hf3 hf4 hf5 hf6 hf7 hsum).1
@@ -562,11 +503,10 @@ theorem completeness :
   refine ⟨?cpu, ?rtype, ?compare, ?core, ?regwrite⟩
   case cpu =>
     simp +instances only [circuit_norm, h_input]
-    exact ⟨hbin, by rw [← epc0, ← epc1, ← epc2] at h_cpu; exact h_cpu⟩
+    exact ⟨hbin, h_cpu⟩
   case rtype =>
     simp +instances only [Readers.RTypeReader.circuit, Readers.RTypeReader.ProverAssumptionsD,
-      Readers.RTypeReader.Assumptions, Readers.RTypeReader.Spec, populatedRowAt, circuit_norm, h_input,
-      ]
+      Readers.RTypeReader.Assumptions, Readers.RTypeReader.Spec, populatedRowAt, circuit_norm, h_input]
     exact ⟨⟨hbin, hbin, h_clk⟩, ⟨⟨hz _, hz _, hz _, hz _⟩, Or.inl hop_a_0, hrac_a, hrac_b,
       hrac_c, hdec, fun hr => ⟨ha_prev hr, hbU, hcU, (hprevclk hr).1, (hprevclk hr).2.1,
         (hprevclk hr).2.2⟩⟩⟩

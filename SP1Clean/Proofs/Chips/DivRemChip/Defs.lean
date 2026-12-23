@@ -1,7 +1,7 @@
 module
 
 import ToClean.Circuit.WitgenEval
-import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.DivRem
 import SP1Clean.Circuits.Gadgets.Mul
 public import SP1Clean.Proofs.Operations.DivRemOperation.Compare
 public import SP1Clean.Proofs.Operations.DivRemOperation.Core
@@ -18,12 +18,11 @@ public import SP1Clean.Circuits.Types.DivRem
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `DivRem` chip row as a `GeneralFormalCircuit`
 
 `DIV`/`DIVU`/`REM`/`REMU`/`DIVW`/`REMW`/`DIVUW`/`REMUW`: flag-gated `Spec` (RV64 div/rem identities on
-`cols.a`) in `FormalModel/Contracts/Chips.lean`; output is the native `Columns` (246 cells).
+`cols.a`) in `Semantics/Specs/Chips/DivRem.lean`; output is the native `Columns` (246 cells).
 
 `main` derives DIVU and witnesses the arithmetic columns (`localLength = 210`), composes the
 `CPUState`/`RTypeReader` readers, then asserts the complete constraint set through the two
@@ -52,61 +51,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- Operand `isU64` contract; lives in `Defs` (not `Formal`) so `Soundness/<Op>.lean` split files can
-import it without a cycle. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val
-
-/-- Prover-side row well-formedness: the register-read `isU64`s, the `is_real` binary selector, the
-seven supplied opcode selectors (each flag binary, the sum `= 1` **unconditionally** — E367 is ungated,
-and SP1's padding rows carry `is_divu = 1`), the **padding pin** (an `is_real = 0` row is exactly
-SP1's "0 divided by 1" template: zero `b` read, `c` read `= Word(1)`, the `is_divu` flag — this is
-what makes the ungated lower glue and the flag-gated shape asserts dischargeable off-gate),
-`op_a_0 = 0`, the CPUState clock bounds, and the three register-access timestamp `Spec`s (mirrors
-`MulChip.ProverAssumptions` — R-type, no immediate machinery). Lives in `Defs` (not `Formal`) so the
-`Completeness/` split files can import it without a cycle. -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_hint : ProverHint (ZMod p)) : Prop :=
-  let f := selectorFlags input.selectors
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
-  -- (W11 memory flip) the op_a (`rd`) read-prior pull's `prev_value` is `isU64` on real rows — the
-  -- `RTypeReader`'s completeness needs the memory trio (op_a/op_b/op_c reads `isU64`) to emit its pulls;
-  -- op_b/op_c come from the two operand `isU64`s above, op_a from this (mirrors `MulChip.ProverAssumptions`).
-  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
-  (input.is_real = 0 ∨ input.is_real = 1) ∧
-  (f[0] = 0 ∨ f[0] = 1) ∧ (f[1] = 0 ∨ f[1] = 1) ∧ (f[2] = 0 ∨ f[2] = 1) ∧ (f[3] = 0 ∨ f[3] = 1) ∧
-  (f[4] = 0 ∨ f[4] = 1) ∧ (f[5] = 0 ∨ f[5] = 1) ∧ (f[6] = 0 ∨ f[6] = 1) ∧ (f[7] = 0 ∨ f[7] = 1) ∧
-  -- (the one-hot sum `Σ f = 1` used to be assumed here; since `is_divu` became a derived slot it is
-  -- an identity, `selectorFlags_sum_eq_one`, so assuming it would only weaken this contract)
-  (input.is_real = 0 →
-    input.op_b_val = #v[0, 0, 0, 0] ∧ input.op_c_val = #v[1, 0, 0, 0] ∧
-    f = #v[0, 1, 0, 0, 0, 0, 0, 0]) ∧
-  input.adapter.op_a_0 = 0 ∧
-  Readers.CPUState.Spec
-    { cols := input.state,
-      next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      clk_inc := 8, is_real := input.is_real } ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clkLow + 4⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clkLow + 3⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_c_memory, input.is_real,
-      input.state.clkLow + 2⟩ ∧
-  -- (W11 flip) the `RTypeReader` program **pull** now *derives* the decode bounds into its `Spec`
-  -- (destination index `< 32`, pc limbs `< 2^16`, on real rows) — completeness must provide them.
-  (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
-    input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-  -- G1: completeness of the three memory read-prior pulls must exhibit the channel guarantee's
-  -- 24-bit prior timestamps.  This is honest-trace data, not a soundness assumption: soundness derives
-  -- the same bounds from the balanced Memory channel.
-  (input.is_real = 1 →
-    input.adapter.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
 
 /-- All-zero `fromElements` placeholder for any column block. -/
 @[expose, irreducible] def zc {α : TypeMap} [ProvableType α] : Var α (ZMod p) :=

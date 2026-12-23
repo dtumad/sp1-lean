@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-import SP1Clean.FormalModel.TraceGen.Readers
+import SP1Clean.FormalModel.TraceGen.RegisterInputs
 public import SP1Clean.Proofs.Chips.DivRemChip.Formal
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Congr
 import SP1Clean.Proofs.Chips.DivRemChip.Populate.Bounds
@@ -120,29 +120,8 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
   obtain ⟨hf0, hf1, hf2, hf3, hf4, hf5, hf6, hf7⟩ := divRemFlags_spec (p := p) hop
   have hne : ¬((1 : ZMod p) = 0) := one_ne_zero
   simp only [ProverAssumptions, selectorFlags_toDivRemInputs hop]
-  refine ⟨?_, ?_, ?_, ?_, hf0, hf1, hf2, hf3, hf4, hf5, hf6, hf7, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  -- the two source operands, and the value the `op_a` write displaces: committed limb-wise, so
-  -- `isU64` regardless of the event
-  · exact Word.isU64_ofNat _
-  · exact Word.isU64_ofNat _
-  · exact fun _ => Word.isU64_ofNat _
-  -- the row is real
-  · exact Or.inr rfl
-  -- the padding pin is a statement about `is_real = 0` rows only
-  · exact fun hr => absurd hr hne
-  -- `rd ≠ x0`, so the `op_a_0` zeroing flag is off
-  · exact rTypeReaderCols_op_a_0_eq_zero h.opA_ne_zero
-  -- the shared reader contracts: the state block, then the three register accesses
-  · exact cpuState_spec e.clk e.pc h.clk_mod _ _ _
-  · exact registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt
-  · exact registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt
-  · exact registerAccessCols_spec_opC h.clk_mod h.prevTsC_lt
-  -- the decode bounds the Program-bus fetch carries
-  · exact fun _ => ⟨rTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
-      (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  -- G1: the three pulled prior records' 24-bit access clocks
-  · exact fun _ => ⟨registerAccessCols_prevLow_val_lt _ _ _,
-      registerAccessCols_prevLow_val_lt _ _ _, registerAccessCols_prevLow_val_lt _ _ _⟩
+  exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => Word.isU64_ofNat _, Or.inr rfl, hf0, hf1,
+    hf2, hf3, hf4, hf5, hf6, hf7, fun hr => absurd hr hne, h.witnessAccess⟩
 
 /-- The padding input satisfies the same contract, including its ungated arithmetic template. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
@@ -153,8 +132,7 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
       #v[0, 1, 0, 0, 0, 0, 0, 0] := selectorFlags_zero
   simp only [ProverAssumptions, hflags]
   refine ⟨hzero, oneWord_isU64, fun hr => absurd hr hne, Or.inl rfl, ?_, ?_, ?_, ?_, ?_, ?_, ?_,
-    ?_, ?_, rfl, fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne,
-    fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne⟩ <;>
+    ?_, ?_, Readers.RTypeReader.WitnessAccess.padding rfl⟩ <;>
     -- the eight variant selectors from the padding inputs (SP1's `is_divu = 1`
     -- template), and last the template pin — this chip's one padding conjunct with real content
     first

@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Circuits.Types.Mul
-public import SP1Clean.FormalModel.Contracts.Readers
+public import SP1Clean.FormalModel.Contracts.RegisterInputs
 public import SP1Clean.Semantics.ISA.RV64
 
 /-! # Multiplication row semantics
@@ -104,5 +104,26 @@ def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZM
     (cols.is_mulw = 1 →
       Word.toBitVec64 cols.a = RV64.mulw (Word.toBitVec64 input.op_c_val) (Word.toBitVec64 input.op_b_val))) ∧
   (input.is_real = 1 → SelectorOneHot (selectors cols))
+
+attribute [local instance] SP1Clean.neZero_of_limb_bound
+
+/-- Soundness needs no input assumption: the arithmetic and reader subcircuits derive the
+operand bounds from their byte and memory channel contracts. -/
+def Assumptions (_ : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop := True
+
+/-- Witness construction requires bounded operands, binary selectors with a binary sum,
+nonzero destination routing, and the clock, timestamp and decode bounds of the readers.
+Soundness derives these obligations from the circuit and its channel contracts. -/
+def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
+    (_hint : ProverHint (ZMod p)) : Prop :=
+  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_val ∧
+  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
+  (input.is_real = 0 ∨ input.is_real = 1) ∧
+  (input.isMul = 0 ∨ input.isMul = 1) ∧
+  (input.isMulh = 0 ∨ input.isMulh = 1) ∧
+  (input.isMulhu = 0 ∨ input.isMulhu = 1) ∧
+  (input.isMulhsu = 0 ∨ input.isMulhsu = 1) ∧
+  (input.isMulw = 0 ∨ input.isMulw = 1) ∧
+  Readers.RTypeReader.WitnessAccess input.state input.adapter input.is_real
 
 end SP1Clean.MulChip

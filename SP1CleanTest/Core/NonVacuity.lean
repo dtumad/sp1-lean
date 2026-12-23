@@ -95,7 +95,7 @@ instance {n : ℕ} [NeZero n] (w : Word (ZMod n)) : Decidable (Word.isU64 w) :=
 /-- Empty committed prover data (every chip `Assumptions` ignores it). -/
 @[expose] def emptyData : ProverData (ZMod SP1Prime) := .empty _
 
-/-! ## ALU chips (audit-surface `Assumptions`, `Contracts/ChipAssumptions.lean`) -/
+/-! ## ALU verifier assumptions in `Semantics/Specs/Chips` -/
 
 example : AddiChip.Assumptions (p := SP1Prime) (zeroed AddiChip.Inputs) emptyData := by
   unfold AddiChip.Assumptions

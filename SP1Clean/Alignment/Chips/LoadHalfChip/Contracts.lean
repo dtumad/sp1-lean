@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.LoadHalfChip.Bridge
+public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadHalf — physical routing contract -/

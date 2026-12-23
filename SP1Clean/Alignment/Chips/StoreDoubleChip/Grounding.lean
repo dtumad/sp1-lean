@@ -123,7 +123,7 @@ theorem storeDoubleChip_storeFacts
       write.addrNat = (ramCellOfAccess access).baseAddr.toNat + addressOffset addressInput := by
     have raw := rawAddress_eq_ramCellBase_add_offset
       addressInput cols.address_operation access addressEq (_spec.1.2.2.2 realInput)
-    simpa only [write, Trace.MemWrite.addrNat, address48Nat] using raw
+    exact raw
   have offsetZero : addressOffset addressInput = 0 := by
     simp [addressOffset, addressInput]
   have addressZero : write.addrNat = (ramCellOfAccess access).baseAddr.toNat + 0 := by

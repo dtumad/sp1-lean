@@ -1,16 +1,15 @@
 module
 
+public import SP1Clean.FormalModel.Contracts.Readers
 public import SP1Clean.FormalModel.TraceGen.Inputs
 import Mathlib.Tactic.IntervalCases
 
-/-! # Trace generation — the reader contracts of a built row
+/-! # Reader contracts for event builders
 
-**The rollout payload.** A chip's `ProverAssumptions` is, almost entirely, the semantic `Spec`s of
-the reader families whose column blocks the row threads: the `CPUState` clock block and one
-`RegisterAccessCols` block per register operand. Those blocks are *shared* — the builder
-(`Inputs.lean`) is the same for every chip of a family, and for the `CPUState` block, the same for
-every chip in the machine — so proving their contracts once, **stated over the builder's
-outputs**, discharges the bulk of every chip's `ProverAssumptions` verbatim.
+A row contains a CPU state block and one access block per register operand.
+These lemmas apply to the blocks constructed by `TraceGen.Inputs`. For the
+R-type and ALU adapters, `TraceGen.RegisterInputs` combines them into the
+preconditions used by the instruction compilers.
 
 Everything here is derived from `RTypeEvent.WellFormed`'s plain-`ℕ` execution facts. Nothing in
 this file asks the trace for a range check, a limb bound, or a difference decomposition: those are

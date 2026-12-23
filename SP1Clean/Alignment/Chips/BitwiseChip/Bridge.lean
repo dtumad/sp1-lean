@@ -1,8 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Sail.SailWrap
-import SP1Clean.Circuits.Gadgets.Bitwise
-public import SP1Clean.Proofs.Chips.BitwiseChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.Bitwise
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 

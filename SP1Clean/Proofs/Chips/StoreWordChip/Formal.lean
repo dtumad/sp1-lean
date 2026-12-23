@@ -7,10 +7,7 @@ import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.StoreWordChip.Defs
 public import Clean.Air.Circuit
 
-/-! # `SP1Clean.StoreWordChip` — `Assumptions` / soundness / completeness / `circuit`
-
-`Assumptions`, soundness, completeness, and the bundled `circuit`. (`main` + `ElaboratedCircuit`
-in `Defs`; Sail bridge in `Bridge`.) -/
+/-! # StoreWord soundness, completeness and bundled circuit -/
 
 public section
 
@@ -22,13 +19,6 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- The register/immediate operands are genuine 64-bit values, and the committed RAM write is a
-valid 64-bit word on a real row. Address validity, non-reservation, four-byte alignment, and the
-bit-two offset interpretation follow from `AddressOperation` with two literal zero offset bits. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    (input.is_real = 1 → Word.isU64 input.store_value)
 
 -- Both proofs read `h_assumptions` / `h_holds` through `.1`/`.2` projections instead of a wide
 -- `obtain`: an `And.casesOn` motive re-abstracts the (very large) goal once per component, which is
@@ -75,36 +65,6 @@ theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spe
     ⟨sub_eq_zero.mp hr0, sub_eq_zero.mp hr1, sub_eq_zero.mp hr2, sub_eq_zero.mp hr3⟩, h_bin⟩, ?_⟩
   exact ⟨Or.inr h_addr_as, Or.inr ⟨h_bin, h_sv, h_clk⟩,
     ⟨h_bin, h_bin, h_clk⟩⟩
-
-/-- Prover-side row well-formedness (3-arg form): operand `isU64`s + address-fits/alignment + the
-`offset_bit` decomposition + `is_real` binary + the reader `Spec`s + the read-modify-write equations. -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p)) (_ : ProverHint (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧ Word.isU64 input.op_c_imm ∧
-    (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 64 < 2 ^ 48 ∧
-    (input.is_real = 1 →
-      2 ^ 16 ≤ (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48) ∧
-    (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 4 = 0 ∧
-    4 * input.offset_bit.val = (Word.toNat input.op_b_val + Word.toNat input.op_c_imm) % 2 ^ 48 % 8 ∧
-    (input.is_real = 0 ∨ input.is_real = 1) ∧
-    (input.store_value[0] = input.memory_access.prev_value[0]
-        + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[0]) * (1 - input.offset_bit) ∧
-      input.store_value[1] = input.memory_access.prev_value[1]
-        + (input.adapter.op_a_memory.prev_value[1] - input.memory_access.prev_value[1]) * (1 - input.offset_bit) ∧
-      input.store_value[2] = input.memory_access.prev_value[2]
-        + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[2]) * input.offset_bit ∧
-      input.store_value[3] = input.memory_access.prev_value[3]
-        + (input.adapter.op_a_memory.prev_value[1] - input.memory_access.prev_value[3]) * input.offset_bit) ∧
-    Readers.CPUState.Spec
-      (Readers.CPUState.sequential input.state input.is_real) ∧
-    Readers.MemoryAccess.Spec
-      ⟨input.memory_access, input.state.clk_high, input.state.clkLow, 0, 0, 0,
-        input.store_value, input.is_real⟩ ∧
-    Readers.ITypeReaderImmutable.Spec
-      ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
-        input.state.pc, 38⟩ ∧
-    (input.is_real = 1 → input.adapter.op_a.val < 32 ∧ input.state.pc[0].val < 2 ^ 16
-      ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-    (input.is_real = 1 → Word.isU64 input.store_value)
 
 theorem completeness :
     GeneralFormalCircuit.Completeness (ZMod p) main ProverAssumptions (fun _ _ _ => True) := by

@@ -66,7 +66,7 @@ quantifiers at these boundaries:
 | [Shard composition](../SP1Clean/Export/ShardChain.lean) | Is each local statement checked at its own header and physical heights? Does the boot-to-HALT conclusion identify the last call on the same trace? |
 | [Observation construction](../SP1Clean/Proofs/Completeness/ExecutionObservationEndpoint.lean) | Does semantic admissibility supply the padded consumer and all three terminal tables, with constraints, guarantees and signed ledgers tied to the 25 routed instruction families and the supplied endpoints? |
 | [Shard targets](../SP1Clean/Soundness/Shard/Contract.lean) | Raw acceptance on the AIR side, total data-only construction on the semantic side, no hidden readiness premises? |
-| [Chip contracts](../SP1Clean/FormalModel/Contracts/Chips.lean) | Semantic arithmetic and architectural effects rather than copied constraint equations? |
+| [ADD contract](../SP1Clean/Semantics/Specs/Chips/Add.lean) and [register inputs](../SP1Clean/FormalModel/Contracts/RegisterInputs.lean) | Which facts does an accepted row imply? Which bounds must the witness builder supply? |
 | [Reader contracts](../SP1Clean/FormalModel/Contracts/Readers.lean) | Live operand/address/clock observations, explicit assumptions and channel requirements? |
 | [Complete execution](../SP1Clean/Semantics/Execution/Execution.lean) | One evolving complete Sail/host/clock state? |
 | [Memory snapshots](../SP1Clean/Semantics/Memory/MemorySnapshot.lean) | Untouched locations, absent keys and full boundary changes covered? |

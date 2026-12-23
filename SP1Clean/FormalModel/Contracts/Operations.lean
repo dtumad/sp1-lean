@@ -1,7 +1,7 @@
 module
 
-public import SP1Clean.Math.Word
-public import SP1Clean.Circuits.Types.AddOperation
+public import SP1Clean.Math.Address
+public import SP1Clean.Circuits.Types.AddSub
 public import SP1Clean.Circuits.Types.U16MSBOperation
 public import SP1Clean.Circuits.Types.AddrAddOperation
 public import SP1Clean.Circuits.Types.AddressOperation
@@ -185,6 +185,17 @@ theorem limbBounds_of_spec {input : Inputs (ZMod p)}
       cols.addr_operation.value[2].val < 2 ^ 16 :=
   h.2.2.2.2.2.2.2
 
+omit [Fact (2 ^ 17 < p)] in
+/-- The three output limbs recover the effective byte address even when the
+addition wraps at 64 bits. The row's validity rules out truncation at 48 bits. -/
+theorem Spec.address_toNat {input : Inputs (ZMod p)}
+    {cols : Circuits.Types.AddressOperation (ZMod p)} (h : Spec input cols)
+    (hb : Word.isU64 input.b) (hcc : Word.isU64 input.cc) :
+    Address.toNat cols.addr_operation.value = (effectiveAddress input).toNat := by
+  rw [← addressMod48_eq_effectiveAddress_toNat hb hcc (validAddress_of_spec h), ← h.1]
+  unfold Address.toNat
+  ring
+
 end SP1Clean.AddressOperation
 
 namespace SP1Clean.AddOperation
@@ -215,12 +226,6 @@ namespace SP1Clean.SubOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- Local carry columns for the subtraction gadget. -/
-structure Columns (F : Type) where
-  value : Word F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
-
 /-- Local subtraction-gadget inputs. Rust operation inputs are deliberately not an interface here. -/
 structure Inputs (F : Type) where
   a : Word F
@@ -244,13 +249,6 @@ namespace SP1Clean.AddwOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- Local columns for 32-bit addition: two low result limbs and the composed sign-bit block. -/
-structure Columns (F : Type) where
-  value : Vector F 2
-  msb : Circuits.Types.U16MSBOperation F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
-
 /-- Inputs for the native 32-bit add-with-sign-extension gadget. -/
 structure Inputs (F : Type) where
   a : Word F
@@ -270,13 +268,6 @@ end SP1Clean.AddwOperation
 namespace SP1Clean.SubwOperation
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- Local columns for 32-bit subtraction: two low result limbs and the composed sign-bit block. -/
-structure Columns (F : Type) where
-  value : Vector F 2
-  msb : Circuits.Types.U16MSBOperation F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
 
 /-- Inputs for the native 32-bit subtract-with-sign-extension gadget. -/
 structure Inputs (F : Type) where

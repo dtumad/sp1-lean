@@ -26,12 +26,28 @@ counter and memory examples, use the [ArkLib package](machine-tables.md).
 | Area | Current source | Responsibility |
 |---|---|---|
 | Semantics | `SP1Clean/Semantics/`, `SP1Clean/Math/` | Pure contracts, arithmetic, official Sail adapters (`Sail/`), decoding (`ISA/`), complete execution and snapshots (`Execution/`, `Memory/`), host effects (`Host/`), resources and transition views |
-| Contracts | `SP1Clean/FormalModel/` | Semantic Specs and checked relation/capstone targets |
+| Contracts | `SP1Clean/Semantics/Specs/Chips/`, `SP1Clean/FormalModel/` | Instruction specifications, reader and operation contracts, relation and capstone targets |
 | Circuits | `SP1Clean/Circuits/`, `SP1Clean/Native/`, `SP1Clean/Proofs/Chips/`, `SP1Clean/Proofs/Operations/` | Channel declarations (`Circuits/Channels/`), native columns/readers/gadgets/chips, witnesses and local soundness/completeness |
 | Machine | `SP1Clean/Machine/`, `SP1Clean/Soundness/`, `SP1Clean/Proofs/Completeness/`, `SP1Clean/Alignment/` | Trace-level ledger (`Machine/Ledger/`), table identities, registration, assembly, grounding, Sail bridges and physical compiler |
 | Export and comparison | `SP1Clean/Export/`, `SP1CleanTest/`, `rust/sp1-comparison/` | Production installed assembly and its public statement, Clean export fixtures, and independent released-SP1 comparisons |
 | Upstream additions | `ToClean/`, `SP1ToMathlib/` | Reusable missing APIs in upstream namespaces, independent of SP1 |
 | Tests | `SP1CleanTest/` | Executable examples, non-vacuity, adversarial witnesses and native computation |
+
+## Following one instruction
+
+The [ADD contract](../SP1Clean/Semantics/Specs/Chips/Add.lean) defines input
+and output columns, verifier assumptions and the meaning of a row. Each of the
+25 ordinary instruction families has a module here. Several reuse row types
+from `Circuits/Types`. For Branch, JAL and JALR, construction also needs
+facts about the concrete jump calculations. Those prover requirements live with
+the witness code.
+
+The [register input contracts](../SP1Clean/FormalModel/Contracts/RegisterInputs.lean)
+and [event proofs](../SP1Clean/FormalModel/TraceGen/RegisterInputs.lean) cover ten
+families. An ordinary ALU witness bounds all three prior clocks on a real row.
+A shift only needs the prior clock of operand C for a register read. The proof
+`WitnessAccess.shift` derives the shift requirements from the ordinary ALU
+builder's guarantees, preserving the larger set of admissible shift inputs.
 
 Each ordinary instruction family defines its flat `component` beside its circuit in
 `Formal`. Its `Complete` module supplies the active and padding encoders through
@@ -39,7 +55,10 @@ Each ordinary instruction family defines its flat `component` beside its circuit
 `InstructionCompiler.inputs_valid` proves the row premise of
 [`Clean.Air.Flat.Table.build_valid`](../ToClean/Air/TableBuild.lean).
 
-The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) shows the other direction.
+The [ADD bridge](../SP1Clean/Alignment/Chips/AddChip/Bridge.lean) only uses
+the row contract and semantic definitions to identify the corresponding Sail step.
+The [machine registry](../SP1Clean/Soundness/SupportedMachine.lean) pairs this
+interpretation with the verified circuit.
 Each [`ChipKind`](../SP1Clean/Soundness/ChipRow.lean) supplies a proof that a real row
 satisfying its specification advances Sail under the chip's read and decode premises.
 [Grounding](../SP1Clean/Alignment/Chips/AddChip/Grounding.lean) discharges those premises
@@ -108,7 +127,8 @@ the gadgets. They are independent of Sail. Operation contracts depend only on wo
 arithmetic and native column types. Chip contracts compose the independent reader
 and operation contracts. Import feature specifications directly.
 
-DivRem's public row contract lives in `Semantics/Specs/DivRem`, with the pure RV64 functions in
+The [DivRem chip](../SP1Clean/Semantics/Specs/Chips/DivRem.lean) combines its register
+reader with the arithmetic relation in `Semantics/Specs/DivRem`, the pure RV64 functions in
 `Semantics/ISA/RV64` and its native row in `Circuits/Types/DivRem`. Comparison and product-cluster
 contracts live under `Circuits/Gadgets/DivRem`: they describe implementation evidence, including
 the intermediate raw assertions, and are not dependencies of the public semantic contract.
@@ -118,8 +138,7 @@ are needed at the chip boundary. Disabled interactions retain the supplied resul
 Mul supplies its five opcode selectors as inputs and derives activity from their sum; it needs
 no external selector hints or separate activity cell.
 Its row types and basic evaluation lemmas live in `Circuits/Types/Mul`; the reader/ISA contract
-lives in `Semantics/Specs/Chips/Mul`. The native implementation imports this feature contract
-directly, independently of the shared chip-contract aggregate.
+lives in `Semantics/Specs/Chips/Mul`.
 The multiplication gadget lives under `Circuits/Gadgets/Mul`, with arithmetic certificates, witness
 construction and constraints below its bundled proofs. Its operand/result interpretation and the
 safe byte-decomposition contract live under `Semantics/Specs`. The complete product certificate

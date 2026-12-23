@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.StoreByte
 public import SP1Clean.Native.Operations.AddressOperation
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.ITypeReaderImmutable
@@ -11,7 +11,6 @@ public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 public import Clean.Gadgets.Equality
-import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `StoreByte` chip row as a `GeneralFormalCircuit`
 
@@ -34,70 +33,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
-/-- Native StoreByte-chip row in Rust field order. Reader, address and memory columns
-reuse the native carriers in `Circuits.Types`; the instruction export suite compares complete
-constructor rows with released SP1. -/
-structure Columns (F : Type) where
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  address_operation : Circuits.Types.AddressOperation F
-  memory_access : Circuits.Types.MemoryAccessCols F
-  offset_bit : Vector F 3
-  mem_limb : F
-  mem_limb_low_byte : F
-  register_low_byte : F
-  increment : F
-  store_value : Word F
-  is_real : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
-
-structure Inputs (F : Type) where
-  is_real : F
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  memory_access : Circuits.Types.MemoryAccessCols F
-  offset_bit : fields 3 F
-  mem_limb : F
-  mem_limb_low_byte : F
-  register_low_byte : F
-  increment : F
-  store_value : (Word F)
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
-@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
-
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real
-         state := Eval.eval env input.state
-         adapter := Eval.eval env input.adapter
-         memory_access := Eval.eval env input.memory_access
-         offset_bit := Eval.eval env input.offset_bit
-         mem_limb := Eval.eval env input.mem_limb
-         mem_limb_low_byte := Eval.eval env input.mem_limb_low_byte
-         register_low_byte := Eval.eval env input.register_low_byte
-         increment := Eval.eval env input.increment
-         store_value := Eval.eval env input.store_value } : Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-
-/-- High byte of the register low limb: `(op_a_memory.prev_value[0] - register_low_byte)·256⁻¹`. -/
-@[expose, reducible] def regHigh (input : Inputs (ZMod p)) : ZMod p :=
-  (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte) * (256 : ZMod p)⁻¹
-
-/-- High byte of the memory limb: `(mem_limb - mem_limb_low_byte)·256⁻¹`. -/
-@[expose, reducible] def memHigh (input : Inputs (ZMod p)) : ZMod p :=
-  (input.mem_limb - input.mem_limb_low_byte) * (256 : ZMod p)⁻¹
-
-/-- The signed byte delta applied to the selected limb. -/
-@[expose, reducible] def incr (input : Inputs (ZMod p)) : ZMod p :=
-  (input.register_low_byte - input.mem_limb_low_byte) * (1 - input.offset_bit[0])
-    + 256 * (input.register_low_byte - memHigh input) * input.offset_bit[0]
-
+/-- Check the selected byte replacement and publish the new RAM word at clock offset one. -/
 @[expose] def main (input : Var Inputs (ZMod p)) : Circuit (ZMod p) (Var Columns (ZMod p)) := do
   let is_real := input.is_real
   let regHigh := (input.adapter.op_a_memory.prev_value[0] - input.register_low_byte)
@@ -168,71 +104,5 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         input.mem_limb_low_byte, input.register_low_byte, input.increment,
         input.store_value, input.is_real⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of a completed StoreByte row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ state := Eval.eval env cols.state
-         adapter := Eval.eval env cols.adapter
-         address_operation := Eval.eval env cols.address_operation
-         memory_access := Eval.eval env cols.memory_access
-         offset_bit := Eval.eval env cols.offset_bit
-         mem_limb := Eval.eval env cols.mem_limb
-         mem_limb_low_byte := Eval.eval env cols.mem_limb_low_byte
-         register_low_byte := Eval.eval env cols.register_low_byte
-         increment := Eval.eval env cols.increment
-         store_value := Eval.eval env cols.store_value
-         is_real := Eval.eval env cols.is_real } :
-        Columns F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-/-- Semantic contract. The spine sub-`Spec`s, the (real-row-gated) byte bounds, the mem-limb selection,
-the increment identity, the read-modify-write equations, and the `is_real` binary. -/
-@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  AddressOperation.RowSpec
-    ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
-      input.offset_bit[2], input.is_real⟩
-    cols.address_operation ∧
-  Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
-          input.offset_bit[2], input.is_real⟩
-        cols.address_operation)[0],
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
-          input.offset_bit[2], input.is_real⟩
-        cols.address_operation)[1],
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, input.offset_bit[0], input.offset_bit[1],
-          input.offset_bit[2], input.is_real⟩
-        cols.address_operation)[2],
-      input.store_value, input.is_real⟩ ∧
-  Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
-      input.state.pc, 36⟩ ∧
-  (input.is_real = 1 → input.register_low_byte.val < 256 ∧ (regHigh input).val < 256
-      ∧ input.mem_limb_low_byte.val < 256 ∧ (memHigh input).val < 256) ∧
-  ((input.mem_limb - input.memory_access.prev_value[0])
-      * (input.offset_bit[1] - 1) * (input.offset_bit[2] - 1) = 0 ∧
-    (input.mem_limb - input.memory_access.prev_value[1])
-      * input.offset_bit[1] * (input.offset_bit[2] - 1) = 0 ∧
-    (input.mem_limb - input.memory_access.prev_value[2])
-      * (input.offset_bit[1] - 1) * input.offset_bit[2] = 0 ∧
-    (input.mem_limb - input.memory_access.prev_value[3])
-      * input.offset_bit[1] * input.offset_bit[2] = 0) ∧
-  input.increment = (input.register_low_byte - input.mem_limb_low_byte) * (1 - input.offset_bit[0])
-      + 256 * (input.register_low_byte
-          - (input.mem_limb - input.mem_limb_low_byte) * (256 : ZMod p)⁻¹) * input.offset_bit[0] ∧
-  (input.store_value[0] = input.memory_access.prev_value[0]
-      + input.increment * (1 - input.offset_bit[1]) * (1 - input.offset_bit[2]) ∧
-    input.store_value[1] = input.memory_access.prev_value[1]
-      + input.increment * input.offset_bit[1] * (1 - input.offset_bit[2]) ∧
-    input.store_value[2] = input.memory_access.prev_value[2]
-      + input.increment * (1 - input.offset_bit[1]) * input.offset_bit[2] ∧
-    input.store_value[3] = input.memory_access.prev_value[3]
-      + input.increment * input.offset_bit[1] * input.offset_bit[2]) ∧
-  (input.is_real = 0 ∨ input.is_real = 1)
 
 end SP1Clean.StoreByteChip

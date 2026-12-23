@@ -3,7 +3,7 @@ module
 public import SP1Clean.Semantics.Sail.SailMemory
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.StoreByteChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.StoreByte
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Retire
 import SP1Clean.Semantics.ISA.MemoryDecode
@@ -167,13 +167,6 @@ subcircuit output recovered from the committed columns, `value = inp.adapter.op_
     priorValue := inp.memory_access.prev_value
     newValue := inp.store_value }
 
-/-- The reconciled store byte-address as a `ℕ` (the three committed `AddressOperation` limbs). Used in
-`AdvanceReady`'s ROM-disjointness clause. -/
-@[expose] def storeAddrNat (cols : StoreByteChip.Columns (ZMod p)) : ℕ :=
-  cols.address_operation.addr_operation.value[0].val
-    + cols.address_operation.addr_operation.value[1].val * 2 ^ 16
-    + cols.address_operation.addr_operation.value[2].val * 2 ^ 32
-
 /-- **StoreByte's `advanceReady` bundle**: the `op_a` source-read binding (rs2's value —
 `ValueOperandsBound` supplies only op_b/op_c, so op_a = rs2 is a read-back), the two operand-word
 bounds supplied by the grounded Memory bus, and the low-pc-limb bound. Wrapped address range facts
@@ -231,24 +224,11 @@ theorem advance (inp : Inputs (ZMod p)) (cols : StoreByteChip.Columns (ZMod p))
       AddressOperation.effectiveAddress addressInput = obv + sign_extend (m := 64) imm := by
     simp [AddressOperation.effectiveAddress, addressInput, obv, h_imm]
   rw [heffective] at haddressFacts
-  have hsum : cols.address_operation.addr_operation.value[0].val
-      + 65536 * cols.address_operation.addr_operation.value[1].val
-      + 65536 ^ 2 * cols.address_operation.addr_operation.value[2].val
-      = (Word.toNat inp.op_b_val + Word.toNat inp.op_c_imm) % 2 ^ 48 := h_addr_spec.1
-  have haddr : storeAddrNat cols = (obv + sign_extend (m := 64) imm).toNat := by
-    unfold storeAddrNat
-    rw [show cols.address_operation.addr_operation.value[0].val
-          + cols.address_operation.addr_operation.value[1].val * 2 ^ 16
-          + cols.address_operation.addr_operation.value[2].val * 2 ^ 32
-        = cols.address_operation.addr_operation.value[0].val
-          + 65536 * cols.address_operation.addr_operation.value[1].val
-          + 65536 ^ 2 * cols.address_operation.addr_operation.value[2].val from by ring,
-       hsum, AddressOperation.addressMod48_eq_effectiveAddress_toNat hb64 hc64 hvalid,
-       heffective]
   set mw : Trace.MemWrite (ZMod p) :=
     ⟨cols.address_operation.addr_operation.value, inp.adapter.op_a_memory.prev_value, 1⟩
   have hmw : r.commit.memWrite = some mw := rfl
-  have hmwaddr : mw.addrNat = (obv + sign_extend (m := 64) imm).toNat := haddr
+  have hmwaddr : mw.addrNat = (obv + sign_extend (m := 64) imm).toNat :=
+    (h_addr_spec.address_toNat hb64 hc64).trans (congrArg BitVec.toNat heffective)
   have haligned : is_aligned_vaddr (virtaddr.Virtaddr (obv + sign_extend (m := 64) imm)) 1 = true := by
     rw [is_aligned_vaddr_iff_mod]; omega
   have hinr : range_subset (zero_extend (BitVec.addInt (obv + sign_extend (m := 64) imm) 0))

@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.SubwChip.Bridge
+public import SP1Clean.Proofs.Chips.SubwChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Subw — circuit-grounding contracts

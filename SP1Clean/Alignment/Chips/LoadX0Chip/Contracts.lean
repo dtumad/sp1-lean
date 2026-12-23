@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.LoadX0Chip.Bridge
+public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # LoadX0 — physical routing contract

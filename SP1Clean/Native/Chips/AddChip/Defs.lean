@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.Add
 public import SP1Clean.Proofs.Operations.AddOperation.Formal
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.RTypeReader
@@ -10,7 +10,6 @@ public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
 public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The Add chip row as a `GeneralFormalCircuit`
@@ -85,25 +84,6 @@ unfolding the full composed `main`. -/
       (⟨input.is_real, input.state, input.adapter,
          ⟨Vector.mapRange 4 fun i => var { index := offset + i }⟩⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of Add's independent native input row.  This is a performance
-boundary: consumers rewrite this lemma instead of asking unification to unfold the derived
-`ProvableStruct` evaluator through the nested reader blocks. -/
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of Add's independent native output row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         add_operation := Eval.eval env cols.add_operation } : Columns F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :

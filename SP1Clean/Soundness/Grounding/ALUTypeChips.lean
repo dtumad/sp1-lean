@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Alignment.Chips.AluX0Chip.Contracts
 public import SP1Clean.Soundness.Grounding.ALUShape
 import SP1Clean.Alignment.Chips.AddwChip.Contracts
 public import SP1Clean.Alignment.Chips.BitwiseChip.Contracts

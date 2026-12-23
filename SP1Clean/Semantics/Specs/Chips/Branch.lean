@@ -102,4 +102,21 @@ def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZM
         (Word.toBitVec64 (rs1Word cols)).ult (Word.toBitVec64 (rs2Word cols)) = false))) ∧
   (input.is_real = 1 → (cols.next_pc[0]).val % 4 = 0)
 
+/-- Operands `isU64`; `is_real` and the flag/branch bits are proven from AIR gates. -/
+def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
+  Word.isU64 input.adapter.op_c_imm ∧
+  Word.isU64
+    (#v[input.adapter.op_a_memory.prev_value[0],
+      input.adapter.op_a_memory.prev_value[1],
+      input.adapter.op_a_memory.prev_value[2],
+      input.adapter.op_a_memory.prev_value[3]] : Word (ZMod p)) ∧
+  Word.isU64
+    (#v[input.adapter.op_b_memory.prev_value[0],
+      input.adapter.op_b_memory.prev_value[1],
+      input.adapter.op_b_memory.prev_value[2],
+      input.adapter.op_b_memory.prev_value[3]] : Word (ZMod p)) ∧
+  Word.isU64
+    (#v[input.state.pc[0], input.state.pc[1], input.state.pc[2], 0] :
+      Word (ZMod p))
+
 end SP1Clean.BranchChip

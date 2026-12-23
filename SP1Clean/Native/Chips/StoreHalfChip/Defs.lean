@@ -1,6 +1,6 @@
 module
 
-import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.StoreHalf
 public import SP1Clean.Native.Operations.AddressOperation
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.ITypeReaderImmutable
@@ -10,7 +10,6 @@ public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
 public import Clean.Gadgets.Equality
-import Clean.Utils.Tactics.ProvableStructDeriving
 
 /-! # The `StoreHalf` chip row as a `GeneralFormalCircuit`
 
@@ -35,49 +34,6 @@ open Circuit
 open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
-
-/-- Native StoreHalf-chip row in Rust field order. Reader, address and memory columns
-reuse the native carriers in `Circuits.Types`; the instruction export suite compares complete
-constructor rows with released SP1. -/
-structure Columns (F : Type) where
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  address_operation : Circuits.Types.AddressOperation F
-  memory_access : Circuits.Types.MemoryAccessCols F
-  offset_bit : Vector F 2
-  store_value : Word F
-  is_real : F
-deriving ProvableStruct
-provable_struct_eval_lemmas Columns
-
-/-- The operand reads + threaded reader column blocks. `op_b_val` is the rs1 base-address value, `op_c_imm`
-the immediate; `state`/`adapter`/`memory_access` are the committed column blocks; `offset_bit` are bits 1–2
-of the address; `store_value` the read-modify-write word actually written. The stored limb is rs2's low
-limb (`adapter.op_a_memory.prev_value[0]`). -/
-structure Inputs (F : Type) where
-  is_real : F
-  state : Circuits.Types.CPUState F
-  adapter : Circuits.Types.ITypeReader F
-  memory_access : Circuits.Types.MemoryAccessCols F
-  offset_bit : fields 2 F
-  store_value : (Word F)
-deriving ProvableStruct
-provable_struct_eval_lemmas Inputs
-
-@[expose, reducible] def Inputs.op_b_val {F} (i : Inputs F) : Word F := i.adapter.op_b_memory.prev_value
-@[expose, reducible] def Inputs.op_c_imm {F} (i : Inputs F) : Word F := i.adapter.op_c_imm
-
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real
-         state := Eval.eval env input.state
-         adapter := Eval.eval env input.adapter
-         memory_access := Eval.eval env input.memory_access
-         offset_bit := Eval.eval env input.offset_bit
-         store_value := Eval.eval env input.store_value } : Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
 
 /-- Compose the column blocks as Clean sub-circuits and assemble the extracted `Columns`.
 `CPUState` advances pc by 4 / clk by 8; `AddressOperation` computes `rs1 + imm` (offset bits 1–2 =
@@ -136,58 +92,5 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
         ⟨⟨varFromOffset (fields 3) offset⟩, var ⟨offset + 3⟩⟩,
         input.memory_access, input.offset_bit, input.store_value, input.is_real⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of a completed StoreHalf row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ state := Eval.eval env cols.state
-         adapter := Eval.eval env cols.adapter
-         address_operation := Eval.eval env cols.address_operation
-         memory_access := Eval.eval env cols.memory_access
-         offset_bit := Eval.eval env cols.offset_bit
-         store_value := Eval.eval env cols.store_value
-         is_real := Eval.eval env cols.is_real } :
-        Columns F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-/-- Semantic contract, composed from the sub-circuits' `Spec`s plus the four read-modify-write
-`store_value` equations and the `is_real`-binary fact. -/
-@[expose] def Spec (input : Inputs (ZMod p)) (cols : Columns (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  AddressOperation.RowSpec
-    ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0], input.offset_bit[1],
-      input.is_real⟩
-    cols.address_operation ∧
-  Readers.MemoryAccess.Spec
-    ⟨input.memory_access, input.state.clk_high, input.state.clkLow,
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0], input.offset_bit[1],
-          input.is_real⟩
-        cols.address_operation)[0],
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0], input.offset_bit[1],
-          input.is_real⟩
-        cols.address_operation)[1],
-      (AddressOperation.alignedValue
-        ⟨input.op_b_val, input.op_c_imm, 0, input.offset_bit[0], input.offset_bit[1],
-          input.is_real⟩
-        cols.address_operation)[2],
-      input.store_value, input.is_real⟩ ∧
-  Readers.ITypeReaderImmutable.Spec
-    ⟨input.adapter, input.is_real, input.is_real, input.state.clk_high, input.state.clkLow,
-      input.state.pc, 37⟩ ∧
-  (input.store_value[0] = input.memory_access.prev_value[0]
-      + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[0])
-        * (1 - input.offset_bit[0]) * (1 - input.offset_bit[1]) ∧
-    input.store_value[1] = input.memory_access.prev_value[1]
-      + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[1])
-        * input.offset_bit[0] * (1 - input.offset_bit[1]) ∧
-    input.store_value[2] = input.memory_access.prev_value[2]
-      + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[2])
-        * (1 - input.offset_bit[0]) * input.offset_bit[1] ∧
-    input.store_value[3] = input.memory_access.prev_value[3]
-      + (input.adapter.op_a_memory.prev_value[0] - input.memory_access.prev_value[3])
-        * input.offset_bit[0] * input.offset_bit[1]) ∧
-  (input.is_real = 0 ∨ input.is_real = 1)
 
 end SP1Clean.StoreHalfChip

@@ -16,7 +16,7 @@ public import Clean.Circuit.Channel
 `MUL`/`MULH`/`MULHU`/`MULHSU`/`MULW`: witnesses the `MulOperation` column struct via
 `MulOperation.populate` and composes `MulOperation.circuit` (a `FormalAssertion`) as a Clean `assertion`,
 gated by the flag-sum `is_real = is_mul + … + is_mulw` (`alu/mul/mod.rs:234`). The semantic, flag-gated
-`Spec` (RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw` identities on `cols.a`) is in `FormalModel/Contracts/Chips.lean`.
+`Spec` (RV64 `mul`/`mulh`/`mulhu`/`mulhsu`/`mulw` identities on `cols.a`) is in `Semantics/Specs/Chips/Mul.lean`.
 
 The chip checks the five opcode selectors, their sum and the destination's x0 flag.
 The composed multiplication operation checks byte ranges and bounds the column sums. -/

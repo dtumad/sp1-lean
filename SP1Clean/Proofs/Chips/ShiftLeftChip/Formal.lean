@@ -31,50 +31,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
 
--- `Assumptions` (the operand `isU64`/register-readback contract) lives in `Defs` so the per-op
--- `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`.
-
-/-- Honest-row obligations: word ranges, binary opcode selectors and activity, immediate
-consistency, CPU clock bounds and register-access timestamps. Hints are unused. -/
-@[expose] def ProverAssumptions (input : Inputs (ZMod p)) (_data : ProverData (ZMod p))
-    (_hint : ProverHint (ZMod p)) : Prop :=
-  Word.isU64 input.op_b_val ∧
-  Word.isU64 input.adapter.op_c_memory.prev_value ∧
-  -- The ALU reader requires a canonical prior destination value on active rows.
-  (input.is_real = 1 → Word.isU64 input.adapter.op_a_memory.prev_value) ∧
-  (input.is_real = 0 ∨ input.is_real = 1) ∧
-  (input.isSll = 0 ∨ input.isSll = 1) ∧ (input.isSllw = 0 ∨ input.isSllw = 1) ∧
-  input.adapter.op_a_0 = 0 ∧
-  (input.is_real - 1) * input.adapter.imm_c = 0 ∧
-  (input.is_real - input.adapter.imm_c = 0 ∨ input.is_real - input.adapter.imm_c = 1) ∧
-  (input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[0] - input.adapter.op_c[0]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[1] - input.adapter.op_c[1]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[2] - input.adapter.op_c[2]) = 0 ∧
-    input.adapter.imm_c * (input.adapter.op_c_memory.prev_value[3] - input.adapter.op_c[3]) = 0) ∧
-  Readers.CPUState.Spec
-    { cols := input.state,
-      next_pc := #v[input.state.pc[0] + 4, input.state.pc[1], input.state.pc[2]],
-      clk_inc := 8, is_real := input.is_real } ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_a_memory, input.is_real,
-      input.state.clkLow + 4⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_b_memory, input.is_real,
-      input.state.clkLow + 3⟩ ∧
-  Readers.RegisterAccessCols.Spec
-    ⟨input.adapter.op_c_memory, input.is_real - input.adapter.imm_c,
-      input.state.clkLow + 2⟩ ∧
-  (input.is_real = 1 → input.adapter.op_a.val < 32 ∧
-    input.state.pc[0].val < 2 ^ 16 ∧ input.state.pc[1].val < 2 ^ 16 ∧ input.state.pc[2].val < 2 ^ 16) ∧
-  -- G1: completeness of the reader's Memory pulls must exhibit the channel guarantee for each
-  -- pulled prior record. These are honest-trace facts, not soundness assumptions. The op_c bound is
-  -- needed only for a register shift (the `is_real - imm_c` pull is absent for an immediate).
-  (input.is_real = 1 →
-    input.adapter.op_a_memory.access_timestamp.prev_low.val < 2 ^ 24 ∧
-    input.adapter.op_b_memory.access_timestamp.prev_low.val < 2 ^ 24) ∧
-  (input.is_real - input.adapter.imm_c = 1 →
-    input.adapter.op_c_memory.access_timestamp.prev_low.val < 2 ^ 24)
-
 /-- **Soundness.** The flag-gated RV64 `sll`/`sllw` identities on the result column `cols.a`. **Pieced
 together** from the two per-conjunct `Soundness/{Sll,Sllw}.lean` files — each its own
 `GeneralFormalCircuit.Soundness` over a single-conjunct `Spec`, split out so the heavy per-variant proofs

@@ -3,7 +3,7 @@ module
 public import SP1Clean.Semantics.Sail.SailMemory
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.LoadX0Chip.Formal
+public import SP1Clean.Semantics.Specs.Chips.LoadX0
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 

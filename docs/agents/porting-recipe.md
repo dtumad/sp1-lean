@@ -7,9 +7,12 @@ establish unchanged loader, host or executor behavior.
 
 ## 1. Define the semantic contract
 
-Put pure arithmetic and architectural meaning below the circuit implementation, under
-Semantics/Specs or the relevant Model contract. Reuse native column types in Circuits/Types.
-Keep field bounds, clock/address representability and inactive-row freedom explicit.
+Define an instruction's rows, `Spec` and verifier `Assumptions` together in
+`Semantics/Specs/Chips`. Put row types that lower layers also need in
+`Circuits/Types`. Include `ProverAssumptions`
+there when they depend only on the row. Keep requirements on computed witnesses
+with their construction, as for Branch. State field bounds, clock and address
+representability, and inactive-row freedom explicitly.
 
 Separate the public semantic Spec from structural assertion evidence. A witness recipe is not
 a specification. Do not add compatibility wrappers when the migration can update every
@@ -41,9 +44,10 @@ replace kernel checking with native computation.
 
 ## 4. Connect execution and physical assembly
 
-Provide the Sail bridge, native row contracts, event-to-input construction and completeness
-realization where the instruction's scope requires them. Register identity/order and constructors
-through the canonical instruction registry; migrate all exhaustive consumers.
+Prove `Alignment/Chips/<name>Chip/Bridge` from the row specification alone.
+Use `Contracts` for facts about the physical circuit and `Grounding` to discharge
+the bridge premises. Provide an event encoder, a padding row and their completeness
+proofs. Register the instruction in the canonical order and update exhaustive consumers.
 
 Machine grounding must account for actual Program, State and Memory traffic. Reuse the canonical
 typed ledger, physical table inventory and chronological compiler. Repeated keys, zero

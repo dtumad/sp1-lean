@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Alignment.Chips.MulChip.Bridge
+public import SP1Clean.Proofs.Chips.MulChip.Formal
 import SP1Clean.Proofs.Chips.MulChip.Structural
 import SP1Clean.Soundness.TypedMemory
 import SP1Clean.Soundness.TypedSelectors

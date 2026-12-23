@@ -11,7 +11,9 @@ public import Clean.Air.Circuit
 public import Clean.Gadgets.Boolean
 import ToClean.Circuit.ComputableWitnesses
 
-/-! # `SP1Clean.JalChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+/-! # Jal soundness, completeness and bundled circuit
+
+The witness checks cover the target and return address calculated by the chip. -/
 
 public section
 
@@ -24,15 +26,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- The two addition operands are 64-bit. The pinned Rust padding gate and
-`is_real` boolean gate are both represented in `main`, so neither is assumed
-at the verifier boundary. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_b_imm ∧
-  Word.isU64
-    (#v[input.state.pc[0], input.state.pc[1],
-      input.state.pc[2], 0] : Word (ZMod p))
 
 /-- The jump-target word the chip witnesses for `add_operation.value` (`pc + op_b_imm`, base-2^16). -/
 @[expose] def jumpTargetWord (input : Inputs (ZMod p)) : Word (ZMod p) :=

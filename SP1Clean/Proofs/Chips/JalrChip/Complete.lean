@@ -14,6 +14,33 @@ after clearing that bit, as required by JALR.
 
 public section
 
+namespace SP1Clean.TraceGen
+
+variable {p : ℕ}
+
+/-- The `Jalr` chip's committed input row for one event — a **real** row (`is_real = 1`). The
+`ITypeReader` block is the very one `Addi` and the memory chips build; `Jalr`'s jump base is the
+`op_b` register read carried inside it. -/
+@[expose] def ITypeEvent.toJalrInputs (e : ITypeEvent) : JalrChip.Inputs (ZMod p) where
+  is_real := 1
+  state := cpuStateCols e.clk e.pc
+  adapter := iTypeReaderCols e
+
+lemma ITypeEvent.toJalrInputs_state (e : ITypeEvent) :
+    (e.toJalrInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
+
+lemma ITypeEvent.toJalrInputs_adapter (e : ITypeEvent) :
+    (e.toJalrInputs (p := p)).adapter = iTypeReaderCols e := rfl
+
+/-- The `Jalr` chip's padding row: every column zero, `is_real = 0` (same two ungated
+`value[3] = 0` conjuncts as `Jal`). -/
+@[expose] def jalrPaddingInputs : JalrChip.Inputs (ZMod p) where
+  is_real := 0
+  state := zeroCPUStateCols
+  adapter := zeroITypeReaderCols
+
+end SP1Clean.TraceGen
+
 namespace SP1Clean.JalrChip
 
 open SP1Clean.TraceGen

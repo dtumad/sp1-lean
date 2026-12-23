@@ -12,8 +12,8 @@ import SP1Clean.Alignment.Chips.LoadWordChip.Contracts
 import SP1Clean.Alignment.Chips.LoadX0Chip.Contracts
 import SP1Clean.Alignment.Chips.MulChip.Contracts
 import SP1Clean.Alignment.Chips.DivRemChip.Contracts
-import SP1Clean.Alignment.Chips.UTypeChip.Bridge
-import SP1Clean.Alignment.Chips.AluX0Chip.Bridge
+import SP1Clean.Alignment.Chips.UTypeChip.Contracts
+import SP1Clean.Alignment.Chips.AluX0Chip.Contracts
 
 /-! # The fetch discriminant: no supported instruction row pins the `ECALL` opcode
 

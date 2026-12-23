@@ -2,7 +2,7 @@ module
 
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
 public import SP1Clean.FormalModel.TraceGen.InstructionCompiler
-public import SP1Clean.FormalModel.TraceGen.Readers
+public import SP1Clean.FormalModel.TraceGen.RegisterInputs
 public import SP1Clean.Proofs.Chips.MulChip.Formal
 
 /-! # Mul instruction inputs
@@ -86,19 +86,8 @@ theorem proverAssumptions_of_event {e : RTypeEvent} (h : e.WellFormed) (hop : e.
   obtain ⟨hf0, hf1, hf2, hf3, hf4, hsum⟩ := mulFlags_spec (p := p) hop
   have hreal : (e.toMulInputs (p := p)).is_real = 1 := hsum
   simp only [ProverAssumptions, hreal]
-  refine ⟨?_, ?_, ?_, Or.inr trivial, hf0, hf1, hf2, hf3, hf4, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · exact Word.isU64_ofNat _
-  · exact Word.isU64_ofNat _
-  · exact fun _ => Word.isU64_ofNat _
-  · exact rTypeReaderCols_op_a_0_eq_zero h.opA_ne_zero
-  · exact cpuState_spec e.clk e.pc h.clk_mod _ _ _
-  · exact registerAccessCols_spec_opA h.clk_mod h.prevTsA_lt
-  · exact registerAccessCols_spec_opB h.clk_mod h.prevTsB_lt
-  · exact registerAccessCols_spec_opC h.clk_mod h.prevTsC_lt
-  · exact fun _ => ⟨rTypeReaderCols_op_a_val_lt h.opA_lt, (cpuStateCols_pc_val_lt e.clk e.pc).1,
-      (cpuStateCols_pc_val_lt e.clk e.pc).2.1, (cpuStateCols_pc_val_lt e.clk e.pc).2.2⟩
-  · exact fun _ => ⟨registerAccessCols_prevLow_val_lt _ _ _,
-      registerAccessCols_prevLow_val_lt _ _ _, registerAccessCols_prevLow_val_lt _ _ _⟩
+  exact ⟨Word.isU64_ofNat _, Word.isU64_ofNat _, fun _ => Word.isU64_ofNat _, Or.inr trivial, hf0,
+    hf1, hf2, hf3, hf4, h.witnessAccess⟩
 
 /-- The zero input satisfies the contract, including its ungated operand bounds. -/
 theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHint (ZMod p)) :
@@ -108,9 +97,7 @@ theorem proverAssumptions_padding (data : ProverData (ZMod p)) (hint : ProverHin
   have hreal : (mulPaddingInputs (p := p)).is_real = 0 := by simp [mulPaddingInputs]
   simp only [ProverAssumptions, hreal]
   exact ⟨hzero, hzero, fun hr => absurd hr hne, Or.inl trivial, Or.inl rfl, Or.inl rfl, Or.inl rfl,
-    Or.inl rfl, Or.inl rfl, rfl, fun hr => absurd hr hne, fun hr => absurd hr hne,
-    fun hr => absurd hr hne, fun hr => absurd hr hne, fun hr => absurd hr hne,
-    fun hr => absurd hr hne⟩
+    Or.inl rfl, Or.inl rfl, Readers.RTypeReader.WitnessAccess.padding rfl⟩
 
 /-- The registered event encoder and padding row satisfy the chip's prover contract. -/
 @[expose, reducible] def compiler :

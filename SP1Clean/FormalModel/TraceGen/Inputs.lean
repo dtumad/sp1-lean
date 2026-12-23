@@ -2,14 +2,18 @@ module
 
 public import SP1Clean.Math.WordEncoding
 public import SP1Clean.FormalModel.TraceGen.Events
-public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Circuits.Types.CPUState
+public import SP1Clean.Circuits.Types.RTypeReader
+public import SP1Clean.Circuits.Types.ITypeReader
+public import SP1Clean.Circuits.Types.ALUTypeReader
+public import SP1Clean.Circuits.Types.JTypeReader
 public import SP1Clean.Circuits.Types.MemoryAccess
 
-/-! # Trace generation — events to typed chip inputs
+/-! # Shared column builders for instruction events
 
-The **builder**: the total function taking one `RTypeEvent` to the typed input row a chip circuit
-consumes. It is a transcription of SP1's adapter `populate` functions (read-only references,
-paths relative to the sibling `sp1` checkout):
+Each instruction compiler assembles its active and padding rows in the chip's
+`Complete` module. These builders supply the state, register and RAM blocks.
+They follow the adapter `populate` functions in the pinned SP1 source.
 
 - `cpuStateCols` ← `CPUState::populate` (`crates/core/machine/src/adapter/state.rs`): the clock
   split as `clk >>> 24` / `(clk >>> 16) % 256` / `clk % 2^16`, the pc as three u16 limbs;
@@ -27,21 +31,10 @@ paths relative to the sibling `sp1` checkout):
   *plus* an access block selected by `imm_c` (`ALUTypeReader`), and with `op_b` dropped entirely
   in the J-type case.
 
-Everything here is a plain total function: no `Classical.choice`, no hint, no environment. The
-*typed* output is the point — `SP1CleanTest/TraceGenTests/EventPopulate.lean` mirrors the same
-populate functions as flat `List F` cell lists for the test library's compiled-evaluation
-conformance battery, which cannot carry a proof obligation; these typed blocks are what the
-reader-contract lemmas of `Readers.lean` are stated over.
-
-The per-chip assembly at the bottom is deliberately trivial (three or four fields): the two
-adapter blocks, which is where all the content lives, are shared by the whole family, so rolling a
-new chip into this layer costs one `def` here and one `ProverAssumptions` lemma in its
-`Complete.lean`.
-
-**Field bound.** This layer carries `Fact (2 ^ 24 < p)` (which supplies the project-standard
-`Fact (2 ^ 17 < p)` through `SP1Clean.instFact_2_17_of_2_24`): the 24-bit clock arithmetic the
-timestamp columns perform has to be non-wrapping in the field, which a `2 ^ 17` bound does not
-give. SP1's own prime is 31-bit, and the grounding engine already carries `Fact (2 ^ 25 < p)`. -/
+These total functions require no field bound. The proofs in `TraceGen.Readers` use
+the bound `2 ^ 24 < p` to interpret clock limbs. The comparison tests construct flat
+cell lists independently in `SP1CleanTest/TraceGenTests/EventPopulate.lean`.
+-/
 
 public section
 
@@ -312,103 +305,11 @@ lemma jTypeReaderCols_op_a_memory (e : JTypeEvent) :
 lemma jTypeReaderCols_op_b_imm (e : JTypeEvent) :
     (jTypeReaderCols (p := p) e).op_b_imm = Word.ofNat e.immB := rfl
 
-/-! ## Per-chip assembly
-
-One `def` per chip. The chip's `Inputs` is the `is_real` selector plus the shared `state` and
-adapter blocks (and, for `UType`, the variant flag), so there is nothing chip-specific to build. -/
-
-/-- The `Add` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-@[expose] def RTypeEvent.toAddInputs (e : RTypeEvent) : AddChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := rTypeReaderCols e
-
-lemma RTypeEvent.toAddInputs_is_real (e : RTypeEvent) :
-    (e.toAddInputs (p := p)).is_real = 1 := rfl
-
-lemma RTypeEvent.toAddInputs_state (e : RTypeEvent) :
-    (e.toAddInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
-
-lemma RTypeEvent.toAddInputs_adapter (e : RTypeEvent) :
-    (e.toAddInputs (p := p)).adapter = rTypeReaderCols e := rfl
-
-/-- The `Sub` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-@[expose] def RTypeEvent.toSubInputs (e : RTypeEvent) : SubChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := rTypeReaderCols e
-
-/-- The `Subw` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-@[expose] def RTypeEvent.toSubwInputs (e : RTypeEvent) : SubwChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := rTypeReaderCols e
-
-/-- The `Addi` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-@[expose] def ITypeEvent.toAddiInputs (e : ITypeEvent) : AddiChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := iTypeReaderCols e
-
-/-- The `Addw` chip's committed input row for one event — a **real** row (`is_real = 1`). -/
-@[expose] def ALUTypeEvent.toAddwInputs (e : ALUTypeEvent) : AddwChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := aluTypeReaderCols e
-
-lemma ALUTypeEvent.toAddwInputs_adapter (e : ALUTypeEvent) :
-    (e.toAddwInputs (p := p)).adapter = aluTypeReaderCols e := rfl
-
-/-- The `UType` chip's committed input row for one event — a **real** row (`is_real = 1`). The
-extra committed column beyond the two shared blocks is the variant selector, read off the event's
-own opcode discriminant (`Opcode::AUIPC = 48`, `Opcode::LUI = 49`; the chip's `Spec` recombines it
-as `is_auipc * 48 + (1 - is_auipc) * 49`). -/
-@[expose] def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := jTypeReaderCols e
-  is_auipc := if e.opcode = 48 then 1 else 0
-
-/-- The `Jal` chip's committed input row for one event — a **real** row (`is_real = 1`). Same three
-fields as `UType`'s, minus the variant selector: the two chips share the whole `JTypeReader` block
-and differ only in what the immediates mean. -/
-@[expose] def JTypeEvent.toJalInputs (e : JTypeEvent) : JalChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := jTypeReaderCols e
-
-lemma JTypeEvent.toJalInputs_state (e : JTypeEvent) :
-    (e.toJalInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
-
-lemma JTypeEvent.toJalInputs_adapter (e : JTypeEvent) :
-    (e.toJalInputs (p := p)).adapter = jTypeReaderCols e := rfl
-
-/-- The `Jalr` chip's committed input row for one event — a **real** row (`is_real = 1`). The
-`ITypeReader` block is the very one `Addi` and the memory chips build; `Jalr`'s jump base is the
-`op_b` register read carried inside it. -/
-@[expose] def ITypeEvent.toJalrInputs (e : ITypeEvent) : JalrChip.Inputs (ZMod p) where
-  is_real := 1
-  state := cpuStateCols e.clk e.pc
-  adapter := iTypeReaderCols e
-
-lemma ITypeEvent.toJalrInputs_state (e : ITypeEvent) :
-    (e.toJalrInputs (p := p)).state = cpuStateCols e.clk e.pc := rfl
-
-lemma ITypeEvent.toJalrInputs_adapter (e : ITypeEvent) :
-    (e.toJalrInputs (p := p)).adapter = iTypeReaderCols e := rfl
-
-lemma JTypeEvent.toUTypeInputs_is_auipc (e : JTypeEvent) :
-    (e.toUTypeInputs (p := p)).is_auipc = if e.opcode = 48 then 1 else 0 := rfl
-
-lemma JTypeEvent.toUTypeInputs_adapter (e : JTypeEvent) :
-    (e.toUTypeInputs (p := p)).adapter = jTypeReaderCols e := rfl
-
 /-! ## Padding
 
-SP1 pads every chip's trace to a power-of-two height with **zero** rows
-(`RowMajorMatrix::pad_to_height`); the AIR gates every semantic constraint on `is_real`, so a zero
-row carries almost no obligation. It is a separate builder rather than an event, because a padding
-row corresponds to no execution step. -/
+Disabled rows use zero state and register blocks. Individual encoders still
+choose the opcode flags and arithmetic inputs required by their chip.
+-/
 
 /-- The all-zero register-access block of a padding row. -/
 @[expose] def zeroAccessCols : Circuits.Types.RegisterAccessCols (ZMod p) where
@@ -459,60 +360,5 @@ row corresponds to no execution step. -/
   clk_16_24 := 0
   clk_0_16 := 0
   pc := #v[0, 0, 0]
-
-/-- The `Add` chip's padding row: every column zero, `is_real = 0`. -/
-@[expose] def addPaddingInputs : AddChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroRTypeReaderCols
-
-/-- The `Sub` chip's padding row: every column zero, `is_real = 0`. -/
-@[expose] def subPaddingInputs : SubChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroRTypeReaderCols
-
-/-- The `Subw` chip's padding row: every column zero, `is_real = 0`. -/
-@[expose] def subwPaddingInputs : SubwChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroRTypeReaderCols
-
-/-- The `Addi` chip's padding row: every column zero, `is_real = 0`. -/
-@[expose] def addiPaddingInputs : AddiChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroITypeReaderCols
-
-/-- The `Addw` chip's padding row: every column zero, `is_real = 0` (and `imm_c = 0`, the
-register-row form the chip's `ProverAssumptions` asks for). -/
-@[expose] def addwPaddingInputs : AddwChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroALUTypeReaderCols
-
-/-- The `Jal` chip's padding row: every column zero, `is_real = 0`. The two `value[3] = 0` conjuncts
-the chip carries **ungated** hold on it, since a zero row's two `AddOperation` results are `0 + 0`
-and `0 + 4`. -/
-@[expose] def jalPaddingInputs : JalChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroJTypeReaderCols
-
-/-- The `Jalr` chip's padding row: every column zero, `is_real = 0` (same two ungated
-`value[3] = 0` conjuncts as `Jal`). -/
-@[expose] def jalrPaddingInputs : JalrChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroITypeReaderCols
-
-/-- The `UType` chip's padding row: every column zero, `is_real = 0` (so `is_auipc = 0`, the LUI
-form — and the decode relation the chip's `ProverAssumptions` carries **ungated** holds on it,
-since `RV64.lui 0 = 0` is the zero word's value). -/
-@[expose] def uTypePaddingInputs : UTypeChip.Inputs (ZMod p) where
-  is_real := 0
-  state := zeroCPUStateCols
-  adapter := zeroJTypeReaderCols
-  is_auipc := 0
 
 end SP1Clean.TraceGen

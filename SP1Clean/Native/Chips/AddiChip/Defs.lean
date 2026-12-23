@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.Addi
 public import SP1Clean.Proofs.Operations.AddOperation.Formal
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.ITypeReader
@@ -15,7 +15,6 @@ public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
 public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The `Addi` chip row as a `GeneralFormalCircuit`
@@ -23,7 +22,7 @@ public import SP1Clean.Native.Operations.AddOperation.Populate
 `ADDI`: the `AddOperation` gadget over an I-type adapter (second summand is the immediate `op_c_imm`,
 not a register read); reader is `Readers.ITypeReader.circuit` with opcode `1`.
 The `is_real`-gated semantic `Spec` (RV64 `add` identity on `cols.add_operation.value`) lives in
-`FormalModel/Contracts/Chips.lean`; soundness and completeness are fully proven. -/
+`Semantics/Specs/Chips/Addi.lean`; soundness and completeness are fully proven. -/
 
 public section
 
@@ -78,23 +77,6 @@ instance elaborated : ElaboratedCircuit (ZMod p) Inputs Columns main := by
       (⟨input.is_real, input.state, input.adapter,
         ⟨Vector.mapRange 4 fun i => var { index := offset + i }⟩⟩ :
         Var Columns (ZMod p)) := rfl
-
-/-- Component-wise evaluation of Addi's independent input row. -/
-theorem eval_inputs {F : Type} [FiniteField F]
-    (env : Environment F) (input : Inputs (Expression F)) :
-    Eval.eval env input =
-      ({ is_real := Eval.eval env input.is_real, state := Eval.eval env input.state,
-         adapter := Eval.eval env input.adapter } : Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of Addi's completed output row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real, state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         add_operation := Eval.eval env cols.add_operation } : Columns F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 theorem eval_inputState {F : Type} [FiniteField F]
     (env : Environment F) (input : Inputs (Expression F)) :

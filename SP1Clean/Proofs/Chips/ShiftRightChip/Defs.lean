@@ -2,7 +2,7 @@ module
 
 import ToClean.Circuit.SubcircuitProjection
 import ToClean.Gadgets.Equality
-import SP1Clean.Semantics.Specs.Chips.ShiftRight
+public import SP1Clean.Semantics.Specs.Chips.ShiftRight
 public import SP1Clean.Circuits.Gadgets.U16MSB
 public import SP1Clean.Proofs.Operations.ShiftRightOperation.Core
 public import SP1Clean.Proofs.Chips.ShiftRightChip.Populate
@@ -39,12 +39,6 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- The register-read operands the chip decomposes are 64-bit values (received facts from the offline
-memory: the writer range-checked them). These are the `rs1`/`rs2` the `Spec` shifts. Lives here (not in
-`Formal`) so the per-op `Soundness/<Op>.lean` split files can import it without a cycle through `Formal`. -/
-@[expose] def Assumptions (input : Inputs (ZMod p)) (_ : ProverData (ZMod p)) : Prop :=
-  Word.isU64 input.adapter.op_b_memory.prev_value ∧ Word.isU64 input.adapter.op_c_memory.prev_value
 
 /-! ### Folded witness prefix
 

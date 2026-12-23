@@ -1,7 +1,7 @@
 module
 
 import ToClean.Gadgets.Equality
-public import SP1Clean.Alignment.Chips.AddiChip.Bridge
+public import SP1Clean.Proofs.Chips.AddiChip.Formal
 import SP1Clean.Soundness.TypedMemory
 
 /-! # Addi — circuit-grounding contracts

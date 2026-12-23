@@ -5,17 +5,14 @@ public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.AddChip.Defs
-public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
 public import Clean.Air.Circuit
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.InteractionRecovery
 
-/-! # `SP1Clean.AddChip` — contract: `Assumptions` / soundness / completeness / `circuit`
+/-! # Add soundness, completeness and bundled circuit
 
-This is the canonical "template" chip for the porting recipe (`docs/agents/porting-recipe.md`). When
-golfing / cleaning proofs here or in any sibling chip, follow `docs/agents/proof-patterns.md` §
-"Golf & cleanup discipline". -/
+This is the worked example for `docs/agents/porting-recipe.md`. -/
 
 public section
 
@@ -29,7 +26,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /-- `Assumptions` / `ProverAssumptions` are on the audit surface in
-`FormalModel/Contracts/ChipAssumptions.lean` (same `SP1Clean.AddChip` namespace). -/
+`Semantics/Specs/Chips/Add.lean` (same `SP1Clean.AddChip` namespace). -/
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   -- The `Spec` is the inlined R-type-with-readers contract; `circuit_proof_start` unfolds it,

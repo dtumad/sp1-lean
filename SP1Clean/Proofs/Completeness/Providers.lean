@@ -26,15 +26,9 @@ evaluate the physical rows at explicit ensemble data, independently of the gener
 The boundary-input builder and a circuit view of the verifier remain for the source-trace
 constructors until those consumers use the public-verifier API.
 
-## Where the builders live
-
-The chips' builders sit on the audit surface (`FormalModel/TraceGen/`) because the chips' `Inputs`
-and `Spec`s do (`FormalModel/Contracts/Chips.lean`). The provider `Inputs` types do **not**: the six
-`ByteChip` opcode providers and the `RangeChip` family declare theirs inside their own
-`Proofs/Chips/` modules, so a `FormalModel/TraceGen/Providers.lean` would have to import `Proofs/`
-and invert the layering. The builders therefore live here, beside the theorems that consume them,
-until the "Spec homing" backlog item moves the provider contracts onto the Contracts surface (the
-same deliberate exception `docs/architecture.md` records for the memory/x0 chips).
+Each instruction encoder lives in its chip’s `Complete` module. Byte and Range
+declare their input structures alongside their circuits in `Proofs/Chips/ByteChip`,
+so the corresponding builders and their proofs live together at this layer.
 
 ## The semantic input, per family
 

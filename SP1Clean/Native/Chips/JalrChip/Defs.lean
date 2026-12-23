@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.FormalModel.Contracts.Chips
+public import SP1Clean.Semantics.Specs.Chips.Jalr
 public import SP1Clean.Proofs.Operations.AddOperation.Formal
 public import SP1Clean.Native.Readers.CPUState
 public import SP1Clean.Native.Readers.ITypeReader
@@ -14,7 +14,6 @@ public import ToClean.Circuit.WitnessCombinator
 public import Clean.Circuit.Basic
 public import Clean.Circuit.Subcircuit
 public import Clean.Circuit.Channel
-import Clean.Utils.Tactics.ProvableStructDeriving
 public import SP1Clean.Native.Operations.AddOperation.Populate
 
 /-! # The JALR chip row as a `GeneralFormalCircuit`
@@ -125,19 +124,6 @@ private theorem eval_inputs {F : Type} [FiniteField F]
          state := Eval.eval env input.state,
          adapter := Eval.eval env input.adapter } :
         Inputs F) := by
-  rw [ProvableStruct.Clean.eval_eq_eval]; rfl
-
-/-- Component-wise evaluation of the completed JALR row. -/
-theorem eval_columns {F : Type} [FiniteField F]
-    (env : Environment F) (cols : Columns (Expression F)) :
-    Eval.eval env cols =
-      ({ is_real := Eval.eval env cols.is_real,
-         state := Eval.eval env cols.state,
-         adapter := Eval.eval env cols.adapter,
-         add_operation := Eval.eval env cols.add_operation,
-         op_a_operation := Eval.eval env cols.op_a_operation,
-         lsb := Eval.eval env cols.lsb } :
-        Columns F) := by
   rw [ProvableStruct.Clean.eval_eq_eval]; rfl
 
 /-! ### Operand evaluation for witness input agreement

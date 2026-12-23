@@ -5,17 +5,12 @@ public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.UTypeChip.Defs
-public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import ToClean.Circuit.InteractionRecovery
 import SP1Clean.Math.EvalVec
 public import Clean.Air.Circuit
 import ToClean.Circuit.ComputableWitnesses
 
-/-! # `SP1Clean.UTypeChip` — soundness / completeness / `circuit`
-
-The chip `Spec` (J-type reader sub-`Spec` + `is_real`/`is_auipc`-binary + `RV64.lui`/`RV64.auipc`
-identities) lives in `FormalModel/Contracts/Chips.lean`; `Assumptions`/`ProverAssumptions` in
-`FormalModel/Contracts/ChipAssumptions.lean`. -/
+/-! # UType soundness, completeness and bundled circuit -/
 
 public section
 
@@ -33,11 +28,6 @@ attribute [local instance] SP1Clean.neZero_of_limb_bound
 /-- `Word.toBitVec64 #v[0,0,0,0] = 0`. -/
 lemma toBitVec64_zero_word : Word.toBitVec64 (#v[(0 : ZMod p), 0, 0, 0] : Word (ZMod p)) = 0 := by
   simp [Word.toBitVec64, Word.toNat_def]
-
-/-- `RV64.auipc imm pc = pc + RV64.lui imm` (AUIPC's offset is `RV64.lui`'s value added to `pc`). -/
-lemma auipc_eq_add_lui (imm : BitVec 20) (pcv : BitVec 64) :
-    RV64.auipc imm pcv = pcv + RV64.lui imm := by
-  rw [RV64.auipc, RV64.lui]; exact BitVec.add_comm _ _
 
 theorem soundness : GeneralFormalCircuit.Soundness (ZMod p) main Assumptions Spec := by
   circuit_proof_start

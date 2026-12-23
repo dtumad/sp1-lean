@@ -2,6 +2,7 @@ module
 
 import ToClean.Gadgets.Equality
 public import SP1Clean.Alignment.Chips.LtChip.Bridge
+public import SP1Clean.Proofs.Chips.LtChip.Formal
 import SP1Clean.Soundness.TypedMemory
 import ToClean.Circuit.SubcircuitProjection
 

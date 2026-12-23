@@ -14,6 +14,37 @@ the destination is `x0`, the builder sets `op_a_0` and supplies a zero result.
 
 public section
 
+namespace SP1Clean.TraceGen
+
+variable {p : ℕ}
+
+/-- The `UType` chip's committed input row for one event — a **real** row (`is_real = 1`). The
+extra committed column beyond the two shared blocks is the variant selector, read off the event's
+own opcode discriminant (`Opcode::AUIPC = 48`, `Opcode::LUI = 49`; the chip's `Spec` recombines it
+as `is_auipc * 48 + (1 - is_auipc) * 49`). -/
+@[expose] def JTypeEvent.toUTypeInputs (e : JTypeEvent) : UTypeChip.Inputs (ZMod p) where
+  is_real := 1
+  state := cpuStateCols e.clk e.pc
+  adapter := jTypeReaderCols e
+  is_auipc := if e.opcode = 48 then 1 else 0
+
+lemma JTypeEvent.toUTypeInputs_is_auipc (e : JTypeEvent) :
+    (e.toUTypeInputs (p := p)).is_auipc = if e.opcode = 48 then 1 else 0 := rfl
+
+lemma JTypeEvent.toUTypeInputs_adapter (e : JTypeEvent) :
+    (e.toUTypeInputs (p := p)).adapter = jTypeReaderCols e := rfl
+
+/-- The `UType` chip's padding row: every column zero, `is_real = 0` (so `is_auipc = 0`, the LUI
+form — and the decode relation the chip's `ProverAssumptions` carries **ungated** holds on it,
+since `RV64.lui 0 = 0` is the zero word's value). -/
+@[expose] def uTypePaddingInputs : UTypeChip.Inputs (ZMod p) where
+  is_real := 0
+  state := zeroCPUStateCols
+  adapter := zeroJTypeReaderCols
+  is_auipc := 0
+
+end SP1Clean.TraceGen
+
 namespace SP1Clean.UTypeChip
 
 open SP1Clean.TraceGen

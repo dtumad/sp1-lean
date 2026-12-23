@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Alignment.Chips.DivRemChip.Bridge
+public import SP1Clean.Proofs.Chips.DivRemChip.Formal
 import SP1Clean.Circuits.Gadgets.DivRem.Selection
 import SP1Clean.Soundness.TypedMemory
 import SP1Clean.Proofs.Chips.DivRemChip.Soundness

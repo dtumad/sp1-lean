@@ -4,13 +4,12 @@ public import SP1Clean.Native.Witgen.StateDemand
 public import Clean.Air.FlatComponent
 import ToClean.Circuit.SubcircuitProjection
 public import SP1Clean.Native.Chips.SubwChip.Defs
-public import SP1Clean.FormalModel.Contracts.ChipAssumptions
 import SP1Clean.Math.EvalVec
 public import Clean.Air.Circuit
 import ToClean.Circuit.ComputableWitnesses
 import ToClean.Circuit.InteractionRecovery
 
-/-! # `SP1Clean.SubwChip` — contract: `Assumptions` / soundness / completeness / `circuit` -/
+/-! # Subw soundness, completeness and bundled circuit -/
 
 public section
 
@@ -24,7 +23,7 @@ open SP1Clean.Channels (stateChannel byteChannel memoryChannel programChannel)
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 17 < p)]
 
 /- `Assumptions` / `ProverAssumptions` are on the audit surface in
-`FormalModel/Contracts/ChipAssumptions.lean` (same `SP1Clean.SubwChip` namespace). -/
+`Semantics/Specs/Chips/Subw.lean` (same `SP1Clean.SubwChip` namespace). -/
 
 -- Runs at the plain defaults: the former 2000000 heartbeat ceiling was ~50x over (measured floor
 -- <= 40000), and the former 4000 recursion-depth ceiling was never needed at all.

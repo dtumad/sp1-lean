@@ -1,6 +1,7 @@
 module
 
 public import SP1Clean.Alignment.Chips.ShiftLeftChip.Bridge
+public import SP1Clean.Proofs.Chips.ShiftLeftChip.Formal
 import SP1Clean.Soundness.TypedMemory
 import ToClean.Circuit.SubcircuitProjection
 

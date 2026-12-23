@@ -3,7 +3,7 @@ module
 public import SP1Clean.Semantics.Sail.SailMemory
 public import SP1Clean.Semantics.Sail.SailWrap
 public import SP1Clean.Math.Word
-public import SP1Clean.Proofs.Chips.LoadHalfChip.Formal
+public import SP1Clean.Semantics.Specs.Chips.LoadHalf
 public import SP1Clean.Soundness.ChipRow
 import SP1Clean.Proofs.Sail.Advance
 
@@ -340,6 +340,7 @@ theorem advance (inp : Inputs (ZMod p)) (cols : LoadHalfChip.Columns (ZMod p))
       (fun hu => by rw [hu, one_mul] at h_lhu_gate; exact h_lhu_gate)
       (Or.inr ⟨hlhu, hlh, rfl⟩)
 
+/-- LH and LHU share this Sail step and row interpretation. -/
 @[expose] def kind : Soundness.ChipKind p where
   name := "LoadHalf"
   Inputs := LoadHalfChip.Inputs

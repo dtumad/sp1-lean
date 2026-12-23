@@ -1,5 +1,6 @@
 module
 
+public import SP1Clean.Circuits.Types.DivRem
 public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Circuits.Gadgets.U16MSB
 public import SP1Clean.Circuits.Gadgets.U16Compare
@@ -39,12 +40,6 @@ namespace SP1Clean.DivRemChip
 variable {p : ℕ} [Fact p.Prime] [Fact (2 ^ 24 < p)]
 
 attribute [local instance] SP1Clean.neZero_of_limb_bound
-
-/-- The eight variant selectors, deriving DIVU as the complement of the other seven.
-Zero selector inputs encode DIVU, including SP1's padding template. -/
-@[expose] def selectorFlags (g : Vector (ZMod p) 7) : Vector (ZMod p) 8 :=
-  #v[g[0], 1 - (g[0] + g[1] + g[2] + g[3] + g[4] + g[5] + g[6]),
-     g[1], g[2], g[3], g[4], g[5], g[6]]
 
 omit [Fact (2 ^ 24 < p)] in
 /-- The selector sum is one for arbitrary inputs, including malformed selectors. -/
