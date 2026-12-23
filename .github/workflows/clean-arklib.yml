@@ -17,16 +17,8 @@ jobs:
       LAKE_NO_CACHE: "true"
     steps:
       - uses: actions/checkout@v4
-      - name: Check the Clean pin used to produce the fixture
-        run: |
-          python3 - <<'PY'
-          import json
-          from pathlib import Path
-          def clean(path):
-              packages = json.loads(Path(path).read_text())["packages"]
-              return next(p["rev"] for p in packages if p["name"] == "Clean")
-          assert clean("lake-manifest.json") == clean("backends/arklib/lake-manifest.json")
-          PY
+      - name: Check shared Lean dependencies and fixture provenance
+        run: python3 scripts/check_pins.py --source-only
       - uses: leanprover/lean-action@v1
         with:
           lake-package-directory: backends/arklib

@@ -97,13 +97,8 @@ name = "Sail"
 git = "https://github.com/dtumad/lean-sail"
 rev = "1f957ca1ccbbcf445c8761d87a665325ed96977f"
 
-# PolyFun supplies the `DynSystem`/`Labeled`/`Prefix`/`ReachableIn` machine vocabulary. Lenses and
-# the broader extensible-machine theory are not used; circuit construction and bus proofs remain
-# independent. Pinned to `main` (upstream carries the v4.32.2 bump since PR #106) — not a side
-# branch and not a fork. NB: a rev must be reachable from a branch or tag — lake clones
-# `refs/heads/*` + tags and then checks out, so a commit that lives only on `refs/pull/*` fails with
-# `fatal: unable to read tree` on every machine that lacks a warm cache. That is exactly how the
-# previous pin (PR #34's head) broke.
+# The boot and standalone verifier packages both import PolyFun's trace API.
+# Keep their direct requirements in sync when changing that interface.
 [[require]]
 name = "PolyFun"
 git = "https://github.com/Verified-zkEVM/PolyFun"

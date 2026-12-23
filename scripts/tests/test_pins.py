@@ -16,7 +16,9 @@ class PinTests(unittest.TestCase):
         self.directory = tempfile.TemporaryDirectory()
         self.addCleanup(self.directory.cleanup)
         self.root = Path(self.directory.name)
-        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain", "backends/arklib/lake-manifest.json",
+        for name in ("lakefile.toml", "lake-manifest.json", "lean-toolchain",
+                     "backends/arklib/lakefile.toml", "backends/arklib/lake-manifest.json",
+                     "backends/arklib/lean-toolchain",
                      "scripts/provenance.json", "scripts/sail-config/sp1_rv64d_cfg.json",
                      "rust/sp1-comparison/Cargo.toml", "rust/sp1-comparison/Cargo.lock"):
             path = self.root / name
@@ -45,6 +47,68 @@ class PinTests(unittest.TestCase):
         self.edit_json("backends/arklib/lake-manifest.json", lambda data: next(
             p for p in data["packages"] if p["name"] == "Arklib").update(rev="0" * 40))
         self.assertIn("Arklib: boot and standalone ArkLib adapter revisions differ", check_pins.check(self.root))
+
+    def test_standalone_requirement_and_lock_can_agree_but_differ_from_boot(self):
+        path = self.root / "backends/arklib/lakefile.toml"
+        lock = "backends/arklib/lake-manifest.json"
+        packages = json.loads((self.root / lock).read_text())["packages"]
+        pin = next(p["rev"] for p in packages if p["name"] == "PolyFun")
+        path.write_text(path.read_text().replace(pin, "0" * 40))
+        self.edit_json(lock, lambda data: next(
+            p for p in data["packages"] if p["name"] == "PolyFun").update(rev="0" * 40, inputRev="0" * 40))
+        self.assertEqual(check_pins.check(self.root, source_only=True),
+                         ["PolyFun: boot and standalone ArkLib adapter revisions differ"])
+
+    def test_standalone_direct_import_cannot_rely_on_transitive_pin(self):
+        path = self.root / "backends/arklib/lakefile.toml"
+        text = path.read_text()
+        start = text.index('[[require]]\nname = "PolyFun"')
+        path.write_text(text[:start] + text[text.index("[[", start + 2):])
+        self.edit_json("backends/arklib/lake-manifest.json", lambda data: next(
+            p for p in data["packages"] if p["name"] == "PolyFun").update(inherited=True))
+        self.assertIn("clean-arklib: PolyFun: missing direct dependency",
+                      check_pins.check(self.root, source_only=True))
+
+    def test_standalone_checks_direct_dependency_source(self):
+        path = self.root / "backends/arklib/lakefile.toml"
+        original = path.read_text()
+        lock = json.loads((path.parent / "lake-manifest.json").read_text())
+        poly = next(p for p in lock["packages"] if p["name"] == "PolyFun")
+        for before, after, error in [(poly["rev"], "main", "moving branch"),
+                                     (poly["url"], "https://example.org/PolyFun", "URL mismatch"),
+                                     ("requiresModuleSystem = true", "allowNonModules = true", "strict module mode")]:
+            with self.subTest(error=error):
+                path.write_text(original.replace(before, after, 1))
+                errors = check_pins.check(self.root, source_only=True)
+                self.assertTrue(any("clean-arklib:" in e and error in e for e in errors), errors)
+
+    def test_standalone_lock_drift_before_fetching(self):
+        path = "backends/arklib/lake-manifest.json"
+        original = (self.root / path).read_text()
+        for name, change, error in [
+            ("PolyFun", dict(inherited=True), "direct dependencies"),
+            ("CompPoly", dict(rev="0" * 40), "revisions differ"),
+            ("CompPoly", dict(url="https://example.org/CompPoly"), "sources differ"),
+            ("CompPoly", dict(subDir="other"), "sources differ"),
+            ("CompPoly", dict(type="path"), "git pin"),
+        ]:
+            with self.subTest(change=change):
+                (self.root / path).write_text(original)
+                self.edit_json(path, lambda data: next(
+                    p for p in data["packages"] if p["name"] == name).update(change))
+                errors = check_pins.check(self.root, source_only=True)
+                self.assertTrue(any(name in e and error in e for e in errors), errors)
+
+    def test_standalone_must_keep_clean_dependencies(self):
+        self.edit_json("backends/arklib/lake-manifest.json", lambda data: data.update(
+            packages=[p for p in data["packages"] if p["name"] != "CompPoly"]))
+        self.assertIn("standalone: CompPoly: shared dependency must match Clean's pin",
+                      check_pins.check(self.root))
+
+    def test_standalone_must_use_boot_toolchain(self):
+        (self.root / "backends/arklib/lean-toolchain").write_text("leanprover/lean4:v0.0.0\n")
+        self.assertIn("boot and standalone ArkLib adapter toolchains differ",
+                      check_pins.check(self.root, source_only=True))
 
     def test_no_documentation_required(self):
         self.assertEqual(check_pins.check(self.root), [])

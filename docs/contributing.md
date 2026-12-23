@@ -12,6 +12,11 @@ Install the Lean toolchain named in [lean-toolchain](../lean-toolchain) and Git.
 | `SP1CleanTest`, `sp1Checks` | The model and checked-in Rust comparison data |
 | Rust, WASM and generator comparisons | The corresponding external toolchains |
 
+In [the standalone package](../backends/arklib/lakefile.toml), build `CleanArkLib`
+and `CleanArkLibTest` to check the adapter and its tests. Lake follows their imports
+into `ToClean` and `SP1ToMathlib`. Request `CleanVerifierSources` explicitly only
+to build both shared libraries in full.
+
 For imports in a Lean file, see [Choosing a Lean import](architecture.md#choosing-a-lean-import).
 The [default index check](../scripts/check_lean_default.py) follows transitive imports.
 After changing dependencies, run `python3 scripts/check_lean_default.py --write` and review

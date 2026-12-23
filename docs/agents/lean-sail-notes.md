@@ -8,6 +8,11 @@ Keep every dependency shared with Clean at the revision in the pinned Clean mani
 CompPoly remains inherited from Clean; upgrade it through Clean rather than adding a root
 override. Independent PolyFun or Sail updates must preserve this shared dependency graph.
 
+The root and [standalone ArkLib package](../../backends/arklib/lakefile.toml)
+both import Clean, ArkLib and PolyFun directly. Update their requirements together.
+Run `python3 scripts/check_pins.py --source-only` to compare the toolchains, direct
+requirements and every shared repository and commit before fetching dependencies.
+
 A commit must be reachable from a published branch/tag: a warm local git object can hide a pin
 that a fresh Lake clone cannot fetch. Validate a changed pin in a clean checkout.
 
@@ -54,7 +59,6 @@ paired until the Lean version or the generated interface needs to change.
 | Module-mode Sail pair | Runtime #13 and generator #1742 supply module support; supplementary namespace openings follow the generated declarations | Consume compatible upstream revisions after those changes merge |
 | Chunked Sail variants | Lean 4.35 and 4.36 both reject a flat variant with 245 payload constructors | A pinned Lean/compiler pair that accepts the flat layout, with full model and pattern-match validation |
 | LeanRV64DRvfi library / legacy do | The discarded-action regression from Lean #15682 still exhausts its heartbeat budget on 4.36.0 | #6: pinned Lean/backend fix, regenerated/validated model and measured build |
-| Non-module SP1 consumers | Handwritten visibility migration follows the prepared module-mode Sail pair | #33: complete consumer migration and public/private trust checks |
 | Per-architecture CMake config override | The current pipeline uses sail-riscv #1861 to keep the LeanRV64D identity. Direct Sail invocation with the same flags and explicit config reproduces all four stock/SP1 and legacy/module controls. | Switch when the generation pipeline can obtain the model’s backend flags reproducibly and still pass the four controls. |
 | Disabled Sdtrig retirement | Upstream checks an internal trigger-write marker even when the extension is absent; the model patch preserves arbitrary unrelated registers | Consume an upstream revision that makes disabled trigger retirement independent of trigger bookkeeping |
 | Current toolchain | The pinned Clean/PolyFun/Sail graph must be validated together | Deliberate coordinated compatibility review; never bare lake update |
