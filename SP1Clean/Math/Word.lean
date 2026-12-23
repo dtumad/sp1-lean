@@ -153,7 +153,7 @@ theorem natCast_inj_of_limb_bound [Fact (2 ^ 17 < p)] {a b : ℕ}
 @[simp] lemma val_65536_zmod_p [Fact (2 ^ 17 < p)] : (65536 : ZMod p).val = 65536 :=
   ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 65536) (by decide))
 
-lemma val_65536_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (65536 : ZMod p) ≠ 0 := by
+lemma val_65536_ne_zero [Fact (2 ^ 17 < p)] : (65536 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_65536_zmod_p]
 
 @[simp] lemma val_2_zmod_p [Fact (2 ^ 17 < p)] : (2 : ZMod p).val = 2 :=
@@ -165,7 +165,7 @@ lemma val_65536_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (65536 : ZMod p) ≠ 0 
 @[simp] lemma val_4_zmod_p [Fact (2 ^ 17 < p)] : (4 : ZMod p).val = 4 :=
   ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 4) (by decide))
 
-lemma val_4_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (4 : ZMod p) ≠ 0 := by
+lemma val_4_ne_zero [Fact (2 ^ 17 < p)] : (4 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_4_zmod_p]
 
 @[simp] lemma val_5_zmod_p [Fact (2 ^ 17 < p)] : (5 : ZMod p).val = 5 :=
@@ -177,7 +177,7 @@ lemma val_4_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (4 : ZMod p) ≠ 0 := by
 @[simp] lemma val_8_zmod_p [Fact (2 ^ 17 < p)] : (8 : ZMod p).val = 8 :=
   ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 8) (by decide))
 
-lemma val_8_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (8 : ZMod p) ≠ 0 := by
+lemma val_8_ne_zero [Fact (2 ^ 17 < p)] : (8 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_8_zmod_p]
 
 @[simp] lemma val_13_zmod_p [Fact (2 ^ 17 < p)] : (13 : ZMod p).val = 13 :=
@@ -235,7 +235,7 @@ lemma val_lt_65536_of_mul_inv_four_lt [Fact p.Prime] [Fact (2 ^ 17 < p)] {x : ZM
 @[simp] lemma val_65535_zmod_p [Fact (2 ^ 17 < p)] : (65535 : ZMod p).val = 65535 :=
   ZMod.val_natCast_of_lt (lt_of_limb_bound (k := 65535) (by decide))
 
-lemma val_65535_ne_zero [NeZero p] [Fact (2 ^ 17 < p)] : (65535 : ZMod p) ≠ 0 := by
+lemma val_65535_ne_zero [Fact (2 ^ 17 < p)] : (65535 : ZMod p) ≠ 0 := by
   simp [← ZMod.val_eq_zero, val_65535_zmod_p]
 
 /-- The 16-bit complement `65535 - x` has a clean `.val` (= `65535 - x.val` in `ℕ`).

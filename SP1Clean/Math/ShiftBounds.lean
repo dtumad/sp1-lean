@@ -89,7 +89,7 @@ lemma limbSelector [Fact p.Prime] {b4 b5 s0 s1 s2 s3 : ZMod p}
   · exact Or.inr (Or.inr (Or.inr ⟨h4, h5, at3 (by rw [h4, h5]; ring)⟩))
 
 /-- Replicating a bit across a limb gives a 16-bit value. -/
-lemma signFill_lt [NeZero p] {b : ZMod p} (hb : b = 0 ∨ b = 1) :
+lemma signFill_lt {b : ZMod p} (hb : b = 0 ∨ b = 1) :
     (b * 65535).val < 2 ^ 16 := by
   rcases hb with h | h
   · rw [h, zero_mul, ZMod.val_zero]; norm_num
