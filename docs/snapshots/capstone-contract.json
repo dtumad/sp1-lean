@@ -5531,6 +5531,90 @@
       "typeFingerprint": "414275237"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction",
+      "typeFingerprint": "1532241103"
+    },
+    {
+      "bodyFingerprint": "707053313",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.eval",
+      "typeFingerprint": "1930628562"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.eval._proof_1",
+      "typeFingerprint": "2262774275"
+    },
+    {
+      "bodyFingerprint": "2136555",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.message",
+      "typeFingerprint": "2713403729"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.message._proof_1",
+      "typeFingerprint": "3626466521"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.mk",
+      "typeFingerprint": "1702153352"
+    },
+    {
+      "bodyFingerprint": "2926093308",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.mult",
+      "typeFingerprint": "1950522062"
+    },
+    {
+      "bodyFingerprint": "535592608",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.pulledIfValue",
+      "typeFingerprint": "1539548892"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.pulledIfValue._proof_1",
+      "typeFingerprint": "689737268"
+    },
+    {
+      "bodyFingerprint": "2858041251",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.pushedIfValue",
+      "typeFingerprint": "1539548892"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.pushedIfValue._proof_1",
+      "typeFingerprint": "1575019501"
+    },
+    {
+      "bodyFingerprint": "613051814",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.TypedInteraction.raw",
+      "typeFingerprint": "3481713754"
+    },
+    {
       "bodyFingerprint": "2006084959",
       "local": true,
       "module": "ToClean.Air.VerifierChannel",
@@ -6238,6 +6322,13 @@
       "typeFingerprint": "519490583"
     },
     {
+      "bodyFingerprint": "3136827943",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.consumedMessages",
+      "typeFingerprint": "1855124434"
+    },
+    {
       "bodyFingerprint": "1098029904",
       "local": false,
       "module": "Clean.Air.FlatComponent",
@@ -6252,6 +6343,13 @@
       "typeFingerprint": "2230621014"
     },
     {
+      "bodyFingerprint": "3631033884",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.producedMessages",
+      "typeFingerprint": "1855124434"
+    },
+    {
       "bodyFingerprint": "2747784793",
       "local": false,
       "module": "Clean.Air.FlatComponent",
@@ -6264,6 +6362,27 @@
       "module": "ToClean.Air.FiniteLookup",
       "name": "Clean.Air.Flat.staticTable_realizes",
       "typeFingerprint": "3571495886"
+    },
+    {
+      "bodyFingerprint": "734703682",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.typedInteractionValuesWith",
+      "typeFingerprint": "171503529"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.typedInteractionValuesWith._proof_1",
+      "typeFingerprint": "625778578"
+    },
+    {
+      "bodyFingerprint": "1430428444",
+      "local": true,
+      "module": "ToClean.Air.TypedInteractions",
+      "name": "Clean.Air.Flat.typedTableInteractionsWith",
+      "typeFingerprint": "4279591426"
     },
     {
       "bodyFingerprint": "3855646627",
@@ -30661,7 +30780,7 @@
       "typeFingerprint": "2621889414"
     },
     {
-      "bodyFingerprint": "2611906955",
+      "bodyFingerprint": "2084116512",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
       "name": "SP1Clean.AddChip.circuit",
@@ -30678,8 +30797,8 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
-      "name": "SP1Clean.AddChip.circuit._proof_15",
-      "typeFingerprint": "716509168"
+      "name": "SP1Clean.AddChip.circuit._proof_16",
+      "typeFingerprint": "3594284456"
     },
     {
       "bodyFingerprint": null,
@@ -30692,15 +30811,8 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
-      "name": "SP1Clean.AddChip.circuit._proof_21",
+      "name": "SP1Clean.AddChip.circuit._proof_22",
       "typeFingerprint": "3094874856"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
-      "name": "SP1Clean.AddChip.circuit._proof_29",
-      "typeFingerprint": "1165965485"
     },
     {
       "bodyFingerprint": null,
@@ -30708,6 +30820,13 @@
       "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
       "name": "SP1Clean.AddChip.circuit._proof_3",
       "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
+      "name": "SP1Clean.AddChip.circuit._proof_30",
+      "typeFingerprint": "1165965485"
     },
     {
       "bodyFingerprint": null,
@@ -30801,7 +30920,7 @@
       "typeFingerprint": "1415680993"
     },
     {
-      "bodyFingerprint": "3319428719",
+      "bodyFingerprint": "2499705944",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddChip.Formal",
       "name": "SP1Clean.AddChip.exposedMemoryInteractions",
@@ -30934,7 +31053,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "687804191",
+      "bodyFingerprint": "167533101",
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
       "name": "SP1Clean.AddChip.main",
@@ -30945,77 +31064,49 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
       "name": "SP1Clean.AddChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_10",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_11",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_4",
       "typeFingerprint": "1692152972"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_5",
+      "name": "SP1Clean.AddChip.main._proof_2",
       "typeFingerprint": "918657465"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_6",
+      "name": "SP1Clean.AddChip.main._proof_3",
       "typeFingerprint": "3810659771"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_7",
+      "name": "SP1Clean.AddChip.main._proof_4",
       "typeFingerprint": "2573870304"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_8",
+      "name": "SP1Clean.AddChip.main._proof_5",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddChip.Defs",
-      "name": "SP1Clean.AddChip.main._proof_9",
-      "typeFingerprint": "623996662"
+      "name": "SP1Clean.AddChip.main._proof_6",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AddChip.Defs",
+      "name": "SP1Clean.AddChip.main._proof_7",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -31550,7 +31641,7 @@
       "typeFingerprint": "728135327"
     },
     {
-      "bodyFingerprint": "2148902250",
+      "bodyFingerprint": "922502461",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddiChip.Formal",
       "name": "SP1Clean.AddiChip.circuit",
@@ -31567,8 +31658,8 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddiChip.Formal",
-      "name": "SP1Clean.AddiChip.circuit._proof_16",
-      "typeFingerprint": "2770770992"
+      "name": "SP1Clean.AddiChip.circuit._proof_17",
+      "typeFingerprint": "441584500"
     },
     {
       "bodyFingerprint": null,
@@ -31581,7 +31672,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddiChip.Formal",
-      "name": "SP1Clean.AddiChip.circuit._proof_22",
+      "name": "SP1Clean.AddiChip.circuit._proof_23",
       "typeFingerprint": "3074190876"
     },
     {
@@ -31595,7 +31686,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddiChip.Formal",
-      "name": "SP1Clean.AddiChip.circuit._proof_30",
+      "name": "SP1Clean.AddiChip.circuit._proof_31",
       "typeFingerprint": "1085503291"
     },
     {
@@ -31683,7 +31774,7 @@
       "typeFingerprint": "102106953"
     },
     {
-      "bodyFingerprint": "3053025306",
+      "bodyFingerprint": "3583406849",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddiChip.Formal",
       "name": "SP1Clean.AddiChip.exposedMemoryInteractions",
@@ -31809,7 +31900,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "1356426879",
+      "bodyFingerprint": "1618247738",
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
       "name": "SP1Clean.AddiChip.main",
@@ -31820,77 +31911,49 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
       "name": "SP1Clean.AddiChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_10",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_11",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_4",
       "typeFingerprint": "1692152972"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_5",
+      "name": "SP1Clean.AddiChip.main._proof_2",
       "typeFingerprint": "918657465"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_6",
+      "name": "SP1Clean.AddiChip.main._proof_3",
       "typeFingerprint": "3810659771"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_7",
+      "name": "SP1Clean.AddiChip.main._proof_4",
       "typeFingerprint": "2573870304"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_8",
+      "name": "SP1Clean.AddiChip.main._proof_5",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddiChip.Defs",
-      "name": "SP1Clean.AddiChip.main._proof_9",
-      "typeFingerprint": "2029888803"
+      "name": "SP1Clean.AddiChip.main._proof_6",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AddiChip.Defs",
+      "name": "SP1Clean.AddiChip.main._proof_7",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -33958,7 +34021,7 @@
       "typeFingerprint": "1097089762"
     },
     {
-      "bodyFingerprint": "36260908",
+      "bodyFingerprint": "346968290",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
       "name": "SP1Clean.AddwChip.circuit",
@@ -33975,13 +34038,6 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
-      "name": "SP1Clean.AddwChip.circuit._proof_19",
-      "typeFingerprint": "3236372235"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
       "name": "SP1Clean.AddwChip.circuit._proof_2",
       "typeFingerprint": "1685859078"
     },
@@ -33989,7 +34045,14 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
-      "name": "SP1Clean.AddwChip.circuit._proof_25",
+      "name": "SP1Clean.AddwChip.circuit._proof_20",
+      "typeFingerprint": "2160911575"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
+      "name": "SP1Clean.AddwChip.circuit._proof_26",
       "typeFingerprint": "1853906935"
     },
     {
@@ -34003,7 +34066,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
-      "name": "SP1Clean.AddwChip.circuit._proof_34",
+      "name": "SP1Clean.AddwChip.circuit._proof_35",
       "typeFingerprint": "167218716"
     },
     {
@@ -34042,7 +34105,7 @@
       "typeFingerprint": "184042683"
     },
     {
-      "bodyFingerprint": "1006601769",
+      "bodyFingerprint": "3327582542",
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.elaborated",
@@ -34060,7 +34123,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.elaborated._proof_2",
-      "typeFingerprint": "2484625465"
+      "typeFingerprint": "2527716228"
     },
     {
       "bodyFingerprint": null,
@@ -34081,24 +34144,24 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.elaborated._proof_6",
-      "typeFingerprint": "1528068723"
+      "typeFingerprint": "3413568966"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.elaborated._proof_7",
-      "typeFingerprint": "4140309332"
+      "typeFingerprint": "127096229"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.elaborated._proof_8",
-      "typeFingerprint": "4257403715"
+      "typeFingerprint": "2889185310"
     },
     {
-      "bodyFingerprint": "355162082",
+      "bodyFingerprint": "2747385431",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AddwChip.Formal",
       "name": "SP1Clean.AddwChip.exposedMemoryInteractions",
@@ -34252,7 +34315,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "798840099",
+      "bodyFingerprint": "3648251756",
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.main",
@@ -34263,91 +34326,63 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_10",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_11",
-      "typeFingerprint": "1947718765"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_12",
-      "typeFingerprint": "180853406"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_13",
-      "typeFingerprint": "1424128190"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_4",
       "typeFingerprint": "3489447070"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_5",
+      "name": "SP1Clean.AddwChip.main._proof_2",
       "typeFingerprint": "1081972420"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_6",
+      "name": "SP1Clean.AddwChip.main._proof_3",
       "typeFingerprint": "2109207745"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
-      "name": "SP1Clean.AddwChip.main._proof_7",
+      "name": "SP1Clean.AddwChip.main._proof_4",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
+      "name": "SP1Clean.AddwChip.main._proof_5",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
+      "name": "SP1Clean.AddwChip.main._proof_6",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
+      "name": "SP1Clean.AddwChip.main._proof_7",
+      "typeFingerprint": "1947718765"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.main._proof_8",
-      "typeFingerprint": "537098967"
+      "typeFingerprint": "180853406"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AddwChip.Defs",
       "name": "SP1Clean.AddwChip.main._proof_9",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "96173181"
     },
     {
       "bodyFingerprint": null,
@@ -35001,7 +35036,7 @@
       "typeFingerprint": "1650361785"
     },
     {
-      "bodyFingerprint": "1705543124",
+      "bodyFingerprint": "1937892416",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.ProverAssumptions",
@@ -35012,45 +35047,24 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_4",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_5",
-      "typeFingerprint": "2781741416"
+      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_2",
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_6",
-      "typeFingerprint": "1942008032"
+      "name": "SP1Clean.AluX0Chip.ProverAssumptions._proof_3",
+      "typeFingerprint": "2271130875"
     },
     {
-      "bodyFingerprint": "3297838375",
+      "bodyFingerprint": "113764084",
       "local": true,
       "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
       "name": "SP1Clean.AluX0Chip.Spec",
@@ -35071,7 +35085,7 @@
       "typeFingerprint": "3665761806"
     },
     {
-      "bodyFingerprint": "3984960634",
+      "bodyFingerprint": "2054382732",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.circuit",
@@ -35081,36 +35095,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.circuit._proof_14",
+      "name": "SP1Clean.AluX0Chip.circuit._proof_15",
       "typeFingerprint": "4094321081"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.circuit._proof_20",
+      "name": "SP1Clean.AluX0Chip.circuit._proof_21",
       "typeFingerprint": "3613284414"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.circuit._proof_6",
+      "name": "SP1Clean.AluX0Chip.circuit._proof_7",
       "typeFingerprint": "876756778"
-    },
-    {
-      "bodyFingerprint": "1233585084",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "3088389594",
@@ -35197,7 +35197,7 @@
       "typeFingerprint": "2547959801"
     },
     {
-      "bodyFingerprint": "4020686011",
+      "bodyFingerprint": "871535685",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.exposedMemoryInteractions",
@@ -35211,7 +35211,7 @@
       "typeFingerprint": "1692152972"
     },
     {
-      "bodyFingerprint": "3984844764",
+      "bodyFingerprint": "2251327178",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.exposedProgramInteractions",
@@ -35222,21 +35222,35 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
       "name": "SP1Clean.AluX0Chip.exposedProgramInteractions._proof_1",
-      "typeFingerprint": "2674133062"
-    },
-    {
-      "bodyFingerprint": "1506299375",
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.exposedStateInteractions",
-      "typeFingerprint": "533331584"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
-      "name": "SP1Clean.AluX0Chip.exposedStateInteractions._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.AluX0Chip.exposedProgramInteractions._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
+      "name": "SP1Clean.AluX0Chip.exposedProgramInteractions._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
+      "name": "SP1Clean.AluX0Chip.exposedProgramInteractions._proof_4",
+      "typeFingerprint": "2674133062"
+    },
+    {
+      "bodyFingerprint": "3072790273",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.AluX0Chip.Formal",
+      "name": "SP1Clean.AluX0Chip.exposedStateInteractions",
+      "typeFingerprint": "533331584"
     },
     {
       "bodyFingerprint": "3540786334",
@@ -35330,7 +35344,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "178142711",
+      "bodyFingerprint": "4272978630",
       "local": true,
       "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
       "name": "SP1Clean.AluX0Chip.main",
@@ -35341,49 +35355,28 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
       "name": "SP1Clean.AluX0Chip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_4",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_5",
-      "typeFingerprint": "151238210"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_6",
+      "name": "SP1Clean.AluX0Chip.main._proof_2",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
-      "name": "SP1Clean.AluX0Chip.main._proof_7",
+      "name": "SP1Clean.AluX0Chip.main._proof_3",
       "typeFingerprint": "3002730415"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.AluX0Chip.Defs",
+      "name": "SP1Clean.AluX0Chip.main._proof_4",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "360759447",
@@ -35624,7 +35617,7 @@
       "typeFingerprint": "3123217424"
     },
     {
-      "bodyFingerprint": "3332673311",
+      "bodyFingerprint": "118170801",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
       "name": "SP1Clean.BitwiseChip.ProverAssumptions",
@@ -35736,7 +35729,7 @@
       "typeFingerprint": "859553958"
     },
     {
-      "bodyFingerprint": "903377266",
+      "bodyFingerprint": "1053330522",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
       "name": "SP1Clean.BitwiseChip.circuit",
@@ -35746,21 +35739,21 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
-      "name": "SP1Clean.BitwiseChip.circuit._proof_18",
+      "name": "SP1Clean.BitwiseChip.circuit._proof_19",
       "typeFingerprint": "3966027715"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
-      "name": "SP1Clean.BitwiseChip.circuit._proof_24",
+      "name": "SP1Clean.BitwiseChip.circuit._proof_25",
       "typeFingerprint": "2578338135"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
-      "name": "SP1Clean.BitwiseChip.circuit._proof_34",
+      "name": "SP1Clean.BitwiseChip.circuit._proof_35",
       "typeFingerprint": "2168543981"
     },
     {
@@ -35848,7 +35841,7 @@
       "typeFingerprint": "3924057321"
     },
     {
-      "bodyFingerprint": "3136613338",
+      "bodyFingerprint": "2659670368",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
       "name": "SP1Clean.BitwiseChip.exposedMemoryInteractions",
@@ -35890,7 +35883,7 @@
       "typeFingerprint": "3225662644"
     },
     {
-      "bodyFingerprint": "1049253397",
+      "bodyFingerprint": "3613898661",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BitwiseChip.Formal",
       "name": "SP1Clean.BitwiseChip.exposedStateInteractions",
@@ -35995,7 +35988,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "3911552794",
+      "bodyFingerprint": "3904009814",
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
       "name": "SP1Clean.BitwiseChip.main",
@@ -36006,140 +35999,112 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
       "name": "SP1Clean.BitwiseChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_10",
-      "typeFingerprint": "2595511256"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_11",
-      "typeFingerprint": "1270276583"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_12",
-      "typeFingerprint": "2205062316"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_13",
-      "typeFingerprint": "3605604127"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_14",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_15",
-      "typeFingerprint": "2547959801"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_16",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_17",
-      "typeFingerprint": "1885022586"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_18",
-      "typeFingerprint": "4027265778"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_19",
-      "typeFingerprint": "3924057321"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_20",
-      "typeFingerprint": "1163127437"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_4",
       "typeFingerprint": "2036230339"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_5",
+      "name": "SP1Clean.BitwiseChip.main._proof_10",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_11",
+      "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_12",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_13",
+      "typeFingerprint": "1885022586"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_14",
+      "typeFingerprint": "4027265778"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_15",
+      "typeFingerprint": "3924057321"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_16",
+      "typeFingerprint": "2195990531"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_2",
       "typeFingerprint": "1043515670"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_6",
+      "name": "SP1Clean.BitwiseChip.main._proof_3",
       "typeFingerprint": "739676788"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_7",
+      "name": "SP1Clean.BitwiseChip.main._proof_4",
       "typeFingerprint": "2864133415"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_8",
+      "name": "SP1Clean.BitwiseChip.main._proof_5",
       "typeFingerprint": "2104528028"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
-      "name": "SP1Clean.BitwiseChip.main._proof_9",
+      "name": "SP1Clean.BitwiseChip.main._proof_6",
       "typeFingerprint": "1527944988"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_7",
+      "typeFingerprint": "2595511256"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_8",
+      "typeFingerprint": "1270276583"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.BitwiseChip.Defs",
+      "name": "SP1Clean.BitwiseChip.main._proof_9",
+      "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
@@ -40405,7 +40370,7 @@
       "typeFingerprint": "59237555"
     },
     {
-      "bodyFingerprint": "1432688439",
+      "bodyFingerprint": "130555935",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BranchChip.Contracts",
       "name": "SP1Clean.BranchChip.ProverAssumptions",
@@ -40643,7 +40608,7 @@
       "typeFingerprint": "2258957553"
     },
     {
-      "bodyFingerprint": "674895034",
+      "bodyFingerprint": "3977644806",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
       "name": "SP1Clean.BranchChip.exposedMemoryInteractions",
@@ -40669,6 +40634,20 @@
       "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
       "name": "SP1Clean.BranchChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
+    },
+    {
+      "bodyFingerprint": "2966410539",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
+      "name": "SP1Clean.BranchChip.exposedNextPc",
+      "typeFingerprint": "1253817910"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
+      "name": "SP1Clean.BranchChip.exposedNextPc._proof_1",
+      "typeFingerprint": "2124649302"
     },
     {
       "bodyFingerprint": "4200704635",
@@ -40846,7 +40825,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "4167371867",
+      "bodyFingerprint": "687810442",
       "local": true,
       "module": "SP1Clean.Native.Chips.BranchChip.Defs",
       "name": "SP1Clean.BranchChip.main",
@@ -41217,7 +41196,7 @@
       "typeFingerprint": "2020390506"
     },
     {
-      "bodyFingerprint": "1178381598",
+      "bodyFingerprint": "567380573",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
       "name": "SP1Clean.BranchChip.stateExposure",
@@ -41249,20 +41228,13 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
       "name": "SP1Clean.BranchChip.stateExposure._proof_4",
-      "typeFingerprint": "2124649302"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
-      "name": "SP1Clean.BranchChip.stateExposure._proof_5",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.BranchChip.Formal",
-      "name": "SP1Clean.BranchChip.stateExposure._proof_6",
+      "name": "SP1Clean.BranchChip.stateExposure._proof_5",
       "typeFingerprint": "4060056040"
     },
     {
@@ -43210,6 +43182,13 @@
       "module": "SP1Clean.Circuits.Types.CPUState",
       "name": "SP1Clean.Circuits.Types.CPUState.casesOn",
       "typeFingerprint": "1423958048"
+    },
+    {
+      "bodyFingerprint": "768816074",
+      "local": true,
+      "module": "SP1Clean.Circuits.Types.CPUState",
+      "name": "SP1Clean.Circuits.Types.CPUState.clkLow",
+      "typeFingerprint": "2647610436"
     },
     {
       "bodyFingerprint": "3917336867",
@@ -47104,7 +47083,7 @@
       "typeFingerprint": "360886468"
     },
     {
-      "bodyFingerprint": "4063348268",
+      "bodyFingerprint": "3563012116",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
       "name": "SP1Clean.DivRemChip.ProverAssumptions",
@@ -47510,7 +47489,7 @@
       "typeFingerprint": "3228984311"
     },
     {
-      "bodyFingerprint": "3903241867",
+      "bodyFingerprint": "430375272",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
       "name": "SP1Clean.DivRemChip.constrainRow",
@@ -47528,27 +47507,20 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
       "name": "SP1Clean.DivRemChip.constrainRow._proof_10",
-      "typeFingerprint": "1302445613"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_11",
       "typeFingerprint": "2936928425"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_12",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_11",
       "typeFingerprint": "1339695030"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_13",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_12",
       "typeFingerprint": "2146866076"
     },
     {
@@ -47577,35 +47549,35 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
       "name": "SP1Clean.DivRemChip.constrainRow._proof_5",
-      "typeFingerprint": "1628922240"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_6",
       "typeFingerprint": "3647752160"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_7",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_6",
       "typeFingerprint": "4224391827"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_8",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_7",
       "typeFingerprint": "1974775125"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
-      "name": "SP1Clean.DivRemChip.constrainRow._proof_9",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_8",
       "typeFingerprint": "390783401"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.DivRemChip.Defs",
+      "name": "SP1Clean.DivRemChip.constrainRow._proof_9",
+      "typeFingerprint": "1302445613"
     },
     {
       "bodyFingerprint": "2587012384",
@@ -47678,7 +47650,7 @@
       "typeFingerprint": "1991154200"
     },
     {
-      "bodyFingerprint": "2112584002",
+      "bodyFingerprint": "4034382128",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
       "name": "SP1Clean.DivRemChip.exposedMemoryInteractions",
@@ -47704,27 +47676,6 @@
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
       "name": "SP1Clean.DivRemChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "2205062316"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
-      "name": "SP1Clean.DivRemChip.exposedProgramMessage._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
-      "name": "SP1Clean.DivRemChip.exposedProgramMessage._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
-      "name": "SP1Clean.DivRemChip.exposedProgramMessage._proof_3",
-      "typeFingerprint": "3555174148"
     },
     {
       "bodyFingerprint": "3476388582",
@@ -48560,7 +48511,7 @@
       "typeFingerprint": "3109849108"
     },
     {
-      "bodyFingerprint": "1016871544",
+      "bodyFingerprint": "3981669177",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
       "name": "SP1Clean.DivRemChip.stateExposure",
@@ -48571,13 +48522,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
       "name": "SP1Clean.DivRemChip.stateExposure._proof_1",
-      "typeFingerprint": "850711620"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.DivRemChip.Formal",
-      "name": "SP1Clean.DivRemChip.stateExposure._proof_2",
       "typeFingerprint": "1942008032"
     },
     {
@@ -61738,7 +61682,7 @@
       "local": true,
       "module": "SP1Clean.Export.MixedCpuStateLedger",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.compiled_cpu_state",
-      "typeFingerprint": "700851042"
+      "typeFingerprint": "2717289437"
     },
     {
       "bodyFingerprint": null,
@@ -61895,11 +61839,11 @@
       "typeFingerprint": "878872573"
     },
     {
-      "bodyFingerprint": "1297542406",
+      "bodyFingerprint": "619678370",
       "local": true,
       "module": "SP1Clean.Export.SpatialCpuState",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.cpuStateRows",
-      "typeFingerprint": "2795661949"
+      "typeFingerprint": "410096938"
     },
     {
       "bodyFingerprint": null,
@@ -74810,7 +74754,7 @@
       "typeFingerprint": "1330741815"
     },
     {
-      "bodyFingerprint": "2253335396",
+      "bodyFingerprint": "1985533898",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.HostCallChip.Formal",
       "name": "SP1Clean.HostCallChip.circuit",
@@ -74841,14 +74785,14 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.HostCallChip.Formal",
-      "name": "SP1Clean.HostCallChip.circuit._proof_15",
+      "name": "SP1Clean.HostCallChip.circuit._proof_14",
       "typeFingerprint": "1743723654"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.HostCallChip.Formal",
-      "name": "SP1Clean.HostCallChip.circuit._proof_16",
+      "name": "SP1Clean.HostCallChip.circuit._proof_15",
       "typeFingerprint": "627426321"
     },
     {
@@ -81201,7 +81145,7 @@
       "typeFingerprint": "409608025"
     },
     {
-      "bodyFingerprint": "3621877673",
+      "bodyFingerprint": "3054059475",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalChip.Formal",
       "name": "SP1Clean.JalChip.ProverAssumptions",
@@ -81362,11 +81306,25 @@
       "typeFingerprint": "2149121754"
     },
     {
-      "bodyFingerprint": "606509642",
+      "bodyFingerprint": "361181305",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalChip.Formal",
       "name": "SP1Clean.JalChip.exposedMemoryInteractions",
       "typeFingerprint": "2956526978"
+    },
+    {
+      "bodyFingerprint": "3223104264",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.JalChip.Formal",
+      "name": "SP1Clean.JalChip.exposedNextPc",
+      "typeFingerprint": "1253817910"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.JalChip.Formal",
+      "name": "SP1Clean.JalChip.exposedNextPc._proof_1",
+      "typeFingerprint": "2027424784"
     },
     {
       "bodyFingerprint": "3877043595",
@@ -81383,7 +81341,7 @@
       "typeFingerprint": "1817168579"
     },
     {
-      "bodyFingerprint": "2642859621",
+      "bodyFingerprint": "4275604688",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalChip.Formal",
       "name": "SP1Clean.JalChip.exposedStateInteractions",
@@ -81516,7 +81474,7 @@
       "typeFingerprint": "3020082339"
     },
     {
-      "bodyFingerprint": "4032906837",
+      "bodyFingerprint": "3138784415",
       "local": true,
       "module": "SP1Clean.Native.Chips.JalChip.Defs",
       "name": "SP1Clean.JalChip.main",
@@ -81908,7 +81866,7 @@
       "typeFingerprint": "1878709211"
     },
     {
-      "bodyFingerprint": "3147708607",
+      "bodyFingerprint": "3923085039",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
       "name": "SP1Clean.JalrChip.ProverAssumptions",
@@ -81964,7 +81922,7 @@
       "typeFingerprint": "1674011569"
     },
     {
-      "bodyFingerprint": "1574826004",
+      "bodyFingerprint": "1400383670",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
       "name": "SP1Clean.JalrChip.circuit",
@@ -81974,21 +81932,21 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
-      "name": "SP1Clean.JalrChip.circuit._proof_14",
+      "name": "SP1Clean.JalrChip.circuit._proof_15",
       "typeFingerprint": "3894807578"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
-      "name": "SP1Clean.JalrChip.circuit._proof_22",
+      "name": "SP1Clean.JalrChip.circuit._proof_23",
       "typeFingerprint": "258411489"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
-      "name": "SP1Clean.JalrChip.circuit._proof_30",
+      "name": "SP1Clean.JalrChip.circuit._proof_31",
       "typeFingerprint": "1850106985"
     },
     {
@@ -82048,11 +82006,25 @@
       "typeFingerprint": "2055836311"
     },
     {
-      "bodyFingerprint": "3707486632",
+      "bodyFingerprint": "3624011396",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
       "name": "SP1Clean.JalrChip.exposedMemoryInteractions",
       "typeFingerprint": "801535395"
+    },
+    {
+      "bodyFingerprint": "1016167026",
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
+      "name": "SP1Clean.JalrChip.exposedNextPc",
+      "typeFingerprint": "3657133725"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
+      "name": "SP1Clean.JalrChip.exposedNextPc._proof_1",
+      "typeFingerprint": "1128943273"
     },
     {
       "bodyFingerprint": "3847421189",
@@ -82076,7 +82048,7 @@
       "typeFingerprint": "2180742407"
     },
     {
-      "bodyFingerprint": "256783495",
+      "bodyFingerprint": "815189414",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.JalrChip.Formal",
       "name": "SP1Clean.JalrChip.exposedStateInteractions",
@@ -82230,7 +82202,7 @@
       "typeFingerprint": "1554053095"
     },
     {
-      "bodyFingerprint": "985522913",
+      "bodyFingerprint": "1377426393",
       "local": true,
       "module": "SP1Clean.Native.Chips.JalrChip.Defs",
       "name": "SP1Clean.JalrChip.main",
@@ -82608,7 +82580,7 @@
       "typeFingerprint": "3699049536"
     },
     {
-      "bodyFingerprint": "1634822829",
+      "bodyFingerprint": "4281028764",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.ProverAssumptions",
@@ -82626,7 +82598,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -82710,10 +82682,10 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.ProverAssumptions._proof_9",
-      "typeFingerprint": "2003676381"
+      "typeFingerprint": "1942008032"
     },
     {
-      "bodyFingerprint": "884251182",
+      "bodyFingerprint": "3714830551",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.Spec",
@@ -82727,7 +82699,7 @@
       "typeFingerprint": "2240204970"
     },
     {
-      "bodyFingerprint": "264148027",
+      "bodyFingerprint": "317392993",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.circuit",
@@ -82744,36 +82716,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
-      "name": "SP1Clean.LoadByteChip.circuit._proof_17",
+      "name": "SP1Clean.LoadByteChip.circuit._proof_18",
       "typeFingerprint": "560572914"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
-      "name": "SP1Clean.LoadByteChip.circuit._proof_28",
+      "name": "SP1Clean.LoadByteChip.circuit._proof_29",
       "typeFingerprint": "4070564510"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
-      "name": "SP1Clean.LoadByteChip.circuit._proof_7",
-      "typeFingerprint": "870592823"
-    },
-    {
-      "bodyFingerprint": "4074843676",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
-      "name": "SP1Clean.LoadByteChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
-      "name": "SP1Clean.LoadByteChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.LoadByteChip.circuit._proof_8",
+      "typeFingerprint": "3163661085"
     },
     {
       "bodyFingerprint": "3772028780",
@@ -82867,7 +82825,7 @@
       "typeFingerprint": "2028582620"
     },
     {
-      "bodyFingerprint": "1347750899",
+      "bodyFingerprint": "2693151570",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.exposedMemoryInteractions",
@@ -82885,24 +82843,17 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
-      "name": "SP1Clean.LoadByteChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
-      "name": "SP1Clean.LoadByteChip.exposedMemoryInteractions._proof_4",
+      "name": "SP1Clean.LoadByteChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "2886366038"
     },
     {
-      "bodyFingerprint": "3957877910",
+      "bodyFingerprint": "1401165256",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadByteChip.Formal",
       "name": "SP1Clean.LoadByteChip.generation",
@@ -83007,11 +82958,11 @@
       "typeFingerprint": "3004921633"
     },
     {
-      "bodyFingerprint": "2193059939",
+      "bodyFingerprint": "3958017584",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.isReal",
-      "typeFingerprint": "2071195800"
+      "typeFingerprint": "160838237"
     },
     {
       "bodyFingerprint": "688537954",
@@ -83035,7 +82986,7 @@
       "typeFingerprint": "1885022586"
     },
     {
-      "bodyFingerprint": "3611166367",
+      "bodyFingerprint": "260336165",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadByteChip.Bridge",
       "name": "SP1Clean.LoadByteChip.ramAccessView",
@@ -83049,7 +83000,7 @@
       "typeFingerprint": "2547959801"
     },
     {
-      "bodyFingerprint": "2710031091",
+      "bodyFingerprint": "2880532131",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadByteChip.Bridge",
       "name": "SP1Clean.LoadByteChip.rowView",
@@ -83133,7 +83084,7 @@
       "typeFingerprint": "1566460260"
     },
     {
-      "bodyFingerprint": "2956466111",
+      "bodyFingerprint": "1505473664",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.withByteCheck",
@@ -83151,14 +83102,14 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.withByteCheck._proof_10",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2547959801"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.withByteCheck._proof_11",
-      "typeFingerprint": "2547959801"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -83256,7 +83207,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadByteChip.Defs",
       "name": "SP1Clean.LoadByteChip.withByteCheck._proof_9",
-      "typeFingerprint": "437751143"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": "85796737",
@@ -83392,7 +83343,7 @@
       "typeFingerprint": "2908613869"
     },
     {
-      "bodyFingerprint": "116396623",
+      "bodyFingerprint": "3497128781",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.ProverAssumptions",
@@ -83403,80 +83354,59 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_11",
-      "typeFingerprint": "4146595613"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_4",
       "typeFingerprint": "1692152972"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_5",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_2",
       "typeFingerprint": "918657465"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_6",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_3",
       "typeFingerprint": "3810659771"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_7",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_4",
       "typeFingerprint": "2573870304"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_8",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_5",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_9",
-      "typeFingerprint": "1714152473"
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_6",
+      "typeFingerprint": "1942008032"
     },
     {
-      "bodyFingerprint": "1890016298",
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_7",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
+      "name": "SP1Clean.LoadDoubleChip.ProverAssumptions._proof_8",
+      "typeFingerprint": "4146595613"
+    },
+    {
+      "bodyFingerprint": "610303969",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
       "name": "SP1Clean.LoadDoubleChip.Spec",
@@ -83490,7 +83420,7 @@
       "typeFingerprint": "2699455625"
     },
     {
-      "bodyFingerprint": "2487720067",
+      "bodyFingerprint": "3402310606",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.circuit",
@@ -83501,42 +83431,49 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.circuit._proof_1",
-      "typeFingerprint": "3718429968"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.circuit._proof_19",
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_11",
+      "typeFingerprint": "2938343667"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_23",
       "typeFingerprint": "2342270615"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.circuit._proof_26",
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_30",
       "typeFingerprint": "3190936069"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.circuit._proof_7",
-      "typeFingerprint": "1370582523"
-    },
-    {
-      "bodyFingerprint": "2329301977",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
-      "name": "SP1Clean.LoadDoubleChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
-      "name": "SP1Clean.LoadDoubleChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.LoadDoubleChip.circuit._proof_4",
+      "typeFingerprint": "3718429968"
     },
     {
       "bodyFingerprint": "3289075701",
@@ -83623,7 +83560,7 @@
       "typeFingerprint": "2409585330"
     },
     {
-      "bodyFingerprint": "2962637426",
+      "bodyFingerprint": "4160321589",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.exposedMemoryInteractions",
@@ -83641,13 +83578,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
       "name": "SP1Clean.LoadDoubleChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadDoubleChip.Formal",
-      "name": "SP1Clean.LoadDoubleChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
@@ -83749,7 +83679,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "1895519978",
+      "bodyFingerprint": "535181372",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
       "name": "SP1Clean.LoadDoubleChip.main",
@@ -83767,14 +83697,14 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
       "name": "SP1Clean.LoadDoubleChip.main._proof_10",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2547959801"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
       "name": "SP1Clean.LoadDoubleChip.main._proof_11",
-      "typeFingerprint": "2547959801"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -83837,7 +83767,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadDoubleChip.Defs",
       "name": "SP1Clean.LoadDoubleChip.main._proof_9",
-      "typeFingerprint": "2638666904"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": "4049025170",
@@ -84071,7 +84001,7 @@
       "typeFingerprint": "3202138197"
     },
     {
-      "bodyFingerprint": "464100447",
+      "bodyFingerprint": "2224690143",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.ProverAssumptions",
@@ -84089,41 +84019,20 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "2205062316"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_11",
-      "typeFingerprint": "52841937"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_12",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_13",
       "typeFingerprint": "2297377770"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_14",
+      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_11",
       "typeFingerprint": "1828665292"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_15",
+      "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_12",
       "typeFingerprint": "180853406"
     },
     {
@@ -84166,24 +84075,24 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_7",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_8",
-      "typeFingerprint": "1685859078"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.ProverAssumptions._proof_9",
-      "typeFingerprint": "3555174148"
+      "typeFingerprint": "2271130875"
     },
     {
-      "bodyFingerprint": "1740743017",
+      "bodyFingerprint": "1041665767",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.Spec",
@@ -84197,7 +84106,7 @@
       "typeFingerprint": "3663017342"
     },
     {
-      "bodyFingerprint": "1424583108",
+      "bodyFingerprint": "2496385346",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.circuit",
@@ -84208,42 +84117,49 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.circuit._proof_1",
-      "typeFingerprint": "2877648791"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.circuit._proof_22",
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_13",
+      "typeFingerprint": "1700072363"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_26",
       "typeFingerprint": "2592863352"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.circuit._proof_30",
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_34",
       "typeFingerprint": "3227777721"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.circuit._proof_9",
-      "typeFingerprint": "412907082"
-    },
-    {
-      "bodyFingerprint": "1744994541",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
-      "name": "SP1Clean.LoadHalfChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
-      "name": "SP1Clean.LoadHalfChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.LoadHalfChip.circuit._proof_4",
+      "typeFingerprint": "2877648791"
     },
     {
       "bodyFingerprint": "1497168100",
@@ -84337,7 +84253,7 @@
       "typeFingerprint": "243166661"
     },
     {
-      "bodyFingerprint": "1087367258",
+      "bodyFingerprint": "1593563111",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.exposedMemoryInteractions",
@@ -84355,24 +84271,17 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
-      "name": "SP1Clean.LoadHalfChip.exposedMemoryInteractions._proof_4",
-      "typeFingerprint": "4066962063"
+      "name": "SP1Clean.LoadHalfChip.exposedMemoryInteractions._proof_3",
+      "typeFingerprint": "969927637"
     },
     {
-      "bodyFingerprint": "3677473564",
+      "bodyFingerprint": "2928133017",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadHalfChip.Formal",
       "name": "SP1Clean.LoadHalfChip.generation",
@@ -84463,11 +84372,11 @@
       "typeFingerprint": "1502115850"
     },
     {
-      "bodyFingerprint": "1254806298",
+      "bodyFingerprint": "811605505",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.isReal",
-      "typeFingerprint": "524400955"
+      "typeFingerprint": "271450864"
     },
     {
       "bodyFingerprint": "3733652050",
@@ -84477,7 +84386,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "3865267154",
+      "bodyFingerprint": "3667998532",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main",
@@ -84488,7 +84397,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_1",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "1081972420"
     },
     {
       "bodyFingerprint": null,
@@ -84502,21 +84411,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_11",
-      "typeFingerprint": "2617718592"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
-      "name": "SP1Clean.LoadHalfChip.main._proof_12",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
-      "name": "SP1Clean.LoadHalfChip.main._proof_13",
+      "name": "SP1Clean.LoadHalfChip.main._proof_12",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
+      "name": "SP1Clean.LoadHalfChip.main._proof_13",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -84551,28 +84460,28 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_2",
-      "typeFingerprint": "1685859078"
+      "typeFingerprint": "2109207745"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_3",
-      "typeFingerprint": "3555174148"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_4",
-      "typeFingerprint": "1081972420"
+      "typeFingerprint": "1685859078"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadHalfChip.Defs",
       "name": "SP1Clean.LoadHalfChip.main._proof_5",
-      "typeFingerprint": "2109207745"
+      "typeFingerprint": "3555174148"
     },
     {
       "bodyFingerprint": null,
@@ -84603,7 +84512,7 @@
       "typeFingerprint": "2573870304"
     },
     {
-      "bodyFingerprint": "3010072112",
+      "bodyFingerprint": "1257597213",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadHalfChip.Bridge",
       "name": "SP1Clean.LoadHalfChip.ramAccessView",
@@ -84631,7 +84540,7 @@
       "typeFingerprint": "2547959801"
     },
     {
-      "bodyFingerprint": "804985385",
+      "bodyFingerprint": "1201996685",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadHalfChip.Bridge",
       "name": "SP1Clean.LoadHalfChip.rowView",
@@ -84897,7 +84806,7 @@
       "typeFingerprint": "3432011187"
     },
     {
-      "bodyFingerprint": "2062507607",
+      "bodyFingerprint": "1855131176",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.ProverAssumptions",
@@ -84915,41 +84824,20 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "2205062316"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_11",
-      "typeFingerprint": "3398714414"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_12",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_13",
       "typeFingerprint": "3811344285"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_14",
+      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_11",
       "typeFingerprint": "2879281926"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_15",
+      "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_12",
       "typeFingerprint": "180853406"
     },
     {
@@ -84992,24 +84880,24 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_7",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_8",
-      "typeFingerprint": "1685859078"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.ProverAssumptions._proof_9",
-      "typeFingerprint": "3555174148"
+      "typeFingerprint": "2271130875"
     },
     {
-      "bodyFingerprint": "4053507618",
+      "bodyFingerprint": "3448372832",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
       "name": "SP1Clean.LoadWordChip.Spec",
@@ -85023,7 +84911,7 @@
       "typeFingerprint": "3267265916"
     },
     {
-      "bodyFingerprint": "3689823794",
+      "bodyFingerprint": "1001100399",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.circuit",
@@ -85034,42 +84922,49 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.circuit._proof_1",
-      "typeFingerprint": "1834312738"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.circuit._proof_22",
+      "name": "SP1Clean.LoadWordChip.circuit._proof_13",
+      "typeFingerprint": "881761083"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
+      "name": "SP1Clean.LoadWordChip.circuit._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
+      "name": "SP1Clean.LoadWordChip.circuit._proof_26",
       "typeFingerprint": "2531941274"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.circuit._proof_30",
+      "name": "SP1Clean.LoadWordChip.circuit._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
+      "name": "SP1Clean.LoadWordChip.circuit._proof_34",
       "typeFingerprint": "1417504637"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.circuit._proof_9",
-      "typeFingerprint": "1099188785"
-    },
-    {
-      "bodyFingerprint": "2109779075",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
-      "name": "SP1Clean.LoadWordChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
-      "name": "SP1Clean.LoadWordChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.LoadWordChip.circuit._proof_4",
+      "typeFingerprint": "1834312738"
     },
     {
       "bodyFingerprint": "4146185572",
@@ -85163,7 +85058,7 @@
       "typeFingerprint": "3080637792"
     },
     {
-      "bodyFingerprint": "2367536198",
+      "bodyFingerprint": "1267764469",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.exposedMemoryInteractions",
@@ -85181,24 +85076,17 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
-      "name": "SP1Clean.LoadWordChip.exposedMemoryInteractions._proof_4",
-      "typeFingerprint": "1979096041"
+      "name": "SP1Clean.LoadWordChip.exposedMemoryInteractions._proof_3",
+      "typeFingerprint": "707840883"
     },
     {
-      "bodyFingerprint": "3573129696",
+      "bodyFingerprint": "2675997238",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadWordChip.Formal",
       "name": "SP1Clean.LoadWordChip.generation",
@@ -85289,11 +85177,11 @@
       "typeFingerprint": "1399061139"
     },
     {
-      "bodyFingerprint": "1435209856",
+      "bodyFingerprint": "4000687554",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
       "name": "SP1Clean.LoadWordChip.isReal",
-      "typeFingerprint": "1163047027"
+      "typeFingerprint": "1928511797"
     },
     {
       "bodyFingerprint": "3801218353",
@@ -85303,7 +85191,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "1809647401",
+      "bodyFingerprint": "3763348947",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
       "name": "SP1Clean.LoadWordChip.main",
@@ -85328,21 +85216,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
       "name": "SP1Clean.LoadWordChip.main._proof_11",
-      "typeFingerprint": "1362300354"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
-      "name": "SP1Clean.LoadWordChip.main._proof_12",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
-      "name": "SP1Clean.LoadWordChip.main._proof_13",
+      "name": "SP1Clean.LoadWordChip.main._proof_12",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.LoadWordChip.Defs",
+      "name": "SP1Clean.LoadWordChip.main._proof_13",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -85429,7 +85317,7 @@
       "typeFingerprint": "2573870304"
     },
     {
-      "bodyFingerprint": "2233618370",
+      "bodyFingerprint": "1935648524",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadWordChip.Bridge",
       "name": "SP1Clean.LoadWordChip.ramAccessView",
@@ -85443,7 +85331,7 @@
       "typeFingerprint": "2547959801"
     },
     {
-      "bodyFingerprint": "2589390766",
+      "bodyFingerprint": "4103403136",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadWordChip.Bridge",
       "name": "SP1Clean.LoadWordChip.rowView",
@@ -85695,7 +85583,7 @@
       "typeFingerprint": "4165333106"
     },
     {
-      "bodyFingerprint": "2256988850",
+      "bodyFingerprint": "1765637315",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.ProverAssumptions",
@@ -85734,17 +85622,17 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.ProverAssumptions._proof_5",
-      "typeFingerprint": "1453524183"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.ProverAssumptions._proof_6",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
-      "bodyFingerprint": "3230765359",
+      "bodyFingerprint": "2328168359",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
       "name": "SP1Clean.LoadX0Chip.Spec",
@@ -85779,7 +85667,7 @@
       "typeFingerprint": "3977911757"
     },
     {
-      "bodyFingerprint": "926479279",
+      "bodyFingerprint": "1777838334",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.circuit",
@@ -85796,13 +85684,6 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
-      "name": "SP1Clean.LoadX0Chip.circuit._proof_19",
-      "typeFingerprint": "3547667606"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.circuit._proof_2",
       "typeFingerprint": "1308527272"
     },
@@ -85810,7 +85691,14 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
-      "name": "SP1Clean.LoadX0Chip.circuit._proof_26",
+      "name": "SP1Clean.LoadX0Chip.circuit._proof_20",
+      "typeFingerprint": "3547667606"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
+      "name": "SP1Clean.LoadX0Chip.circuit._proof_27",
       "typeFingerprint": "1743816743"
     },
     {
@@ -85846,14 +85734,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.circuit._proof_7",
-      "typeFingerprint": "3840734232"
+      "typeFingerprint": "4146595613"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.circuit._proof_8",
-      "typeFingerprint": "4146595613"
+      "typeFingerprint": "2859508763"
     },
     {
       "bodyFingerprint": null,
@@ -85861,20 +85749,6 @@
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.circuit._proof_9",
       "typeFingerprint": "1808713064"
-    },
-    {
-      "bodyFingerprint": "55590871",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
-      "name": "SP1Clean.LoadX0Chip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
-      "name": "SP1Clean.LoadX0Chip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "2714650707",
@@ -85947,7 +85821,7 @@
       "typeFingerprint": "3368015504"
     },
     {
-      "bodyFingerprint": "2324612606",
+      "bodyFingerprint": "2162264448",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.exposedMemoryInteractions",
@@ -85965,17 +85839,10 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
-      "name": "SP1Clean.LoadX0Chip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
-      "bodyFingerprint": "1262520526",
+      "bodyFingerprint": "1559284435",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LoadX0Chip.Formal",
       "name": "SP1Clean.LoadX0Chip.generation",
@@ -86066,11 +85933,11 @@
       "typeFingerprint": "258676915"
     },
     {
-      "bodyFingerprint": "1498004651",
+      "bodyFingerprint": "1530203953",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
       "name": "SP1Clean.LoadX0Chip.isReal",
-      "typeFingerprint": "291662312"
+      "typeFingerprint": "3407187863"
     },
     {
       "bodyFingerprint": "3852562359",
@@ -86080,7 +85947,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "3853646074",
+      "bodyFingerprint": "2120650808",
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
       "name": "SP1Clean.LoadX0Chip.main",
@@ -86119,21 +85986,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
       "name": "SP1Clean.LoadX0Chip.main._proof_5",
-      "typeFingerprint": "3750751248"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
-      "name": "SP1Clean.LoadX0Chip.main._proof_6",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
-      "name": "SP1Clean.LoadX0Chip.main._proof_7",
+      "name": "SP1Clean.LoadX0Chip.main._proof_6",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.LoadX0Chip.Defs",
+      "name": "SP1Clean.LoadX0Chip.main._proof_7",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "2156576122",
@@ -86192,7 +86059,7 @@
       "typeFingerprint": "4146595613"
     },
     {
-      "bodyFingerprint": "1138599335",
+      "bodyFingerprint": "3090045131",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadX0Chip.Bridge",
       "name": "SP1Clean.LoadX0Chip.ramAccessView",
@@ -86206,7 +86073,7 @@
       "typeFingerprint": "2547959801"
     },
     {
-      "bodyFingerprint": "3046627416",
+      "bodyFingerprint": "622545544",
       "local": true,
       "module": "SP1Clean.Alignment.Chips.LoadX0Chip.Bridge",
       "name": "SP1Clean.LoadX0Chip.rowView",
@@ -86591,7 +86458,7 @@
       "typeFingerprint": "3841409184"
     },
     {
-      "bodyFingerprint": "3119648373",
+      "bodyFingerprint": "321176666",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
       "name": "SP1Clean.LtChip.ProverAssumptions",
@@ -86752,7 +86619,7 @@
       "typeFingerprint": "3399628538"
     },
     {
-      "bodyFingerprint": "1066367812",
+      "bodyFingerprint": "395251536",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
       "name": "SP1Clean.LtChip.circuit",
@@ -86762,21 +86629,21 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
-      "name": "SP1Clean.LtChip.circuit._proof_18",
+      "name": "SP1Clean.LtChip.circuit._proof_19",
       "typeFingerprint": "3700409051"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
-      "name": "SP1Clean.LtChip.circuit._proof_24",
+      "name": "SP1Clean.LtChip.circuit._proof_25",
       "typeFingerprint": "44768898"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
-      "name": "SP1Clean.LtChip.circuit._proof_38",
+      "name": "SP1Clean.LtChip.circuit._proof_39",
       "typeFingerprint": "445439307"
     },
     {
@@ -86857,7 +86724,7 @@
       "typeFingerprint": "1720713452"
     },
     {
-      "bodyFingerprint": "321750009",
+      "bodyFingerprint": "1818437156",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
       "name": "SP1Clean.LtChip.exposedMemoryInteractions",
@@ -86906,7 +86773,7 @@
       "typeFingerprint": "2127307802"
     },
     {
-      "bodyFingerprint": "412393178",
+      "bodyFingerprint": "1911950823",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.LtChip.Formal",
       "name": "SP1Clean.LtChip.exposedStateInteractions",
@@ -87011,7 +86878,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "229544263",
+      "bodyFingerprint": "1977154607",
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
       "name": "SP1Clean.LtChip.main",
@@ -87022,70 +86889,42 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
       "name": "SP1Clean.LtChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_10",
-      "typeFingerprint": "1042473543"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_4",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_5",
-      "typeFingerprint": "3621509750"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_6",
+      "name": "SP1Clean.LtChip.main._proof_2",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_7",
+      "name": "SP1Clean.LtChip.main._proof_3",
       "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_8",
+      "name": "SP1Clean.LtChip.main._proof_4",
       "typeFingerprint": "2998687792"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.LtChip.Defs",
-      "name": "SP1Clean.LtChip.main._proof_9",
+      "name": "SP1Clean.LtChip.main._proof_5",
       "typeFingerprint": "432701901"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.LtChip.Defs",
+      "name": "SP1Clean.LtChip.main._proof_6",
+      "typeFingerprint": "1042473543"
     },
     {
       "bodyFingerprint": null,
@@ -89902,7 +89741,7 @@
       "typeFingerprint": "2252773140"
     },
     {
-      "bodyFingerprint": "1596268862",
+      "bodyFingerprint": "1995321494",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
       "name": "SP1Clean.MulChip.ProverAssumptions",
@@ -90119,7 +89958,7 @@
       "typeFingerprint": "4126369938"
     },
     {
-      "bodyFingerprint": "1249490598",
+      "bodyFingerprint": "3786652116",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
       "name": "SP1Clean.MulChip.circuit",
@@ -90129,21 +89968,21 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
-      "name": "SP1Clean.MulChip.circuit._proof_12",
+      "name": "SP1Clean.MulChip.circuit._proof_13",
       "typeFingerprint": "3842715191"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
-      "name": "SP1Clean.MulChip.circuit._proof_18",
+      "name": "SP1Clean.MulChip.circuit._proof_19",
       "typeFingerprint": "1091891324"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
-      "name": "SP1Clean.MulChip.circuit._proof_51",
+      "name": "SP1Clean.MulChip.circuit._proof_52",
       "typeFingerprint": "4167386571"
     },
     {
@@ -90224,7 +90063,7 @@
       "typeFingerprint": "1450732415"
     },
     {
-      "bodyFingerprint": "3573744387",
+      "bodyFingerprint": "1892146422",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
       "name": "SP1Clean.MulChip.exposedMemoryInteractions",
@@ -90294,7 +90133,7 @@
       "typeFingerprint": "3963762916"
     },
     {
-      "bodyFingerprint": "1969815533",
+      "bodyFingerprint": "3880131211",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.MulChip.Formal",
       "name": "SP1Clean.MulChip.exposedStateInteractions",
@@ -90399,7 +90238,7 @@
       "typeFingerprint": "960210099"
     },
     {
-      "bodyFingerprint": "2918721184",
+      "bodyFingerprint": "2651200552",
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
       "name": "SP1Clean.MulChip.main",
@@ -90410,202 +90249,174 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
       "name": "SP1Clean.MulChip.main._proof_1",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "2951174060"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
       "name": "SP1Clean.MulChip.main._proof_10",
-      "typeFingerprint": "99990161"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_11",
-      "typeFingerprint": "2511313429"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_12",
-      "typeFingerprint": "673378739"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_13",
       "typeFingerprint": "3069869107"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_14",
+      "name": "SP1Clean.MulChip.main._proof_11",
       "typeFingerprint": "1984941257"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_15",
+      "name": "SP1Clean.MulChip.main._proof_12",
       "typeFingerprint": "4188630715"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_16",
+      "name": "SP1Clean.MulChip.main._proof_13",
       "typeFingerprint": "304644847"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_17",
+      "name": "SP1Clean.MulChip.main._proof_14",
       "typeFingerprint": "2956578688"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_18",
+      "name": "SP1Clean.MulChip.main._proof_15",
       "typeFingerprint": "3263728522"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_19",
+      "name": "SP1Clean.MulChip.main._proof_16",
       "typeFingerprint": "3525295850"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_20",
+      "name": "SP1Clean.MulChip.main._proof_17",
       "typeFingerprint": "1692152972"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_21",
+      "name": "SP1Clean.MulChip.main._proof_18",
       "typeFingerprint": "918657465"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_22",
+      "name": "SP1Clean.MulChip.main._proof_19",
       "typeFingerprint": "3810659771"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_23",
+      "name": "SP1Clean.MulChip.main._proof_2",
+      "typeFingerprint": "1711835097"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.MulChip.Defs",
+      "name": "SP1Clean.MulChip.main._proof_20",
       "typeFingerprint": "2573870304"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_24",
+      "name": "SP1Clean.MulChip.main._proof_21",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_25",
-      "typeFingerprint": "1384260880"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_26",
+      "name": "SP1Clean.MulChip.main._proof_22",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_27",
+      "name": "SP1Clean.MulChip.main._proof_23",
       "typeFingerprint": "3924057321"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_28",
+      "name": "SP1Clean.MulChip.main._proof_24",
       "typeFingerprint": "180853406"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_29",
-      "typeFingerprint": "2137974125"
+      "name": "SP1Clean.MulChip.main._proof_25",
+      "typeFingerprint": "863908413"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_30",
+      "name": "SP1Clean.MulChip.main._proof_26",
       "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_31",
+      "name": "SP1Clean.MulChip.main._proof_27",
       "typeFingerprint": "1368525342"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_32",
+      "name": "SP1Clean.MulChip.main._proof_28",
       "typeFingerprint": "2465732790"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_33",
+      "name": "SP1Clean.MulChip.main._proof_29",
       "typeFingerprint": "2147163911"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_34",
+      "name": "SP1Clean.MulChip.main._proof_3",
+      "typeFingerprint": "337329808"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.MulChip.Defs",
+      "name": "SP1Clean.MulChip.main._proof_30",
       "typeFingerprint": "4259527601"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_35",
+      "name": "SP1Clean.MulChip.main._proof_31",
       "typeFingerprint": "3583273010"
     },
     {
@@ -90613,42 +90424,42 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
       "name": "SP1Clean.MulChip.main._proof_4",
-      "typeFingerprint": "2951174060"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_5",
-      "typeFingerprint": "1711835097"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_6",
-      "typeFingerprint": "337329808"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_7",
       "typeFingerprint": "2547182996"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_8",
+      "name": "SP1Clean.MulChip.main._proof_5",
       "typeFingerprint": "3401044187"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.MulChip.Defs",
-      "name": "SP1Clean.MulChip.main._proof_9",
+      "name": "SP1Clean.MulChip.main._proof_6",
       "typeFingerprint": "1621817024"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.MulChip.Defs",
+      "name": "SP1Clean.MulChip.main._proof_7",
+      "typeFingerprint": "99990161"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.MulChip.Defs",
+      "name": "SP1Clean.MulChip.main._proof_8",
+      "typeFingerprint": "2511313429"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.MulChip.Defs",
+      "name": "SP1Clean.MulChip.main._proof_9",
+      "typeFingerprint": "673378739"
     },
     {
       "bodyFingerprint": null,
@@ -92940,7 +92751,7 @@
       "typeFingerprint": "73941127"
     },
     {
-      "bodyFingerprint": "3292699598",
+      "bodyFingerprint": "3334287595",
       "local": true,
       "module": "SP1Clean.Native.Chips.Keccak.Syscall",
       "name": "SP1Clean.Native.Keccak.Syscall.hostCircuit",
@@ -92950,14 +92761,14 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.Keccak.Syscall",
-      "name": "SP1Clean.Native.Keccak.Syscall.hostCircuit._proof_11",
+      "name": "SP1Clean.Native.Keccak.Syscall.hostCircuit._proof_10",
       "typeFingerprint": "3223897186"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.Keccak.Syscall",
-      "name": "SP1Clean.Native.Keccak.Syscall.hostCircuit._proof_12",
+      "name": "SP1Clean.Native.Keccak.Syscall.hostCircuit._proof_11",
       "typeFingerprint": "1329284990"
     },
     {
@@ -96094,7 +95905,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.byte._proof_13",
-      "typeFingerprint": "1994775986"
+      "typeFingerprint": "580888994"
     },
     {
       "bodyFingerprint": null,
@@ -96108,14 +95919,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.byte._proof_18",
-      "typeFingerprint": "2206299423"
+      "typeFingerprint": "142972569"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.byte._proof_19",
-      "typeFingerprint": "2083044788"
+      "typeFingerprint": "3285508368"
     },
     {
       "bodyFingerprint": null,
@@ -96185,7 +95996,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.double._proof_3",
-      "typeFingerprint": "2458998799"
+      "typeFingerprint": "4063538228"
     },
     {
       "bodyFingerprint": null,
@@ -96206,14 +96017,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.double._proof_6",
-      "typeFingerprint": "887499000"
+      "typeFingerprint": "1798348506"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.double._proof_7",
-      "typeFingerprint": "3158925536"
+      "typeFingerprint": "432826657"
     },
     {
       "bodyFingerprint": null,
@@ -96276,7 +96087,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.half._proof_3",
-      "typeFingerprint": "1339340916"
+      "typeFingerprint": "1197216129"
     },
     {
       "bodyFingerprint": null,
@@ -96304,14 +96115,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.half._proof_7",
-      "typeFingerprint": "3643502669"
+      "typeFingerprint": "2178128188"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.half._proof_8",
-      "typeFingerprint": "1754984402"
+      "typeFingerprint": "1427637176"
     },
     {
       "bodyFingerprint": null,
@@ -96360,7 +96171,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.word._proof_3",
-      "typeFingerprint": "3204259603"
+      "typeFingerprint": "599461682"
     },
     {
       "bodyFingerprint": null,
@@ -96381,14 +96192,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.word._proof_6",
-      "typeFingerprint": "1576726868"
+      "typeFingerprint": "3998233723"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ProtectedStore",
       "name": "SP1Clean.ProtectedStore.word._proof_7",
-      "typeFingerprint": "2398977652"
+      "typeFingerprint": "3495941352"
     },
     {
       "bodyFingerprint": null,
@@ -97833,7 +97644,7 @@
       "typeFingerprint": "265986890"
     },
     {
-      "bodyFingerprint": "1849080269",
+      "bodyFingerprint": "4099059768",
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.circuit",
@@ -97844,21 +97655,21 @@
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.circuit._proof_10",
-      "typeFingerprint": "4284806699"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Readers.CPUState",
-      "name": "SP1Clean.Readers.CPUState.circuit._proof_11",
       "typeFingerprint": "754084324"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
-      "name": "SP1Clean.Readers.CPUState.circuit._proof_5",
+      "name": "SP1Clean.Readers.CPUState.circuit._proof_4",
       "typeFingerprint": "3976709407"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Readers.CPUState",
+      "name": "SP1Clean.Readers.CPUState.circuit._proof_9",
+      "typeFingerprint": "4284806699"
     },
     {
       "bodyFingerprint": null,
@@ -97868,7 +97679,7 @@
       "typeFingerprint": "86511156"
     },
     {
-      "bodyFingerprint": "489109738",
+      "bodyFingerprint": "1210514344",
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.currentMsg",
@@ -97879,27 +97690,6 @@
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.currentMsg._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Readers.CPUState",
-      "name": "SP1Clean.Readers.CPUState.currentMsg._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Readers.CPUState",
-      "name": "SP1Clean.Readers.CPUState.currentMsg._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Readers.CPUState",
-      "name": "SP1Clean.Readers.CPUState.currentMsg._proof_4",
       "typeFingerprint": "2271130875"
     },
     {
@@ -98036,11 +97826,32 @@
       "typeFingerprint": "1885022586"
     },
     {
-      "bodyFingerprint": "3210830422",
+      "bodyFingerprint": "1725870245",
       "local": true,
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.nextMsg",
       "typeFingerprint": "328648066"
+    },
+    {
+      "bodyFingerprint": "1937314912",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.Readers",
+      "name": "SP1Clean.Readers.CPUState.nextStateMsgOf",
+      "typeFingerprint": "2348432649"
+    },
+    {
+      "bodyFingerprint": "2521051182",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.Readers",
+      "name": "SP1Clean.Readers.CPUState.sequential",
+      "typeFingerprint": "399035191"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.Readers",
+      "name": "SP1Clean.Readers.CPUState.sequential._proof_1",
+      "typeFingerprint": "3832660181"
     },
     {
       "bodyFingerprint": null,
@@ -98055,6 +97866,13 @@
       "module": "SP1Clean.Native.Readers.CPUState",
       "name": "SP1Clean.Readers.CPUState.stateInteractions",
       "typeFingerprint": "560584121"
+    },
+    {
+      "bodyFingerprint": "3609186279",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.Readers",
+      "name": "SP1Clean.Readers.CPUState.stateMsgOf",
+      "typeFingerprint": "1590456637"
     },
     {
       "bodyFingerprint": "3169218847",
@@ -129277,7 +129095,7 @@
       "typeFingerprint": "555073456"
     },
     {
-      "bodyFingerprint": "1588599499",
+      "bodyFingerprint": "1163350398",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Formal",
       "name": "SP1Clean.ShiftLeftChip.ProverAssumptions",
@@ -129620,7 +129438,7 @@
       "typeFingerprint": "2794330673"
     },
     {
-      "bodyFingerprint": "1410462138",
+      "bodyFingerprint": "1238161345",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Defs",
       "name": "SP1Clean.ShiftLeftChip.exposedMemoryInteractions",
@@ -129823,18 +129641,11 @@
       "typeFingerprint": "2526115052"
     },
     {
-      "bodyFingerprint": "215714060",
+      "bodyFingerprint": "3120556432",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Defs",
       "name": "SP1Clean.ShiftLeftChip.main",
       "typeFingerprint": "3814364665"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Defs",
-      "name": "SP1Clean.ShiftLeftChip.main._proof_1",
-      "typeFingerprint": "3840687982"
     },
     {
       "bodyFingerprint": null,
@@ -129858,7 +129669,7 @@
       "typeFingerprint": "672203813"
     },
     {
-      "bodyFingerprint": "1027582050",
+      "bodyFingerprint": "2889848507",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Defs",
       "name": "SP1Clean.ShiftLeftChip.postWitness",
@@ -129977,7 +129788,7 @@
       "typeFingerprint": "1685859078"
     },
     {
-      "bodyFingerprint": "137937720",
+      "bodyFingerprint": "1019517277",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Defs",
       "name": "SP1Clean.ShiftLeftChip.postWitnessReaderInput",
@@ -130152,7 +129963,7 @@
       "typeFingerprint": "649983995"
     },
     {
-      "bodyFingerprint": "1426195257",
+      "bodyFingerprint": "3089151699",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Formal",
       "name": "SP1Clean.ShiftLeftChip.stateExposure",
@@ -130163,13 +129974,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Formal",
       "name": "SP1Clean.ShiftLeftChip.stateExposure._proof_1",
-      "typeFingerprint": "2577665333"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.ShiftLeftChip.Formal",
-      "name": "SP1Clean.ShiftLeftChip.stateExposure._proof_2",
       "typeFingerprint": "298296011"
     },
     {
@@ -130677,7 +130481,7 @@
       "typeFingerprint": "3662581976"
     },
     {
-      "bodyFingerprint": "961717097",
+      "bodyFingerprint": "2964919517",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Formal",
       "name": "SP1Clean.ShiftRightChip.ProverAssumptions",
@@ -131048,7 +130852,7 @@
       "typeFingerprint": "1885022586"
     },
     {
-      "bodyFingerprint": "2288866937",
+      "bodyFingerprint": "871164221",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Defs",
       "name": "SP1Clean.ShiftRightChip.exposedMemoryInteractions",
@@ -131265,18 +131069,11 @@
       "typeFingerprint": "155750093"
     },
     {
-      "bodyFingerprint": "3673296960",
+      "bodyFingerprint": "3141217707",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Defs",
       "name": "SP1Clean.ShiftRightChip.main",
       "typeFingerprint": "1719947823"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Defs",
-      "name": "SP1Clean.ShiftRightChip.main._proof_1",
-      "typeFingerprint": "2483972390"
     },
     {
       "bodyFingerprint": null,
@@ -131300,7 +131097,7 @@
       "typeFingerprint": "2300143333"
     },
     {
-      "bodyFingerprint": "2060476007",
+      "bodyFingerprint": "2535847880",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Defs",
       "name": "SP1Clean.ShiftRightChip.postWitness",
@@ -131419,7 +131216,7 @@
       "typeFingerprint": "2939461863"
     },
     {
-      "bodyFingerprint": "1014516681",
+      "bodyFingerprint": "3038811138",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Defs",
       "name": "SP1Clean.ShiftRightChip.postWitnessReaderInput",
@@ -131622,18 +131419,11 @@
       "typeFingerprint": "1704976653"
     },
     {
-      "bodyFingerprint": "3274833268",
+      "bodyFingerprint": "540391325",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Formal",
       "name": "SP1Clean.ShiftRightChip.stateExposure",
       "typeFingerprint": "2030406491"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.ShiftRightChip.Formal",
-      "name": "SP1Clean.ShiftRightChip.stateExposure._proof_1",
-      "typeFingerprint": "3045618128"
     },
     {
       "bodyFingerprint": "3172583290",
@@ -132469,7 +132259,7 @@
       "typeFingerprint": "4206218983"
     },
     {
-      "bodyFingerprint": "1642242519",
+      "bodyFingerprint": "3735122233",
       "local": true,
       "module": "SP1Clean.Soundness.TypedMemory",
       "name": "SP1Clean.Soundness.DecodedInstructionRow.consumedMemoryMessages",
@@ -132483,11 +132273,11 @@
       "typeFingerprint": "3353336886"
     },
     {
-      "bodyFingerprint": "3367330953",
+      "bodyFingerprint": "930019170",
       "local": true,
       "module": "SP1Clean.Soundness.WitnessDecode",
       "name": "SP1Clean.Soundness.DecodedInstructionRow.interactionsWith",
-      "typeFingerprint": "730253345"
+      "typeFingerprint": "1418121759"
     },
     {
       "bodyFingerprint": null,
@@ -132511,7 +132301,7 @@
       "typeFingerprint": "2858560450"
     },
     {
-      "bodyFingerprint": "2058755569",
+      "bodyFingerprint": "3073876507",
       "local": true,
       "module": "SP1Clean.Soundness.TypedMemory",
       "name": "SP1Clean.Soundness.DecodedInstructionRow.producedMemoryMessages",
@@ -133127,7 +132917,7 @@
       "typeFingerprint": "3268521533"
     },
     {
-      "bodyFingerprint": "294598917",
+      "bodyFingerprint": "340871697",
       "local": true,
       "module": "SP1Clean.Soundness.HostCallLedger",
       "name": "SP1Clean.Soundness.HostCallLedger.activeRows",
@@ -133153,13 +132943,6 @@
       "module": "SP1Clean.Soundness.HostCallLedger",
       "name": "SP1Clean.Soundness.HostCallLedger.calls",
       "typeFingerprint": "3075158486"
-    },
-    {
-      "bodyFingerprint": "233953595",
-      "local": true,
-      "module": "SP1Clean.Soundness.HostCallLedger",
-      "name": "SP1Clean.Soundness.HostCallLedger.cleanBalanceDecidableEq",
-      "typeFingerprint": "1867141115"
     },
     {
       "bodyFingerprint": "3713143500",
@@ -133974,11 +133757,11 @@
       "typeFingerprint": "1754677247"
     },
     {
-      "bodyFingerprint": "185441730",
+      "bodyFingerprint": "113888574",
       "local": true,
       "module": "SP1Clean.Soundness.HostLocalCoreMemory",
       "name": "SP1Clean.Soundness.HostLocalCore.auxiliaryMemory",
-      "typeFingerprint": "2309151853"
+      "typeFingerprint": "3314071813"
     },
     {
       "bodyFingerprint": "199731849",
@@ -134065,18 +133848,18 @@
       "typeFingerprint": "4274689524"
     },
     {
-      "bodyFingerprint": "3869875108",
+      "bodyFingerprint": "3166343442",
       "local": true,
       "module": "SP1Clean.Soundness.HostLocalCoreMemory",
       "name": "SP1Clean.Soundness.HostLocalCore.memoryInterior",
-      "typeFingerprint": "2309151853"
+      "typeFingerprint": "3314071813"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Soundness.HostLocalCoreMemory",
       "name": "SP1Clean.Soundness.HostLocalCore.memoryInterior_eq",
-      "typeFingerprint": "1884463086"
+      "typeFingerprint": "535851445"
     },
     {
       "bodyFingerprint": "1909318873",
@@ -134786,11 +134569,11 @@
       "typeFingerprint": "1255085480"
     },
     {
-      "bodyFingerprint": "3474215832",
+      "bodyFingerprint": "1993362892",
       "local": true,
       "module": "SP1Clean.Soundness.LocalCoreMemory",
       "name": "SP1Clean.Soundness.LocalCore.memoryInterior",
-      "typeFingerprint": "543202045"
+      "typeFingerprint": "179087190"
     },
     {
       "bodyFingerprint": "1429363980",
@@ -135458,60 +135241,11 @@
       "typeFingerprint": "3303529109"
     },
     {
-      "bodyFingerprint": "3579662963",
+      "bodyFingerprint": "468228255",
       "local": true,
       "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
       "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection",
       "typeFingerprint": "1418765663"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_1",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_2",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_3",
-      "typeFingerprint": "2205062316"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_4",
-      "typeFingerprint": "2027424784"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_5",
-      "typeFingerprint": "1128943273"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection._proof_6",
-      "typeFingerprint": "2124649302"
-    },
-    {
-      "bodyFingerprint": "3185168955",
-      "local": true,
-      "module": "SP1Clean.Soundness.OrdinaryStateReceipt",
-      "name": "SP1Clean.Soundness.OrdinaryStateReceipt.projection.match_1",
-      "typeFingerprint": "566904349"
     },
     {
       "bodyFingerprint": null,
@@ -136034,6 +135768,55 @@
     {
       "bodyFingerprint": null,
       "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring",
+      "typeFingerprint": "3039330554"
+    },
+    {
+      "bodyFingerprint": "1761864470",
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.incoming",
+      "typeFingerprint": "2098801208"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.mk",
+      "typeFingerprint": "1726853800"
+    },
+    {
+      "bodyFingerprint": "3668634793",
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.ordinary",
+      "typeFingerprint": "1458816373"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.ordinary._proof_1",
+      "typeFingerprint": "2205062316"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.ordinary._proof_2",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": "108039862",
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.StateWiring.successor",
+      "typeFingerprint": "2427133400"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
       "module": "SP1Clean.Soundness.SupportedMachine",
       "name": "SP1Clean.Soundness.SupportedChip",
       "typeFingerprint": "926895692"
@@ -136137,7 +135920,7 @@
       "typeFingerprint": "28882087"
     },
     {
-      "bodyFingerprint": "3970407025",
+      "bodyFingerprint": "1872025761",
       "local": true,
       "module": "SP1Clean.Soundness.SyscallRowSemantics",
       "name": "SP1Clean.Soundness.SyscallInstrsChip.statePulledMessage",
@@ -136151,7 +135934,7 @@
       "typeFingerprint": "2271130875"
     },
     {
-      "bodyFingerprint": "289982117",
+      "bodyFingerprint": "1146974805",
       "local": true,
       "module": "SP1Clean.Soundness.SyscallRowSemantics",
       "name": "SP1Clean.Soundness.SyscallInstrsChip.statePushedMessage",
@@ -136340,90 +136123,6 @@
       "typeFingerprint": "3466213056"
     },
     {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction",
-      "typeFingerprint": "1532241103"
-    },
-    {
-      "bodyFingerprint": "4216699288",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.eval",
-      "typeFingerprint": "201990784"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.eval._proof_1",
-      "typeFingerprint": "2262774275"
-    },
-    {
-      "bodyFingerprint": "4157564250",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.message",
-      "typeFingerprint": "3322245213"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.message._proof_1",
-      "typeFingerprint": "1404657625"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.mk",
-      "typeFingerprint": "786603116"
-    },
-    {
-      "bodyFingerprint": "4195245841",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.mult",
-      "typeFingerprint": "2520300959"
-    },
-    {
-      "bodyFingerprint": "1231127513",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.pulledIfValue",
-      "typeFingerprint": "1040986559"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.pulledIfValue._proof_1",
-      "typeFingerprint": "689737268"
-    },
-    {
-      "bodyFingerprint": "1911380706",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.pushedIfValue",
-      "typeFingerprint": "1040986559"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.pushedIfValue._proof_1",
-      "typeFingerprint": "1575019501"
-    },
-    {
-      "bodyFingerprint": "586098102",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.TypedInteraction.raw",
-      "typeFingerprint": "2749016313"
-    },
-    {
       "bodyFingerprint": "683003937",
       "local": true,
       "module": "SP1Clean.Soundness.RowEffectDefs",
@@ -136585,62 +136284,6 @@
       "typeFingerprint": "3108177158"
     },
     {
-      "bodyFingerprint": "233953595",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.cleanBalanceDecidableEq",
-      "typeFingerprint": "1867141115"
-    },
-    {
-      "bodyFingerprint": "2350858833",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.consumedMessages",
-      "typeFingerprint": "329431078"
-    },
-    {
-      "bodyFingerprint": "2550920371",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStateNextMessage",
-      "typeFingerprint": "2348432649"
-    },
-    {
-      "bodyFingerprint": "1675942343",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStatePullMessage",
-      "typeFingerprint": "1590456637"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStatePullMessage._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStatePullMessage._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStatePullMessage._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": "1804224434",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedState",
-      "name": "SP1Clean.Soundness.cpuStatePushMessage",
-      "typeFingerprint": "902568867"
-    },
-    {
       "bodyFingerprint": "1155231774",
       "local": true,
       "module": "SP1Clean.Soundness.WitnessDecode",
@@ -136751,13 +136394,6 @@
       "module": "SP1Clean.Soundness.BumpDecode",
       "name": "SP1Clean.Soundness.memoryBumpRow",
       "typeFingerprint": "2757104885"
-    },
-    {
-      "bodyFingerprint": "889523199",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.producedMessages",
-      "typeFingerprint": "329431078"
     },
     {
       "bodyFingerprint": "899150835",
@@ -137033,11 +136669,11 @@
       "typeFingerprint": "602343806"
     },
     {
-      "bodyFingerprint": "2260786992",
+      "bodyFingerprint": "3189909854",
       "local": true,
-      "module": "SP1Clean.Soundness.SystemStateRows",
+      "module": "SP1Clean.Soundness.TypedState",
       "name": "SP1Clean.Soundness.statePairInteractions",
-      "typeFingerprint": "823890379"
+      "typeFingerprint": "1691678549"
     },
     {
       "bodyFingerprint": "2348619773",
@@ -137047,11 +136683,32 @@
       "typeFingerprint": "3695466163"
     },
     {
-      "bodyFingerprint": "2984184432",
+      "bodyFingerprint": "1201871327",
       "local": true,
       "module": "SP1Clean.Soundness.TypedState",
       "name": "SP1Clean.Soundness.statePullOfView",
       "typeFingerprint": "3048802787"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.statePullOfView._proof_1",
+      "typeFingerprint": "1451065395"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.statePullOfView._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.statePullOfView._proof_3",
+      "typeFingerprint": "3555174148"
     },
     {
       "bodyFingerprint": "2517874567",
@@ -137061,11 +136718,25 @@
       "typeFingerprint": "3695466163"
     },
     {
-      "bodyFingerprint": "2155374616",
+      "bodyFingerprint": "3319017210",
       "local": true,
       "module": "SP1Clean.Soundness.TypedState",
       "name": "SP1Clean.Soundness.statePushOfView",
       "typeFingerprint": "2849147540"
+    },
+    {
+      "bodyFingerprint": "386052376",
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.stateWiring",
+      "typeFingerprint": "1607698889"
+    },
+    {
+      "bodyFingerprint": "3185168955",
+      "local": true,
+      "module": "SP1Clean.Soundness.TypedState",
+      "name": "SP1Clean.Soundness.stateWiring.match_1",
+      "typeFingerprint": "566904349"
     },
     {
       "bodyFingerprint": "3561037461",
@@ -137325,27 +136996,6 @@
       "module": "SP1Clean.Soundness.SyscallGrounding",
       "name": "SP1Clean.Soundness.syscallRowFacts._proof_3",
       "typeFingerprint": "2547959801"
-    },
-    {
-      "bodyFingerprint": "3584638850",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.typedInteractionValuesWith",
-      "typeFingerprint": "1453825206"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.typedInteractionValuesWith._proof_1",
-      "typeFingerprint": "625778578"
-    },
-    {
-      "bodyFingerprint": "3592511028",
-      "local": true,
-      "module": "SP1Clean.Soundness.TypedInteractions",
-      "name": "SP1Clean.Soundness.typedTableInteractionsWith",
-      "typeFingerprint": "610584953"
     },
     {
       "bodyFingerprint": null,
@@ -139273,7 +138923,7 @@
       "typeFingerprint": "1007603815"
     },
     {
-      "bodyFingerprint": "3457319067",
+      "bodyFingerprint": "2446507005",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.ProverAssumptions",
@@ -139291,14 +138941,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "3605370199"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.ProverAssumptions._proof_11",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -139364,7 +139014,7 @@
       "typeFingerprint": "2205062316"
     },
     {
-      "bodyFingerprint": "3478765354",
+      "bodyFingerprint": "1028201811",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
       "name": "SP1Clean.StoreByteChip.Spec",
@@ -139378,7 +139028,7 @@
       "typeFingerprint": "3963854458"
     },
     {
-      "bodyFingerprint": "395970043",
+      "bodyFingerprint": "944293538",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.circuit",
@@ -139395,36 +139045,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
-      "name": "SP1Clean.StoreByteChip.circuit._proof_26",
+      "name": "SP1Clean.StoreByteChip.circuit._proof_27",
       "typeFingerprint": "906607960"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
-      "name": "SP1Clean.StoreByteChip.circuit._proof_7",
-      "typeFingerprint": "3943067832"
+      "name": "SP1Clean.StoreByteChip.circuit._proof_8",
+      "typeFingerprint": "173723463"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
-      "name": "SP1Clean.StoreByteChip.circuit._proof_8",
+      "name": "SP1Clean.StoreByteChip.circuit._proof_9",
       "typeFingerprint": "1232853996"
-    },
-    {
-      "bodyFingerprint": "2683927547",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
-      "name": "SP1Clean.StoreByteChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
-      "name": "SP1Clean.StoreByteChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "887436397",
@@ -139497,7 +139133,7 @@
       "typeFingerprint": "2521658478"
     },
     {
-      "bodyFingerprint": "1463884537",
+      "bodyFingerprint": "196362966",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.exposedMemoryInteractions",
@@ -139515,13 +139151,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
       "name": "SP1Clean.StoreByteChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.StoreByteChip.Formal",
-      "name": "SP1Clean.StoreByteChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
@@ -139630,7 +139259,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "2116521007",
+      "bodyFingerprint": "4060404589",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
       "name": "SP1Clean.StoreByteChip.main",
@@ -139697,21 +139326,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
       "name": "SP1Clean.StoreByteChip.main._proof_7",
-      "typeFingerprint": "1517674161"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
-      "name": "SP1Clean.StoreByteChip.main._proof_8",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
-      "name": "SP1Clean.StoreByteChip.main._proof_9",
+      "name": "SP1Clean.StoreByteChip.main._proof_8",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.StoreByteChip.Defs",
+      "name": "SP1Clean.StoreByteChip.main._proof_9",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": "1239314397",
@@ -139938,7 +139567,7 @@
       "typeFingerprint": "2611656864"
     },
     {
-      "bodyFingerprint": "538060046",
+      "bodyFingerprint": "2429516899",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.ProverAssumptions",
@@ -139977,14 +139606,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.ProverAssumptions._proof_5",
-      "typeFingerprint": "2897330640"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.ProverAssumptions._proof_6",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -139994,7 +139623,7 @@
       "typeFingerprint": "3352667759"
     },
     {
-      "bodyFingerprint": "1833946561",
+      "bodyFingerprint": "3556730261",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
       "name": "SP1Clean.StoreDoubleChip.Spec",
@@ -140015,7 +139644,7 @@
       "typeFingerprint": "3901829708"
     },
     {
-      "bodyFingerprint": "1491386980",
+      "bodyFingerprint": "1439076510",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.circuit",
@@ -140032,36 +139661,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
-      "name": "SP1Clean.StoreDoubleChip.circuit._proof_19",
+      "name": "SP1Clean.StoreDoubleChip.circuit._proof_20",
       "typeFingerprint": "3293757220"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
-      "name": "SP1Clean.StoreDoubleChip.circuit._proof_25",
+      "name": "SP1Clean.StoreDoubleChip.circuit._proof_26",
       "typeFingerprint": "2247931226"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
-      "name": "SP1Clean.StoreDoubleChip.circuit._proof_7",
-      "typeFingerprint": "1500900202"
-    },
-    {
-      "bodyFingerprint": "1547983207",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
-      "name": "SP1Clean.StoreDoubleChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
-      "name": "SP1Clean.StoreDoubleChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.StoreDoubleChip.circuit._proof_8",
+      "typeFingerprint": "579163624"
     },
     {
       "bodyFingerprint": "2811796642",
@@ -140148,7 +139763,7 @@
       "typeFingerprint": "2913850829"
     },
     {
-      "bodyFingerprint": "3191106534",
+      "bodyFingerprint": "371586444",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.exposedMemoryInteractions",
@@ -140166,13 +139781,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
       "name": "SP1Clean.StoreDoubleChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.StoreDoubleChip.Formal",
-      "name": "SP1Clean.StoreDoubleChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
@@ -140274,7 +139882,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "1207947534",
+      "bodyFingerprint": "462281521",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
       "name": "SP1Clean.StoreDoubleChip.main",
@@ -140313,21 +139921,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
       "name": "SP1Clean.StoreDoubleChip.main._proof_5",
-      "typeFingerprint": "196205628"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
-      "name": "SP1Clean.StoreDoubleChip.main._proof_6",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
-      "name": "SP1Clean.StoreDoubleChip.main._proof_7",
+      "name": "SP1Clean.StoreDoubleChip.main._proof_6",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.StoreDoubleChip.Defs",
+      "name": "SP1Clean.StoreDoubleChip.main._proof_7",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -140540,7 +140148,7 @@
       "typeFingerprint": "1890556594"
     },
     {
-      "bodyFingerprint": "3592851248",
+      "bodyFingerprint": "2387957742",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.ProverAssumptions",
@@ -140565,14 +140173,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.ProverAssumptions._proof_11",
-      "typeFingerprint": "3118528647"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.ProverAssumptions._proof_12",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -140638,7 +140246,7 @@
       "typeFingerprint": "3555174148"
     },
     {
-      "bodyFingerprint": "124087583",
+      "bodyFingerprint": "2526351705",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.Spec",
@@ -140652,7 +140260,7 @@
       "typeFingerprint": "567470150"
     },
     {
-      "bodyFingerprint": "656419582",
+      "bodyFingerprint": "921386872",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.circuit",
@@ -140669,36 +140277,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
-      "name": "SP1Clean.StoreHalfChip.circuit._proof_19",
+      "name": "SP1Clean.StoreHalfChip.circuit._proof_20",
       "typeFingerprint": "3895486"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
-      "name": "SP1Clean.StoreHalfChip.circuit._proof_26",
+      "name": "SP1Clean.StoreHalfChip.circuit._proof_27",
       "typeFingerprint": "3534641209"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
-      "name": "SP1Clean.StoreHalfChip.circuit._proof_7",
-      "typeFingerprint": "2193942350"
-    },
-    {
-      "bodyFingerprint": "2715274334",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
-      "name": "SP1Clean.StoreHalfChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
-      "name": "SP1Clean.StoreHalfChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.StoreHalfChip.circuit._proof_8",
+      "typeFingerprint": "993905737"
     },
     {
       "bodyFingerprint": "1981955504",
@@ -140799,7 +140393,7 @@
       "typeFingerprint": "2038716030"
     },
     {
-      "bodyFingerprint": "3733858772",
+      "bodyFingerprint": "656497262",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.exposedMemoryInteractions",
@@ -140817,13 +140411,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
       "name": "SP1Clean.StoreHalfChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.StoreHalfChip.Formal",
-      "name": "SP1Clean.StoreHalfChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
@@ -140925,7 +140512,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "652209608",
+      "bodyFingerprint": "608089954",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main",
@@ -140936,7 +140523,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_1",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "1081972420"
     },
     {
       "bodyFingerprint": null,
@@ -140950,21 +140537,21 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_11",
-      "typeFingerprint": "430840353"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
-      "name": "SP1Clean.StoreHalfChip.main._proof_12",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
-      "name": "SP1Clean.StoreHalfChip.main._proof_13",
+      "name": "SP1Clean.StoreHalfChip.main._proof_12",
       "typeFingerprint": "2547959801"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
+      "name": "SP1Clean.StoreHalfChip.main._proof_13",
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -140978,28 +140565,28 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_2",
-      "typeFingerprint": "1685859078"
+      "typeFingerprint": "2109207745"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_3",
-      "typeFingerprint": "3555174148"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_4",
-      "typeFingerprint": "1081972420"
+      "typeFingerprint": "1685859078"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreHalfChip.Defs",
       "name": "SP1Clean.StoreHalfChip.main._proof_5",
-      "typeFingerprint": "2109207745"
+      "typeFingerprint": "3555174148"
     },
     {
       "bodyFingerprint": null,
@@ -141247,7 +140834,7 @@
       "typeFingerprint": "3169146406"
     },
     {
-      "bodyFingerprint": "2457105512",
+      "bodyFingerprint": "3607536636",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.ProverAssumptions",
@@ -141265,7 +140852,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.ProverAssumptions._proof_10",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -141328,10 +140915,10 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.ProverAssumptions._proof_9",
-      "typeFingerprint": "967889554"
+      "typeFingerprint": "1942008032"
     },
     {
-      "bodyFingerprint": "988809029",
+      "bodyFingerprint": "1272182299",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
       "name": "SP1Clean.StoreWordChip.Spec",
@@ -141345,7 +140932,7 @@
       "typeFingerprint": "3580902633"
     },
     {
-      "bodyFingerprint": "3192618963",
+      "bodyFingerprint": "4024784350",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.circuit",
@@ -141362,36 +140949,22 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
-      "name": "SP1Clean.StoreWordChip.circuit._proof_19",
+      "name": "SP1Clean.StoreWordChip.circuit._proof_20",
       "typeFingerprint": "3102547507"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
-      "name": "SP1Clean.StoreWordChip.circuit._proof_26",
+      "name": "SP1Clean.StoreWordChip.circuit._proof_27",
       "typeFingerprint": "637305185"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
-      "name": "SP1Clean.StoreWordChip.circuit._proof_7",
-      "typeFingerprint": "2706733603"
-    },
-    {
-      "bodyFingerprint": "4188880872",
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
-      "name": "SP1Clean.StoreWordChip.clkLow",
-      "typeFingerprint": "3041424398"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
-      "name": "SP1Clean.StoreWordChip.clkLow._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.StoreWordChip.circuit._proof_8",
+      "typeFingerprint": "2408701458"
     },
     {
       "bodyFingerprint": "1869807871",
@@ -141485,7 +141058,7 @@
       "typeFingerprint": "3434670763"
     },
     {
-      "bodyFingerprint": "2748639618",
+      "bodyFingerprint": "1660921119",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.exposedMemoryInteractions",
@@ -141503,13 +141076,6 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
       "name": "SP1Clean.StoreWordChip.exposedMemoryInteractions._proof_2",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.StoreWordChip.Formal",
-      "name": "SP1Clean.StoreWordChip.exposedMemoryInteractions._proof_3",
       "typeFingerprint": "1885022586"
     },
     {
@@ -141611,7 +141177,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "2507519386",
+      "bodyFingerprint": "1598926834",
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
       "name": "SP1Clean.StoreWordChip.main",
@@ -141629,14 +141195,14 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
       "name": "SP1Clean.StoreWordChip.main._proof_10",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "2547959801"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
       "name": "SP1Clean.StoreWordChip.main._proof_11",
-      "typeFingerprint": "2547959801"
+      "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
@@ -141699,7 +141265,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.StoreWordChip.Defs",
       "name": "SP1Clean.StoreWordChip.main._proof_9",
-      "typeFingerprint": "2077110069"
+      "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": "377981678",
@@ -141926,7 +141492,7 @@
       "typeFingerprint": "2303620111"
     },
     {
-      "bodyFingerprint": "1291004812",
+      "bodyFingerprint": "2877503686",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubChip.Formal",
       "name": "SP1Clean.SubChip.circuit",
@@ -141943,8 +141509,8 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubChip.Formal",
-      "name": "SP1Clean.SubChip.circuit._proof_16",
-      "typeFingerprint": "3506019706"
+      "name": "SP1Clean.SubChip.circuit._proof_17",
+      "typeFingerprint": "123973381"
     },
     {
       "bodyFingerprint": null,
@@ -141957,7 +141523,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubChip.Formal",
-      "name": "SP1Clean.SubChip.circuit._proof_22",
+      "name": "SP1Clean.SubChip.circuit._proof_23",
       "typeFingerprint": "429676924"
     },
     {
@@ -141971,7 +141537,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubChip.Formal",
-      "name": "SP1Clean.SubChip.circuit._proof_30",
+      "name": "SP1Clean.SubChip.circuit._proof_31",
       "typeFingerprint": "586124236"
     },
     {
@@ -142066,7 +141632,7 @@
       "typeFingerprint": "2459219014"
     },
     {
-      "bodyFingerprint": "4155750064",
+      "bodyFingerprint": "20118537",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubChip.Formal",
       "name": "SP1Clean.SubChip.exposedMemoryInteractions",
@@ -142185,7 +141751,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "767006109",
+      "bodyFingerprint": "1725305431",
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
       "name": "SP1Clean.SubChip.main",
@@ -142196,84 +141762,56 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
       "name": "SP1Clean.SubChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_10",
-      "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_11",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_12",
-      "typeFingerprint": "2547959801"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_4",
       "typeFingerprint": "1692152972"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_5",
+      "name": "SP1Clean.SubChip.main._proof_2",
       "typeFingerprint": "918657465"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_6",
+      "name": "SP1Clean.SubChip.main._proof_3",
       "typeFingerprint": "3810659771"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_7",
+      "name": "SP1Clean.SubChip.main._proof_4",
       "typeFingerprint": "2573870304"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_8",
+      "name": "SP1Clean.SubChip.main._proof_5",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubChip.Defs",
-      "name": "SP1Clean.SubChip.main._proof_9",
-      "typeFingerprint": "2640044113"
+      "name": "SP1Clean.SubChip.main._proof_6",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.SubChip.Defs",
+      "name": "SP1Clean.SubChip.main._proof_7",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.SubChip.Defs",
+      "name": "SP1Clean.SubChip.main._proof_8",
+      "typeFingerprint": "2547959801"
     },
     {
       "bodyFingerprint": null,
@@ -142871,7 +142409,7 @@
       "typeFingerprint": "2921607016"
     },
     {
-      "bodyFingerprint": "536950663",
+      "bodyFingerprint": "3366210288",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubwChip.Formal",
       "name": "SP1Clean.SubwChip.circuit",
@@ -142895,14 +142433,14 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubwChip.Formal",
-      "name": "SP1Clean.SubwChip.circuit._proof_21",
-      "typeFingerprint": "3939457969"
+      "name": "SP1Clean.SubwChip.circuit._proof_22",
+      "typeFingerprint": "1495843159"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubwChip.Formal",
-      "name": "SP1Clean.SubwChip.circuit._proof_27",
+      "name": "SP1Clean.SubwChip.circuit._proof_28",
       "typeFingerprint": "4161661852"
     },
     {
@@ -142916,7 +142454,7 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubwChip.Formal",
-      "name": "SP1Clean.SubwChip.circuit._proof_36",
+      "name": "SP1Clean.SubwChip.circuit._proof_37",
       "typeFingerprint": "1128298956"
     },
     {
@@ -142962,7 +142500,7 @@
       "typeFingerprint": "1340577276"
     },
     {
-      "bodyFingerprint": "3451813617",
+      "bodyFingerprint": "1992062976",
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.elaborated",
@@ -142980,7 +142518,7 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.elaborated._proof_2",
-      "typeFingerprint": "1725428839"
+      "typeFingerprint": "3591633529"
     },
     {
       "bodyFingerprint": null,
@@ -143001,24 +142539,24 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.elaborated._proof_6",
-      "typeFingerprint": "238120397"
+      "typeFingerprint": "2043846918"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.elaborated._proof_7",
-      "typeFingerprint": "3191887403"
+      "typeFingerprint": "109995805"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.elaborated._proof_8",
-      "typeFingerprint": "1514725845"
+      "typeFingerprint": "3132457837"
     },
     {
-      "bodyFingerprint": "3265319639",
+      "bodyFingerprint": "293272660",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.SubwChip.Formal",
       "name": "SP1Clean.SubwChip.exposedMemoryInteractions",
@@ -143151,7 +142689,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "2379394711",
+      "bodyFingerprint": "1281218267",
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.main",
@@ -143162,91 +142700,63 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.main._proof_1",
-      "typeFingerprint": "1451065395"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_10",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_11",
-      "typeFingerprint": "4204095205"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_12",
-      "typeFingerprint": "180853406"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_13",
-      "typeFingerprint": "1261644900"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_4",
       "typeFingerprint": "3489447070"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_5",
+      "name": "SP1Clean.SubwChip.main._proof_2",
       "typeFingerprint": "1081972420"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_6",
+      "name": "SP1Clean.SubwChip.main._proof_3",
       "typeFingerprint": "2109207745"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
-      "name": "SP1Clean.SubwChip.main._proof_7",
+      "name": "SP1Clean.SubwChip.main._proof_4",
       "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
+      "name": "SP1Clean.SubwChip.main._proof_5",
+      "typeFingerprint": "1942008032"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
+      "name": "SP1Clean.SubwChip.main._proof_6",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
+      "name": "SP1Clean.SubwChip.main._proof_7",
+      "typeFingerprint": "4204095205"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.main._proof_8",
-      "typeFingerprint": "1430741759"
+      "typeFingerprint": "180853406"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.SubwChip.Defs",
       "name": "SP1Clean.SubwChip.main._proof_9",
-      "typeFingerprint": "1942008032"
+      "typeFingerprint": "3313551424"
     },
     {
       "bodyFingerprint": null,
@@ -149567,7 +149077,7 @@
       "local": true,
       "module": "SP1Clean.Proofs.Completeness.MixedMemoryPosts",
       "name": "SP1Clean.TraceGen.MixedMemoryHistory.hint_tables_memory",
-      "typeFingerprint": "1367171750"
+      "typeFingerprint": "3401293156"
     },
     {
       "bodyFingerprint": "4096226394",
@@ -154120,14 +153630,21 @@
       "typeFingerprint": "608020330"
     },
     {
-      "bodyFingerprint": "960528547",
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
+      "name": "SP1Clean.UTypeChip.exposedByteInteractions._proof_1",
+      "typeFingerprint": "2271130875"
+    },
+    {
+      "bodyFingerprint": "3954049872",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedMemoryInteractions",
       "typeFingerprint": "925504422"
     },
     {
-      "bodyFingerprint": "2326553323",
+      "bodyFingerprint": "761688002",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedProgramInteractions",
@@ -154138,17 +153655,38 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedProgramInteractions._proof_1",
-      "typeFingerprint": "1835812160"
+      "typeFingerprint": "1451065395"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedProgramInteractions._proof_2",
+      "typeFingerprint": "1685859078"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
+      "name": "SP1Clean.UTypeChip.exposedProgramInteractions._proof_3",
+      "typeFingerprint": "3555174148"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
+      "name": "SP1Clean.UTypeChip.exposedProgramInteractions._proof_4",
+      "typeFingerprint": "1835812160"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
+      "name": "SP1Clean.UTypeChip.exposedProgramInteractions._proof_5",
       "typeFingerprint": "3387089845"
     },
     {
-      "bodyFingerprint": "2550520437",
+      "bodyFingerprint": "4091277633",
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedStateInteractions",
@@ -154159,42 +153697,14 @@
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_1",
-      "typeFingerprint": "1451065395"
+      "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
       "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_2",
-      "typeFingerprint": "1685859078"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
-      "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_3",
-      "typeFingerprint": "3555174148"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
-      "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_4",
-      "typeFingerprint": "2271130875"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
-      "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_5",
       "typeFingerprint": "1942008032"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Proofs.Chips.UTypeChip.Formal",
-      "name": "SP1Clean.UTypeChip.exposedStateInteractions._proof_6",
-      "typeFingerprint": "2205062316"
     },
     {
       "bodyFingerprint": "2740303399",
@@ -154302,7 +153812,7 @@
       "typeFingerprint": "97613452"
     },
     {
-      "bodyFingerprint": "4203653832",
+      "bodyFingerprint": "2332570728",
       "local": true,
       "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
       "name": "SP1Clean.UTypeChip.main",
@@ -154334,34 +153844,27 @@
       "local": true,
       "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
       "name": "SP1Clean.UTypeChip.main._proof_12",
-      "typeFingerprint": "348316320"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
-      "name": "SP1Clean.UTypeChip.main._proof_13",
       "typeFingerprint": "1942008032"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
-      "name": "SP1Clean.UTypeChip.main._proof_14",
+      "name": "SP1Clean.UTypeChip.main._proof_13",
       "typeFingerprint": "2271130875"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
-      "name": "SP1Clean.UTypeChip.main._proof_15",
+      "name": "SP1Clean.UTypeChip.main._proof_14",
       "typeFingerprint": "1835812160"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Native.Chips.UTypeChip.Defs",
-      "name": "SP1Clean.UTypeChip.main._proof_16",
+      "name": "SP1Clean.UTypeChip.main._proof_15",
       "typeFingerprint": "3387089845"
     },
     {
@@ -165299,24 +164802,24 @@
       "typeFingerprint": "3161231824"
     },
     {
-      "bodyFingerprint": "151157643",
+      "bodyFingerprint": "1400192531",
       "local": true,
       "module": "SP1Clean.Soundness.WriteOrdinarySources",
       "name": "SP1Clean.WriteProbe.OrdinarySources.layout",
       "typeFingerprint": "3947724643"
     },
     {
-      "bodyFingerprint": null,
+      "bodyFingerprint": "2387193761",
       "local": true,
       "module": "SP1Clean.Soundness.WriteOrdinarySources",
-      "name": "SP1Clean.WriteProbe.OrdinarySources.layout._proof_1",
-      "typeFingerprint": "2271130875"
+      "name": "SP1Clean.WriteProbe.OrdinarySources.memory",
+      "typeFingerprint": "2435617565"
     },
     {
       "bodyFingerprint": "3185168955",
       "local": true,
       "module": "SP1Clean.Soundness.WriteOrdinarySources",
-      "name": "SP1Clean.WriteProbe.OrdinarySources.layout.match_1",
+      "name": "SP1Clean.WriteProbe.OrdinarySources.memory.match_1",
       "typeFingerprint": "566904349"
     },
     {
