@@ -45531,7 +45531,7 @@
     {
       "bodyFingerprint": "1718594309",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CommitmentBoundary",
+      "module": "SP1Clean.FormalModel.Contracts.StockPublicOutput",
       "name": "SP1Clean.CommitmentBoundary.publicValues",
       "typeFingerprint": "1638094987"
     },
@@ -60071,6 +60071,13 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.Export.ElfBootCore",
+      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger",
+      "typeFingerprint": "1415476752"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.Export.ElfBootCore",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound",
       "typeFingerprint": "1322603831"
     },
@@ -60446,39 +60453,11 @@
       "typeFingerprint": "558450963"
     },
     {
-      "bodyFingerprint": "186744080",
+      "bodyFingerprint": "3955939220",
       "local": true,
       "module": "SP1Clean.Export.ShardExecutionChain",
       "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc",
       "typeFingerprint": "1934760004"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Export.ShardExecutionChain",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc._proof_1",
-      "typeFingerprint": "1692152972"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Export.ShardExecutionChain",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc._proof_2",
-      "typeFingerprint": "918657465"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Export.ShardExecutionChain",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc._proof_3",
-      "typeFingerprint": "3810659771"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.Export.ShardExecutionChain",
-      "name": "SP1Clean.Export.NativeShard.SpatialReads.Payload.corePc._proof_4",
-      "typeFingerprint": "4036526444"
     },
     {
       "bodyFingerprint": "4144339620",
@@ -67306,6 +67285,13 @@
       "typeFingerprint": "2396092336"
     },
     {
+      "bodyFingerprint": "1024479468",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.FieldBool",
+      "typeFingerprint": "3303637389"
+    },
+    {
       "bodyFingerprint": "1898336370",
       "local": true,
       "module": "SP1Clean.Circuits.Channels.FinalMemoryRead",
@@ -70241,7 +70227,7 @@
     {
       "bodyFingerprint": "59218596",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.StockExecutionChain",
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.FormalModel.StockExecutionChain.firstCount",
       "typeFingerprint": "1727621126"
     },
@@ -71275,11 +71261,25 @@
       "typeFingerprint": "4054649736"
     },
     {
-      "bodyFingerprint": "3248503530",
+      "bodyFingerprint": "4170549310",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.Lane.encode",
       "typeFingerprint": "2052327804"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Lane.encode._proof_1",
+      "typeFingerprint": "53136478"
+    },
+    {
+      "bodyFingerprint": "2652943466",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
+      "name": "SP1Clean.FormalModel.StockMemoryLedger.Lane.encode.match_1",
+      "typeFingerprint": "2885878249"
     },
     {
       "bodyFingerprint": null,
@@ -71415,7 +71415,7 @@
       "typeFingerprint": "3360054007"
     },
     {
-      "bodyFingerprint": "90401015",
+      "bodyFingerprint": "20611271",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.count",
@@ -71464,25 +71464,18 @@
       "typeFingerprint": "699937410"
     },
     {
-      "bodyFingerprint": "3189942753",
+      "bodyFingerprint": "1446886175",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.outgoing",
       "typeFingerprint": "1451614385"
     },
     {
-      "bodyFingerprint": "2254615469",
+      "bodyFingerprint": "4201790153",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "SP1Clean.FormalModel.StockMemoryLedger.previous",
       "typeFingerprint": "1451614385"
-    },
-    {
-      "bodyFingerprint": "2652943466",
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
-      "name": "SP1Clean.FormalModel.StockMemoryLedger.previous.match_1",
-      "typeFingerprint": "2885878249"
     },
     {
       "bodyFingerprint": "2042606867",
@@ -101046,6 +101039,41 @@
       "typeFingerprint": "2271130875"
     },
     {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ExecutionStatement",
+      "typeFingerprint": "2301245127"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ExecutionStatement.mk",
+      "typeFingerprint": "1472437552"
+    },
+    {
+      "bodyFingerprint": "4015373028",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ExecutionStatement.shardStatements",
+      "typeFingerprint": "2662906078"
+    },
+    {
+      "bodyFingerprint": "3626332334",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ExecutionStatement.shards",
+      "typeFingerprint": "1811607068"
+    },
+    {
+      "bodyFingerprint": "2672327653",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ExecutionStatement.verifyingKey",
+      "typeFingerprint": "1118625798"
+    },
+    {
       "bodyFingerprint": "4239447094",
       "local": true,
       "module": "SP1Clean.Math.SP1Field",
@@ -101109,6 +101137,13 @@
       "typeFingerprint": "2301245127"
     },
     {
+      "bodyFingerprint": "3993636392",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1MachineVerifyingKey.WellFormed",
+      "typeFingerprint": "896886287"
+    },
+    {
       "bodyFingerprint": "999260373",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -101153,7 +101188,7 @@
     {
       "bodyFingerprint": "2746873852",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1PublicIO",
       "typeFingerprint": "2330190150"
     },
@@ -101214,6 +101249,13 @@
       "typeFingerprint": "2330190150"
     },
     {
+      "bodyFingerprint": "3233406960",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.AuthenticatedLedger",
+      "typeFingerprint": "3826180569"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -101228,6 +101270,20 @@
       "typeFingerprint": "2228367393"
     },
     {
+      "bodyFingerprint": "902527815",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.ConformsLayout",
+      "typeFingerprint": "1861240476"
+    },
+    {
+      "bodyFingerprint": "48142483",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.ConformsLayout.match_1",
+      "typeFingerprint": "1694643381"
+    },
+    {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
@@ -101240,6 +101296,41 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1PublicValues.DeferredCommitTransitionValid.mk",
       "typeFingerprint": "3004676736"
+    },
+    {
+      "bodyFingerprint": "929012833",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.FinalLedgerBoundary",
+      "typeFingerprint": "1405079149"
+    },
+    {
+      "bodyFingerprint": "97793522",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.HasUniqueFirstExecutionShard",
+      "typeFingerprint": "745537334"
+    },
+    {
+      "bodyFingerprint": "1128873094",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.InitialLedgerBoundary",
+      "typeFingerprint": "542233243"
+    },
+    {
+      "bodyFingerprint": "2023029516",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.LedgerContinues",
+      "typeFingerprint": "2394149051"
+    },
+    {
+      "bodyFingerprint": "3524825903",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1PublicValues.LedgerContinuous",
+      "typeFingerprint": "745537334"
     },
     {
       "bodyFingerprint": null,
@@ -101277,7 +101368,7 @@
       "typeFingerprint": "1528959072"
     },
     {
-      "bodyFingerprint": "92925687",
+      "bodyFingerprint": "720177376",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
       "name": "SP1Clean.SP1PublicValues.decode",
@@ -101288,147 +101379,147 @@
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
       "name": "SP1Clean.SP1PublicValues.decode._proof_10",
-      "typeFingerprint": "3240748086"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_12",
-      "typeFingerprint": "1054378579"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_14",
-      "typeFingerprint": "640836264"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_16",
-      "typeFingerprint": "1851212752"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_18",
       "typeFingerprint": "3291376760"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_20",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_11",
       "typeFingerprint": "1006071609"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_22",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_12",
       "typeFingerprint": "2413266080"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_24",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_13",
       "typeFingerprint": "420055042"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_26",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_14",
       "typeFingerprint": "1866262593"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_28",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_15",
       "typeFingerprint": "2495006375"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_30",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_16",
       "typeFingerprint": "1117065885"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_32",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_17",
       "typeFingerprint": "2678068320"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_34",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_18",
       "typeFingerprint": "2294233717"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_36",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_19",
       "typeFingerprint": "2589794925"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_38",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_20",
       "typeFingerprint": "2730363881"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_4",
-      "typeFingerprint": "2687967156"
-    },
-    {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_40",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_21",
       "typeFingerprint": "3748118509"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_42",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_22",
       "typeFingerprint": "342456841"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_44",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_23",
       "typeFingerprint": "2394009155"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_6",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_3",
+      "typeFingerprint": "2687967156"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_4",
       "typeFingerprint": "795251425"
     },
     {
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
-      "name": "SP1Clean.SP1PublicValues.decode._proof_8",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_5",
       "typeFingerprint": "305680009"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_6",
+      "typeFingerprint": "3240748086"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_7",
+      "typeFingerprint": "1054378579"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_8",
+      "typeFingerprint": "640836264"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.CoreProofValues",
+      "name": "SP1Clean.SP1PublicValues.decode._proof_9",
+      "typeFingerprint": "1851212752"
     },
     {
       "bodyFingerprint": "48142483",
@@ -101875,118 +101966,153 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ShardStatement",
+      "typeFingerprint": "2301245127"
+    },
+    {
+      "bodyFingerprint": "4207773340",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ShardStatement.ConfigurationMatches",
+      "typeFingerprint": "3889523258"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ShardStatement.mk",
+      "typeFingerprint": "2182436444"
+    },
+    {
+      "bodyFingerprint": "865958324",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ShardStatement.publicValues",
+      "typeFingerprint": "3154255472"
+    },
+    {
+      "bodyFingerprint": "1412498042",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1ShardStatement.verifyingKey",
+      "typeFingerprint": "1072715432"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary",
       "typeFingerprint": "2330190150"
     },
     {
       "bodyFingerprint": "310248148",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.LimbBounds",
       "typeFingerprint": "864092046"
     },
     {
       "bodyFingerprint": "2908557414",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.casesOn",
       "typeFingerprint": "2786186690"
     },
     {
       "bodyFingerprint": "3603476070",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.commitDeferredSyscall",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "231174022",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.commitSyscall",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "1771664608",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.committed_value_digest",
       "typeFingerprint": "3037562245"
     },
     {
       "bodyFingerprint": "2353804403",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.deferredProofsDigest",
       "typeFingerprint": "3675105299"
     },
     {
       "bodyFingerprint": "3986735311",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.exit_code",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "4165093521",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_0_16",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "1606350936",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_16_24",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "2479192404",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_24_32",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "3426473748",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_32_48",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "2581010209",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_high",
       "typeFingerprint": "4219268950"
     },
     {
       "bodyFingerprint": "2256180109",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_clk_low",
       "typeFingerprint": "3735520616"
     },
     {
       "bodyFingerprint": "1599354573",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_pc0",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "1459519724",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_pc1",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "2076780512",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.final_pc2",
       "typeFingerprint": "658083295"
     },
@@ -102000,77 +102126,77 @@
     {
       "bodyFingerprint": "1263374591",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_0_16",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "1335217496",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_16_24",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "1588527660",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_24_32",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "3540935092",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_32_48",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "2120664777",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_high",
       "typeFingerprint": "4219268950"
     },
     {
       "bodyFingerprint": "3674914014",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_clk_low",
       "typeFingerprint": "3735520616"
     },
     {
       "bodyFingerprint": "3307618471",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_pc0",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "474123201",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_pc1",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "70816426",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.init_pc2",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": "3842123807",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.is_execution_shard",
       "typeFingerprint": "658083295"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.mk",
       "typeFingerprint": "1380062755"
     },
@@ -102112,7 +102238,7 @@
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.SP1StateBoundary.rec",
       "typeFingerprint": "2871840324"
     },
@@ -102127,8 +102253,50 @@
       "bodyFingerprint": null,
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Timestamp.WellFormed._proof_1",
+      "typeFingerprint": "1692152972"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Timestamp.WellFormed._proof_2",
+      "typeFingerprint": "918657465"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Timestamp.WellFormed._proof_3",
+      "typeFingerprint": "3810659771"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Timestamp.WellFormed._proof_4",
+      "typeFingerprint": "2573870304"
+    },
+    {
+      "bodyFingerprint": "4281837634",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Timestamp.toNat",
+      "typeFingerprint": "565043240"
+    },
+    {
+      "bodyFingerprint": null,
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1UntrustedConfig",
       "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "561299619",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1UntrustedConfig.WellFormed",
+      "typeFingerprint": "3904665051"
     },
     {
       "bodyFingerprint": "1249807834",
@@ -102199,6 +102367,20 @@
       "module": "SP1Clean.FormalModel.Contracts.PublicValues",
       "name": "SP1Clean.SP1Word48",
       "typeFingerprint": "2330190150"
+    },
+    {
+      "bodyFingerprint": "2009927672",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Word48.WellFormed",
+      "typeFingerprint": "2175994297"
+    },
+    {
+      "bodyFingerprint": "2483657024",
+      "local": true,
+      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "name": "SP1Clean.SP1Word48.toNat",
+      "typeFingerprint": "4284056232"
     },
     {
       "bodyFingerprint": "3359055141",
@@ -168290,42 +168472,42 @@
     {
       "bodyFingerprint": "539187298",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary",
       "typeFingerprint": "1032859150"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary._proof_5",
       "typeFingerprint": "2882083633"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary._proof_6",
       "typeFingerprint": "108448123"
     },
     {
       "bodyFingerprint": null,
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary._proof_7",
       "typeFingerprint": "3150161647"
     },
     {
       "bodyFingerprint": "852194393",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary.match_1",
       "typeFingerprint": "3814815692"
     },
     {
       "bodyFingerprint": "679744930",
       "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.PublicValues",
+      "module": "SP1Clean.FormalModel.Contracts.StateBoundary",
       "name": "SP1Clean.instProvableStructSP1StateBoundary.match_3",
       "typeFingerprint": "3327627503"
     },
@@ -173174,13 +173356,6 @@
       "typeFingerprint": "3072244775"
     },
     {
-      "bodyFingerprint": null,
-      "local": true,
-      "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
-      "name": "_private.SP1Clean.FormalModel.Contracts.StockMemoryLedger.0.SP1Clean.FormalModel.StockMemoryLedger.Lane.encode._proof_1",
-      "typeFingerprint": "2714413280"
-    },
-    {
       "bodyFingerprint": "2950331578",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
@@ -173202,7 +173377,7 @@
       "typeFingerprint": "1075985426"
     },
     {
-      "bodyFingerprint": "3681374239",
+      "bodyFingerprint": "2461160638",
       "local": true,
       "module": "SP1Clean.FormalModel.Contracts.StockMemoryLedger",
       "name": "_private.SP1Clean.FormalModel.Contracts.StockMemoryLedger.0.SP1Clean.FormalModel.StockMemoryLedger.eventValid",
@@ -177126,6 +177301,7 @@
     "SP1Clean.Export.BootTables.elf_satisfiable_iff",
     "SP1Clean.Export.BootTables.elf_executes_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound",
+    "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff",
     "SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound",
