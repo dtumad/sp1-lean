@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.FormalModel.TraceGen.Inputs
 public import SP1Clean.FormalModel.TraceGen.InstructionRegistry
+public import SP1Clean.Circuits.Channels.BusMessages
 public import SP1Clean.Soundness.RowView
 public import SP1Clean.Semantics.ISA.InstructionRouting
 public import SP1Clean.Math.SP1Field

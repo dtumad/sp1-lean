@@ -1,6 +1,7 @@
 module
 
 public import SP1CleanTest.Alignment.Support.BoundaryFixture
+public import SP1Clean.Proofs.Chips.AddiChip.Complete
 public import SP1Clean.Proofs.Completeness.InstructionEvent
 import SP1Clean.Proofs.Completeness.Providers
 public import SP1Clean.Proofs.Chips.LoadDoubleChip.Complete

@@ -1,6 +1,7 @@
 module
 
 public import SP1CleanTest.Alignment.Support.BoundaryFixture
+import SP1Clean.Proofs.Chips.AddiChip.Complete
 public import SP1Clean.Proofs.Chips.HostHintReadChip.Populate
 public import SP1Clean.Proofs.Chips.HintReadWordChip.Populate
 import SP1Clean.Proofs.Chips.HostCallChip.Formal
