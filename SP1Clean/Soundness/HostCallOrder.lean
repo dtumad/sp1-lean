@@ -35,8 +35,8 @@ theorem hostCalls_clocks_nodup_of_orderingChannels {image : ProgramImage} {sourc
   have syscalls := (List.nodup_append.mp unique).2.1
   rw [← projected] at syscalls
   simpa only [HostCallLedger.calls, List.map_map, Function.comp_def, ExecutionRow.edge,
-    SyscallInstrsChip.statePulledMessage, HostCallLedger.clock, HostCallLedger.call,
-    HostCallChip.message] using syscalls
+    SyscallInstrsChip.statePulledMessage, Readers.CPUState.stateMsgOf, HostCallLedger.clock,
+    HostCallLedger.call, HostCallChip.message] using syscalls
 
 /-- Complete channel balance supplies the smaller ordering interface. -/
 theorem hostCalls_clocks_nodup {image : ProgramImage} {source : ExecutionSnapshot}
