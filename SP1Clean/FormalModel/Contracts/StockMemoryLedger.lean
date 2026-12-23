@@ -71,9 +71,11 @@ private def Lane.page : Lane → Bool
 
 /-- Memory keys use 16/16/16 little-endian limbs. Page indices use 4/16/16 so
 shifting the low limb left by twelve reconstructs an aligned address. -/
-def Lane.encode (lane : Lane) (n : Nat) : SP1Word48 SP1Field :=
-  let base := if lane.page then 16 else 65536
-  #v[(n % base : Nat), (n / base % 65536 : Nat), (n / (base * 65536) % 65536 : Nat)]
+@[expose] def Lane.encode (lane : Lane) (n : Nat) : SP1Word48 SP1Field :=
+  match lane with
+  | .init | .finalize => Address.ofNat n
+  | .pageInit | .pageFinalize =>
+    #v[(n % 16 : Nat), (n / 16 % 65536 : Nat), (n / 2 ^ 20 % 65536 : Nat)]
 
 /-- Incoming cursor in the released public record for the given table. -/
 @[expose] def previous (v : SP1PublicValues SP1Field) : Lane → SP1Word48 SP1Field
@@ -167,6 +169,65 @@ theorem opensRecord_fields {layout : SP1PublicValuesLayout} {config : SP1Untrust
 
 /-- The natural cursor after an arbitrary prefix of submitted batches. -/
 def cursor (start : Lane → Nat) (rs : List Rows) : Lane → Nat := rs.foldl advance start
+
+private theorem after_lt {layout : SP1PublicValuesLayout} {enabled : SP1Field}
+    {lane : Lane} {start : Nat} {events : List Event}
+    (valid : validBatch layout enabled lane start events = true)
+    (bound : start < 2^48) : after start events < 2^48 := by
+  unfold after
+  cases last : events.getLast? with
+  | none => exact bound
+  | some e =>
+    simp only [validBatch, Bool.and_eq_true] at valid
+    have all := valid.1.1.2
+    have one := List.all_eq_true.mp all e (List.mem_of_getLast? last)
+    simp only [eventValid, Bool.and_eq_true] at one
+    have small := one.1.1
+    change e.key < 2^48
+    split at small
+    · exact lt_trans (of_decide_eq_true small).1 (by decide)
+    · exact (of_decide_eq_true small).1
+
+/-- Read all four cursors, including the narrower low limbs of page indices. -/
+@[expose] def encodeCursors (atKey : Lane → Nat) : Lane → SP1Word48 SP1Field :=
+  fun lane => lane.encode (atKey lane)
+
+/-- A successful scan carries all four cursors and one nonce through the same cuts.
+The bounds refer to the original natural keys, before field encoding. -/
+theorem scan_cursors {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field}
+    {nonce : Vector SP1Field 4} {start : Lane → Nat} {batches : List Rows}
+    {records : List (SP1PublicValues SP1Field)}
+    (ok : scan layout config nonce start batches records = true)
+    (bound : ∀ lane, start lane < 2^48) :
+    (encodeCursors start, nonce) :: records.map (fun v => (outgoing v, v.proof_nonce)) =
+      records.map (fun v => (previous v, v.proof_nonce)) ++
+        [(encodeCursors (cursor start batches), nonce)] ∧
+    (∀ lane, cursor start batches lane < 2^48) ∧
+    ∀ v ∈ records, v.is_untrusted_programs_enabled = config.enable_untrusted_programs ∧
+      v.mprotect = config.mprotect := by
+  induction batches generalizing start records with
+  | nil =>
+    cases records with
+    | nil => exact ⟨rfl, bound, by simp⟩
+    | cons => contradiction
+  | cons r rs ih =>
+    cases records with
+    | nil => contradiction
+    | cons v vs =>
+      rw [scan, Bool.and_eq_true] at ok
+      obtain ⟨opened, rest⟩ := ok
+      obtain ⟨same, enabled, protect, fields⟩ := opensRecord_fields opened
+      have before : previous v = encodeCursors start := funext fun l => (fields l).1
+      have afterRow : outgoing v = encodeCursors (advance start r) :=
+        funext fun l => (fields l).2.1
+      have bounded (l : Lane) : advance start r l < 2^48 := by
+        have mem : l ∈ lanes := by cases l <;> decide
+        simp only [opensRecord, Bool.and_eq_true, List.all_eq_true, opensLane] at opened
+        exact after_lt (opened.2 l mem).2.2 (bound l)
+      obtain ⟨links, small, configTail⟩ := ih rest bounded
+      refine ⟨?_, small, List.forall_mem_cons.mpr ⟨⟨enabled, protect⟩, configTail⟩⟩
+      rw [List.map_cons, List.map_cons, List.cons_append, before, same, afterRow]
+      exact congrArg _ links
 
 /-- Open any one submitted shard after any prefix, including an empty prefix. -/
 theorem scan_at {layout : SP1PublicValuesLayout} {config : SP1UntrustedConfig SP1Field} {nonce : Vector SP1Field 4}

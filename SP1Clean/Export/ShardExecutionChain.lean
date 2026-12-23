@@ -19,8 +19,7 @@ open InstalledAssembly (Context LocalStatement)
 
 /-- The three PC limbs in the verifying key and shard proof. -/
 @[expose] def corePc (pc : BitVec 64) : SP1Word48 SP1Field :=
-  let word := Word.ofBitVec64 (p := SP1Prime) pc
-  #v[word[0],word[1],word[2]]
+  Address.ofNat pc.toNat
 
 private def coreClock (n : Nat) : SP1Timestamp SP1Field :=
   #v[(n / 2^32 % 2^16 : Nat), (n / 2^24 % 2^8 : Nat), (n / 2^16 % 2^8 : Nat), (n % 2^16 : Nat)]

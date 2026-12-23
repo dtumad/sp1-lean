@@ -1,13 +1,13 @@
 module
 
 public import SP1Clean.FormalModel.Contracts.CommitmentStatement
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 
 /-! # Canonical public encoding of the immutable commitment statement
 
-Public-output words use four little-endian bytes. Deferred words are canonical field elements;
-`WellFormed` rules out reduction modulo the characteristic. The named-field adapter leaves the
-rest of SP1's shard record, including previous commitments and cross-shard fields, explicit.
+Public-output words use four little-endian bytes. Deferred words are canonical field elements.
+`WellFormed` rules out reduction modulo the characteristic. Both digests and both rolling flags
+are visible to the native circuit.
 -/
 
 public section
@@ -33,15 +33,5 @@ variable {p : ℕ} [Fact p.Prime]
     input.deferredProofsDigest = deferred statement ∧
     input.commitSyscall = (if statement.commit then 1 else 0) ∧
     input.commitDeferredSyscall = (if statement.commitDeferred then 1 else 0)
-
-
-/-- Bind only the current commitment fields of SP1's full named public-values record. -/
-@[expose] def publicValues (statement : CommitmentStatement) (values : SP1PublicValues (ZMod p)) :
-    SP1PublicValues (ZMod p) :=
-  { values with
-    committed_value_digest := (committed statement).toChunks 4
-    deferred_proofs_digest := deferred statement
-    commit_syscall := if statement.commit then 1 else 0
-    commit_deferred_syscall := if statement.commitDeferred then 1 else 0 }
 
 end SP1Clean.CommitmentBoundary

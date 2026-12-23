@@ -978,6 +978,7 @@ def roots : Array Name := #[
   ``SP1Clean.Export.BootTables.elf_satisfiable_iff,
   ``SP1Clean.Export.BootTables.elf_executes_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_sound,
+  ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfBootCore_authenticatedLedger,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfPublicCore_sound,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.elfMachineKey?_eq_some_iff,
   ``SP1Clean.Export.NativeShard.SpatialReads.Payload.checkElfMachineCore_sound,

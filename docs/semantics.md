@@ -130,15 +130,30 @@ and decodes every instruction in the resulting ROM.
 
 For an ELF statement within the compiler preset, some native witness checks exactly when
 private hints realize the requested bounded execution, HALT status, output bytes and
-commitment declarations. The ArkLib matrix-and-opening equivalence uses the same decoded
-claim and requires an arithmetic encoding of its circuit. The separate
-`checkElfBootCore` checks a stock record chain with the initial key digest and boot source
-recomputed from that file. At each cut between execution shards the tracer refreshes
+commitment declarations. On the same claim, the [public ArkLib table relation](machine-tables.md#which-implication-to-inspect)
+uses polynomial constraints and exact weighted channel balance. Its witnesses are
+field vectors. A single-matrix reduction requires an additional arithmetic encoding.
+
+`checkElfBootCore` checks a stock record chain with the initial key digest and boot
+source recomputed from that file. At each cut between execution shards the tracer refreshes
 all 32 register timestamps, including registers that the guest has never touched.
 Deferred records after HALT do not create such a cut. `checkElfPublicCore` also checks
 the actual bytes written by the guest against the SDK digest and exit status on the last
 record in that chain. It takes the machine key, submitted native witnesses and records.
 [Public-output theorem](../SP1Clean/Export/ElfPublicOutput.lean)
+
+[`checkElfBootCore_authenticatedLedger`](../SP1Clean/Export/ElfBootCore.lean)
+recovers the ordered records from the submitted arrays. For either layout and exit
+policy, [three scans](../SP1Clean/FormalModel/Contracts/StockLedger.lean) establish
+the initial and terminal conditions and a unique first execution marker. The key’s
+three PC limbs and configuration satisfy their range and selector checks. Every
+record matches the configuration and the selected layout. No claim about the
+preprocessed commitment follows. Each adjacent pair agrees on the PC,
+timestamp, exit value, two digest banks, two commitment flags, four global cursors
+and proof nonce. Repeated records retain their positions. The bounds on physical
+keys rule out a nonzero terminal address encoding as zero. This is a consequence of
+the Core record checker. The [ledger predicate](../SP1Clean/FormalModel/Contracts/PublicValues.lean)
+alone says nothing about proof verification, deferred proofs or global-sum closure.
 
 For each supervisor shard, the authenticated retirement tape fixes the local pairs at
 addresses accessed by the CPU or the 32-register refresh at an execution cut. Each

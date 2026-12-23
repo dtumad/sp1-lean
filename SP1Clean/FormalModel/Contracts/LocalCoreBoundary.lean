@@ -1,6 +1,6 @@
 module
 
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 public import SP1Clean.Semantics.Execution.SourceExecution
 public import SP1Clean.Math.WordEncoding
 public import SP1Clean.Semantics.Transition.MicroTime

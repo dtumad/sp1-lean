@@ -2,6 +2,7 @@ module
 
 public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
 public import SP1Clean.FormalModel.Contracts.CoreProofValues
+import SP1ToMathlib.ListStateTraversal
 
 /-! # Commitment fields of the released Core shard verifier
 
@@ -367,3 +368,33 @@ theorem checksLocals_attach {tapes : List (List Machine.ExecutionEvent)} {record
 
 end Construction
 end SP1Clean.FormalModel.StockCommitmentChain
+
+namespace SP1Clean
+
+open FormalModel.StockCommitmentChain
+
+/-- Once the rolling COMMIT flag is set, ledger continuity and the public-values AIR transition
+laws force that shard's committed digest to equal the terminal digest.  This theorem uses no
+converse from a flag to syscall-row existence. -/
+theorem SP1PublicValues.committedDigest_eq_last_of_flag {p : ℕ}
+    {first : SP1PublicValues (ZMod p)} {rest : List (SP1PublicValues (ZMod p))}
+    {final : SP1PublicValues (ZMod p)}
+    (last : (first :: rest).getLast? = some final)
+    (continuous : LedgerContinuous (first :: rest))
+    (transitions : ∀ publicValues ∈ first :: rest,
+      publicValues.CommitTransitionValid)
+    (committed : first.commit_syscall = 1) :
+    first.committed_value_digest = final.committed_value_digest := by
+  have links : (first :: rest).IsChain (fun a b => current a = previous b) := by
+    apply List.IsChain.imp _ continuous
+    intro a b edge
+    obtain ⟨digest, deferred, -, -, -, -, -, -, -, flag, deferredFlag, -⟩ := edge
+    simp only [current, previous, State.mk.injEq]
+    exact ⟨digest, deferred, flag, deferredFlag⟩
+  have linked : scan (previous first) (first :: rest) = some (current final) := by
+    rw [scan_eq_some_iff, List.cons_map_eq_map_append_singleton_iff last]
+    exact ⟨rfl, links, rfl⟩
+  rw [scan, ite_eq_left rfl] at linked
+  exact (frozen_banks linked (fun v hv => transitions v (List.mem_cons_of_mem _ hv))).1 committed
+
+end SP1Clean

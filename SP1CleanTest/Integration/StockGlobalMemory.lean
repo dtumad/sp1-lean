@@ -336,6 +336,16 @@ example :
     activity.inventory [128,136] (fun _ => 8) =
       ⟨[⟨3,0,0⟩,⟨64,22,0⟩],[⟨3,17,9⟩,⟨64,22,0⟩,⟨128,4,0⟩,⟨136,8,0⟩]⟩ := by native_decide
 
+/-- The high bit outside a cursor's width disappears in the public limbs.
+The row check must reject it while retaining the largest encodable key. -/
+example :
+    Lane.init.encode (2 ^ 48) = Lane.init.encode 0 ∧
+    Lane.pageInit.encode (2 ^ 36) = Lane.pageInit.encode 0 ∧
+    validBatch .base 0 .init 1 [⟨2 ^ 48 - 1,0,0⟩] = true ∧
+    validBatch .base 0 .init 1 [⟨2 ^ 48,0,0⟩] = false ∧
+    validBatch .mprotect 1 .pageInit 1 [⟨2 ^ 36 - 1,6,0⟩] = true ∧
+    validBatch .mprotect 1 .pageInit 1 [⟨2 ^ 36,6,0⟩] = false := by native_decide
+
 /-- Open the two page-only records produced by the released splitter and page chips.
 Both page indices exercise all three address limbs. -/
 def checkPages (_ : Unit) : Bool := (do

@@ -3,6 +3,7 @@ module
 public import SP1Clean.Export.ShardGlobalInteractions
 public import SP1Clean.Export.KeyedBootCore
 public import SP1Clean.Semantics.Execution.Elf
+import SP1Clean.FormalModel.Contracts.StockLedger
 
 /-! # Core openings from ELF bytes
 
@@ -47,5 +48,36 @@ theorem checkElfBootCore_sound {D : Type} {file : ByteArray} {layout : SP1Public
   obtain ⟨halt,trace,records,decoded,bound,scan⟩ := checkProgramBootCore_sound boot
   rw [decoded,Option.any_some] at opened
   exact ⟨image,loaded,halt,trace,records,decoded,bound,scan,(opensShardInteractions_iff ..).mp opened⟩
+
+/-- On the actual decoded ELF submission, every adjacent pair agrees on the rolling
+public fields. The entry limbs and configuration in the key are well formed.
+Every shard carries that configuration, conforms to the layout and shares the nonce. -/
+theorem checkElfBootCore_authenticatedLedger {D : Type} {file : ByteArray}
+    {layout : SP1PublicValuesLayout} {key : SP1MachineVerifyingKey SP1Field D}
+    {experimental : Bool} {input : HostInputs} {target : ExecutionSnapshot}
+    {banks : CommitmentStatement} {exit : BitVec 32} {ss : List SubmittedShard}
+    {chunks : List Rows} {raw : List (Array SP1Field)}
+    (ok : checkElfBootCore file layout key experimental input target banks exit ss chunks raw = true) :
+    ∃ records, raw.mapM (SP1PublicValues.decode? layout) = some records ∧
+      SP1PublicValues.AuthenticatedLedger 1 records ∧
+      key.WellFormed layout ∧
+      ∀ shard ∈ (SP1ExecutionStatement.mk key records).shardStatements,
+        shard.ConfigurationMatches ∧ shard.publicValues.ConformsLayout layout := by
+  unfold checkElfBootCore at ok
+  rw [Option.any_eq_true] at ok
+  obtain ⟨image, _, checked⟩ := ok
+  obtain ⟨_, keyed⟩ := (checkProgramBootCore_iff ..).mp (Bool.and_eq_true_iff.mp checked).1
+  obtain ⟨entry, boot, _⟩ := (checkKeyedBootCore_iff ..).mp keyed
+  unfold checkBootCore checkSubmittedCore checkGlobalOpenings at boot
+  have opened := (Bool.and_eq_true_iff.mp (Bool.and_eq_true_iff.mp boot).2).2
+  rw [Option.any_eq_true] at opened
+  obtain ⟨records, decoded, shared⟩ := opened
+  simp only [opensGlobalRecords, Bool.and_eq_true] at shared
+  obtain ⟨⟨⟨⟨_, exec⟩, commit⟩, memory⟩, _⟩ := shared
+  rw [← entry] at exec
+  obtain ⟨ledger, config, allShards⟩ := FormalModel.StockLedger.of_checks (key := key) exec commit memory
+  refine ⟨records, decoded, ledger, ⟨?_, config⟩, allShards⟩
+  rw [entry, SP1Word48.wellFormed_iff_bounded]
+  exact Address.bounded_ofNat _
 
 end SP1Clean.Export.NativeShard.SpatialReads.Payload

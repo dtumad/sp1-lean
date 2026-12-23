@@ -254,10 +254,12 @@ public import SP1Clean.FormalModel.Contracts.OrderedBoundary
 public import SP1Clean.FormalModel.Contracts.OrderedMemoryGap
 public import SP1Clean.FormalModel.Contracts.OrderedMemoryProvider
 public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 public import SP1Clean.FormalModel.Contracts.StockPublicOutput
 public import SP1Clean.FormalModel.Contracts.StockCommitmentChain
 public import SP1Clean.FormalModel.Contracts.StockExecutionChain
 public import SP1Clean.FormalModel.Contracts.StockMemoryLedger
+public import SP1Clean.FormalModel.Contracts.StockLedger
 public import SP1Clean.FormalModel.Contracts.StockMemoryInventory
 public import SP1Clean.FormalModel.Contracts.StockGlobalSum
 public import SP1Clean.FormalModel.Contracts.StockProgramSetup

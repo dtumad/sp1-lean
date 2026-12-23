@@ -4,6 +4,7 @@ public import Clean.Specs.SHA256
 public import ToClean.Specs.BLAKE3
 public import SP1Clean.FormalModel.Contracts.CommitmentBoundary
 public import SP1Clean.Semantics.Host.HostIO
+public import SP1Clean.FormalModel.Contracts.PublicValues
 
 /-! # Public output checked by the released Core and Compressed SDK
 
@@ -15,6 +16,22 @@ Cryptographic verification and native host execution have their own contracts.
 -/
 
 public section
+
+namespace SP1Clean.CommitmentBoundary
+
+open Semantics
+variable {p : ℕ} [Fact p.Prime]
+
+/-- Bind only the current commitment fields of SP1's full named public-values record. -/
+@[expose] def publicValues (statement : CommitmentStatement) (values : SP1PublicValues (ZMod p)) :
+    SP1PublicValues (ZMod p) :=
+  { values with
+    committed_value_digest := (committed statement).toChunks 4
+    deferred_proofs_digest := deferred statement
+    commit_syscall := if statement.commit then 1 else 0
+    commit_deferred_syscall := if statement.commitDeferred then 1 else 0 }
+
+end SP1Clean.CommitmentBoundary
 
 namespace SP1Clean.FormalModel.StockPublicOutput
 

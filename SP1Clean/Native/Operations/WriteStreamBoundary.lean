@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.Semantics.Host.WriteStreamRecords
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 public import ToClean.Air.PublicVerifier
 
 /-! # Verifier binding for the ordered WRITE endpoints

@@ -5,7 +5,7 @@ import SP1Clean.Soundness.ChipRegistry
 public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution
 import SP1Clean.Semantics.Transition.MicroTime
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 import SP1Clean.Semantics.Execution.Syscall
 import SP1Clean.Semantics.Execution.SailStep
 import SP1Clean.Semantics.Transition.InstructionPlan

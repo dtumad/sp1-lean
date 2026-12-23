@@ -42,11 +42,14 @@ class LeanOnly(unittest.TestCase):
                    "SP1Clean.Circuits": "public import SP1Clean.Proofs.Chips.Add",
                    "SP1Clean.Proofs.Chips.Add": "import Clean.Circuit.Basic",
                    "SP1Clean.Machine": "import SP1Clean.Circuits",
-                   "SP1Clean.Export": "import SP1Clean.Machine\nimport Clean.Backends.Program"}
+                   "SP1Clean.FormalModel.Contracts.PublicValues": "module",
+                   "SP1Clean.Export": ("import SP1Clean.Machine\nimport Clean.Backends.Program\n"
+                                       "import SP1Clean.FormalModel.Contracts.PublicValues")}
         check_lean_default.check_entry_points(sources)
         for area, dep in (("Semantics", "SP1Clean.Circuits"), ("Proofs.Chips.Add", "Sail"),
                           ("Circuits", "LeanRV64D.Basic"), ("Machine", "Clean.Backends.Program"),
                           ("Machine", "SP1Clean.Export"), ("Export", "SP1CleanTest.Core"),
+                          ("Proofs.Chips.Add", "SP1Clean.FormalModel.Contracts.PublicValues"),
                           ("Export", "SP1Clean.Core"), ("Export", "SP1Clean.Missing")):
             with self.subTest(area=area, dep=dep), self.assertRaises(ValueError):
                 check_lean_default.check_entry_points({**sources, f"SP1Clean.{area}": f"import {dep}"})

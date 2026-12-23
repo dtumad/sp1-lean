@@ -5,7 +5,7 @@ public import SP1Clean.Soundness.SP1Ensemble
 public import ToClean.Air.TypedInteractions
 import SP1Clean.Soundness.TypedState
 import SP1Clean.Semantics.Transition.Truth
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 import SP1Clean.Semantics.Execution.Syscall
 public import Mathlib.Data.Set.Basic
 import SP1Clean.Semantics.Execution.EventExecution

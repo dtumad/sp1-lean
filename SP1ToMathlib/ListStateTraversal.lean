@@ -1,12 +1,15 @@
 module
 
 public import Mathlib.Data.List.Forall2
+public import Batteries.Data.List.Lemmas
 
 /-! # Indexed invariants for partial stateful traversals
 
 Lean provides stateful list traversal and the cons equation for `mapM`. This
 lemma lifts a local success and invariant-preservation proof to the complete
 traversal, preserving the index and input associated with every emitted output.
+For a nonempty scan, matching mapped lists are equivalent to a chain of adjacent
+steps with two explicit endpoints.
 -/
 
 public section
@@ -51,5 +54,26 @@ theorem mapM_stateT_option_of_invariant {α β σ : Type u}
           obtain ⟨v,atRow,valid⟩ := each i a' found
           exact ⟨v,atRow,by simpa only [Nat.add_right_comm, Nat.add_assoc, Nat.add_comm 1] using valid⟩
   simpa only [Nat.zero_add] using visit xs 0 s rfl (Nat.zero_le _) start
+
+/-- A nonempty list of labelled steps connects two states exactly when it has those
+endpoints and the outgoing state of each step is the incoming state of its successor.
+This formulation follows the list order even when the same step occurs more than once. -/
+theorem cons_map_eq_map_append_singleton_iff {α : Type*} {σ : Type*}
+    {incoming outgoing : α → σ} {start finish : σ}
+    {first last : α} {rest : List α} (ends : (first :: rest).getLast? = some last) :
+    start :: (first :: rest).map outgoing = (first :: rest).map incoming ++ [finish] ↔
+      start = incoming first ∧
+      (first :: rest).IsChain (fun a b => outgoing a = incoming b) ∧
+      outgoing last = finish := by
+  induction rest generalizing first start with
+  | nil =>
+    have : first = last := by simpa using ends
+    subst last
+    simp
+  | cons next rest ih =>
+    have tail : (next :: rest).getLast? = some last := by simpa using ends
+    change start :: (outgoing first :: (next :: rest).map outgoing) =
+      incoming first :: ((next :: rest).map incoming ++ [finish]) ↔ _
+    rw [cons.injEq, ih tail, isChain_cons_cons, and_assoc]
 
 end List

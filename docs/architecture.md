@@ -21,6 +21,13 @@ also follows imports used only by proofs and metaprograms.
 use the [generated RISC-V model](contributing.md#full-validation). For the standalone
 counter and memory examples, use the [ArkLib package](machine-tables.md).
 
+The native circuit reads [`SP1StateBoundary`](../SP1Clean/FormalModel/Contracts/StateBoundary.lean)
+through the alias `SP1PublicIO`. The interval endpoints and commitment banks fit in
+that type. The Semantics, Circuits and Machine entry points stay independent of the
+[full Core record](../SP1Clean/FormalModel/Contracts/PublicValues.lean). Import
+[`StockLedger`](../SP1Clean/FormalModel/Contracts/StockLedger.lean) to turn successful
+execution, commitment and memory scans into a statement about the decoded records.
+
 ## Current ownership
 
 | Area | Current source | Responsibility |

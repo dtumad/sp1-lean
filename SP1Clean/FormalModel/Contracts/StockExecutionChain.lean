@@ -111,10 +111,6 @@ theorem scan_eq_some_iff (start final : Coordinates (ZMod p)) (records : List (S
       · rintro ⟨⟨eq, _⟩, valid, _⟩
         exact (h ⟨eq.symm, valid⟩).elim
 
-/-- Count marked records by position so a repeated record is counted twice. -/
-@[expose] def firstCount (records : List (SP1PublicValues (ZMod p))) : Nat :=
-  (records.filter fun v => v.is_first_execution_shard = 1).length
-
 /-- Check boot, all executing and inactive records, the unique first marker, and HALT.
 The released experimental build accepts a nonzero final exit code. -/
 @[expose] def check (entry : SP1Word48 (ZMod p)) (experimental : Bool) (records : List (SP1PublicValues (ZMod p))) : Bool :=

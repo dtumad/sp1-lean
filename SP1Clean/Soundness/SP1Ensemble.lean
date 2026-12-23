@@ -14,7 +14,7 @@ public import SP1Clean.Proofs.Chips.StateBumpChip.Formal
 public import SP1Clean.Proofs.Chips.MemoryBumpChip.Formal
 public import SP1Clean.Proofs.Chips.HaltChip.Formal
 public import SP1Clean.Proofs.Chips.SyscallInstrsChip.Formal
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 public import ToClean.Circuit.VerifierInteractions
 public import Clean.Air.FlatEnsemble
 

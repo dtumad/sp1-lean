@@ -86,7 +86,8 @@ def check_entry_points(sources):
     """Keep the four focused imports independent of the aggregate indices and tests."""
     dependencies = {"Lean", "Std", "Mathlib", "Cslib", "Clean", "PolyFun", "Aesop", "Batteries"}
     local = {"SP1Clean", "SP1ToMathlib", "ToClean"}
-    before_export = (*BACKENDS, "SP1Clean.Export")
+    # Native execution needs only the endpoint carrier. Stock records belong to the Core adapter.
+    before_export = (*BACKENDS, "SP1Clean.Export", "SP1Clean.FormalModel.Contracts.PublicValues")
     for area, forbidden in {
         "Semantics": (*before_export, "SP1Clean.Native", "SP1Clean.Circuits.Gadgets", "SP1Clean.Proofs"),
         "Circuits": (*before_export, "SP1Clean.Proofs.Completeness", "SP1Clean.Alignment"),

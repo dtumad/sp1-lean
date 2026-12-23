@@ -1,7 +1,7 @@
 module
 
 public import SP1Clean.FormalModel.Contracts.HostHintTarget
-public import SP1Clean.FormalModel.Contracts.PublicValues
+public import SP1Clean.FormalModel.Contracts.StateBoundary
 public import ToClean.Air.PublicVerifier
 
 /-! # Verifier-owned target hint suffix and host frame
