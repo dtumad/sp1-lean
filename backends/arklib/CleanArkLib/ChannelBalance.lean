@@ -36,7 +36,7 @@ theorem channel_falseAcceptance {x : Input width slots F} (bad : ¬ Balanced x) 
       (slots - 1 : ℕ) / (Fintype.card F : ℝ≥0∞) := by
   classical
   simpa [Fingerprint.circuit, check_eq_eval] using
-    prob_eval_zero_univ_le_div (polynomial x) (mt (polynomial_eq_zero_iff x).mp bad) (degree_polynomial x)
+    prEvent_eval_eq_zero_univ_le_div (polynomial x) (mt (polynomial_eq_zero_iff x).mp bad) (degree_polynomial x)
 
 /-- Independent uniform vectors test the same nonzero polynomial in every round. -/
 theorem repeatedPolynomialBound {d degree : Nat} {p : MvPolynomial (Fin d) F}
@@ -45,7 +45,7 @@ theorem repeatedPolynomialBound {d degree : Nat} {p : MvPolynomial (Fin d) F}
       ((degree : ℝ≥0∞) / Fintype.card F) ^ rounds := by
   classical
   let roots := Finset.univ.filter (fun r : Fin d → F => MvPolynomial.eval r p = 0)
-  have count := prob_eval_zero_univ_le_div p nonzero bounded
+  have count := prEvent_eval_eq_zero_univ_le_div p nonzero bounded
   rw [SampleableType.prEvent_uniformSample] at count
   have amplified := Probability.prob_uniform_pi_mem_finset_eq roots rounds
   simp only [roots, Finset.mem_filter, Finset.mem_univ, true_and] at amplified

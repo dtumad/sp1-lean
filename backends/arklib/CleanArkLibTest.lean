@@ -56,8 +56,9 @@ private def privateResidualCases : Bool :=
 example :
     (∃ rows, doubledRows? = some rows ∧ check (x := 1) (w := 1) rows (fun _ => 2) (fun _ => 4) = true) ↔
     ∃ rows, doubledRows? = some rows ∧ inRange (size rows.length 1 1).n rows = true ∧
-      (spartanStatement rows (fun _ : Fin 1 => 2) 1, (fun _ : Fin 1 => (4 : ZMod 7))) ∈
-        Spartan.WitnessAttachment.relIn (size rows.length 1 1) := by
+      Spartan.r1csRelation (ZMod 7) (Spartan.PublicParams.forSize (size rows.length 1 1))
+        (spartanStatement rows (fun _ : Fin 1 => 2) 1)
+        (Spartan.embedWitness (size rows.length 1 1) (fun _ : Fin 1 => (4 : ZMod 7))) := by
   apply exists_congr
   intro rows
   apply and_congr_right
@@ -65,9 +66,10 @@ example :
   constructor
   · intro good
     have bound := ((relation_iff _ _ _).mp ((check_iff _ _ _).mp good)).1
-    exact ⟨bound, (spartanStatement_iff _ _ bound _).mpr good⟩
+    exact ⟨bound, spartanStatement_of_check _ _ _ good⟩
   · rintro ⟨bound, valid⟩
-    exact (spartanStatement_iff _ _ bound _).mp valid
+    erw [spartanStatement_iff _ _ bound, Spartan.pullback_embedWitness] at valid
+    exact valid
 
 /-- The genuine BEQ fixture has 270 equations, 10 nonconstant public signals, and
 292 remaining signal assignments. Spartan pads the row and column dimensions separately. -/
@@ -76,29 +78,18 @@ example :
     pp.ℓ_m = 9 ∧ pp.ℓ_n = 10 ∧ 4 * pp.ℓ_m + 2 * pp.ℓ_n + 1 = 57 := by decide
 
 section
-open OracleComp OracleSpec ProtocolSpec
+open OracleComp
 
 private instance : Fact (Nat.Prime 101) := ⟨by decide⟩
 private instance : SampleableType (ZMod 101) := inferInstanceAs (SampleableType (Fin 101))
 
 variable (rows : List (SparseRow (ZMod 101)))
-local notation "sz" => size rows.length 0 1
-local notation "params" => Spartan.PublicParams.forSize sz
-local instance : ∀ i, OracleInterface (R1CS.OracleStatement (ZMod 101) sz i) :=
-  Spartan.WitnessAttachment.sourceOracleInterface sz
 
-/-- Even a dishonest prover with arbitrary auxiliary input faces Spartan's bound
-for the two incompatible conditions on a single private wire. -/
-example (built : conflictingRows? = some rows) {ι σ : Type} (oSpec : OracleSpec.{0,0} ι)
-    (init : ProbComp σ) (impl : QueryImpl oSpec (StateT σ ProbComp)) {Aux : Type} (aux : Aux)
-    (prover : Prover oSpec _ Aux _ Unit (Spartan.pSpec (R := ZMod 101) sz)) :
-    runProbability oSpec init impl
-      (Reduction.mk prover (Spartan.oracleReduction (R := ZMod 101) sz oSpec).verifier.toVerifier)
-      (spartanStatement rows (fun _ : Fin 0 => 0) 1) aux
-      (fun _ out verified => (verified, out) ∈ Spartan.Terminal.relOut params) ≤
-      Spartan.totalError (params).ℓ_m (params).ℓ_n (Fintype.card (ZMod 101)) := by
+/-- The fixed-statement bound applies to two incompatible conditions on one private wire. -/
+example (built : conflictingRows? = some rows) :
+    SpartanBound rows (fun _ : Fin 0 => 0) 1 := by
   obtain ⟨bound, impossible⟩ := conflicting_reject rows built
-  exact spartan_falseStatement rows _ oSpec init impl bound impossible aux prover
+  exact spartan_falseStatement rows _ bound impossible
 
 end
 end CleanArkLibTest

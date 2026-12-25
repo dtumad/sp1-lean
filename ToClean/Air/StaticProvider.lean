@@ -69,7 +69,7 @@ theorem height_lt_double (table : StaticTable F Row) :
   · simp [height, Nat.clog_of_right_le_one small, max_eq_right small]
   · have large : 1 < table.length := by omega
     have positive := Nat.clog_pos (by decide : 1 < 2) large
-    have lower := Nat.pow_pred_clog_lt_self (by decide : 1 < 2) large
+    have lower := Nat.pow_pred_clog_lt_self 2 large
     unfold height
     rw [← Nat.succ_pred_eq_of_pos positive, pow_succ, max_eq_left (by omega)]
     omega

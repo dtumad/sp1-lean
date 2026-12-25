@@ -58,7 +58,8 @@ theorem slot_spartan_language_iff {c : FormalAssertion F (fields (width ens caps
     let w := system.signals - (x + 1)
     let statement := spartanStatement system.rows (fun i : Fin x => (ProvableType.toElements pub)[i.val]) w
     (∃ cells, CommittedSlots.Valid ens caps pub cells) ↔
-      statement ∈ (Spartan.WitnessAttachment.relIn (R := F) (size system.rows.length x w)).language := by
+      ∃ padded, Spartan.r1csRelation F (Spartan.PublicParams.forSize (size system.rows.length x w))
+        statement padded := by
   intro x w statement
   have source := system.spartan_language_iff (headerFits ens caps)
     (fun i : Fin x => (ProvableType.toElements pub)[i.val]) (fun cells _ => circuit?_assumptions built cells)
