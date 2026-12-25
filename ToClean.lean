@@ -29,6 +29,7 @@ public import ToClean.Air.ChannelWiring
 public import ToClean.Air.ChannelScan
 public import ToClean.Air.ChannelChallenges
 public import ToClean.Air.ChannelSource
+public import ToClean.Air.ChannelSplit
 public import ToClean.Air.NeutralPolynomial
 public import ToClean.Air.NeutralScan
 public import ToClean.Air.SlotChannelSource
