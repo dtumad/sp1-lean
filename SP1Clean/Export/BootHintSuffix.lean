@@ -99,7 +99,8 @@ private theorem off (x : fields 3 SP1Field) : x.map ((0 : SP1Field) * ·) = Addr
   ext i hi
   simp
 
-private def offsets (ns : List Nat) (q : Nat) : Vector (fields 3 SP1Field) q :=
+/-- Deterministic cumulative byte counts for the authenticated node lengths. -/
+def offsets (ns : List Nat) (q : Nat) : Vector (fields 3 SP1Field) q :=
   Vector.ofFn fun i =>
     if i.val ≤ ns.length then Address.ofNat (ns.reverse.take i.val).sum else Address.ofNat 0
 
@@ -152,6 +153,12 @@ private theorem unique {xs ys : Vector (fields 3 SP1Field) q}
     have next := right ⟨j+1, hj⟩
     rw [step, ← ih (Nat.lt_of_succ_lt hj)] at next
     exact same (left ⟨j+1, hj⟩) next
+
+/-- The local adder fixes all suffix columns, including disabled positions. -/
+theorem offsets_eq (ok : Canonical ns nodeFlags bank) (small : ns.sum < 2^48)
+    {flags : Vector SP1Field q} {bytes : Vector (fields 3 SP1Field) q}
+    (valid : Valid AddressSum.Spec bank flags bytes) : offsets ns q = bytes :=
+  unique (checked ok small q) valid.2
 
 private abbrev table (xs : List Bytes) := HintNodeOccupancy.sourceTable (p := SP1Prime) xs
 

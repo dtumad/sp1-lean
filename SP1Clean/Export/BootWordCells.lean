@@ -38,6 +38,16 @@ theorem ledger_fits (x : ByteChunks.Input n SP1Field) (small : n + m < SP1Prime)
   rw [candidates_length, ByteChunks.slots, List.length_ofFn, ZMod.ringChar_zmod_n]
   exact small
 
+theorem source_spec (xs : List Bytes) (room : ByteChunks.cost xs ≤ n)
+    (fit48 : ByteChunks.cost xs < 2^48) :
+    let x := ByteChunks.pack (p := SP1Prime) n xs
+    PackedRows.Binary (candidates (ByteChunks.slots x)) ∧
+      (PackedRows.selected (candidates (ByteChunks.slots x))).Perm
+        ((sourceWordRows (p := SP1Prime) xs).map compact) := by
+  dsimp only
+  rw [BootWordOrder.source_eq xs fit48, ByteChunks.slots_pack room]
+  exact candidates_spec _ _ fit48
+
 theorem installed_iff (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → Prop)
     (correct : ∀ b : PackedRows.Bank WordRecord m SP1Field, (PrefixMask.circuit m).Spec b.1 →
       (check m b ↔ BootWordCheck.check b))
@@ -53,11 +63,7 @@ theorem installed_iff (check : ∀ m, PackedRows.Bank WordRecord m SP1Field → 
     rw [BootWordOrder.source_eq xs fit48]
     exact nodup xs fit48
   let x := ByteChunks.pack (p := SP1Prime) n xs
-  have source : PackedRows.Binary (candidates (ByteChunks.slots x)) ∧
-      (PackedRows.selected (candidates (ByteChunks.slots x))).Perm
-        ((sourceWordRows (p := SP1Prime) xs).map compact) := by
-    rw [BootWordOrder.source_eq xs fit48, ByteChunks.slots_pack room]
-    exact candidates_spec _ _ fit48
+  have source := source_spec xs room fit48
   have table : HostHintQueue.sourceWordInventory (p := SP1Prime) xs =
       StaticTable.ofRows "sp1.native.hint_source_words" (sourceWordRows xs) := by
     unfold ByteChunks.cost at fit48

@@ -209,6 +209,26 @@ def Fits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field)
   omitted (output .stdout x.stdout) m = 0 ∧ omitted (output .stderr x.stderr) m = 0 ∧
     omitted (rest c x) m = 0
 
+/-- Reject overflow using the first omitted tag in each public range. -/
+def checkFits (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) : Bool :=
+  decide (omitted (output .stdout x.stdout) m = 0 ∧ omitted (output .stderr x.stderr) m = 0 ∧
+    omitted (rest c x) m = 0)
+
+theorem checkFits_iff (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) :
+    checkFits c x m = true ↔ Fits c x m := by
+  simp only [checkFits, Fits, decide_eq_true_eq]
+
+/-- The candidate count uses only the public limits, output and reply schedule.
+The private reply cursor changes weights without moving any sites. -/
+def capacity (c : BootClaim) (cap : AdviceCapacity) (m : Nat) : Nat :=
+  2 * min m ((cap.output + 7) / 8) +
+    min m (lastRows c.output c.publicInputs.replies (Vector.replicate _ 0)).length
+
+theorem rows_length (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) :
+    (rows c x m).length = capacity c cap m := by
+  simp only [rows, List.length_append, List.length_take, output, List.length_map, List.length_range,
+    rest, lastRows, List.length_flatMap, gated, capacity, two_mul]
+
 theorem length_le (c : BootClaim) (x : Advice cap c.publicInputs.replies.length SP1Field) (m : Nat) :
     (rows c x m).length ≤ 3 * m := by
   simp only [rows, List.length_append, List.length_take]

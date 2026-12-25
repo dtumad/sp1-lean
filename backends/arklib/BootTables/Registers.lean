@@ -73,13 +73,14 @@ open SlotEnsemble
 /-- The final register bank follows its physical registry position. -/
 @[expose] def position := WriteMixedFixedResources.position (.final false)
 
-private def pattern (cap : Nat) : List SP1Field :=
+/-- The target register provider always occupies the first 32 slots. -/
+def pattern (cap : Nat) : List SP1Field :=
   List.ofFn fun i : Fin cap => if i.val < 32 then 1 else 0
 
 /-- The 32 physical rows must equal the public indices, the four certified
 limbs, tag one and the same private multiplicity. The remaining slots are
 vacant. An allocation smaller than 32 never accepts. -/
-def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
+@[expose] def Installed (c : BootClaim) (caps : Vector Nat 130) (words : Opening n SP1Field) (cells : Array SP1Field) : Prop :=
   publicProvider c caps position cells fun m flags rows =>
     32 ≤ m ∧ flags = pattern m ∧
     ∃ rs : PrivateRegisterProvider.Rows SP1Field,
