@@ -69,17 +69,21 @@ def Gated (b : Block F) (cells : Array F) : Prop :=
   ∀ i : Fin b.capacity, ∀ e ∈ b.component.operations.constraints,
     value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) = 0
 
-private theorem checked_iff (b : Block F) (cells : Array F) :
-    Mask b cells ∧ Gated b cells ↔ b.Checked (Environment.fromArray cells (.empty F)) := by
+/-- Check the gates against occupied rows even when their coefficients come
+from another part of the opening. An invalid mask fails before row selection. -/
+theorem gated_iff_checkRows (b : Block F) (cells : Array F) (es : List (Expression F)) :
+    Mask b cells ∧ (∀ i : Fin b.capacity, ∀ e ∈ es,
+      value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) = 0) ↔
+      b.checkRows (Environment.fromArray cells (.empty F)) es = true := by
   let env := Environment.fromArray cells (.empty F)
-  rw [mask_iff, b.checked_iff]
+  rw [mask_iff, b.checkRows_iff]
   refine and_congr_right fun prefixMask => ?_
   have gate (i : Fin b.capacity) (e : Expression F) :
       value cells b.input.1[i] * value cells (RowConstraints.onRow b.input.2[i] e) =
         (eval env b.input.1)[i] *
           e.eval (Environment.fromArray ((eval env b.input.2)[i]).toArray (.empty F)) := by
     simp only [env, value_eq, RowConstraints.eval_onRow, Fin.getElem_fin, ProvableType.Clean.getElem_eval_fields, getElem_eval_vector]
-  simp only [Gated, gate]
+  simp only [gate]
   constructor
   · intro valid r mem e he
     obtain ⟨i, flag, rfl⟩ := (b.mem_rows env r).mp mem
@@ -93,6 +97,10 @@ private theorem checked_iff (b : Block F) (cells : Array F) :
       exact valid _ ((b.mem_rows env _).mpr
         ⟨i, by simpa only [Fin.getElem_fin, active, ↓reduceIte] using flags i, rfl⟩) e he
     next => exact zero_mul _
+
+private theorem checked_iff (b : Block F) (cells : Array F) :
+    Mask b cells ∧ Gated b cells ↔ b.Checked (Environment.fromArray cells (.empty F)) :=
+  (gated_iff_checkRows b cells _).trans (b.checkRows_iff_checked _)
 
 variable [ComputableRingChar F] {P : TypeMap} [ProvableType P]
 variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)

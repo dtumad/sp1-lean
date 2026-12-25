@@ -24,7 +24,7 @@ def caps : Vector Nat ensemble.tables.length := #v[4]
 /-- Five public fields followed by four masks and four six-cell rows. -/
 abbrev Assignment := Vector F (width ensemble caps)
 
-private theorem bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size := by
+theorem bounded : ∀ n ∈ caps.toList, n ≤ UInt64.size := by
   intro n mem
   obtain rfl := List.mem_singleton.mp (show n ∈ [4] from mem)
   decide

@@ -55,12 +55,12 @@ def externalLedger (m n : Nat) (ports : List (AbstractInteraction F)) : List (Ab
 
 /-- Evaluating the combined ledger reads the two original ranges independently.
 Even an out-of-range variable of one source cannot read cells of the other. -/
-theorem eval_externalLedger (ports : List (AbstractInteraction F)) (x : Vector F m) (cells : Vector F n) :
-    (externalLedger ens caps m n ports).map
+theorem eval_ranges (ports sites : List (AbstractInteraction F)) (x : Vector F m) (cells : Vector F n) :
+    let wires := varFromOffset (F := F) (ProvablePair (fields m) (fields n)) 0
+    (ports.map (ChannelWiring.onCells wires.1) ++ sites.map (ChannelWiring.onCells wires.2)).map
       (AbstractInteraction.eval (.fromInput (Input := ProvablePair (fields m) (fields n)) (x, cells) (.empty F))) =
     ports.map (AbstractInteraction.eval (.fromArray x.toArray (.empty F))) ++
-      ((blocks ens caps).flatMap Block.ledger).map
-        (AbstractInteraction.eval (.fromArray cells.toArray (.empty F))) := by
+      sites.map (AbstractInteraction.eval (.fromArray cells.toArray (.empty F))) := by
   let wires := varFromOffset (F := F) (ProvablePair (fields m) (fields n)) 0
   let env := Environment.fromInput (Input := ProvablePair (fields m) (fields n)) (x, cells) (.empty F)
   have split : eval env wires = (x, cells) :=
@@ -68,8 +68,17 @@ theorem eval_externalLedger (ports : List (AbstractInteraction F)) (x : Vector F
   rw [CircuitType.eval_var_provablePair] at split
   obtain ⟨left, right⟩ := Prod.mk.inj split
   dsimp only [env, wires] at left right
-  simp only [externalLedger, List.map_append, List.map_map, Function.comp_def,
+  simp only [List.map_append, List.map_map, Function.comp_def,
     ChannelWiring.eval_onCells _ _ (.empty F), left, right]
+
+/-- Separate the external ports and the physical ensemble sites on the same input. -/
+theorem eval_externalLedger (ports : List (AbstractInteraction F)) (x : Vector F m) (cells : Vector F n) :
+    (externalLedger ens caps m n ports).map
+      (AbstractInteraction.eval (.fromInput (Input := ProvablePair (fields m) (fields n)) (x, cells) (.empty F))) =
+    ports.map (AbstractInteraction.eval (.fromArray x.toArray (.empty F))) ++
+      ((blocks ens caps).flatMap Block.ledger).map
+        (AbstractInteraction.eval (.fromArray cells.toArray (.empty F))) :=
+  eval_ranges ports _ x cells
 
 private theorem external_shape (ports : List (AbstractInteraction F))
     (registered : ch ∈ ens.channels) (typed : ∀ i ∈ ports, i.channel = ch) :

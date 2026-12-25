@@ -55,9 +55,22 @@ theorem sound (closed : Local c) (x : I F) (assumed : c.Assumptions x)
   · change (ops c).FullGuarantees env
     simp [Operations.FullGuarantees, closed.2]
 
-/-- Running Clean's own generator supplies a suffix of exactly the declared length. -/
-theorem complete (x : I F) (assumed : c.Assumptions x) (ok : c.Spec x) :
-    ∃ aux, Holds c x aux := by
+/-- The auxiliary suffix is determined by the assertion input. Reconstructing it
+keeps these local variables out of the committed opening. -/
+def witness (x : I F) : Vector F (ops c).localLength :=
+  let input := (toElements x).toArray
+  let circuit := c.main (varFromOffset I 0)
+  let out := circuit.witgen (.empty F) (.empty F) input
+  ⟨out.extract input.size out.size, by
+    have n : input.size = size I := Vector.size_toArray ..
+    have len : out.size = input.size + (ops c).localLength := by
+      rw [show out.size = input.size + (circuit.operations input.size).localLength from Circuit.size_witgen .., n]
+    simp only [Array.size_extract, len]
+    omega⟩
+
+/-- Running Clean's generator supplies the actual satisfying suffix. -/
+theorem witness_holds (x : I F) (assumed : c.Assumptions x) (ok : c.Spec x) :
+    Holds c x (witness c x) := by
   let input := (toElements x).toArray
   let circuit := c.main (varFromOffset I 0)
   let out := circuit.witgen (.empty F) (.empty F) input
@@ -73,14 +86,11 @@ theorem complete (x : I F) (assumed : c.Assumptions x) (ok : c.Spec x) :
       change out[i]?.getD 0 = input[i] at keep
       rwa [Array.getElem?_eq_getElem (show i < out.size by omega), Option.getD_some] at keep
   let aux := out.extract input.size out.size
-  have width : aux.size = (ops c).localLength := by
-    simp only [aux, Array.size_extract, len]; omega
   have same : input ++ aux = out := by
     change input ++ out.extract input.size out.size = _
     conv => lhs; arg 1; rw [← part]
     rw [Array.extract_append_extract, Nat.min_eq_left (Nat.zero_le _),
       Nat.max_eq_right (show input.size ≤ out.size by omega), Array.extract_size]
-  refine ⟨⟨aux, width⟩, ?_⟩
   change ∀ e ∈ (ops c).constraints, value (input ++ aux) e = 0
   rw [same, value_eq]
   have valid := (c.constraintsHold_of_usesLocalWitnesses (size I)
@@ -89,6 +99,23 @@ theorem complete (x : I F) (assumed : c.Assumptions x) (ok : c.Spec x) :
   change (ops c).ConstraintsHold (circuit.proverEnvironment (.empty F) (.empty F) input.toList) at valid
   rw [← Circuit.witgen_proverEnvironment] at valid
   exact valid.1
+
+/-- A satisfying suffix exists whenever the semantic specification holds. -/
+theorem complete (x : I F) (assumed : c.Assumptions x) (ok : c.Spec x) :
+    ∃ aux, Holds c x aux :=
+  ⟨_, witness_holds c x assumed ok⟩
+
+/-- Evaluate every local polynomial on the original input and generated suffix.
+This check makes no calls to the prover and reads no external ledgers. -/
+def check (x : I F) : Bool :=
+  let env := Environment.fromArray ((toElements x).toArray ++ (witness c x).toArray) (.empty F)
+  (ops c).constraints.all fun e => decide (e.eval env = 0)
+
+theorem check_iff (closed : Local c) (x : I F) (assumed : c.Assumptions x) :
+    check c x = true ↔ c.Spec x := by
+  have evaluated : check c x = true ↔ Holds c x (witness c x) := by
+    simp only [check, Holds, List.all_eq_true, decide_eq_true_eq, value_eq]
+  exact evaluated.trans ⟨sound c closed x assumed _, witness_holds c x assumed⟩
 
 /-- Exact elimination of the local witnesses for every typed input. -/
 theorem exists_iff (closed : Local c) (x : I F) (assumed : c.Assumptions x) :

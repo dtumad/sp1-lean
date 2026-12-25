@@ -31,6 +31,48 @@ theorem checkMask_iff {n : Nat} (flags : Vector F n) :
     rw [Gadgets.PrefixMask.count_eq flags room flagsAt]
     exact flagsAt
 
+/-- Read a whole block at once, without allocating or evaluating a vector
+of variable expressions for each slot. -/
+def Block.values (b : Block F) (env : Environment F) : TableSlots.Input b.component.width b.capacity F :=
+  valueFromOffset (TableSlots.Input b.component.width b.capacity) b.offset env
+
+theorem Block.values_eq (b : Block F) (env : Environment F) :
+    b.values env = eval env b.input :=
+  (eval_varFromOffset_valueFromOffset ..).symm
+
+/-- Read every physical pair, including the inactive suffix. -/
+def Block.slotValues (b : Block F) (env : Environment F) : List (TableSlots.Slot b.component.width F) :=
+  let data := b.values env
+  (List.finRange b.capacity).map fun i => (data.1[i], data.2[i])
+
+theorem Block.slotValues_eq (b : Block F) (env : Environment F) :
+    b.slotValues env = b.slots.map fun slot => (env slot.1, eval env slot.2) := by
+  simp only [slotValues, values_eq, slots, List.map_map, Function.comp_def, circuit_norm,
+    ProvableType.Clean.getElem_eval_fields, getElem_eval_vector]
+
+/-- Check occupancy and row equations without imposing any channel balance.
+The supplied row equations may include coefficients read from the opening. -/
+def Block.checkRows (b : Block F) (env : Environment F) (es : List (Expression F)) : Bool :=
+  let data := b.values env
+  checkMask data.1 && (TableSlots.opened data).all fun r =>
+    let row := Environment.fromArray r.toArray (.empty F)
+    es.all fun e => e.eval row == 0
+
+theorem Block.checkRows_iff (b : Block F) (env : Environment F) (es : List (Expression F)) :
+    b.checkRows env es = true ↔ (Gadgets.PrefixMask.circuit b.capacity).Spec (eval env b.input.1) ∧
+      ∀ r ∈ b.rows env, ∀ e ∈ es, e.eval (.fromArray r (.empty F)) = 0 := by
+  rw [checkRows, values_eq, Bool.and_eq_true, checkMask_iff]
+  have mask : (eval env b.input).1 = eval env b.input.1 := by simp only [circuit_norm]
+  rw [mask]
+  refine and_congr_right fun valid => ?_
+  rw [← mask] at valid
+  rw [b.rows_eq_opened env valid]
+  simp only [List.all_eq_true, List.forall_mem_map, beq_iff_eq]
+
+theorem Block.checkRows_iff_checked (b : Block F) (env : Environment F) :
+    b.checkRows env b.component.operations.constraints = true ↔ b.Checked env :=
+  (b.checkRows_iff env _).trans (b.checked_iff env).symm
+
 variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
 
 /-- Recover the submitted header and physical arrays exactly once, then check the
