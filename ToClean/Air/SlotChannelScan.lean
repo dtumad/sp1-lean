@@ -39,7 +39,7 @@ theorem channelScan_iff (ens : Ensemble F P) (caps : Vector Nat ens.tables.lengt
     (ch : {c // c ∈ ens.channels}) (cells : Vector F (width ens caps)) (r : Fin (ch.val.arity + 1) → F) :
     (∃ t, (channelScan ens caps ch.val ch.property).Spec (Vector.ofFn r, cells, t)) ↔
       MvPolynomial.eval r (Fingerprint.polynomial (channelInput ens caps ch cells)) = 0 := by
-  simp [channelScan, ChannelWiring.scan, FormalAssertion.contramap, Fingerprint.circuit,
+  simp [channelScan, ChannelWiring.scan, ChannelWiring.wireScan, FormalAssertion.contramap, Fingerprint.circuit,
     Fingerprint.check_eq_eval, channelInput]
 
 /-- The exact native predicate factors into the shared row assertion and a
@@ -92,7 +92,8 @@ theorem roundScan_iff (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
   simp only [List.mem_attach, true_implies]
   apply forall_congr'
   intro ch
-  simp [scanAt, channelPrefixes, channelScan, ChannelWiring.scan, FormalAssertion.contramap, Fingerprint.circuit,
+  simp [scanAt, channelPrefixes, channelScan, ChannelWiring.scan, ChannelWiring.wireScan,
+    FormalAssertion.contramap, Fingerprint.circuit,
     Fingerprint.check_eq_eval, channelInput, challengeIndex, Fin.castLE, Function.comp_def]
 
 /-- Generate the private opening in a single scan per channel, in registry order. -/
@@ -110,7 +111,8 @@ theorem roundPrefixes_spec (ens : Ensemble F P) (caps : Vector Nat ens.tables.le
   refine (FormalAssertion.registry_ofFn_spec (channelPrefixes ens caps) (scanAt ens caps)
     (fun ch => Fingerprint.prefixes (channelInput ens caps ch cells) (r ∘ challengeIndex ens ch))
     ens.channels.attach (Vector.ofFn r, cells)).trans ?_
-  simp [scanAt, channelPrefixes, channelScan, ChannelWiring.scan, FormalAssertion.contramap, Fingerprint.circuit,
+  simp [scanAt, channelPrefixes, channelScan, ChannelWiring.scan, ChannelWiring.wireScan,
+    FormalAssertion.contramap, Fingerprint.circuit,
     Fingerprint.check_eq_eval, channelInput, challengeIndex, Fin.castLE, Function.comp_def]
 
 /-- The polynomial of an opened physical assignment characterizes per-message balance

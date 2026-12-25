@@ -69,7 +69,8 @@ def linear (r : Fin (width+1) → F) (v : Vector F width) : F :=
 theorem eval_factor (r : Fin (width+1) → F) (v : Vector F width) :
     eval r (factor v) = linear r v := by simp [factor,linear]
 
-private theorem factor_ne (v : Vector F width) : factor v ≠ 0 := by
+/-- Even a zero message has a nonzero factor, since the pole has coefficient one. -/
+theorem factor_ne (v : Vector F width) : factor v ≠ 0 := by
   intro h
   have e := congrArg (eval (Fin.cons (1 : F) (fun _ : Fin width => 0))) h
   simp [eval_factor,linear] at e
@@ -140,19 +141,25 @@ theorem polynomial_eq_zero_iff (x : Input width slots F) : polynomial x = 0 ↔ 
     rw [reduced,zero_mul] at groups
     exact (mul_eq_zero.mp groups).resolve_right left
 
-private theorem degree_factor (v : Vector F width) : (factor v).totalDegree ≤ 1 := by
+/-- Evaluating a message factor costs at most one degree, regardless of its arity. -/
+theorem degree_factor (v : Vector F width) : (factor v).totalDegree ≤ 1 := by
   apply (totalDegree_sub ..).trans
   refine max_le (by simp) (totalDegree_finsetSum_le fun i _ => ?_)
   exact (totalDegree_mul ..).trans (by simp)
 
-/-- The error bound depends on the number of physical slots, independently of message arity. -/
-theorem degree_polynomial (x : Input width slots F) : (polynomial x).totalDegree ≤ slots - 1 := by
+/-- Only the included factors contribute to the degree of a ledger numerator. -/
+theorem degree_numerator (x : Input width slots F) (s : Finset (Fin slots)) :
+    (numerator s (fun i => factor x.1[i]) (fun i => C x.2[i])).totalDegree ≤ s.card - 1 := by
   apply totalDegree_finsetSum_le
-  intro i _
+  intro i hi
   apply (totalDegree_mul ..).trans
   rw [totalDegree_C, zero_add]
   refine (totalDegree_finsetProd ..).trans ((sum_le_sum fun j _ => degree_factor _).trans ?_)
-  simp
+  simp [card_erase_of_mem hi]
+
+/-- The error bound depends on the number of physical slots, independently of message arity. -/
+theorem degree_polynomial (x : Input width slots F) : (polynomial x).totalDegree ≤ slots - 1 := by
+  simpa only [polynomial, card_univ, Fintype.card_fin] using degree_numerator x univ
 
 /-- Evaluate the numerator and denominator together when appending a slot. -/
 def step (a : R × R) (d w : R) : R × R := (w * a.2 + d * a.1, d * a.2)
@@ -161,7 +168,8 @@ def step (a : R × R) (d w : R) : R × R := (w * a.2 + d * a.1, d * a.2)
 def check (x : Input width slots F) (r : Fin (width + 1) → F) : F :=
   (Fin.foldl slots (fun a i => step a (linear r x.1[i]) x.2[i]) (0, 1)).1
 
-private theorem fold_eq (l : List ι) (unique : l.Nodup) (d w : ι → R) :
+/-- The scan accumulates a common numerator and denominator over the visited positions. -/
+theorem fold_eq (l : List ι) (unique : l.Nodup) (d w : ι → R) :
     l.foldl (fun a i => step a (d i) (w i)) (0, 1) =
       (numerator l.toFinset d w, ∏ i ∈ l.toFinset, d i) := by
   induction l using List.reverseRecOn with

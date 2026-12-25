@@ -12,15 +12,25 @@ A shared challenge has enough coordinates for every registered channel.
 @[expose] public section
 
 namespace Clean.Air.Flat
-variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
+variable {F : Type}
 
 /-- Maximum of a public per-channel parameter, including an empty registry. -/
+def channelListMaximum (channels : List (RawChannel F)) (f : RawChannel F → Nat) :=
+  (0 :: channels.map f).max (by simp)
+
+theorem le_channelListMaximum (channels : List (RawChannel F)) (f : RawChannel F → Nat)
+    (ch : {c // c ∈ channels}) : f ch.val ≤ channelListMaximum channels f :=
+  List.le_max_of_mem (List.mem_cons_of_mem 0 (List.mem_map_of_mem ch.property))
+
+variable [FiniteField F] {P : TypeMap} [ProvableType P]
+
+/-- Maximum over a flat ensemble's registered channels. -/
 def channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) :=
-  (0 :: ens.channels.map f).max (by simp)
+  channelListMaximum ens.channels f
 
 theorem le_channelMaximum (ens : Ensemble F P) (f : RawChannel F → Nat) (ch : {c // c ∈ ens.channels}) :
     f ch.val ≤ channelMaximum ens f :=
-  List.le_max_of_mem (List.mem_cons_of_mem 0 (List.mem_map_of_mem ch.property))
+  le_channelListMaximum ens.channels f ch
 
 /-- One public challenge vector supplies a prefix of coefficients to each channel. -/
 abbrev challengeWidth (ens : Ensemble F P) := channelMaximum ens (fun c => c.arity + 1)

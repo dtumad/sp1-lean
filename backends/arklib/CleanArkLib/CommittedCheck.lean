@@ -21,6 +21,26 @@ open scoped ENNReal
 
 variable {PP M C D S R : Type}
 
+/-- Full disclosure as a perfectly binding reference scheme. The commitment is the
+entire message and there is no decommitment data. This scheme provides no privacy. -/
+def disclose (M : Type) [DecidableEq M] : CommitmentScheme Unit M M Unit where
+  setup := pure ()
+  commit _ m := pure (m, ())
+  verify _ m c _ := decide (m = c)
+
+theorem disclose_correct (M : Type) [DecidableEq M] : (disclose M).PerfectlyCorrect := by
+  simp [PerfectlyCorrect, disclose]
+
+/-- Two verified openings to a disclosed message must agree. -/
+theorem disclose_binding [DecidableEq M] (a : BindingAdversary Unit M M Unit) :
+    (disclose M).bindingAdvantage a = 0 := by
+  rw [bindingAdvantage, ← prEvent_eq_evalDist_singleton]
+  simp only [bindingExperiment, disclose, pure_bind, bind_pure_comp, prEvent_map]
+  apply prEvent_eq_zero_of_forall_not
+  rintro ⟨c, m, _, n, _⟩
+  simp only [Bool.and_eq_true, decide_eq_true_eq]
+  exact fun h => h.1.1 (h.1.2.trans h.2.symm)
+
 /-- The first phase sends the commitment and retains the state needed to answer.
 The second phase receives both the commitment and the fresh verifier challenge. -/
 structure Prover (PP M C D S R : Type) where

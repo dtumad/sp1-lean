@@ -22,21 +22,27 @@ variable {F : Type} [FiniteField F] {width arity : Nat}
 abbrev ScanInput (width arity slots : Nat) :=
   ProvablePair (fields (arity + 1)) (ProvablePair (fields width) (Fingerprint.Prefixes slots))
 
-/-- The installed channel's scan consumes expressions wired to the physical assignment. -/
-def scan (width arity : Nat) (xs : List (AbstractInteraction F)) (shape : ∀ i ∈ xs, i.channel.arity = arity) :
+/-- Wire a prefix assertion to the signed messages of an installed channel. -/
+def wireScan (width : Nat) (xs : List (AbstractInteraction F)) (shape : ∀ i ∈ xs, i.channel.arity = arity)
+    (a : FormalAssertion F (Fingerprint.ScanInput arity xs.length)) :
     FormalAssertion F (ScanInput width arity xs.length) :=
-  (Fingerprint.circuit arity xs.length).contramap
+  a.contramap
     (fun x => (x.1, inputWires xs shape x.2.1, x.2.2))
     (fun x => (x.1, inputValues xs shape x.2.1, x.2.2)) (fun env x => by
       have same := eval_input xs shape x.2.1 env
       simpa only [circuit_norm, Prod.mk.injEq, true_and, and_true] using same)
+
+/-- The installed channel's scan consumes expressions wired to the physical assignment. -/
+def scan (width arity : Nat) (xs : List (AbstractInteraction F)) (shape : ∀ i ∈ xs, i.channel.arity = arity) :
+    FormalAssertion F (ScanInput width arity xs.length) :=
+  wireScan width xs shape (Fingerprint.circuit arity xs.length)
 
 /-- Balanced physical interactions admit an opening at every challenge. -/
 theorem scan_complete (xs : List (AbstractInteraction F)) (shape : ∀ i ∈ xs, i.channel.arity = arity)
     (cells : Vector F width) (balanced : LogUpBalanced (xs.map (AbstractInteraction.eval (.fromArray cells.toArray (.empty F)))))
     (r : Fin (arity + 1) → F) :
     ∃ t, (scan width arity xs shape).Spec (Vector.ofFn r, cells, t) := by
-  simpa [scan, FormalAssertion.contramap, Fingerprint.circuit] using
+  simpa [scan, wireScan, FormalAssertion.contramap, Fingerprint.circuit] using
     Fingerprint.check_of_balanced ((balanced_inputValues xs shape cells).mpr balanced) r
 
 /-- With fixed source cells, the false acceptance bound applies even if every prefix
@@ -48,7 +54,7 @@ theorem scan_falseAcceptance [Fintype F] (xs : List (AbstractInteraction F)) (sh
       ∃ t, (scan width arity xs shape).Spec (Vector.ofFn r, cells, t))).card /
       ((Fintype.card F : ℚ≥0) ^ (arity + 1)) ≤ (xs.length - 1 : ℕ) / (Fintype.card F : ℚ≥0) := by
   classical
-  simpa [scan, FormalAssertion.contramap, Fingerprint.circuit] using
+  simpa [scan, wireScan, FormalAssertion.contramap, Fingerprint.circuit] using
     Fingerprint.false_acceptance_le (mt (balanced_inputValues xs shape cells).mp bad)
 
 end Clean.Air.Flat.ChannelWiring
