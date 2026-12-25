@@ -20,6 +20,7 @@ public import ToClean.Backends.Circom.ProductWitness
 public import ToClean.Air.PortBalance
 public import ToClean.Air.TableProjection
 public import ToClean.Air.LogUpCircuit
+public import ToClean.Air.LedgerInput
 public import ToClean.Air.BalanceIndex
 public import ToClean.Air.BalancePolynomial
 public import ToClean.Air.BalanceScan
@@ -57,12 +58,14 @@ public import ToClean.Air.WeightedPayloadTable
 public import ToClean.Air.StaticMembershipTable
 public import ToClean.Air.StaticMembershipCells
 public import ToClean.Air.StaticProviderCells
+public import ToClean.Air.ProviderRead
 public import ToClean.Air.PackedRows
 public import ToClean.Air.PackedProvider
 public import ToClean.Air.ChunkRows
 public import ToClean.Air.ChunkSequence
 public import ToClean.Air.SelectedPayloads
 public import ToClean.Air.OrderedProvider
+public import ToClean.Air.PackedRead
 public import ToClean.Air.MembershipPorts
 public import ToClean.Air.MembershipReplacement
 public import ToClean.Air.StaticMembershipReaders

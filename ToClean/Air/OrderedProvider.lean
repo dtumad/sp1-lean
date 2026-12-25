@@ -42,9 +42,27 @@ variable [ProvableType Row]
 
 /-- Wire the complete physical rows, including the original count column. -/
 def WiredOrder (m : Nat) (check : Bank Row m F → Prop) (flags : List F) (rows : List (Array F)) : Prop :=
-  ∃ (bits : Vector F m) (bank : Bank Row m F), ∃ counts, bits.toList = flags ∧
-    Ordered ch src f check bits bank ∧ StaticTable.Wired bits
-      (fun i => gate bank.1[i.val] bank.2[i.val]) counts rows
+  WiredWith m (Ordered ch src f check) flags rows
+
+omit [ProvableType Row] in
+/-- A local order constraint and a permutation of projected keys determine all active rows. -/
+theorem ordered_iff (check : Bank Row m F → Prop) (xs : List (Row F))
+    (binary : Binary src) (small : src.length + m < ringChar F)
+    (same : (selected src).Perm (xs.map f))
+    (order : ∀ b : Bank Row m F, (PrefixMask.circuit m).Spec b.1 →
+      (check b ∧ ((selected (b.1.toList.zip b.2.toList)).map f).Perm (xs.map f) ↔
+        selected (b.1.toList.zip b.2.toList) = xs))
+    (flags : Vector F m) (bank : Bank Row m F) :
+    Ordered ch src f check flags bank ↔ Canonical xs flags bank := by
+  rw [Ordered, canonical_spec]
+  apply and_congr_right
+  intro padding
+  obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
+  have projected : Binary (project f bank) := by
+    simpa only [project, Vector.toList_map] using tags_binary bank.1 (bank.2.map f) tags
+  rw [messages_iff ch _ _ binary projected (by simpa [project] using small), selected_project]
+  refine (and_congr_right' ?_).trans (order bank ⟨k, fit, tags⟩)
+  exact ⟨fun p => p.symm.trans same, fun p => same.trans p.symm⟩
 
 /-- An order check and the projected multiset must recover exactly the
 original rows in both directions. The projection itself may have collisions. -/
@@ -60,33 +78,7 @@ theorem wiredOrder_iff [DecidableEq (Row F)] (check : Bank Row m F → Prop)
       ∃ counts : Vector F (StaticTable.ofRows name xs).height,
         (TableSlots.opened input).map Vector.toArray =
           (StaticTable.ofRows name xs).payloadCells counts.toList := by
-  -- This reference channel is used only to apply the ranked provider theorem.
-  let full : Channel F (ProvablePair field Row) := ⟨ch.name, fun _ _ => True⟩
-  let dense := xs.map (fun r => ((1 : F), r))
-  have bits : Binary dense := by
-    intro e he
-    obtain ⟨_, _, rfl⟩ := List.mem_map.mp he
-    exact Or.inr rfl
-  have all : selected dense = xs := by
-    simp [selected, dense, List.filter_map, Function.comp_def]
-  have bound : dense.length + m < ringChar F := by
-    have len := same.length_eq
-    rw [List.length_map] at len
-    rw [show dense.length = xs.length from List.length_map _, ← len]
-    exact (Nat.add_le_add_right (selected_length_le src) m).trans_lt small
-  have compare (flags : Vector F m) (bank : Bank Row m F) :
-      Ordered ch src f check flags bank ↔ Valid full dense flags bank := by
-    rw [Ordered, Valid]
-    apply and_congr_right
-    intro padding
-    obtain ⟨k, fit, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
-    have projected : Binary (project f bank) := by
-      simpa only [project, Vector.toList_map] using tags_binary bank.1 (bank.2.map f) tags
-    rw [messages_iff ch _ _ binary projected (by simpa [project] using small), selected_project,
-      ledger_iff full _ _ bits (tags_binary bank.1 bank.2 tags) (by simpa using bound), all]
-    refine (and_congr_right' ?_).trans ((order bank ⟨k, fit, tags⟩).trans eq_comm)
-    exact ⟨fun p => p.symm.trans same, fun p => same.trans p.symm⟩
-  rw [← installed_iff full dense name xs unique bits bound all input mask]
-  simp only [WiredOrder, Installed, compare]
+  exact wiredWith_opened_iff (Ordered ch src f check) name xs unique
+    (ordered_iff ch src f check xs binary small same order) input mask
 
 end Clean.Air.Flat.PackedRows

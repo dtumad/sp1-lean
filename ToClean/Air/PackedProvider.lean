@@ -110,7 +110,7 @@ theorem canonical_spec (xs : List (Row F)) (flags : Vector F m) (bank : Bank Row
     subst k
     exact ⟨fit, tags, bound, mask, rows⟩
 
-private theorem valid_iff (binary : Binary src) (small : src.length + m < ringChar F)
+theorem valid_iff (binary : Binary src) (small : src.length + m < ringChar F)
     (flags : Vector F m) (bank : Bank Row m F) :
     Valid ch src flags bank ↔ Canonical (selected src) flags bank := by
   rw [Valid, canonical_spec]
@@ -119,22 +119,26 @@ private theorem valid_iff (binary : Binary src) (small : src.length + m < ringCh
   obtain ⟨_, _, tags, _, _⟩ := (TablePadding.equations_spec _).mp padding
   rw [ledger_iff ch _ _ binary (tags_binary _ _ tags) (by simpa using small), eq_comm]
 
+/-- Dense rows followed by zero payloads. Truncation is rejected by the padding
+and ledger checks, so the construction is total even for undersized capacities. -/
+def bankOf (xs : List (Row F)) (m : Nat) : Bank Row m F :=
+  let zero : Row F := fromElements (Vector.replicate (size Row) 0)
+  let rows := xs ++ List.replicate (m - xs.length) zero
+  (Vector.ofFn (fun i => if i.val < xs.length then 1 else 0),
+    if h : rows.length = m then ⟨rows.toArray, by simpa using h⟩ else Vector.replicate m zero)
+
+theorem canonical_bankOf (xs : List (Row F)) (flags : Vector F m)
+    (fit : 2 ^ Nat.clog 2 xs.length ≤ m)
+    (mask : ∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 xs.length then 1 else 0) :
+    Canonical xs flags (bankOf xs m) := by
+  have room : xs.length ≤ m := (Nat.le_pow_clog (by decide : 1 < 2) _).trans fit
+  refine ⟨room, fun i => by simp [bankOf], fit, mask, ?_⟩
+  simp [bankOf, room]
+
 theorem canonical_iff (xs : List (Row F)) (flags : Vector F m) :
     (∃ bank, Canonical xs flags bank) ↔ 2 ^ Nat.clog 2 xs.length ≤ m ∧
-      ∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 xs.length then 1 else 0 := by
-  constructor
-  · rintro ⟨_, _, _, fit, mask, _⟩
-    exact ⟨fit, mask⟩
-  · rintro ⟨fit, mask⟩
-    have room : xs.length ≤ m := (Nat.le_pow_clog (by decide : 1 < 2) _).trans fit
-    let zero : Row F := fromElements (Vector.replicate (size Row) 0)
-    let all := xs ++ List.replicate (m - xs.length) zero
-    have len : all.length = m := by simp [all, room]
-    let values : Vector (Row F) m := ⟨all.toArray, by simpa using len⟩
-    have eq : values.toList = all := List.toList_toArray
-    refine ⟨(Vector.ofFn (fun i => if i.val < xs.length then 1 else 0), values), room,
-      fun i => by simp, fit, mask, ?_⟩
-    simp only [eq, all, List.take_left]
+      ∀ i : Fin m, flags[i.val] = if i.val < 2 ^ Nat.clog 2 xs.length then 1 else 0 :=
+  ⟨fun ⟨_, ok⟩ => ⟨ok.2.2.1, ok.2.2.2.1⟩, fun ⟨fit, mask⟩ => ⟨_, canonical_bankOf xs flags fit mask⟩⟩
 
 omit [ProvableType Row] in
 theorem Canonical.value {xs : List (Row F)} {flags : Vector F m} {bank : Bank Row m F}
@@ -144,6 +148,41 @@ theorem Canonical.value {xs : List (Row F)} {flags : Vector F m} {bank : Bank Ro
   simp only [List.getElem?_take, h, ↓reduceIte, Vector.getElem?_toList,
     Vector.getElem?_eq_getElem i.isLt, List.getElem?_eq_getElem h, Option.some.injEq] at eq
   exact eq
+
+/-- Eligibility removes all freedom in the unoccupied payloads. -/
+theorem Canonical.gate_eq {xs : List (Row F)} {flags : Vector F m} {a b : Bank Row m F}
+    (left : Canonical xs flags a) (right : Canonical xs flags b) (i : Fin m) :
+    gate a.1[i.val] a.2[i.val] = gate b.1[i.val] b.2[i.val] := by
+  rw [left.2.1 i, right.2.1 i]
+  by_cases active : i.val < xs.length
+  · rw [left.value i active, right.value i active]
+  · rw [ite_eq_right active, gate_off, gate_off]
+
+/-- Both ranked and independently ordered providers wire the same tagged rows. -/
+def WiredWith (m : Nat) (valid : Vector F m → Bank Row m F → Prop)
+    (flags : List F) (rows : List (Array F)) : Prop :=
+  ∃ (bits : Vector F m) (bank : Bank Row m F), ∃ counts, bits.toList = flags ∧
+    valid bits bank ∧ StaticTable.Wired bits
+      (fun i => gate bank.1[i.val] bank.2[i.val]) counts rows
+
+/-- The checker can regenerate the private bank and read the original count columns.
+Inactive cells need not be canonical in the submitted assignment. -/
+theorem wiredWith_iff (valid : Vector F m → Bank Row m F → Prop) (xs : List (Row F))
+    (flags : Vector F m) (rows : List (Array F))
+    (correct : ∀ b, valid flags b ↔ Canonical xs flags b) :
+    WiredWith m valid flags.toList rows ↔
+      let b := bankOf xs m
+      valid flags b ∧ ∃ cs, StaticTable.Wired flags (fun i => gate b.1[i.val] b.2[i.val]) cs rows := by
+  constructor
+  · rintro ⟨bits, bank, cs, eq, ok, wired⟩
+    have same := Vector.toList_inj.mp eq
+    subst bits
+    have canonical := (correct _).mp ok
+    have made := canonical_bankOf _ _ canonical.2.2.1 canonical.2.2.2.1
+    refine ⟨(correct _).mpr made, cs, ?_⟩
+    exact (funext (canonical.gate_eq made)) ▸ wired
+  · rintro ⟨ok, cs, wired⟩
+    exact ⟨_, _, cs, rfl, ok, wired⟩
 
 variable [DecidableEq (Row F)]
 
@@ -164,15 +203,14 @@ omit [DecidableEq (Row F)] in
 /-- Candidate and provider slots share a single ordered channel. Only the
 destination bank has to be dense. The native count column is preserved. -/
 def Installed (m : Nat) (flags : List F) (rows : List (Array F)) : Prop :=
-  ∃ (bits : Vector F m) (bank : Bank Row m F), ∃ counts, bits.toList = flags ∧
-    Valid ch src bits bank ∧ StaticTable.Wired bits
-      (fun i => gate bank.1[i.val] bank.2[i.val]) counts rows
+  WiredWith m (Valid ch src) flags rows
 
-/-- Exact physical cells for a static table of distinct rows. -/
-theorem installed_iff (name : String) (xs : List (Row F)) (unique : xs.Nodup)
-    (binary : Binary src) (small : src.length + m < ringChar F) (same : selected src = xs)
+/-- Physical interpretation shared by every canonical ordering rule. -/
+theorem wiredWith_opened_iff (valid : Vector F m → Bank Row m F → Prop)
+    (name : String) (xs : List (Row F)) (unique : xs.Nodup)
+    (correct : ∀ flags bank, valid flags bank ↔ Canonical xs flags bank)
     {width : Nat} (input : TableSlots.Input width m F) (mask : (PrefixMask.circuit m).Spec input.1) :
-    Installed ch src m input.1.toList (input.2.toList.map Vector.toArray) ↔
+    WiredWith m valid input.1.toList (input.2.toList.map Vector.toArray) ↔
       ∃ counts : Vector F (StaticTable.ofRows name xs).height,
         (TableSlots.opened input).map Vector.toArray =
           (StaticTable.ofRows name xs).payloadCells counts.toList := by
@@ -182,14 +220,23 @@ theorem installed_iff (name : String) (xs : List (Row F)) (unique : xs.Nodup)
     canonical_iff xs input.1
   rw [← t.wired_opened_iff input mask _ (fun b i => gate b.1[i.val] b.2[i.val]) shape
     (fun b ok i _ => entry_eq name xs unique ok i)]
-  have valid (b : Bank Row m F) : Valid ch src input.1 b ↔ Canonical xs input.1 b := by
-    rw [valid_iff _ _ binary small, same]
   constructor
   · rintro ⟨bs, b, cs, eq, ok, wired⟩
     have sameBits := Vector.toList_inj.mp eq
     subst bs
-    exact ⟨b, cs, (valid b).mp ok, wired⟩
+    exact ⟨b, cs, (correct _ _).mp ok, wired⟩
   · rintro ⟨b, cs, ok, wired⟩
-    exact ⟨_, b, cs, rfl, (valid b).mpr ok, wired⟩
+    exact ⟨_, b, cs, rfl, (correct _ _).mpr ok, wired⟩
+
+/-- Exact physical cells for a static table of distinct rows. -/
+theorem installed_iff (name : String) (xs : List (Row F)) (unique : xs.Nodup)
+    (binary : Binary src) (small : src.length + m < ringChar F) (same : selected src = xs)
+    {width : Nat} (input : TableSlots.Input width m F) (mask : (PrefixMask.circuit m).Spec input.1) :
+    Installed ch src m input.1.toList (input.2.toList.map Vector.toArray) ↔
+      ∃ counts : Vector F (StaticTable.ofRows name xs).height,
+        (TableSlots.opened input).map Vector.toArray =
+          (StaticTable.ofRows name xs).payloadCells counts.toList := by
+  exact wiredWith_opened_iff (Valid ch src) name xs unique
+    (fun flags b => by rw [valid_iff _ _ binary small, same]) input mask
 
 end Clean.Air.Flat.PackedRows
