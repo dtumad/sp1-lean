@@ -23,6 +23,7 @@ open Clean
 namespace SP1Clean.Export.BootTables.Auxiliary
 open Air.Flat Circuit Gadgets Semantics FormalModel BootExecution
 open LogUpCircuit
+attribute [local instance 2000] FiniteField.instDecidableEq
 
 /-- The seven additional balances required by the public fixed providers. -/
 inductive Key where
