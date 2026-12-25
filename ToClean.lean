@@ -28,6 +28,11 @@ public import ToClean.Air.FixedCellConstraints
 public import ToClean.Air.ChannelWiring
 public import ToClean.Air.ChannelScan
 public import ToClean.Air.ChannelChallenges
+public import ToClean.Air.ChannelSource
+public import ToClean.Air.NeutralPolynomial
+public import ToClean.Air.NeutralScan
+public import ToClean.Air.SlotChannelSource
+public import ToClean.Air.TableChannelSource
 public import ToClean.Air.SlotChannelScan
 public import ToClean.Air.EnsembleWiring
 public import ToClean.Air.RowConstraints

@@ -38,7 +38,8 @@ def Fixed (c : Component F) (rows : List (Array F)) : Prop :=
   | .preallocated mode => rows.length = mode.height.toNat ∧ ∀ i (h : i < rows.length),
       ∀ e ∈ FixedCellConstraints.expressions mode (UInt64.ofNat i), value rows[i] e = 0
 
-private theorem fixed_iff (c : Component F) (rows : List (Array F)) :
+/-- The inverse lowering to Clean's preallocation equations preserves every cell. -/
+theorem fixed_iff (c : Component F) (rows : List (Array F)) :
     Fixed c rows ↔ FixedCellConstraints.TableHolds c rows := by
   cases g : c.generation <;> simp only [Fixed, FixedCellConstraints.TableHolds, g, value_eq]
   rfl
@@ -66,7 +67,8 @@ noncomputable def inputs {arity : Nat} (xs : List (AbstractInteraction F))
   (Vector.ofFn fun j => (xs[j.val].msg.map (value cells)).cast (shape _ (List.getElem_mem ..)),
    Vector.ofFn fun j => value cells (ChannelWiring.signed xs[j.val]))
 
-private theorem inputs_eq {width arity : Nat} (xs : List (AbstractInteraction F))
+/-- Evaluating the installed polynomials recovers Clean's signed physical inputs. -/
+theorem inputs_eq {width arity : Nat} (xs : List (AbstractInteraction F))
     (shape : ∀ i ∈ xs, i.channel.arity = arity) (cells : Vector F width) :
     inputs xs shape cells.toArray = ChannelWiring.inputValues xs shape cells := by
   apply Prod.ext
@@ -93,7 +95,15 @@ theorem balance_iff {width : Nat} (ch : RawChannel F) (events : List (AbstractIn
     ChannelWiring.balanced_inputValues, List.filter_map, Function.comp_def,
     AbstractInteraction.eval_channel, exists_prop]
 
-variable [ComputableRingChar F] {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
+variable {P : TypeMap} [ProvableType P] {ens : Ensemble F P}
+
+/-- Row arithmetic agrees with the installed Clean assertions and lookup tests. -/
+theorem row_iff (d : EnsembleCheck ens) (c : Component F) (r : Array F) :
+    Row d.lookups c r ↔ RowConstraints.Holds d c (width := r.size) ⟨r, rfl⟩ := by
+  simp only [Row, RowConstraints.Holds, value_eq, member_iff]
+  rfl
+
+variable [ComputableRingChar F]
 
 /-- Exact public shape, occurrence bounds, fixed cells, row equations and finite lookups.
 Both the deterministic relation and the challenged verifier check these on the same cells. -/
@@ -119,11 +129,7 @@ theorem satisfies_iff (d : EnsembleCheck ens) (hs : Vector Nat ens.tables.length
     (header : P F) (arrays : List (List (Array F))) :
     (system d).satisfies hs header () arrays ↔ AcceptsArrays d hs header arrays := by
   change Satisfies d hs header arrays ↔ _
-  have row (c : Component F) (r : Array F) :
-      Row d.lookups c r ↔ RowConstraints.Holds d c (width := r.size) ⟨r, rfl⟩ := by
-    simp only [Row, RowConstraints.Holds, value_eq, member_iff]
-    rfl
-  simp only [Satisfies, Local, AcceptsArrays, fixed_iff, row, and_assoc]
+  simp only [Satisfies, Local, AcceptsArrays, fixed_iff, row_iff d, and_assoc]
   refine and_congr_right fun _ => and_congr_right fun _ => and_congr_right fun _ =>
     and_congr_right fun _ => ?_
   constructor

@@ -1,9 +1,8 @@
 module
 
-public import CleanArkLib.ChannelBalance
+public import CleanArkLib.CommittedChannels
 public import CleanArkLib.Slots
-public import CleanArkLib.CommittedCheck
-public import ToClean.Air.SlotChannelScan
+public import ToClean.Air.SlotChannelSource
 
 /-! # Committed openings of a public-capacity Clean ensemble
 
@@ -26,7 +25,13 @@ variable {F : Type} [FiniteField F] {P : TypeMap} [ProvableType P]
 variable (ens : Ensemble F P) (caps : Vector Nat ens.tables.length)
 
 /-- Maximum degree paid by any one installed channel at these public capacities. -/
-def degreeBound := channelMaximum ens (fun ch => (channelSlots ens caps ch).length - 1)
+def degreeBound := channelMaximum ens (fun ch => ens.interactionCount ch.name caps.toList - 1)
+
+theorem channel_bound (ch : {c // c ∈ ens.channels}) :
+    (channelSource ens caps).capacity ch - 1 ≤ degreeBound ens caps := by
+  change (channelSlots ens caps ch.val).length - 1 ≤ _
+  rw [channelSlots_length]
+  exact le_channelMaximum ens (fun c => ens.interactionCount c.name caps.toList - 1) ch
 
 /-- A verifier-owned header equals the leading fields of the opened assignment. -/
 def OpensHeader (pub : P F) (cells : Vector F (width ens caps)) : Prop :=
@@ -43,8 +48,32 @@ def Passes (pub : P F) {rounds : Nat} (cells : Vector F (width ens caps))
   OpensHeader ens caps pub cells ∧ (FormalAssertion.all (rowAssertions ens caps)).Spec cells ∧
     ∀ i, ∃ t, (roundScan ens caps).Spec ((Vector.ofFn (rs i), cells), t)
 
+/-- Directly evaluate the prefix recurrences. No response fields need to be sent. -/
+def check (pub : P F) {rounds : Nat} (cells : Vector F (width ens caps))
+    (rs : Fin rounds → Fin (challengeWidth ens) → F) : Bool :=
+  (channelSource ens caps).check ⟨ens.channels.attach, List.mem_attach _⟩
+    (checkLocal ens caps pub) cells rs
+
+theorem passes_iff_source (pub : P F) {rounds : Nat} (cells : Vector F (width ens caps))
+    (rs : Fin rounds → Fin (challengeWidth ens) → F) :
+    Passes ens caps pub cells rs ↔
+      (channelSource ens caps).Passes (fun v => checkLocal ens caps pub v = true) cells rs :=
+  (channelSource_passes_iff ens caps pub cells rs).symm
+
+/-- The executable checker accepts exactly the assignments admitting a prefix opening. -/
+theorem check_iff (pub : P F) {rounds : Nat} (cells : Vector F (width ens caps))
+    (rs : Fin rounds → Fin (challengeWidth ens) → F) :
+    check ens caps pub cells rs = true ↔ Passes ens caps pub cells rs := by
+  rw [check, passes_iff_source]
+  exact ChannelSource.check_iff _ _ _ _ (fun _ => Iff.rfl) cells rs
+
 variable [ComputableRingChar F] (setup : (circuit? ens caps).isSome = true) (pub : P F)
 include setup
+
+theorem valid_iff_source (cells : Vector F (width ens caps)) :
+    Valid ens caps pub cells ↔
+      (channelSource ens caps).Valid (fun v => checkLocal ens caps pub v = true) cells :=
+  (channelSource_valid_iff ens caps setup pub cells).symm
 
 /-- At a valid challenge setup, the committed relation is precisely the public
 ArkLib table system on the opened fields. -/
@@ -72,9 +101,8 @@ theorem valid_iff_native (cells : Vector F (width ens caps)) :
 theorem passes_of_valid {cells : Vector F (width ens caps)} (good : Valid ens caps pub cells)
     {rounds : Nat} (rs : Fin rounds → Fin (challengeWidth ens) → F) :
     Passes ens caps pub cells rs := by
-  obtain ⟨row, channels⟩ := (accepts_iff_polynomials ens caps setup cells).mp good.2
-  refine ⟨good.1, row, fun i => (roundScan_iff ens caps cells (rs i)).mpr (fun ch => ?_)⟩
-  rw [channels, map_zero]
+  rw [passes_iff_source]
+  exact ChannelSource.passes_of_valid _ ((valid_iff_source ens caps setup pub _).mp good) rs
 
 variable [Fintype F] [SampleableType F]
 
@@ -84,17 +112,10 @@ theorem fixed_falseAcceptance {cells : Vector F (width ens caps)} (bad : ¬ Vali
     (rounds : Nat) :
     Pr{let rs ← $ᵗ (Fin rounds → Fin (challengeWidth ens) → F)}[Passes ens caps pub cells rs] ≤
       ((degreeBound ens caps : ℝ≥0∞) / Fintype.card F) ^ rounds := by
-  classical
-  by_cases localChecks : OpensHeader ens caps pub cells ∧ (FormalAssertion.all (rowAssertions ens caps)).Spec cells
-  · have broken : ¬ ∀ ch : {c // c ∈ ens.channels}, Fingerprint.polynomial (channelInput ens caps ch cells) = 0 :=
-      fun h => bad ⟨localChecks.1, (accepts_iff_polynomials ens caps setup cells).mpr ⟨localChecks.2, h⟩⟩
-    obtain ⟨ch, nonzero⟩ := not_forall.mp broken
-    refine (prEvent_mono _ _ _ ?_).trans (repeatedChannelBound
-      (challengeIndex ens ch) (Fin.castLE_injective _) nonzero
-      (le_channelMaximum ens (fun c => (channelSlots ens caps c).length - 1) ch) rounds)
-    intro rs passes i
-    exact (roundScan_iff ens caps cells (rs i)).mp (passes.2.2 i) ch
-  · exact (prEvent_eq_zero_of_forall_not _ _ (fun _ h => localChecks ⟨h.1, h.2.1⟩)).le.trans zero_le
+  have h := CommittedChannels.fixed_falseAcceptance (channelSource ens caps)
+    (fun v => checkLocal ens caps pub v = true) rounds (degreeBound ens caps) (channel_bound ens caps)
+    (mt (valid_iff_source ens caps setup pub cells).mpr bad)
+  exact (prEvent_mono _ _ _ fun rs pass => (passes_iff_source ens caps pub cells rs).mp pass).trans h
 
 variable {PP C D S : Type} (cs : CommitmentScheme PP (Vector F (width ens caps)) C D) (rounds : Nat)
 
