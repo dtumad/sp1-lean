@@ -230,6 +230,17 @@ class CargoCoverageTests(unittest.TestCase):
 
 
 class RustCompletionTests(unittest.TestCase):
+    demo = ("Plonky3 verified 130 tables, 1313 rows and 58 public header cells\n"
+            "Same proof with final PC advanced by 4 rejected\n")
+
+    def test_demo_requires_both_verifier_outcomes_once(self):
+        exports.check_demo_log("Compiling\n" + self.demo)
+        for log in (self.demo * 2, self.demo.splitlines()[0] + "\n", self.demo.splitlines()[1] + "\n",
+                    self.demo.replace("130", "0"), "warning: generated code\n" + self.demo,
+                    self.demo + "unexpected output\n"):
+            with self.subTest(log=log), self.assertRaises(ValueError):
+                exports.check_demo_log(log)
+
     @staticmethod
     def binary(name, count):
         return (f"Running tests/{name}.rs (target/{name})\n"
@@ -238,12 +249,20 @@ class RustCompletionTests(unittest.TestCase):
 
     def test_codegen_profile_is_local_to_the_comparison_crate(self):
         def compare(command, log, env):
-            self.assertEqual(command[:4], ["cargo", "test", "--locked", "--release"])
+            self.assertEqual(command[0], "cargo")
+            self.assertEqual(command[2:4], ["--locked", "--release"])
             self.assertEqual([command[i + 1] for i, arg in enumerate(command) if arg == "--config"], [
                 "profile.release.package.sp1-clean-comparison.opt-level=0",
                 "profile.release.package.sp1-clean-comparison.debug-assertions=false",
             ])
             self.assertEqual(env["RUST_MIN_STACK"], requested or str(8 * 1024 * 1024))
+            if command[1] == "run":
+                self.assertEqual(command[-2:], ["--example", "addi_to_plonky3"])
+                self.assertEqual(command[command.index("--features") + 1], "instruction-export,assembly-export")
+                self.assertEqual(log.name, "addi_to_plonky3.log")
+                demos.append(log)
+                return self.demo
+            self.assertEqual(command[1], "test")
             targets = [command[i + 1] for i, arg in enumerate(command) if arg == "--test"]
             return "".join(self.binary(name, exports.RUST_TESTS[name]) for name in targets)
 
@@ -251,7 +270,14 @@ class RustCompletionTests(unittest.TestCase):
                 patch.object(exports, "timed_run", side_effect=compare):
             for requested in (None, "16777216"):
                 env = {"RUST_MIN_STACK": requested} if requested else {}
+                demos = []
                 exports.compare_rust(Path(out), env)
+                self.assertEqual(len(demos), 1)
+                exports.compare_rust(Path(out), env, "assembly_payload_export", "mprotect")
+                exports.compare_rust(Path(out), env, "assembly_halt_export", "default")
+                self.assertEqual(len(demos), 1)
+                exports.compare_rust(Path(out), env, "assembly_payload_export", "default")
+                self.assertEqual(len(demos), 2)
                 self.assertEqual(env, {"RUST_MIN_STACK": requested} if requested else {})
 
     def test_requires_each_named_binary_not_just_matching_total_counts(self):

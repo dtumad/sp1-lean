@@ -39,12 +39,11 @@ pinned to the same revision as the Lean emitter and compared with SP1:
 python3 scripts/check_ensemble_export.py
 ```
 
-Component comparisons use release optimization level 1. Assembly comparisons use level 0,
-with release debug assertions disabled; dependency crates retain their normal release settings.
 The `assembly-export` library compiles each component used by multiple installed fixtures.
 Each test binary includes the wrappers it needs. A component unique to one fixture is declared
 inside that wrapper, even when it occupies multiple slots. Both feature configurations run
-every test. These settings do not measure optimized application performance.
+every test. The default payload job also runs the
+[ADDI to Plonky3 example](../../docs/plonky3-demo.md) once against the same generated library.
 
 Backend tests use Clean's `EnsembleKey`, scoped to one generated program, proof configuration and
 minimum trace height. A key can serve different public inputs and demand-table heights; the empty
@@ -57,7 +56,8 @@ before Rust consumes either. Source contents, pins, the compiled driver and gene
 are hashed at each hand-off. Local runs preserve identical `compile-inputs/` files so Cargo can
 reuse them; a lock prevents overlapping runs from replacing those inputs.
 
-Cargo compiles the comparison crate at optimization level zero for every export family.
+The runner compiles the comparison crate at optimization level zero with debug assertions
+disabled for every export family and the example.
 The generated DIV/REM expressions are large enough that optimizing the harness can
 dominate compilation. The pinned dependencies keep their release settings. The runner
 defaults Rust thread stacks to 8 MiB for the generated evaluator. It respects an explicit

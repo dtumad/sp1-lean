@@ -130,6 +130,10 @@ fixed-table replacement, with malformed witnesses that must reject. A small
 equivalence without the full SP1 proof stack. See [contributing](docs/contributing.md) for setup
 and full validation, and [examples](docs/examples.md) for the precise claims.
 
+With Rust, [follow one ADDI row into a Plonky3 proof](docs/plonky3-demo.md).
+The example completes the row with Clean's emitted code, verifies the guest's entire
+trace, then changes the final PC and checks that the same proof fails.
+
 ## Read the library
 
 | Document | Purpose |

@@ -15,11 +15,12 @@ sparse matrix backend and SDK correspondence are separate projects.
 
 The [semantic contract](semantics.md), [architecture](architecture.md) and
 [assurance boundaries](assurance.md) distinguish the claims under review.
+The [module migration](https://github.com/dtumad/sp1-lean/issues/33) covers the
+handwritten production and test trees. Keep imports narrow as the library evolves.
 
 | Owner | Scope |
 |---|---|
 | [#16](https://github.com/dtumad/sp1-lean/issues/16) | Native-owned types, Semantics/Circuits/Machine/Export organization, model and inventory consolidation |
-| [#33](https://github.com/dtumad/sp1-lean/issues/33) | Lean module system and public visibility, including generated Sail |
 | [#28](https://github.com/dtumad/sp1-lean/issues/28) | Clean built-in export, final facade and executable data-only compiler |
 | [#29](https://github.com/dtumad/sp1-lean/issues/29) | Released Core memory handoffs, SDK output, Rust comparison and costs |
 | [#6](https://github.com/dtumad/sp1-lean/issues/6) | Durable replacement of the generated RvfiDii elaboration workaround |

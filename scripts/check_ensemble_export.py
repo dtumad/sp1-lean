@@ -208,6 +208,15 @@ def check_rust_log(log, expected=RUST_TESTS):
     return binaries
 
 
+def check_demo_log(log):
+    """Require the positive and negative proof checks to finish in order."""
+    verified = r"Plonky3 verified [1-9]\d* tables, [1-9]\d* rows and [1-9]\d* public header cells"
+    rejected = "Same proof with final PC advanced by 4 rejected"
+    if ("warning:" in log or log.count("Plonky3 verified") != 1 or log.count(rejected) != 1
+            or not re.search(rf"(?m)^{verified}\n{rejected}\n\Z", log)):
+        raise ValueError("Incomplete or noisy ADDI proof demo")
+
+
 def write_json(path, value):
     path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
 
@@ -408,13 +417,17 @@ def compare_rust(out, env, group="all", configuration="all"):
         logs = []
         for group_name, expected in groups.items():
             group_features = features + ",assembly-export" if group_name.startswith("assembly_") else features
+            args = ["--locked", "--release", "--manifest-path", "rust/sp1-comparison/Cargo.toml",
+                    "--no-default-features", "--features", group_features, *options]
             tests = [argument for test in expected for argument in ["--test", test]]
-            log = timed_run(["cargo", "test", "--locked", "--release", "--manifest-path",
-                            "rust/sp1-comparison/Cargo.toml", "--no-default-features",
-                            "--features", group_features, *options, *tests],
-                           out / f"{name}-{group_name}.log", env)
+            log = timed_run(["cargo", "test", *args, *tests], out / f"{name}-{group_name}.log", env)
             check_rust_log(log, expected)
             logs.append(log)
+            # Share the payload batch's compiled library. Keep binary test counts independent.
+            if name == "default" and group_name == "assembly_payload_export":
+                demo = timed_run(["cargo", "run", *args, "--example", "addi_to_plonky3"],
+                                 out / "addi_to_plonky3.log", env)
+                check_demo_log(demo)
         combined = "\n".join(logs)
         check_rust_log(combined, {test: n for tests in groups.values() for test, n in tests.items()})
         (out / f"{name}.log").write_text(combined)
